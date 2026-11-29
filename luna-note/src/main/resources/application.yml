@@ -74,7 +74,12 @@ app:
       core-note: luna_core_note
       core-note-retry: luna_note_note_retry
       dlt: luna_note_dlt
+      project: luna_project_project
+      project-retry: luna_note_project_retry
       note: luna_note_note
     retry:
       retries: 10
       delay: 10s
+    # Java types of the events of the consumed topics that differ from the default type, set per listener.
+    value-types:
+      project: de.kirchrath.luna.note.dto.project.ProjectEventDto

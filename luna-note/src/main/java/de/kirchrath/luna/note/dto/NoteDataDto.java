@@ -13,5 +13,6 @@ public record NoteDataDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) NoteSourceDto source,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID sourceId,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LifeAreaDto area,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID projectId,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean edited) {
 }

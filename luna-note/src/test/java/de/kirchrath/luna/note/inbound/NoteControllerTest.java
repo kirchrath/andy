@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +24,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import de.kirchrath.luna.note.config.TestcontainersConfig;
 import de.kirchrath.luna.note.data.entity.LifeArea;
@@ -30,7 +32,10 @@ import de.kirchrath.luna.note.data.entity.Note;
 import de.kirchrath.luna.note.data.entity.NoteSource;
 import de.kirchrath.luna.note.data.entity.NoteStatus;
 import de.kirchrath.luna.note.data.repository.CoreNoteProjectionRepository;
+import de.kirchrath.luna.note.data.entity.ProjectProjection;
+import de.kirchrath.luna.note.data.entity.ProjectStatus;
 import de.kirchrath.luna.note.data.repository.NoteRepository;
+import de.kirchrath.luna.note.data.repository.ProjectProjectionRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -46,10 +51,14 @@ class NoteControllerTest {
     @Autowired
     private CoreNoteProjectionRepository projectionRepository;
 
+    @Autowired
+    private ProjectProjectionRepository projectProjectionRepository;
+
     @BeforeEach
     void setUp() {
         noteRepository.deleteAll();
         projectionRepository.deleteAll();
+        projectProjectionRepository.deleteAll();
     }
 
     @Test
@@ -122,6 +131,89 @@ class NoteControllerTest {
         mockMvc.perform(get("/notes").param("area", "PERSONAL", "WORK").with(jwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalCount").value(2));
+    }
+
+    @Test
+    void thatListingNotesByProjectShouldResultIntoTheNotesOfThisProjectOnly() throws Exception {
+        // given
+        var projectId = UUID.randomUUID();
+        var inProject = save("Owners meeting", NoteStatus.ACTIVE, LifeArea.PERSONAL, projectId);
+        var archivedInProject = save("Old minutes", NoteStatus.ARCHIVED, LifeArea.PERSONAL, projectId);
+        save("Pumpkin soup", NoteStatus.ACTIVE, LifeArea.PERSONAL, UUID.randomUUID());
+        save("Team meeting", NoteStatus.ACTIVE);
+
+        // when / then
+        mockMvc.perform(get("/notes").param("project", projectId.toString()).with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id")
+                        .value(contains(archivedInProject.id().toString(), inProject.id().toString())))
+                .andExpect(jsonPath("$.items[0].projectId").value(projectId.toString()))
+                .andExpect(jsonPath("$.totalCount").value(2));
+        mockMvc.perform(get("/notes").param("project", projectId.toString()).param("status", "ACTIVE").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains(inProject.id().toString())));
+    }
+
+    @Test
+    void thatUpdatingANoteWithAnActiveProjectOfTheAreaShouldResultIntoThatProject() throws Exception {
+        // given
+        var note = save("Owners meeting", NoteStatus.ACTIVE);
+        var projectId = project(LifeArea.PERSONAL, ProjectStatus.ACTIVE);
+
+        // when / then
+        mockMvc.perform(update(note, projectId, 0))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectId").value(projectId.toString()))
+                .andExpect(jsonPath("$.data.edited").value(true));
+        assertThat(noteRepository.findById(note.id())).get().extracting(Note::projectId).isEqualTo(projectId);
+    }
+
+    @Test
+    void thatUpdatingANoteWithAnUnknownOrForeignOrInactiveProjectShouldResultIntoABadRequest() throws Exception {
+        // given
+        var note = save("Owners meeting", NoteStatus.ACTIVE);
+        var projects = List.of(
+                UUID.randomUUID(),
+                project(LifeArea.WORK, ProjectStatus.ACTIVE),
+                project(LifeArea.PERSONAL, ProjectStatus.ARCHIVED),
+                project(LifeArea.PERSONAL, ProjectStatus.PROPOSED));
+
+        // when / then
+        for (var projectId : projects) {
+            mockMvc.perform(update(note, projectId, 0)).andExpect(status().isBadRequest());
+        }
+        assertThat(noteRepository.findById(note.id())).get().extracting(Note::projectId).isNull();
+    }
+
+    @Test
+    void thatUpdatingANoteKeepsItsProjectEvenIfArchivedAndWithoutProjectIdRemovesIt() throws Exception {
+        // given
+        var projectId = project(LifeArea.PERSONAL, ProjectStatus.ARCHIVED);
+        var note = save("Owners meeting", NoteStatus.ACTIVE, LifeArea.PERSONAL, projectId);
+
+        // when / then
+        mockMvc.perform(update(note, projectId, 0))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectId").value(projectId.toString()));
+        mockMvc.perform(update(note, null, 1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectId").doesNotExist());
+    }
+
+    private MockHttpServletRequestBuilder update(Note note, UUID projectId, long version) {
+        var project = projectId == null ? "" : ", \"projectId\": \"" + projectId + "\"";
+        return put("/notes/{id}", note.id()).with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\": \"Owners meeting\", \"summary\": \"Roof\", \"version\": " + version + project + "}");
+    }
+
+    private UUID project(LifeArea area, ProjectStatus status) {
+        var projectId = UUID.randomUUID();
+        projectProjectionRepository.save(new ProjectProjection(null, projectId, 0, area, status));
+        return projectId;
+    }
+
+    private Note save(String title, NoteStatus status, LifeArea area) {
+        return save(title, status, area, null);
     }
 
     @Test
@@ -270,8 +362,9 @@ class NoteControllerTest {
         return save(title, status, LifeArea.PERSONAL);
     }
 
-    private Note save(String title, NoteStatus status, LifeArea area) {
+    private Note save(String title, NoteStatus status, LifeArea area, UUID projectId) {
         return noteRepository.save(Note.builder()
+                .projectId(projectId)
                 .source(NoteSource.CORE)
                 .sourceId(UUID.randomUUID())
                 .area(area)

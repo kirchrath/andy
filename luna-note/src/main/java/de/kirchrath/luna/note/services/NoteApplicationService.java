@@ -21,8 +21,8 @@ public class NoteApplicationService {
         this.noteDomainService = noteDomainService;
     }
 
-    public NoteListDto listNotes(NoteStatusDto status, List<LifeAreaDto> areas, Pageable pageable) {
-        return noteDomainService.listNotes(status, areas, pageable);
+    public NoteListDto listNotes(NoteStatusDto status, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
+        return noteDomainService.listNotes(status, areas, project, pageable);
     }
 
     public NoteDto getNote(UUID id) {

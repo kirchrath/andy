@@ -2,6 +2,7 @@ package de.kirchrath.luna.note.converter;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
@@ -28,22 +29,26 @@ public class NoteConverter {
     }
 
     /** A new, unedited and active note from a note event of luna-core. */
-    public Note fromCore(de.kirchrath.luna.note.dto.core.NoteEventDto event) {
+    public Note fromCore(de.kirchrath.luna.note.dto.core.NoteEventDto event, UUID projectId) {
         return applyCore(Note.builder()
                 .source(NoteSource.CORE)
                 .sourceId(event.getId())
                 .area(noteMapper.toEntity(event.getArea()))
                 .status(NoteStatus.ACTIVE)
                 .edited(false)
-                .build(), event);
+                .build(), event, projectId);
     }
 
-    /** The data of a newer note event of luna-core; status, origin and audit stay. */
-    public Note applyCore(Note note, de.kirchrath.luna.note.dto.core.NoteEventDto event) {
+    /**
+     * The data of a newer note event of luna-core; status, origin and audit stay. {@code projectId} is the project the
+     * service accepts for the note.
+     */
+    public Note applyCore(Note note, de.kirchrath.luna.note.dto.core.NoteEventDto event, UUID projectId) {
         NoteEventDataDto data = event.getData();
         return note.toBuilder()
                 .title(data.getTitle())
                 .summary(data.getSummary())
+                .projectId(projectId)
                 .build();
     }
 
@@ -52,6 +57,7 @@ public class NoteConverter {
         return note.toBuilder()
                 .title(update.title())
                 .summary(update.summary())
+                .projectId(update.projectId())
                 .edited(true)
                 .build();
     }
