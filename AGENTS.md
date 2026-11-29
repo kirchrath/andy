@@ -755,6 +755,8 @@ Bei neuen Top-Level-Verzeichnissen diese Übersicht aktualisieren.
 
 ### Setup, Build, Test
 
+Setup des Stacks auf dem Server (erster und jeder weitere Start): `./setup.sh` (Wurzelverzeichnis, siehe README).
+
 Alle Projekte und ihre Images auf einmal: `./build.sh [--skip-tests] [projekt …]` (Wurzelverzeichnis; neue Backends
 dort in `BACKENDS` eintragen).
 

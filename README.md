@@ -30,6 +30,23 @@ Die Infrastruktur-Services (Traefik, step-ca, PostgreSQL, Keycloak) stehen in
 | `andy-mail` | `andy-mail:${ANDY_MAIL_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/andy-mail`) |
 | Frontend | `andy-frontend:${ANDY_FRONTEND_VERSION}` (lokal gebaut, nginx) | – (über Traefik unter `/`) |
 
+### Schnellstart: `setup.sh`
+
+```bash
+./setup.sh                  # erster und jeder weitere Start
+./setup.sh --reconfigure    # Einstellungen (KI-Anbieter, Kafka-Adresse, E-Mail-Konten) neu abfragen
+./setup.sh --no-build       # Images nicht bauen
+```
+
+Das Skript erledigt die Schritte unten selbst: Swarm initialisieren, alle Secrets anlegen (erzeugte Passwörter wie das
+Keycloak-Admin-Passwort werden am Ende **einmal** angezeigt), KI-Anbieter je Lebensbereich und E-Mail-Konten abfragen
+(API-Keys und Passwörter verdeckt), Images bauen, in der richtigen Reihenfolge deployen (step-ca, Kafka-Zertifikat,
+dann alles), auf die Services warten, das Root-Zertifikat nach `andy-root-ca.crt` exportieren und auf Wunsch das
+Andy-Konto in Keycloak anlegen. Nicht geheime Antworten stehen in `.andy-setup.env` (nicht eingecheckt); Geheimnisse
+liegen nur in Docker. Bereits vorhandene Secrets werden nie überschrieben; Docker-Secrets sind unveränderlich, die
+API-Keys lassen sich daher nur durch Entfernen des Stacks und des Secrets ändern, die E-Mail-Konten über eine neue
+Version (`--reconfigure`). Die folgenden Schritte beschreiben dasselbe von Hand.
+
 ### Schritt-für-Schritt: Infrastruktur starten
 
 Die Anleitung gilt für den **ersten** und jeden **weiteren** Start (z. B. nach `git pull`, geänderten Stack-Dateien
