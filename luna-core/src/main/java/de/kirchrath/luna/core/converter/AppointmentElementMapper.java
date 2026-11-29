@@ -26,6 +26,7 @@ public interface AppointmentElementMapper {
     @Mapping(target = "id", source = "outboundEvent.id")
     @Mapping(target = "audit", source = "outboundEvent")
     @Mapping(target = "area", source = "outboundEvent.area")
+    @Mapping(target = "projectId", source = "outboundEvent.projectId")
     @Mapping(target = "data", source = "element")
     AppointmentEventDto toEventDto(OutboundEvent outboundEvent, AppointmentElement element);
 

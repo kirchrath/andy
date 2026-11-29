@@ -26,6 +26,7 @@ import de.kirchrath.luna.core.dto.ContractEventDto;
 import de.kirchrath.luna.core.dto.ElementEventDto;
 import de.kirchrath.luna.core.dto.InvoiceEventDto;
 import de.kirchrath.luna.core.dto.NoteEventDto;
+import de.kirchrath.luna.core.dto.ProjectProposalEventDto;
 import de.kirchrath.luna.core.dto.TaskEventDto;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.core.util.Yaml31;
@@ -48,7 +49,8 @@ class GenerateOpenApiTest {
                     Path.of("../luna-task/src/main/resources/kafka-api/luna-core.yaml"),
                     Path.of("../luna-alert/src/main/resources/kafka-api/luna-core.yaml"),
                     Path.of("../luna-note/src/main/resources/kafka-api/luna-core.yaml"),
-                    Path.of("../luna-appointment/src/main/resources/kafka-api/luna-core.yaml"));
+                    Path.of("../luna-appointment/src/main/resources/kafka-api/luna-core.yaml"),
+                    Path.of("../luna-project/src/main/resources/kafka-api/luna-core.yaml"));
 
     @Autowired
     private MockMvc mockMvc;
@@ -87,6 +89,7 @@ class GenerateOpenApiTest {
         topics.put(InvoiceEventDto.class, topicProperties.invoice());
         topics.put(ContractEventDto.class, topicProperties.contract());
         topics.put(NoteEventDto.class, topicProperties.note());
+        topics.put(ProjectProposalEventDto.class, topicProperties.projectProposal());
         var kafkaApi = new OpenAPI(SpecVersion.V31)
                 .openapi("3.1.0")
                 .info(new Info()

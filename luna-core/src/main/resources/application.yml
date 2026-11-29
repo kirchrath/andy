@@ -96,10 +96,16 @@ app:
       note: luna_core_note
       mail-email: luna_mail_email
       mail-email-retry: luna_core_email_retry
+      project: luna_project_project
+      project-retry: luna_core_project_retry
+      project-proposal: luna_core_project
       dlt: luna_core_dlt
     retry:
       retries: 10
       delay: 10s
+    # Java types of the events of the consumed topics, set per listener.
+    value-types:
+      project: de.kirchrath.luna.core.dto.project.ProjectEventDto
   prompts:
     classification: classpath:prompts/classification.st
     task: classpath:prompts/qualification/task.st
@@ -108,6 +114,7 @@ app:
     invoice: classpath:prompts/qualification/invoice.st
     contract: classpath:prompts/qualification/contract.st
     note: classpath:prompts/qualification/note.st
+    project: classpath:prompts/project.st
   classification:
     interval: 30s
     batch-size: 10

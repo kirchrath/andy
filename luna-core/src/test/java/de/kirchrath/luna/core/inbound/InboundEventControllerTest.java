@@ -98,7 +98,7 @@ class InboundEventControllerTest {
     void thatSubmittingAManualInputShouldResultIntoAnAcceptedAndPersistedInboundEvent() throws Exception {
         // given
         var input = new ManualInputDataDto(
-                "Dentist appointment next Tuesday at 10", LifeAreaDto.WORK, LunaElementTypeDto.APPOINTMENT);
+                "Dentist appointment next Tuesday at 10", LifeAreaDto.WORK, null, LunaElementTypeDto.APPOINTMENT);
 
         // when
         var result = mockMvc.perform(post("/inbound-events/manual")
@@ -134,7 +134,7 @@ class InboundEventControllerTest {
         result.andExpect(status().isAccepted());
         var stored = inboundEventRepository.findById(ID).orElseThrow();
         assertThat(jsonMapper.readValue(stored.data().json(), ManualInputDataDto.class))
-                .isEqualTo(new ManualInputDataDto("Milk is empty", LifeAreaDto.PERSONAL, null));
+                .isEqualTo(new ManualInputDataDto("Milk is empty", LifeAreaDto.PERSONAL, null, null));
     }
 
     @Test
@@ -156,7 +156,7 @@ class InboundEventControllerTest {
     @Test
     void thatSubmittingATextLongerThanTenThousandCharactersShouldResultIntoBadRequest() throws Exception {
         // given
-        var input = new ManualInputDataDto("x".repeat(10_001), LifeAreaDto.PERSONAL, null);
+        var input = new ManualInputDataDto("x".repeat(10_001), LifeAreaDto.PERSONAL, null, null);
 
         // when
         var result = mockMvc.perform(post("/inbound-events/manual")
@@ -220,7 +220,7 @@ class InboundEventControllerTest {
     @Test
     void thatSubmittingAManualInputWithoutTokenShouldResultIntoUnauthorized() throws Exception {
         // given
-        var input = new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null);
+        var input = new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, null);
 
         // when
         var result = mockMvc.perform(post("/inbound-events/manual")
@@ -247,7 +247,7 @@ class InboundEventControllerTest {
         saveManualInput("Idea: plant the balcony", LifeAreaDto.PERSONAL, null, InboundEventStatus.FAILED);
         saveManualInput("Milk is empty", LifeAreaDto.PERSONAL, null, InboundEventStatus.RECEIVED);
         outboundEventRepository.save(new OutboundEvent(
-                null, oldestId, LunaElementType.TASK, LifeArea.PERSONAL, OutboundEventStatus.PUBLISHED, null, null, null));
+                null, oldestId, LunaElementType.TASK, LifeArea.PERSONAL, null, OutboundEventStatus.PUBLISHED, null, null, null));
 
         // when
         var firstPage = mockMvc.perform(get("/inbound-events").param("page", "0").param("size", "2").with(jwt()));
@@ -379,7 +379,7 @@ class InboundEventControllerTest {
                 .textTruncated(false)
                 .attachments(List.of());
         inboundEventRepository.save(new InboundEvent(null, EventSource.MAIL, UUID.randomUUID(), LifeArea.PERSONAL,
-                new EventData(jsonMapper.writeValueAsString(email)), InboundEventStatus.RECEIVED, 0, null, null, null));
+                null, new EventData(jsonMapper.writeValueAsString(email)), InboundEventStatus.RECEIVED, 0, null, null, null));
 
         // when
         var result = mockMvc.perform(get("/inbound-events").with(jwt()));
@@ -400,7 +400,8 @@ class InboundEventControllerTest {
                 EventSource.MANUAL,
                 null,
                 LifeArea.valueOf(area.name()),
-                new EventData(jsonMapper.writeValueAsString(new ManualInputDataDto(text, area, typeHint))),
+                null,
+                new EventData(jsonMapper.writeValueAsString(new ManualInputDataDto(text, area, null, typeHint))),
                 status,
                 0,
                 null,

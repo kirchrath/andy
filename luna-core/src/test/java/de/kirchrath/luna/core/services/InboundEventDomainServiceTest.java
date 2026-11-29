@@ -1,15 +1,18 @@
 package de.kirchrath.luna.core.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -34,6 +37,10 @@ import de.kirchrath.luna.core.data.entity.OutboundEvent;
 import de.kirchrath.luna.core.data.entity.OutboundEventStatus;
 import de.kirchrath.luna.core.data.repository.InboundEventRepository;
 import de.kirchrath.luna.core.data.repository.OutboundEventRepository;
+import de.kirchrath.luna.core.data.repository.ProjectProjectionRepository;
+import de.kirchrath.luna.core.data.entity.ProjectProjection;
+import de.kirchrath.luna.core.data.entity.ProjectStatus;
+import de.kirchrath.luna.core.exception.ProjectNotAllowedException;
 import de.kirchrath.luna.core.dto.ElementReferenceDto;
 import de.kirchrath.luna.core.dto.InboundEventSourceDto;
 import de.kirchrath.luna.core.dto.InboundEventStatusDto;
@@ -52,11 +59,13 @@ class InboundEventDomainServiceTest {
 
     private final InboundEventRepository inboundEventRepository = mock(InboundEventRepository.class);
     private final OutboundEventRepository outboundEventRepository = mock(OutboundEventRepository.class);
+    private final ProjectProjectionRepository projectProjectionRepository = mock(ProjectProjectionRepository.class);
     private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
     private final InboundEventDomainService inboundEventDomainService = new InboundEventDomainService(
             inboundEventRepository,
             outboundEventRepository,
+            projectProjectionRepository,
             new InboundEventConverter(new InboundEventMapperImpl()),
             new InboundEventReader(jsonMapper, new TimeProvider()),
             new LifeAreaConverter(new LifeAreaMapperImpl()),
@@ -68,7 +77,7 @@ class InboundEventDomainServiceTest {
         // given
         when(inboundEventRepository.save(any()))
                 .thenAnswer(invocation -> invocation.<InboundEvent>getArgument(0).withId(ID));
-        var input = new ManualInputDataDto("Pay the electricity bill", LifeAreaDto.PERSONAL, LunaElementTypeDto.TASK);
+        var input = new ManualInputDataDto("Pay the electricity bill", LifeAreaDto.PERSONAL, null, LunaElementTypeDto.TASK);
 
         // when
         var reference = inboundEventDomainService.createManualInboundEvent(input);
@@ -89,6 +98,47 @@ class InboundEventDomainServiceTest {
         assertThat(stored.lastModifiedDate()).isNull();
         assertThat(stored.version()).isNull();
         verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void thatCreatingAManualInboundEventWithAnUnknownOrUsableProjectShouldResultIntoAStoredEventWithTheProject() {
+        // given
+        var projectId = UUID.fromString("7a1c3e5f-9b2d-4f60-8a1b-2c3d4e5f6a7b");
+        when(inboundEventRepository.save(any()))
+                .thenAnswer(invocation -> invocation.<InboundEvent>getArgument(0).withId(ID));
+        when(projectProjectionRepository.findByProjectId(projectId))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(new ProjectProjection(
+                        null, projectId, 1, LifeArea.PERSONAL, "Move", "move", null, ProjectStatus.ACTIVE)));
+        var input = new ManualInputDataDto("Order boxes", LifeAreaDto.PERSONAL, projectId, null);
+
+        // when
+        inboundEventDomainService.createManualInboundEvent(input);
+        inboundEventDomainService.createManualInboundEvent(input);
+
+        // then
+        var captor = ArgumentCaptor.forClass(InboundEvent.class);
+        verify(inboundEventRepository, times(2)).save(captor.capture());
+        assertThat(captor.getAllValues()).allSatisfy(stored -> assertThat(stored.projectId()).isEqualTo(projectId));
+    }
+
+    @Test
+    void thatCreatingAManualInboundEventWithAProjectOfAnotherAreaOrNotActiveShouldResultIntoAnException() {
+        // given
+        var projectId = UUID.fromString("7a1c3e5f-9b2d-4f60-8a1b-2c3d4e5f6a7b");
+        when(projectProjectionRepository.findByProjectId(projectId))
+                .thenReturn(Optional.of(new ProjectProjection(
+                        null, projectId, 1, LifeArea.WORK, "Move", "move", null, ProjectStatus.ACTIVE)))
+                .thenReturn(Optional.of(new ProjectProjection(
+                        null, projectId, 1, LifeArea.PERSONAL, "Move", "move", null, ProjectStatus.ARCHIVED)));
+        var input = new ManualInputDataDto("Order boxes", LifeAreaDto.PERSONAL, projectId, null);
+
+        // when / then
+        assertThatThrownBy(() -> inboundEventDomainService.createManualInboundEvent(input))
+                .isInstanceOf(ProjectNotAllowedException.class);
+        assertThatThrownBy(() -> inboundEventDomainService.createManualInboundEvent(input))
+                .isInstanceOf(ProjectNotAllowedException.class);
+        verify(inboundEventRepository, never()).save(any());
     }
 
     @Test
@@ -132,18 +182,18 @@ class InboundEventDomainServiceTest {
         // given
         var receivedId = UUID.fromString("9a4c2e1b-8d7f-4e3a-b2c1-0f9e8d7c6b5a");
         var taskId = UUID.fromString("6d1f0a3e-3c4b-4f63-8a3e-1e2f3a4b5c6d");
-        var analyzed = new InboundEvent(ID, EventSource.MANUAL, null, LifeArea.PERSONAL, new EventData(jsonMapper
-                        .writeValueAsString(new ManualInputDataDto("Pay the invoice", LifeAreaDto.PERSONAL, LunaElementTypeDto.TASK))),
+        var analyzed = new InboundEvent(ID, EventSource.MANUAL, null, LifeArea.PERSONAL, null, new EventData(jsonMapper
+                        .writeValueAsString(new ManualInputDataDto("Pay the invoice", LifeAreaDto.PERSONAL, null, LunaElementTypeDto.TASK))),
                 InboundEventStatus.ANALYZED, 1, NOW, NOW, 1L);
         var received = new InboundEvent(receivedId, EventSource.MAIL, EMAIL_ID, LifeArea.WORK,
-                new EventData(jsonMapper.writeValueAsString(email("Invoice 4711"))),
+                null, new EventData(jsonMapper.writeValueAsString(email("Invoice 4711"))),
                 InboundEventStatus.RECEIVED, 0, NOW, NOW, 0L);
         var pageRequest = PageRequest.of(1, 2, Sort.by(Sort.Direction.DESC, "createdDate"));
         when(inboundEventRepository.findByAreaIn(Set.of(LifeArea.PERSONAL, LifeArea.WORK), pageRequest))
                 .thenReturn(new PageImpl<>(List.of(received, analyzed), pageRequest, 5));
         when(outboundEventRepository.findByInboundEventIdIn(List.of(receivedId, ID))).thenReturn(List.of(
                 new OutboundEvent(
-                        taskId, ID, LunaElementType.TASK, LifeArea.PERSONAL, OutboundEventStatus.PUBLISHED, NOW, NOW, 0L)));
+                        taskId, ID, LunaElementType.TASK, LifeArea.PERSONAL, null, OutboundEventStatus.PUBLISHED, NOW, NOW, 0L)));
 
         // when
         var list = inboundEventDomainService.listInboundEvents(List.of(), PageRequest.of(1, 2, Sort.by("text")));
@@ -175,7 +225,7 @@ class InboundEventDomainServiceTest {
     void thatListingTheInboundEventsOfAnAreaShouldResultIntoThePageOfThisArea() {
         // given
         var work = new InboundEvent(ID, EventSource.MAIL, EMAIL_ID, LifeArea.WORK,
-                new EventData(jsonMapper.writeValueAsString(email("Invoice 4711"))),
+                null, new EventData(jsonMapper.writeValueAsString(email("Invoice 4711"))),
                 InboundEventStatus.RECEIVED, 0, NOW, NOW, 0L);
         var pageRequest = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "createdDate"));
         when(inboundEventRepository.findByAreaIn(Set.of(LifeArea.WORK), pageRequest))

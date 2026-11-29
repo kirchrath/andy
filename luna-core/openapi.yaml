@@ -86,6 +86,9 @@ components:
           minLength: 0
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
         typeHint:
           $ref: "#/components/schemas/LunaElementTypeDto"
       required:

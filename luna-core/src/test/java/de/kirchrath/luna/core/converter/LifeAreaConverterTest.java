@@ -42,6 +42,30 @@ class LifeAreaConverterTest {
         assertThat(converted).isEqualTo(expected);
     }
 
+    @ParameterizedTest
+    @EnumSource(de.kirchrath.luna.core.dto.project.LifeAreaDto.class)
+    void thatConvertingTheAreaOfAProjectShouldResultIntoTheEntityAreaWithTheSameName(
+            de.kirchrath.luna.core.dto.project.LifeAreaDto area) {
+        // given
+        var expected = LifeArea.valueOf(area.name());
+
+        // when
+        var converted = lifeAreaConverter.toEntity(area);
+
+        // then
+        assertThat(converted).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @EnumSource(LifeArea.class)
+    void thatConvertingAnEntityAreaShouldResultIntoTheDtoAreaWithTheSameName(LifeArea area) {
+        // when
+        var converted = lifeAreaConverter.toDto(area);
+
+        // then
+        assertThat(converted.name()).isEqualTo(area.name());
+    }
+
     @Test
     void thatConvertingNoAreasShouldResultIntoAllAreas() {
         // when

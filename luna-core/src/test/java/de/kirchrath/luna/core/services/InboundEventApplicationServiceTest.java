@@ -26,7 +26,7 @@ class InboundEventApplicationServiceTest {
     @Test
     void thatCreatingAManualInboundEventShouldResultIntoTheReferenceOfTheDomainService() {
         // given
-        var input = new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null);
+        var input = new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, null);
         var reference = new ResourceReferenceDto(UUID.fromString("0b8f3a52-5a0e-4d7f-9f43-2f1c7f0f4a11"));
         when(inboundEventDomainService.createManualInboundEvent(input)).thenReturn(reference);
 
