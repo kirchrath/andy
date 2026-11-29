@@ -25,4 +25,13 @@ test('that a new email should result into an analyzed input with the email in th
   await expect(input.getByRole('img', { name: 'Beruflich' })).toBeVisible();
   await expect(input.getByText('Analysiert')).toBeVisible();
   await expect(input.getByText('Aufgabe')).toBeVisible();
+
+  // when
+  await page.goto('/tasks');
+  await page.getByRole('listitem').filter({ hasText: marker }).getByRole('link').click();
+
+  // then
+  await expect(page.getByText('Aus einer E-Mail erkannt')).toBeVisible();
+  await expect(page.getByText('Von: Power company <billing@power.test>')).toBeVisible();
+  await expect(page.getByText(`Betreff: Invoice ${marker}`)).toBeVisible();
 });
