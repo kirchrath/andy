@@ -89,8 +89,8 @@ Noch offen (bitte hier eintragen, sobald entschieden):
         der Schnelleingabe (optionales Feld, Vorrang), (2) durch die KI und (3) am Element; die Änderung zählt als
         Bearbeitung (`edited`; bei Warnungen eigener Endpunkt) und wird von neueren Analyse-Ergebnissen nicht
         überschrieben. Das Projekt lässt sich auch wieder entfernen (_Vorschlag, noch zu bestätigen_).
-      - **Neuer Service `luna-project` (Port 7087):** Projekte per REST (anlegen, bearbeiten, archivieren, Vorschläge
-        bestätigen/ablehnen), veröffentlicht jede Änderung auf `luna_project_project`, liest Vorschläge von
+      - **Neuer Service `luna-project` (Port 7087):** Projekte per REST (**manuell anlegen** – sofort `AKTIV`, mit Name,
+        optionaler Beschreibung und Bereich –, bearbeiten, archivieren, Vorschläge bestätigen/ablehnen), veröffentlicht jede Änderung auf `luna_project_project`, liest Vorschläge von
         `luna_core_project` (Status `VORGESCHLAGEN`).
       - **luna-core:** hält eine Kopie der Projekte; die KI bekommt die aktiven und vorgeschlagenen Projekte des
         Bereichs der Eingabe (Name, Beschreibung) und wählt keins oder eins oder **schlägt ein neues vor**; Projektnamen
@@ -100,7 +100,7 @@ Noch offen (bitte hier eintragen, sobald entschieden):
         Projekte (ID, Bereich, Status), um ein unbekanntes oder fremdes Projekt mit `400` abzulehnen; wird ein
         Vorschlag abgelehnt, entfernen sie die Zuordnung (archivierte Projekte behalten sie).
       - **Frontend:** Navigationspunkt „Projekte“ (Liste, Details, Vorschläge bestätigen/umbenennen/ablehnen),
-        Projektfeld in Schnelleingabe und Details, Filter und Projektmarke in allen Listen; Wireframes in
+        Formular „Neues Projekt“, Projektfeld in Schnelleingabe und Details, Filter und Projektmarke in allen Listen; Wireframes in
         [frontend/docs](frontend/docs/README.md) vor der Umsetzung, E2E-Tests.
 
   Keiner dieser Schritte ist ohne ausdrücklichen Auftrag umzusetzen.

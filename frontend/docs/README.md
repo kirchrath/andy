@@ -219,6 +219,7 @@ Umschalter der Lebensbereiche.
 |---|---|
 | Projekte, Liste (Desktop / Smartphone) | [projects-desktop.svg](projects-desktop.svg), [projects-mobile.svg](projects-mobile.svg) |
 | Projekte, Vorschläge von Luna bestätigen oder ablehnen | [projects-suggestions-desktop.svg](projects-suggestions-desktop.svg) |
+| Projekt manuell anlegen (Desktop / Smartphone) | [project-new-desktop.svg](project-new-desktop.svg), [project-new-mobile.svg](project-new-mobile.svg) |
 | Projekt, Details und Bearbeiten | [project-detail-desktop.svg](project-detail-desktop.svg) |
 | Projekt, Vorschlag von Luna (Details) | [project-suggestion-detail-desktop.svg](project-suggestion-detail-desktop.svg) |
 | Schnelleingabe mit Projekt (Desktop / Smartphone) | [quick-input-project-desktop.svg](quick-input-project-desktop.svg), [quick-input-project-mobile.svg](quick-input-project-mobile.svg) |
@@ -232,10 +233,15 @@ Umschalter der Lebensbereiche.
 - **Liste:** Umschalter Aktiv (Standard) / Vorgeschlagen (mit Anzahl) / Archiviert / Alle. Je Projekt Name,
   Beschreibung und Bereichs-Icon. Gibt es Vorschläge, weist ein Hinweis über der Liste darauf hin. „Neues Projekt“
   öffnet das Formular der Details. Die Liste folgt dem Umschalter der Lebensbereiche.
+- **Manuell anlegen:** „Neues Projekt“ in der Liste (Route `/projects/new`) öffnet ein Formular mit Name (Pflicht),
+  Beschreibung (optional) und Lebensbereich (Chips „Privat“ / „Beruflich“, vorbelegt mit dem angezeigten Bereich, bei
+  „Alle Bereiche“ mit dem zuletzt gewählten; ein ausgeblendeter Bereich fehlt). „Anlegen“ erzeugt das Projekt sofort im
+  Status **Aktiv** und führt zu seinen Details; ein doppelter Name im Bereich wird mit einem Hinweis am Feld abgelehnt.
+  Der Bereich lässt sich danach nicht mehr ändern.
 - **Vorschläge:** Zeile mit Marke „Vorschlag“, Bereich, Alter und den Knöpfen „Bestätigen“ (→ Aktiv) und „Ablehnen“
   (→ Abgelehnt, die Zuordnungen entfallen); der Name führt zu den Details, wo sich ein Vorschlag vor dem Bestätigen
   umbenennen lässt.
-- **Details:** Name (Pflicht), Beschreibung, Bereich (nur Anzeige, nicht änderbar), Speichern mit `version`
+- **Details:** Name (Pflicht), Beschreibung, Bereich (nur Anzeige, nicht änderbar; angelegt wird er im Formular „Neues Projekt“), Speichern mit `version`
   (Konflikt-Hinweis wie bei den Elementen), „Archivieren“ bzw. bei Archivierten „Wieder aktivieren“. Darunter
   „Elemente des Projekts“ in vier Gruppen (Aufgaben, Termine, Notizen, Warnungen), je mit Anzahl und Links zu den
   Details; das Frontend lädt sie mit `?project=` aus den vier Element-Services.
