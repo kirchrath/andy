@@ -1,5 +1,7 @@
 package de.kirchrath.luna.alert.services;
 
+import java.util.UUID;
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.stereotype.Service;
@@ -9,8 +11,10 @@ import de.kirchrath.luna.alert.converter.AlertConverter;
 import de.kirchrath.luna.alert.data.entity.CoreAlertProjection;
 import de.kirchrath.luna.alert.data.entity.Alert;
 import de.kirchrath.luna.alert.data.entity.AlertSource;
+import de.kirchrath.luna.alert.data.entity.ProjectStatus;
 import de.kirchrath.luna.alert.data.repository.CoreAlertProjectionRepository;
 import de.kirchrath.luna.alert.data.repository.AlertRepository;
+import de.kirchrath.luna.alert.data.repository.ProjectProjectionRepository;
 import de.kirchrath.luna.alert.dto.core.AlertEventDto;
 import lombok.extern.slf4j.Slf4j;
 
@@ -21,6 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 public class CoreAlertDomainService {
 
     private final CoreAlertProjectionRepository projectionRepository;
+    private final ProjectProjectionRepository projectProjectionRepository;
     private final AlertRepository alertRepository;
     private final JdbcAggregateTemplate aggregateTemplate;
     private final AlertConverter alertConverter;
@@ -28,11 +33,13 @@ public class CoreAlertDomainService {
 
     public CoreAlertDomainService(
             CoreAlertProjectionRepository projectionRepository,
+            ProjectProjectionRepository projectProjectionRepository,
             AlertRepository alertRepository,
             JdbcAggregateTemplate aggregateTemplate,
             AlertConverter alertConverter,
             ApplicationEventPublisher eventPublisher) {
         this.projectionRepository = projectionRepository;
+        this.projectProjectionRepository = projectProjectionRepository;
         this.alertRepository = alertRepository;
         this.aggregateTemplate = aggregateTemplate;
         this.alertConverter = alertConverter;
@@ -45,7 +52,7 @@ public class CoreAlertDomainService {
         if (projection.isEmpty()) {
             // The projection has no optimistic lock, so Spring Data cannot tell a new one from an existing one.
             aggregateTemplate.insert(new CoreAlertProjection(null, event.getId(), coreVersion));
-            publish(alertRepository.save(alertConverter.fromCore(event)));
+            publish(alertRepository.save(alertConverter.fromCore(event, usableProject(event))));
             return;
         }
         if (projection.get().version() >= coreVersion) {
@@ -57,6 +64,17 @@ public class CoreAlertDomainService {
         var alert = alertRepository.findBySourceAndSourceId(AlertSource.CORE, event.getId()).orElseThrow();
         // Alerts are not edited by the user, so newer content of luna-core is always applied.
         publish(alertRepository.save(alertConverter.applyCore(alert, event)));
+    }
+
+    /** A project that was rejected already (its event can overtake the one of the alert) is not assigned. */
+    private UUID usableProject(AlertEventDto event) {
+        var projectId = event.getProjectId();
+        if (projectId == null) {
+            return null;
+        }
+        return projectProjectionRepository.findByProjectId(projectId)
+                .filter(project -> project.status() == ProjectStatus.REJECTED)
+                .isPresent() ? null : projectId;
     }
 
     private void publish(Alert alert) {

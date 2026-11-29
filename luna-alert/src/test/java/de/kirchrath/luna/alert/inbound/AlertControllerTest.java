@@ -1,16 +1,20 @@
 package de.kirchrath.luna.alert.inbound;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -22,14 +26,18 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import de.kirchrath.luna.alert.config.TestcontainersConfig;
 import de.kirchrath.luna.alert.data.entity.Alert;
+import de.kirchrath.luna.alert.data.entity.ProjectProjection;
+import de.kirchrath.luna.alert.data.entity.ProjectStatus;
 import de.kirchrath.luna.alert.data.entity.AlertSeverity;
 import de.kirchrath.luna.alert.data.entity.AlertSource;
 import de.kirchrath.luna.alert.data.entity.AlertStatus;
 import de.kirchrath.luna.alert.data.entity.LifeArea;
 import de.kirchrath.luna.alert.data.repository.AlertRepository;
+import de.kirchrath.luna.alert.data.repository.ProjectProjectionRepository;
 import de.kirchrath.luna.alert.data.repository.CoreAlertProjectionRepository;
 
 @SpringBootTest
@@ -48,8 +56,12 @@ class AlertControllerTest {
     @Autowired
     private CoreAlertProjectionRepository projectionRepository;
 
+    @Autowired
+    private ProjectProjectionRepository projectProjectionRepository;
+
     @BeforeEach
     void setUp() {
+        projectProjectionRepository.deleteAll();
         alertRepository.deleteAll();
         projectionRepository.deleteAll();
     }
@@ -274,6 +286,108 @@ class AlertControllerTest {
                 .severityRank(severityRank)
                 .affectedSystem("nas01")
                 .status(status)
+                .build());
+    }
+
+    @Test
+    void thatListingAlertsByProjectShouldResultIntoTheAlertsOfThisProjectOnly() throws Exception {
+        // given
+        var projectId = UUID.randomUUID();
+        var open = saveInProject(LifeArea.PERSONAL, projectId, AlertStatus.OPEN);
+        var resolved = saveInProject(LifeArea.PERSONAL, projectId, AlertStatus.RESOLVED);
+        saveInProject(LifeArea.PERSONAL, UUID.randomUUID(), AlertStatus.OPEN);
+        saveInProject(LifeArea.PERSONAL, null, AlertStatus.OPEN);
+
+        // when / then
+        mockMvc.perform(get("/alerts").param("project", projectId.toString()).with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id")
+                        .value(containsInAnyOrder(open.id().toString(), resolved.id().toString())))
+                .andExpect(jsonPath("$.items[0].projectId").value(projectId.toString()))
+                .andExpect(jsonPath("$.totalCount").value(2));
+        mockMvc.perform(get("/alerts").param("project", projectId.toString()).param("status", "OPEN").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains(open.id().toString())));
+    }
+
+    @Test
+    void thatSettingAnActiveProjectOfTheAreaShouldResultIntoAnAlertWithThatProject() throws Exception {
+        // given
+        var alert = saveInProject(LifeArea.PERSONAL, null, AlertStatus.OPEN);
+        var projectId = project(LifeArea.PERSONAL, ProjectStatus.ACTIVE);
+
+        // when / then
+        mockMvc.perform(updateProject(alert, projectId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectId").value(projectId.toString()))
+                .andExpect(jsonPath("$.audit.version").value(1));
+        assertThat(alertRepository.findById(alert.id())).get().extracting(Alert::projectId).isEqualTo(projectId);
+    }
+
+    @Test
+    void thatSettingAnUnknownOrForeignOrInactiveProjectShouldResultIntoABadRequest() throws Exception {
+        // given
+        var alert = saveInProject(LifeArea.PERSONAL, null, AlertStatus.OPEN);
+        var projects = List.of(
+                UUID.randomUUID(),
+                project(LifeArea.WORK, ProjectStatus.ACTIVE),
+                project(LifeArea.PERSONAL, ProjectStatus.ARCHIVED),
+                project(LifeArea.PERSONAL, ProjectStatus.PROPOSED));
+
+        // when / then
+        for (var projectId : projects) {
+            mockMvc.perform(updateProject(alert, projectId)).andExpect(status().isBadRequest());
+        }
+        assertThat(alertRepository.findById(alert.id())).get().extracting(Alert::projectId).isNull();
+    }
+
+    @Test
+    void thatSettingTheSameArchivedProjectAgainKeepsItAndNoProjectIdRemovesIt() throws Exception {
+        // given
+        var projectId = project(LifeArea.PERSONAL, ProjectStatus.ARCHIVED);
+        var alert = saveInProject(LifeArea.PERSONAL, projectId, AlertStatus.OPEN);
+
+        // when / then
+        mockMvc.perform(updateProject(alert, projectId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectId").value(projectId.toString()));
+        mockMvc.perform(updateProject(alert, null))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectId").doesNotExist());
+    }
+
+    @Test
+    void thatSettingTheProjectOfAnUnknownAlertShouldResultIntoNotFound() throws Exception {
+        // when / then
+        mockMvc.perform(put("/alerts/{id}/project", UUID.randomUUID()).with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isNotFound());
+    }
+
+    private MockHttpServletRequestBuilder updateProject(Alert alert, UUID projectId) {
+        var body = projectId == null ? "{}" : "{\"projectId\": \"" + projectId + "\"}";
+        return put("/alerts/{id}/project", alert.id()).with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                .content(body);
+    }
+
+    private UUID project(LifeArea area, ProjectStatus status) {
+        var projectId = UUID.randomUUID();
+        projectProjectionRepository.save(new ProjectProjection(null, projectId, 0, area, status));
+        return projectId;
+    }
+
+    private Alert saveInProject(LifeArea area, UUID projectId, AlertStatus status) {
+        return alertRepository.save(Alert.builder()
+                .source(AlertSource.CORE)
+                .sourceId(UUID.randomUUID())
+                .area(area)
+                .projectId(projectId)
+                .status(status)
+                .title("Disk almost full")
+                .message("Volume 1 is 94 % full")
+                .severity(AlertSeverity.CRITICAL)
+                .severityRank(0)
+                .affectedSystem("nas01")
                 .build());
     }
 

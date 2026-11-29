@@ -1,6 +1,7 @@
 package de.kirchrath.luna.alert.converter;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,8 +34,9 @@ public class AlertConverter {
     }
 
     /** A new, open alert from an alert event of luna-core. */
-    public Alert fromCore(de.kirchrath.luna.alert.dto.core.AlertEventDto event) {
+    public Alert fromCore(de.kirchrath.luna.alert.dto.core.AlertEventDto event, UUID projectId) {
         return applyCore(Alert.builder()
+                .projectId(projectId)
                 .source(AlertSource.CORE)
                 .sourceId(event.getId())
                 .area(alertMapper.toEntity(event.getArea()))
@@ -42,7 +44,7 @@ public class AlertConverter {
                 .build(), event);
     }
 
-    /** The content of a newer alert event of luna-core; status, origin and audit stay. */
+    /** The content of a newer alert event of luna-core; status, origin, audit and project stay. */
     public Alert applyCore(Alert alert, de.kirchrath.luna.alert.dto.core.AlertEventDto event) {
         AlertEventDataDto data = event.getData();
         var severity = alertMapper.toEntity(data.getSeverity());

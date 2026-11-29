@@ -32,8 +32,11 @@ import de.kirchrath.luna.alert.data.entity.AlertSeverity;
 import de.kirchrath.luna.alert.data.entity.AlertSource;
 import de.kirchrath.luna.alert.data.entity.AlertStatus;
 import de.kirchrath.luna.alert.data.entity.LifeArea;
+import de.kirchrath.luna.alert.data.entity.ProjectProjection;
+import de.kirchrath.luna.alert.data.entity.ProjectStatus;
 import de.kirchrath.luna.alert.data.repository.CoreAlertProjectionRepository;
 import de.kirchrath.luna.alert.data.repository.AlertRepository;
+import de.kirchrath.luna.alert.data.repository.ProjectProjectionRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -56,6 +59,9 @@ class CoreAlertEventIntegrationTest {
     private CoreAlertProjectionRepository projectionRepository;
 
     @Autowired
+    private ProjectProjectionRepository projectProjectionRepository;
+
+    @Autowired
     private JsonMapper jsonMapper;
 
     private KafkaTemplate<UUID, String> coreProducer;
@@ -65,6 +71,7 @@ class CoreAlertEventIntegrationTest {
     void setUp() {
         alertRepository.deleteAll();
         projectionRepository.deleteAll();
+        projectProjectionRepository.deleteAll();
         var bootstrapServers = String.join(",", kafkaConnectionDetails.getBootstrapServers());
         coreProducer = new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(
                 KafkaTestUtils.producerProps(bootstrapServers), new UUIDSerializer(), new StringSerializer()));
@@ -175,6 +182,47 @@ class CoreAlertEventIntegrationTest {
     }
 
     @Test
+    void thatACoreAlertWithAProjectShouldResultIntoAlertWithThatProjectUnlessItWasRejected() {
+        // given
+        var projectId = UUID.randomUUID();
+        var rejectedId = UUID.randomUUID();
+        projectProjectionRepository.save(new ProjectProjection(null, rejectedId, 1, LifeArea.WORK, ProjectStatus.REJECTED));
+        projectProjectionRepository.save(new ProjectProjection(null, projectId, 1, LifeArea.WORK, ProjectStatus.ACTIVE));
+        var withProject = UUID.randomUUID();
+        var withRejected = UUID.randomUUID();
+
+        // when
+        sendCoreAlert(withProject, 0, "NAS disk almost full", "CRITICAL", projectId);
+        sendCoreAlert(withRejected, 0, "NAS disk almost full", "CRITICAL", rejectedId);
+
+        // then
+        await().atMost(TIMEOUT).until(
+                () -> alertRepository.findBySourceAndSourceId(AlertSource.CORE, withRejected).isPresent());
+        assertThat(alertRepository.findBySourceAndSourceId(AlertSource.CORE, withProject).orElseThrow().projectId())
+                .isEqualTo(projectId);
+        assertThat(alertRepository.findBySourceAndSourceId(AlertSource.CORE, withRejected).orElseThrow().projectId())
+                .isNull();
+    }
+
+    @Test
+    void thatANewerVersionOfACoreAlertShouldResultIntoTheKeptProject() {
+        // given
+        var projectId = UUID.randomUUID();
+        var coreAlertId = UUID.randomUUID();
+        sendCoreAlert(coreAlertId, 0, "NAS disk almost full", "CRITICAL", projectId);
+        awaitRecords(ALERT_TOPIC);
+
+        // when
+        sendCoreAlert(coreAlertId, 1, "NAS disk almost full", "CRITICAL", UUID.randomUUID());
+
+        // then
+        await().atMost(TIMEOUT).until(
+                () -> projectionRepository.findByCoreAlertId(coreAlertId).orElseThrow().version() == 1L);
+        assertThat(alertRepository.findBySourceAndSourceId(AlertSource.CORE, coreAlertId).orElseThrow().projectId())
+                .isEqualTo(projectId);
+    }
+
+    @Test
     void thatAnUnreadableCoreAlertShouldResultIntoTheDeadLetterTopicAfterTheRetries() {
         // given
         var coreAlertId = UUID.randomUUID();
@@ -204,12 +252,16 @@ class CoreAlertEventIntegrationTest {
     }
 
     private void sendCoreAlert(UUID coreAlertId, long version, String title, String severity) {
+        sendCoreAlert(coreAlertId, version, title, severity, null);
+    }
+
+    private void sendCoreAlert(UUID coreAlertId, long version, String title, String severity, UUID projectId) {
         var data = new java.util.LinkedHashMap<String, Object>();
         data.put("title", title);
         data.put("message", "Volume 1 is 94 % full");
         data.put("severity", severity);
         data.put("affectedSystem", "nas01");
-        var event = Map.of(
+        var event = new java.util.LinkedHashMap<String, Object>(Map.of(
                 "type", "ALERT",
                 "id", coreAlertId,
                 "area", "WORK",
@@ -217,7 +269,10 @@ class CoreAlertEventIntegrationTest {
                         "createdDate", "2026-11-26T10:00:00+01:00",
                         "lastModifiedDate", "2026-11-26T10:00:00+01:00",
                         "version", version),
-                "data", data);
+                "data", data));
+        if (projectId != null) {
+            event.put("projectId", projectId);
+        }
         coreProducer.send(CORE_ALERT_TOPIC, coreAlertId, jsonMapper.writeValueAsString(event)).join();
     }
 
@@ -226,11 +281,15 @@ class CoreAlertEventIntegrationTest {
     }
 
     private List<String> awaitRecords(String topic) {
+        return awaitRecords(topic, 1);
+    }
+
+    private List<String> awaitRecords(String topic, int count) {
         var values = new ArrayList<String>();
         await().atMost(TIMEOUT).until(() -> {
             KafkaTestUtils.getRecords(consumer, Duration.ofMillis(200)).records(topic)
                     .forEach(record -> values.add(record.value()));
-            return !values.isEmpty();
+            return values.size() >= count;
         });
         return values;
     }

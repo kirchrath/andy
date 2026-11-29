@@ -5,6 +5,39 @@ info:
 servers:
 - url: /api/luna-alert
 paths:
+  /alerts/{id}/project:
+    put:
+      tags:
+      - Alerts
+      operationId: updateAlertProject
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertProjectUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
   /alerts/{id}/resolve:
     post:
       tags:
@@ -109,6 +142,12 @@ paths:
           default: []
           items:
             $ref: "#/components/schemas/LifeAreaDto"
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
@@ -145,6 +184,12 @@ paths:
           description: Not Found
 components:
   schemas:
+    AlertProjectUpdateDto:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
     AlertDataDto:
       type: object
       properties:
@@ -171,6 +216,9 @@ components:
           format: uuid
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
       required:
       - area
       - message
@@ -250,6 +298,9 @@ components:
           format: uuid
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
         title:
           type: string
         severity:

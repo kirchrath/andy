@@ -74,7 +74,12 @@ app:
       core-alert: luna_core_alert
       core-alert-retry: luna_alert_alert_retry
       dlt: luna_alert_dlt
+      project: luna_project_project
+      project-retry: luna_alert_project_retry
       alert: luna_alert_alert
     retry:
       retries: 10
       delay: 10s
+    # Java types of the events of the consumed topics that differ from the default type, set per listener.
+    value-types:
+      project: de.kirchrath.luna.alert.dto.project.ProjectEventDto

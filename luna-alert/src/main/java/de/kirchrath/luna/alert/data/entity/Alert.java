@@ -21,6 +21,7 @@ public record Alert(
         AlertSource source,
         UUID sourceId,
         LifeArea area,
+        UUID projectId,
         String title,
         String message,
         AlertSeverity severity,

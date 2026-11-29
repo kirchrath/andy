@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import de.kirchrath.luna.alert.dto.AlertDto;
 import de.kirchrath.luna.alert.dto.AlertListDto;
+import de.kirchrath.luna.alert.dto.AlertProjectUpdateDto;
 import de.kirchrath.luna.alert.dto.AlertStatusDto;
 import de.kirchrath.luna.alert.dto.LifeAreaDto;
 
@@ -20,8 +21,9 @@ public class AlertApplicationService {
         this.alertDomainService = alertDomainService;
     }
 
-    public AlertListDto listAlerts(List<AlertStatusDto> statuses, List<LifeAreaDto> areas, Pageable pageable) {
-        return alertDomainService.listAlerts(statuses, areas, pageable);
+    public AlertListDto listAlerts(
+            List<AlertStatusDto> statuses, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
+        return alertDomainService.listAlerts(statuses, areas, project, pageable);
     }
 
     public AlertDto getAlert(UUID id) {
@@ -34,6 +36,10 @@ public class AlertApplicationService {
 
     public AlertDto resolveAlert(UUID id) {
         return alertDomainService.resolveAlert(id);
+    }
+
+    public AlertDto updateAlertProject(UUID id, AlertProjectUpdateDto update) {
+        return alertDomainService.updateAlertProject(id, update);
     }
 
     public AlertDto reopenAlert(UUID id) {
