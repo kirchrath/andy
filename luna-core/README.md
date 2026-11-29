@@ -28,7 +28,7 @@ Konventionen, Tech-Stack und Betrieb stehen in [AGENTS.md](../AGENTS.md).
 
 | # | Funktion | Status |
 |---|---|---|
-| 1 | Events aus unterschiedlichen Quellen empfangen | manuelle Eingabe umgesetzt; Kafka-Quellen _TODO_ |
+| 1 | Events aus unterschiedlichen Quellen empfangen | manuelle Eingabe und E-Mail (`luna-mail`) umgesetzt (Schritte 2 und 8); weitere Quellen siehe [AGENTS.md](../AGENTS.md) |
 | 2 | Eingehende Events per Spring AI analysieren | umgesetzt (Schritt 3) |
 | 3 | Anhand der Analyse entscheiden, welche neuen Elemente entstehen (z. B. Aufgabe, Alert) | umgesetzt (Schritte 3 und 4) |
 | 4 | Neue Events für die entstandenen Elemente erzeugen | umgesetzt (Schritt 4) |
@@ -310,7 +310,3 @@ Noch nicht entschieden (bitte hier eintragen, sobald entschieden):
 
 - **Fehlerformat:** Body von Fehlerantworten (z. B. `400`) ist noch nicht festgelegt und daher nicht in der
   OpenAPI-Spezifikation beschrieben. _TODO_
-
-- **Event-Daten weiterer Quellen:** Inhalt von `data` eingehender Events weiterer Quellen (z. B. E-Mail). _TODO_
-- **Zuordnung zu Fach-Backends:** Welches Backend ist für welchen Element-Typ zuständig?
-  (Entscheidung bei Konzeption des jeweiligen Fach-Backends) _TODO_
