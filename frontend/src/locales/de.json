@@ -125,9 +125,6 @@
     "loadError": "Die Aufgabe konnte nicht geladen werden.",
     "retry": "Erneut versuchen",
     "origin": "Herkunft",
-    "source": {
-      "CORE": "Aus der Schnelleingabe erkannt"
-    },
     "editedHint": "Bearbeitet: Neue Analyse-Ergebnisse überschreiben deine Änderungen nicht mehr.",
     "uneditedHint": "Neue Analyse-Ergebnisse aktualisieren diese Aufgabe, bis du sie bearbeitest.",
     "created": "Angelegt {{date}}",
@@ -185,9 +182,6 @@
     "loadError": "Die Notiz konnte nicht geladen werden.",
     "retry": "Erneut versuchen",
     "origin": "Herkunft",
-    "source": {
-      "CORE": "Aus der Schnelleingabe erkannt"
-    },
     "editedHint": "Bearbeitet: Neue Analyse-Ergebnisse überschreiben deine Änderungen nicht mehr.",
     "uneditedHint": "Neue Analyse-Ergebnisse aktualisieren diese Notiz, bis du sie bearbeitest.",
     "created": "Angelegt {{date}}",
@@ -252,9 +246,6 @@
     "retry": "Erneut versuchen",
     "loading": "Warnung wird geladen",
     "origin": "Herkunft",
-    "source": {
-      "CORE": "Aus der Schnelleingabe erkannt"
-    },
     "created": "Eingegangen {{date}}",
     "acknowledged": "Bestätigt {{date}}",
     "resolved": "Behoben {{date}}"
@@ -345,9 +336,6 @@
     "loadError": "Der Termin konnte nicht geladen werden.",
     "retry": "Erneut versuchen",
     "origin": "Herkunft",
-    "source": {
-      "CORE": "Aus der Schnelleingabe erkannt"
-    },
     "editedHint": "Bearbeitet: Neue Analyse-Ergebnisse überschreiben deine Änderungen nicht mehr.",
     "uneditedHint": "Neue Analyse-Ergebnisse aktualisieren diesen Termin, bis du ihn bearbeitest.",
     "created": "Angelegt {{date}}",
@@ -464,5 +452,12 @@
     "cancel": "Abbrechen",
     "invalid": "Andy konnte das Projekt nicht annehmen. Prüfe die Eingaben und versuche es erneut.",
     "failed": "Anlegen fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal."
+  },
+  "elementOrigin": {
+    "MANUAL": "Aus der Schnelleingabe erkannt",
+    "MAIL": "Aus einer E-Mail erkannt",
+    "unknown": "Von Andy aus einer Eingabe erkannt",
+    "from": "Von: {{from}}",
+    "subject": "Betreff: {{subject}}"
   }
 }

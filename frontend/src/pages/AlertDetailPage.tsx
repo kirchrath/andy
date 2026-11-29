@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, Eye, RotateCcw, Server, Sparkles } from 'lucide-react';
+import { Check, ChevronLeft, Eye, RotateCcw, Server } from 'lucide-react';
 import { observer } from 'mobx-react-lite';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,7 @@ import { useStores } from '../stores';
 import { RelativeTime } from '../ui';
 import { SeverityTag } from './SeverityTag';
 import { formatDateTime } from './taskDates';
+import { ElementOrigin } from './ElementOrigin';
 import { LifeAreaDetail } from './LifeArea';
 import { ProjectOrigin } from './ProjectTag';
 import { ProjectSelect } from './ProjectSelect';
@@ -132,10 +133,7 @@ const AlertDetail = observer(function AlertDetail({ alert }: { alert: AlertDto }
         <h2 id="alert-origin-title" className="title is-6">
           {t('alertDetail.origin')}
         </h2>
-        <p className="element-origin">
-          <Sparkles size={ICON_SIZE} aria-hidden="true" />
-          <span>{t(`alertDetail.source.${data.source}`)}</span>
-        </p>
+        <ElementOrigin origin={data.origin} />
         <LifeAreaDetail area={data.area} />
         <ProjectOrigin projectId={data.projectId} />
         <ProjectSelect

@@ -33,9 +33,13 @@ public class AppointmentConverter {
 
     /** A new, unedited and scheduled appointment from an appointment event of andy-core. */
     public Appointment fromCore(de.kirchrath.andy.appointment.dto.core.AppointmentEventDto event, UUID projectId) {
+        var origin = event.getOrigin();
         return applyCore(Appointment.builder()
                 .source(AppointmentSource.CORE)
                 .sourceId(event.getId())
+                .originSource(origin == null ? null : appointmentMapper.toEntity(origin.getSource()))
+                .originFrom(origin == null ? null : origin.getFrom())
+                .originSubject(origin == null ? null : origin.getSubject())
                 .area(appointmentMapper.toEntity(event.getArea()))
                 .status(AppointmentStatus.SCHEDULED)
                 .edited(false)

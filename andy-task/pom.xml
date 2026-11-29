@@ -195,7 +195,7 @@
                             <generateModelTests>false</generateModelTests>
                             <generateModelDocumentation>false</generateModelDocumentation>
                             <generateSupportingFiles>false</generateSupportingFiles>
-                            <modelsToGenerate>TaskEventDto,TaskEventDataDto,TaskPriorityDto,LifeAreaDto,AuditDto</modelsToGenerate>
+                            <modelsToGenerate>TaskEventDto,TaskEventDataDto,TaskPriorityDto,LifeAreaDto,AuditDto,ElementOriginDto,InboundEventSourceDto</modelsToGenerate>
                             <configOptions>
                                 <useSpringBoot3>true</useSpringBoot3>
                                 <openApiNullable>false</openApiNullable>

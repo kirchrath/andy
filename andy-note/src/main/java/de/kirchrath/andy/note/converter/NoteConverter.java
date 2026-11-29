@@ -30,9 +30,13 @@ public class NoteConverter {
 
     /** A new, unedited and active note from a note event of andy-core. */
     public Note fromCore(de.kirchrath.andy.note.dto.core.NoteEventDto event, UUID projectId) {
+        var origin = event.getOrigin();
         return applyCore(Note.builder()
                 .source(NoteSource.CORE)
                 .sourceId(event.getId())
+                .originSource(origin == null ? null : noteMapper.toEntity(origin.getSource()))
+                .originFrom(origin == null ? null : origin.getFrom())
+                .originSubject(origin == null ? null : origin.getSubject())
                 .area(noteMapper.toEntity(event.getArea()))
                 .status(NoteStatus.ACTIVE)
                 .edited(false)

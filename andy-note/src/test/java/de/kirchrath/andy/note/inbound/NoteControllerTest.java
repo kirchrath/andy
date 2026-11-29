@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import de.kirchrath.andy.note.config.TestcontainersConfig;
 import de.kirchrath.andy.note.data.entity.LifeArea;
 import de.kirchrath.andy.note.data.entity.Note;
+import de.kirchrath.andy.note.data.entity.OriginSource;
 import de.kirchrath.andy.note.data.entity.NoteSource;
 import de.kirchrath.andy.note.data.entity.NoteStatus;
 import de.kirchrath.andy.note.data.repository.CoreNoteProjectionRepository;
@@ -373,6 +374,28 @@ class NoteControllerTest {
                 .status(status)
                 .edited(false)
                 .build());
+    }
+
+    @Test
+    void thatGettingNoteWithOriginShouldResultIntoItsOrigin() throws Exception {
+        // given
+        var saved = save("Owners meeting", NoteStatus.ACTIVE, LifeArea.PERSONAL, null);
+        var withOrigin = noteRepository.save(saved.toBuilder()
+                .originSource(OriginSource.MAIL)
+                .originFrom("Power company <billing@power.test>")
+                .originSubject("Invoice 4711")
+                .build());
+        var withoutOrigin = save("Owners meeting", NoteStatus.ACTIVE, LifeArea.PERSONAL, null);
+
+        // when / then
+        mockMvc.perform(get("/notes/{id}", withOrigin.id()).with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.origin.source").value("MAIL"))
+                .andExpect(jsonPath("$.data.origin.from").value("Power company <billing@power.test>"))
+                .andExpect(jsonPath("$.data.origin.subject").value("Invoice 4711"));
+        mockMvc.perform(get("/notes/{id}", withoutOrigin.id()).with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.origin").doesNotExist());
     }
 
     @Test

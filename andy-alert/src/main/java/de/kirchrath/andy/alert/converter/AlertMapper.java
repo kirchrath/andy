@@ -5,6 +5,7 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 
 import de.kirchrath.andy.alert.data.entity.Alert;
+import de.kirchrath.andy.alert.data.entity.OriginSource;
 import de.kirchrath.andy.alert.data.entity.AlertSeverity;
 import de.kirchrath.andy.alert.data.entity.AlertStatus;
 import de.kirchrath.andy.alert.data.entity.LifeArea;
@@ -14,11 +15,13 @@ import de.kirchrath.andy.alert.dto.AlertEventDto;
 import de.kirchrath.andy.alert.dto.AlertListItemDto;
 import de.kirchrath.andy.alert.dto.AlertStatusDto;
 import de.kirchrath.andy.alert.dto.AuditDto;
+import de.kirchrath.andy.alert.dto.ElementOriginDto;
 import de.kirchrath.andy.alert.dto.LifeAreaDto;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface AlertMapper {
 
+    @Mapping(target = "origin", source = ".", conditionExpression = "java(alert.originSource() != null)")
     AlertDataDto toDataDto(Alert alert);
 
     AuditDto toAuditDto(Alert alert);
@@ -40,4 +43,11 @@ public interface AlertMapper {
     LifeArea toEntity(LifeAreaDto area);
 
     LifeArea toEntity(de.kirchrath.andy.alert.dto.core.LifeAreaDto area);
+
+    @Mapping(target = "source", source = "originSource")
+    @Mapping(target = "from", source = "originFrom")
+    @Mapping(target = "subject", source = "originSubject")
+    ElementOriginDto toOriginDto(Alert alert);
+
+    OriginSource toEntity(de.kirchrath.andy.alert.dto.core.InboundEventSourceDto source);
 }

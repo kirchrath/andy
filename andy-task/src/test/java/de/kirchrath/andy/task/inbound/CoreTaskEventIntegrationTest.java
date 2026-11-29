@@ -33,6 +33,7 @@ import de.kirchrath.andy.task.data.entity.Task;
 import de.kirchrath.andy.task.data.entity.LifeArea;
 import de.kirchrath.andy.task.data.entity.TaskPriority;
 import de.kirchrath.andy.task.data.entity.TaskSource;
+import de.kirchrath.andy.task.data.entity.OriginSource;
 import de.kirchrath.andy.task.data.entity.TaskStatus;
 import de.kirchrath.andy.task.data.entity.ProjectProjection;
 import de.kirchrath.andy.task.data.entity.ProjectStatus;
@@ -230,6 +231,39 @@ class CoreTaskEventIntegrationTest {
     }
 
     @Test
+    void thatACoreTaskWithAnEmailOriginShouldResultIntoTaskWithSourceSenderAndSubject() {
+        // given
+        var coreTaskId = UUID.randomUUID();
+        var origin = Map.<String, Object>of("source", "MAIL", "from", "Power company <billing@power.test>", "subject", "Invoice 4711");
+
+        // when
+        sendCoreTask(coreTaskId, 0, "Pay the electricity bill", "HIGH", null, origin);
+
+        // then
+        var event = awaitRecord(TASK_TOPIC);
+        var task = taskRepository.findBySourceAndSourceId(TaskSource.CORE, coreTaskId).orElseThrow();
+        assertThat(task.originSource()).isEqualTo(OriginSource.MAIL);
+        assertThat(task.originFrom()).isEqualTo("Power company <billing@power.test>");
+        assertThat(task.originSubject()).isEqualTo("Invoice 4711");
+        assertThat(event.get("data").get("origin").get("source").asString()).isEqualTo("MAIL");
+        assertThat(event.get("data").get("origin").get("from").asString()).isEqualTo("Power company <billing@power.test>");
+    }
+
+    @Test
+    void thatACoreTaskWithoutOriginShouldResultIntoTaskWithoutOrigin() {
+        // given
+        var coreTaskId = UUID.randomUUID();
+
+        // when
+        sendCoreTask(coreTaskId, 0, "Pay the electricity bill", "HIGH");
+
+        // then
+        awaitRecord(TASK_TOPIC);
+        var task = taskRepository.findBySourceAndSourceId(TaskSource.CORE, coreTaskId).orElseThrow();
+        assertThat(task.originSource()).isNull();
+    }
+
+    @Test
     void thatAnUnreadableCoreTaskShouldResultIntoTheDeadLetterTopicAfterTheRetries() {
         // given
         var coreTaskId = UUID.randomUUID();
@@ -263,6 +297,10 @@ class CoreTaskEventIntegrationTest {
     }
 
     private void sendCoreTask(UUID coreTaskId, long version, String title, String priority, UUID projectId) {
+        sendCoreTask(coreTaskId, version, title, priority, projectId, null);
+    }
+
+    private void sendCoreTask(UUID coreTaskId, long version, String title, String priority, UUID projectId, Map<String, Object> origin) {
         var data = new java.util.LinkedHashMap<String, Object>();
         data.put("title", title);
         data.put("description", "Before the end of the month");
@@ -279,6 +317,9 @@ class CoreTaskEventIntegrationTest {
                 "data", data));
         if (projectId != null) {
             event.put("projectId", projectId);
+        }
+        if (origin != null) {
+            event.put("origin", origin);
         }
         coreProducer.send(CORE_TASK_TOPIC, coreTaskId, jsonMapper.writeValueAsString(event)).join();
     }

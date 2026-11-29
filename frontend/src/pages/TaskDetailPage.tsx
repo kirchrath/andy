@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, RotateCcw, Sparkles } from 'lucide-react';
+import { Check, ChevronLeft, RotateCcw } from 'lucide-react';
 import { observer } from 'mobx-react-lite';
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { PATHS, ID_PARAMETER } from '../navigation';
 import { useStores } from '../stores';
 import { ChipGroup, RelativeTime } from '../ui';
 import { formatDateTime, fromDueDateInput, toDueDateInput } from './taskDates';
+import { ElementOrigin } from './ElementOrigin';
 import { LifeAreaDetail } from './LifeArea';
 import { ProjectOrigin } from './ProjectTag';
 import { ProjectSelect } from './ProjectSelect';
@@ -130,10 +131,7 @@ const TaskDetail = observer(function TaskDetail({ task }: { task: TaskDto }) {
         <h2 id="task-origin-title" className="title is-6">
           {t('taskDetail.origin')}
         </h2>
-        <p className="task-origin">
-          <Sparkles size={ICON_SIZE} aria-hidden="true" />
-          <span>{t(`taskDetail.source.${data.source}`)}</span>
-        </p>
+        <ElementOrigin origin={data.origin} />
         <LifeAreaDetail area={data.area} />
         <ProjectOrigin projectId={data.projectId} />
         <p className="is-size-7 has-text-grey">

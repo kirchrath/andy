@@ -6,8 +6,10 @@ import org.mapstruct.MappingConstants;
 
 import de.kirchrath.andy.note.data.entity.LifeArea;
 import de.kirchrath.andy.note.data.entity.Note;
+import de.kirchrath.andy.note.data.entity.OriginSource;
 import de.kirchrath.andy.note.data.entity.NoteStatus;
 import de.kirchrath.andy.note.dto.AuditDto;
+import de.kirchrath.andy.note.dto.ElementOriginDto;
 import de.kirchrath.andy.note.dto.LifeAreaDto;
 import de.kirchrath.andy.note.dto.NoteDataDto;
 import de.kirchrath.andy.note.dto.NoteDto;
@@ -18,6 +20,7 @@ import de.kirchrath.andy.note.dto.NoteStatusDto;
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface NoteMapper {
 
+    @Mapping(target = "origin", source = ".", conditionExpression = "java(note.originSource() != null)")
     NoteDataDto toDataDto(Note note);
 
     AuditDto toAuditDto(Note note);
@@ -38,4 +41,11 @@ public interface NoteMapper {
     LifeArea toEntity(LifeAreaDto area);
 
     LifeArea toEntity(de.kirchrath.andy.note.dto.core.LifeAreaDto area);
+
+    @Mapping(target = "source", source = "originSource")
+    @Mapping(target = "from", source = "originFrom")
+    @Mapping(target = "subject", source = "originSubject")
+    ElementOriginDto toOriginDto(Note note);
+
+    OriginSource toEntity(de.kirchrath.andy.note.dto.core.InboundEventSourceDto source);
 }

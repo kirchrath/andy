@@ -35,10 +35,14 @@ public class AlertConverter {
 
     /** A new, open alert from an alert event of andy-core. */
     public Alert fromCore(de.kirchrath.andy.alert.dto.core.AlertEventDto event, UUID projectId) {
+        var origin = event.getOrigin();
         return applyCore(Alert.builder()
                 .projectId(projectId)
                 .source(AlertSource.CORE)
                 .sourceId(event.getId())
+                .originSource(origin == null ? null : alertMapper.toEntity(origin.getSource()))
+                .originFrom(origin == null ? null : origin.getFrom())
+                .originSubject(origin == null ? null : origin.getSubject())
                 .area(alertMapper.toEntity(event.getArea()))
                 .status(AlertStatus.OPEN)
                 .build(), event);

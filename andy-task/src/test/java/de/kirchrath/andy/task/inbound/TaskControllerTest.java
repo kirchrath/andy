@@ -33,6 +33,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import de.kirchrath.andy.task.config.TestcontainersConfig;
 import de.kirchrath.andy.task.data.entity.LifeArea;
 import de.kirchrath.andy.task.data.entity.Task;
+import de.kirchrath.andy.task.data.entity.OriginSource;
 import de.kirchrath.andy.task.data.repository.ProjectProjectionRepository;
 import de.kirchrath.andy.task.data.entity.ProjectStatus;
 import de.kirchrath.andy.task.data.entity.ProjectProjection;
@@ -413,6 +414,28 @@ class TaskControllerTest {
                 .completedDate(null)
                 .edited(false)
                 .build());
+    }
+
+    @Test
+    void thatGettingTaskWithOriginShouldResultIntoItsOrigin() throws Exception {
+        // given
+        var saved = saveInProject(LifeArea.PERSONAL, null, TaskStatus.OPEN);
+        var withOrigin = taskRepository.save(saved.toBuilder()
+                .originSource(OriginSource.MAIL)
+                .originFrom("Power company <billing@power.test>")
+                .originSubject("Invoice 4711")
+                .build());
+        var withoutOrigin = saveInProject(LifeArea.PERSONAL, null, TaskStatus.OPEN);
+
+        // when / then
+        mockMvc.perform(get("/tasks/{id}", withOrigin.id()).with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.origin.source").value("MAIL"))
+                .andExpect(jsonPath("$.data.origin.from").value("Power company <billing@power.test>"))
+                .andExpect(jsonPath("$.data.origin.subject").value("Invoice 4711"));
+        mockMvc.perform(get("/tasks/{id}", withoutOrigin.id()).with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.origin").doesNotExist());
     }
 
     @Test

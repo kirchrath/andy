@@ -32,6 +32,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import de.kirchrath.andy.appointment.config.TestcontainersConfig;
 import de.kirchrath.andy.appointment.data.entity.Appointment;
+import de.kirchrath.andy.appointment.data.entity.OriginSource;
 import de.kirchrath.andy.appointment.data.repository.ProjectProjectionRepository;
 import de.kirchrath.andy.appointment.data.entity.ProjectStatus;
 import de.kirchrath.andy.appointment.data.entity.ProjectProjection;
@@ -464,6 +465,28 @@ class AppointmentControllerTest {
                 .effectiveEnd(java.time.OffsetDateTime.parse("2026-12-03T09:00:00+01:00"))
                 .edited(false)
                 .build());
+    }
+
+    @Test
+    void thatGettingAppointmentWithOriginShouldResultIntoItsOrigin() throws Exception {
+        // given
+        var saved = saveInProject(LifeArea.PERSONAL, null, AppointmentStatus.SCHEDULED);
+        var withOrigin = appointmentRepository.save(saved.toBuilder()
+                .originSource(OriginSource.MAIL)
+                .originFrom("Power company <billing@power.test>")
+                .originSubject("Invoice 4711")
+                .build());
+        var withoutOrigin = saveInProject(LifeArea.PERSONAL, null, AppointmentStatus.SCHEDULED);
+
+        // when / then
+        mockMvc.perform(get("/appointments/{id}", withOrigin.id()).with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.origin.source").value("MAIL"))
+                .andExpect(jsonPath("$.data.origin.from").value("Power company <billing@power.test>"))
+                .andExpect(jsonPath("$.data.origin.subject").value("Invoice 4711"));
+        mockMvc.perform(get("/appointments/{id}", withoutOrigin.id()).with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.origin").doesNotExist());
     }
 
     @Test

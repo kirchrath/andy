@@ -31,6 +31,7 @@ import de.kirchrath.andy.note.config.TestcontainersConfig;
 import de.kirchrath.andy.note.data.entity.Note;
 import de.kirchrath.andy.note.data.entity.LifeArea;
 import de.kirchrath.andy.note.data.entity.NoteSource;
+import de.kirchrath.andy.note.data.entity.OriginSource;
 import de.kirchrath.andy.note.data.entity.NoteStatus;
 import de.kirchrath.andy.note.data.repository.CoreNoteProjectionRepository;
 import de.kirchrath.andy.note.data.entity.ProjectProjection;
@@ -225,6 +226,39 @@ class CoreNoteEventIntegrationTest {
     }
 
     @Test
+    void thatACoreNoteWithAnEmailOriginShouldResultIntoNoteWithSourceSenderAndSubject() {
+        // given
+        var coreNoteId = UUID.randomUUID();
+        var origin = Map.<String, Object>of("source", "MAIL", "from", "Power company <billing@power.test>", "subject", "Invoice 4711");
+
+        // when
+        sendCoreNote(coreNoteId, 0, "Owners meeting", "Roof will be renovated in May", null, origin);
+
+        // then
+        var event = awaitRecord(NOTE_TOPIC);
+        var note = noteRepository.findBySourceAndSourceId(NoteSource.CORE, coreNoteId).orElseThrow();
+        assertThat(note.originSource()).isEqualTo(OriginSource.MAIL);
+        assertThat(note.originFrom()).isEqualTo("Power company <billing@power.test>");
+        assertThat(note.originSubject()).isEqualTo("Invoice 4711");
+        assertThat(event.get("data").get("origin").get("source").asString()).isEqualTo("MAIL");
+        assertThat(event.get("data").get("origin").get("from").asString()).isEqualTo("Power company <billing@power.test>");
+    }
+
+    @Test
+    void thatACoreNoteWithoutOriginShouldResultIntoNoteWithoutOrigin() {
+        // given
+        var coreNoteId = UUID.randomUUID();
+
+        // when
+        sendCoreNote(coreNoteId, 0, "Owners meeting", "Roof will be renovated in May");
+
+        // then
+        awaitRecord(NOTE_TOPIC);
+        var note = noteRepository.findBySourceAndSourceId(NoteSource.CORE, coreNoteId).orElseThrow();
+        assertThat(note.originSource()).isNull();
+    }
+
+    @Test
     void thatAnUnreadableCoreNoteShouldResultIntoTheDeadLetterTopicAfterTheRetries() {
         // given
         var coreNoteId = UUID.randomUUID();
@@ -258,6 +292,10 @@ class CoreNoteEventIntegrationTest {
     }
 
     private void sendCoreNote(UUID coreNoteId, long version, String title, String summary, UUID projectId) {
+        sendCoreNote(coreNoteId, version, title, summary, projectId, null);
+    }
+
+    private void sendCoreNote(UUID coreNoteId, long version, String title, String summary, UUID projectId, Map<String, Object> origin) {
         var data = new java.util.LinkedHashMap<String, Object>();
         data.put("title", title);
         data.put("summary", summary);
@@ -272,6 +310,9 @@ class CoreNoteEventIntegrationTest {
                 "data", data));
         if (projectId != null) {
             event.put("projectId", projectId);
+        }
+        if (origin != null) {
+            event.put("origin", origin);
         }
         coreProducer.send(CORE_NOTE_TOPIC, coreNoteId, jsonMapper.writeValueAsString(event)).join();
     }

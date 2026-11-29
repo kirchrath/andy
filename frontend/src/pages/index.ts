@@ -4,6 +4,7 @@ export * from './appointmentDates';
 export * from './AppointmentDetailPage';
 export * from './AppointmentsPage';
 export * from './ComingSoonPage';
+export * from './ElementOrigin';
 export * from './elementTypes';
 export * from './InboundEventList';
 export * from './InboundEventText';

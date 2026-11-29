@@ -30,6 +30,7 @@ import org.springframework.kafka.test.utils.KafkaTestUtils;
 import de.kirchrath.andy.alert.config.TestcontainersConfig;
 import de.kirchrath.andy.alert.data.entity.AlertSeverity;
 import de.kirchrath.andy.alert.data.entity.AlertSource;
+import de.kirchrath.andy.alert.data.entity.OriginSource;
 import de.kirchrath.andy.alert.data.entity.AlertStatus;
 import de.kirchrath.andy.alert.data.entity.LifeArea;
 import de.kirchrath.andy.alert.data.entity.ProjectProjection;
@@ -223,6 +224,39 @@ class CoreAlertEventIntegrationTest {
     }
 
     @Test
+    void thatACoreAlertWithAnEmailOriginShouldResultIntoAlertWithSourceSenderAndSubject() {
+        // given
+        var coreAlertId = UUID.randomUUID();
+        var origin = Map.<String, Object>of("source", "MAIL", "from", "Power company <billing@power.test>", "subject", "Invoice 4711");
+
+        // when
+        sendCoreAlert(coreAlertId, 0, "NAS disk almost full", "CRITICAL", null, origin);
+
+        // then
+        var event = awaitRecord(ALERT_TOPIC);
+        var alert = alertRepository.findBySourceAndSourceId(AlertSource.CORE, coreAlertId).orElseThrow();
+        assertThat(alert.originSource()).isEqualTo(OriginSource.MAIL);
+        assertThat(alert.originFrom()).isEqualTo("Power company <billing@power.test>");
+        assertThat(alert.originSubject()).isEqualTo("Invoice 4711");
+        assertThat(event.get("data").get("origin").get("source").asString()).isEqualTo("MAIL");
+        assertThat(event.get("data").get("origin").get("from").asString()).isEqualTo("Power company <billing@power.test>");
+    }
+
+    @Test
+    void thatACoreAlertWithoutOriginShouldResultIntoAlertWithoutOrigin() {
+        // given
+        var coreAlertId = UUID.randomUUID();
+
+        // when
+        sendCoreAlert(coreAlertId, 0, "NAS disk almost full", "CRITICAL");
+
+        // then
+        awaitRecord(ALERT_TOPIC);
+        var alert = alertRepository.findBySourceAndSourceId(AlertSource.CORE, coreAlertId).orElseThrow();
+        assertThat(alert.originSource()).isNull();
+    }
+
+    @Test
     void thatAnUnreadableCoreAlertShouldResultIntoTheDeadLetterTopicAfterTheRetries() {
         // given
         var coreAlertId = UUID.randomUUID();
@@ -256,6 +290,10 @@ class CoreAlertEventIntegrationTest {
     }
 
     private void sendCoreAlert(UUID coreAlertId, long version, String title, String severity, UUID projectId) {
+        sendCoreAlert(coreAlertId, version, title, severity, projectId, null);
+    }
+
+    private void sendCoreAlert(UUID coreAlertId, long version, String title, String severity, UUID projectId, Map<String, Object> origin) {
         var data = new java.util.LinkedHashMap<String, Object>();
         data.put("title", title);
         data.put("message", "Volume 1 is 94 % full");
@@ -272,6 +310,9 @@ class CoreAlertEventIntegrationTest {
                 "data", data));
         if (projectId != null) {
             event.put("projectId", projectId);
+        }
+        if (origin != null) {
+            event.put("origin", origin);
         }
         coreProducer.send(CORE_ALERT_TOPIC, coreAlertId, jsonMapper.writeValueAsString(event)).join();
     }

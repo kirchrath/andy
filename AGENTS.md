@@ -254,6 +254,10 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
   (`ProjectProjection`, Version aus dem Event); Element-Services lehnen ein unbekanntes, fremdes oder nicht aktives
   Projekt bei Änderungen mit `400` ab (das bereits gesetzte bleibt erlaubt) und entfernen ein abgelehntes Projekt
   von ihren Elementen (ohne `edited`; archivierte bleiben). Die Listen filtern per `?project=`.
+- **Herkunft der Elemente:** `andy-core` veröffentlicht im Element-Event `origin` (`ElementOriginDto`: `source` =
+  `MANUAL` oder `MAIL`, bei E-Mails `from` und `subject`; aus `OutboundEvent.origin_*`, gesetzt aus der Eingabe). Die
+  Element-Services speichern es beim Anlegen (`origin_source`, `origin_from`, `origin_subject`), ändern es nie und liefern
+  es in `data.origin`; das Frontend zeigt es in der Karte „Herkunft“ der Details (`ElementOrigin`).
 - **Quell-Services** (z. B. `andy-mail`): liefern Rohdaten an `andy-core` (`andy_<quelle>_<inhalt>`); `andy-core`
   speichert sie als `InboundEvent` mit `source` und `source_id` (ID des Quell-Events, doppelte werden ignoriert) und
   analysiert sie wie manuelle Eingaben. Die Analyse-Eingabe je Quelle baut `InboundEventReader`.

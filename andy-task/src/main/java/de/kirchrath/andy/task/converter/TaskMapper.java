@@ -6,9 +6,11 @@ import org.mapstruct.MappingConstants;
 
 import de.kirchrath.andy.task.data.entity.LifeArea;
 import de.kirchrath.andy.task.data.entity.Task;
+import de.kirchrath.andy.task.data.entity.OriginSource;
 import de.kirchrath.andy.task.data.entity.TaskPriority;
 import de.kirchrath.andy.task.data.entity.TaskStatus;
 import de.kirchrath.andy.task.dto.AuditDto;
+import de.kirchrath.andy.task.dto.ElementOriginDto;
 import de.kirchrath.andy.task.dto.LifeAreaDto;
 import de.kirchrath.andy.task.dto.TaskDataDto;
 import de.kirchrath.andy.task.dto.TaskDto;
@@ -20,6 +22,7 @@ import de.kirchrath.andy.task.dto.TaskStatusDto;
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface TaskMapper {
 
+    @Mapping(target = "origin", source = ".", conditionExpression = "java(task.originSource() != null)")
     TaskDataDto toDataDto(Task task);
 
     AuditDto toAuditDto(Task task);
@@ -43,4 +46,11 @@ public interface TaskMapper {
     LifeArea toEntity(LifeAreaDto area);
 
     LifeArea toEntity(de.kirchrath.andy.task.dto.core.LifeAreaDto area);
+
+    @Mapping(target = "source", source = "originSource")
+    @Mapping(target = "from", source = "originFrom")
+    @Mapping(target = "subject", source = "originSubject")
+    ElementOriginDto toOriginDto(Task task);
+
+    OriginSource toEntity(de.kirchrath.andy.task.dto.core.InboundEventSourceDto source);
 }
