@@ -57,13 +57,13 @@ public class ClusterDomainService {
         return sourceProperties.clusters().keySet().stream().sorted().toList();
     }
 
-    /** A disabled cluster is not read; it continues after its last commit when it is enabled again. */
+    /**
+     * A disabled cluster is not read; it continues after its last commit when it is enabled again. Its consumer is closed
+     * by the next poll: a Kafka consumer must only be used by one thread, and this one is not the thread of the poll.
+     */
     public ClusterDto changeEnabled(String name, boolean enabled) {
         configured(name);
         var cluster = cluster(name);
-        if (!enabled) {
-            clusterClient.close(name);
-        }
         return toDto(clusterRepository.save(cluster.toBuilder().enabled(enabled).build()));
     }
 
