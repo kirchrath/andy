@@ -243,7 +243,7 @@ Umschalter der Lebensbereiche.
   **aktiven** Projekten des gewählten Bereichs; ein Wechsel des Bereichs setzt die Auswahl zurück. Ohne Auswahl
   ordnet Luna zu oder schlägt ein Projekt vor.
 - **Listen der Elemente:** neben dem Status-Umschalter ein Filter „Projekt“ (Standard „Alle Projekte“, nur Projekte der
-  angezeigten Bereiche) und eine Marke mit dem Projektnamen je Element (bei Warnungen, Notizen und Termine ebenso).
+  angezeigten Bereiche) und eine Marke mit dem Projektnamen je Element (bei Notizen, Warnungen und Terminen ebenso).
 - **Details der Elemente:** Feld „Projekt (optional)“ mit den aktiven Projekten des Bereichs des Elements, Hinweis, dass
   eine Änderung als Bearbeitung zählt; in der Karte „Herkunft“ steht „Projekt: …“. Bei Warnungen entfällt das
   Formular, das Projekt lässt sich dort über eine eigene Auswahl setzen.
