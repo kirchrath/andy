@@ -35,6 +35,9 @@ components:
           format: uuid
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
         edited:
           type: boolean
       required:

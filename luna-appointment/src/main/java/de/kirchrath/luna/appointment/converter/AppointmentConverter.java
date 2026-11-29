@@ -2,6 +2,7 @@ package de.kirchrath.luna.appointment.converter;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import java.time.OffsetDateTime;
@@ -31,23 +32,24 @@ public class AppointmentConverter {
     }
 
     /** A new, unedited and scheduled appointment from an appointment event of luna-core. */
-    public Appointment fromCore(de.kirchrath.luna.appointment.dto.core.AppointmentEventDto event) {
+    public Appointment fromCore(de.kirchrath.luna.appointment.dto.core.AppointmentEventDto event, UUID projectId) {
         return applyCore(Appointment.builder()
                 .source(AppointmentSource.CORE)
                 .sourceId(event.getId())
                 .area(appointmentMapper.toEntity(event.getArea()))
                 .status(AppointmentStatus.SCHEDULED)
                 .edited(false)
-                .build(), event);
+                .build(), event, projectId);
     }
 
     /** The data of a newer appointment event of luna-core; status, origin and audit stay. */
-    public Appointment applyCore(Appointment appointment, de.kirchrath.luna.appointment.dto.core.AppointmentEventDto event) {
+    public Appointment applyCore(Appointment appointment, de.kirchrath.luna.appointment.dto.core.AppointmentEventDto event, UUID projectId) {
         AppointmentEventDataDto data = event.getData();
         return withTimes(appointment.toBuilder()
                 .title(data.getTitle())
                 .location(data.getLocation())
-                .description(data.getDescription()), data.getStart(), data.getEnd(), data.getAllDay());
+                .description(data.getDescription())
+                .projectId(projectId), data.getStart(), data.getEnd(), data.getAllDay());
     }
 
     /** The data edited by the user; the appointment counts as edited from now on. */
@@ -56,6 +58,7 @@ public class AppointmentConverter {
                 .title(update.title())
                 .location(update.location())
                 .description(update.description())
+                .projectId(update.projectId())
                 .edited(true), update.start(), update.end(), update.allDay());
     }
 

@@ -22,12 +22,14 @@ public class AppointmentApplicationService {
         this.appointmentDomainService = appointmentDomainService;
     }
 
-    public AppointmentListDto listAppointments(AppointmentPeriodDto period, List<LifeAreaDto> areas, Pageable pageable) {
-        return appointmentDomainService.listAppointments(period, areas, pageable);
+    public AppointmentListDto listAppointments(
+            AppointmentPeriodDto period, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
+        return appointmentDomainService.listAppointments(period, areas, project, pageable);
     }
 
-    public AppointmentListDto listAppointmentsInRange(OffsetDateTime from, OffsetDateTime to, List<LifeAreaDto> areas) {
-        return appointmentDomainService.listAppointmentsInRange(from, to, areas);
+    public AppointmentListDto listAppointmentsInRange(
+            OffsetDateTime from, OffsetDateTime to, List<LifeAreaDto> areas, UUID project) {
+        return appointmentDomainService.listAppointmentsInRange(from, to, areas, project);
     }
 
     public AppointmentDto getAppointment(UUID id) {

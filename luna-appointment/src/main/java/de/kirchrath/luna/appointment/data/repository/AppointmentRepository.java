@@ -3,6 +3,7 @@ package de.kirchrath.luna.appointment.data.repository;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,6 +22,8 @@ public interface AppointmentRepository
 
     Optional<Appointment> findBySourceAndSourceId(AppointmentSource source, UUID sourceId);
 
+    List<Appointment> findByProjectId(UUID projectId);
+
     Page<Appointment> findByAreaIn(Collection<LifeArea> areas, Pageable pageable);
 
     Page<Appointment> findByEffectiveEndGreaterThanEqualAndAreaIn(
@@ -28,6 +31,17 @@ public interface AppointmentRepository
 
     Page<Appointment> findByEffectiveEndLessThanAndAreaIn(
             OffsetDateTime now, Collection<LifeArea> areas, Pageable pageable);
+
+    Page<Appointment> findByAreaInAndProjectId(Collection<LifeArea> areas, UUID projectId, Pageable pageable);
+
+    Page<Appointment> findByEffectiveEndGreaterThanEqualAndAreaInAndProjectId(
+            OffsetDateTime now, Collection<LifeArea> areas, UUID projectId, Pageable pageable);
+
+    Page<Appointment> findByEffectiveEndLessThanAndAreaInAndProjectId(
+            OffsetDateTime now, Collection<LifeArea> areas, UUID projectId, Pageable pageable);
+
+    List<Appointment> findByStartLessThanAndEffectiveEndGreaterThanAndAreaInAndProjectId(
+            OffsetDateTime to, OffsetDateTime from, Collection<LifeArea> areas, UUID projectId, Sort sort);
 
     /** All appointments of the areas that overlap the range from (inclusive) to (exclusive). */
     List<Appointment> findByStartLessThanAndEffectiveEndGreaterThanAndAreaIn(

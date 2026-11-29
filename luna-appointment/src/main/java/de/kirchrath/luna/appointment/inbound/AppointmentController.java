@@ -39,6 +39,7 @@ public class AppointmentController {
 
     private static final String ID = "/{id}";
     private static final String AREA = "area";
+    private static final String PROJECT = "project";
 
     private final AppointmentApplicationService appointmentApplicationService;
 
@@ -62,8 +63,9 @@ public class AppointmentController {
     public AppointmentListDto listAppointments(
             @RequestParam(defaultValue = "UPCOMING") AppointmentPeriodDto period,
             @RequestParam(name = AREA, required = false, defaultValue = "") List<LifeAreaDto> areas,
+            @RequestParam(name = PROJECT, required = false) UUID project,
             @Parameter(hidden = true) Pageable pageable) {
-        return appointmentApplicationService.listAppointments(period, areas, pageable);
+        return appointmentApplicationService.listAppointments(period, areas, project, pageable);
     }
 
     @GetMapping(path = "/range", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -77,8 +79,9 @@ public class AppointmentController {
     public AppointmentListDto listAppointmentsInRange(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime to,
-            @RequestParam(name = AREA, required = false, defaultValue = "") List<LifeAreaDto> areas) {
-        return appointmentApplicationService.listAppointmentsInRange(from, to, areas);
+            @RequestParam(name = AREA, required = false, defaultValue = "") List<LifeAreaDto> areas,
+            @RequestParam(name = PROJECT, required = false) UUID project) {
+        return appointmentApplicationService.listAppointmentsInRange(from, to, areas, project);
     }
 
     @GetMapping(path = ID, produces = MediaType.APPLICATION_JSON_VALUE)

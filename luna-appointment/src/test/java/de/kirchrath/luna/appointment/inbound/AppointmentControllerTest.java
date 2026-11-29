@@ -2,6 +2,7 @@ package de.kirchrath.luna.appointment.inbound;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
@@ -14,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -26,9 +28,13 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import de.kirchrath.luna.appointment.config.TestcontainersConfig;
 import de.kirchrath.luna.appointment.data.entity.Appointment;
+import de.kirchrath.luna.appointment.data.repository.ProjectProjectionRepository;
+import de.kirchrath.luna.appointment.data.entity.ProjectStatus;
+import de.kirchrath.luna.appointment.data.entity.ProjectProjection;
 import de.kirchrath.luna.appointment.data.entity.AppointmentSource;
 import de.kirchrath.luna.appointment.data.entity.AppointmentStatus;
 import de.kirchrath.luna.appointment.data.entity.LifeArea;
@@ -60,8 +66,12 @@ class AppointmentControllerTest {
     private Appointment tomorrow;
     private Appointment nextWeek;
 
+    @Autowired
+    private ProjectProjectionRepository projectProjectionRepository;
+
     @BeforeEach
     void setUp() {
+        projectProjectionRepository.deleteAll();
         appointmentRepository.deleteAll();
         projectionRepository.deleteAll();
         when(timeProvider.now()).thenReturn(NOW);
@@ -351,6 +361,108 @@ class AppointmentControllerTest {
                 .description("Bring the badge")
                 .effectiveEnd(endTime == null ? startTime : endTime)
                 .status(AppointmentStatus.SCHEDULED)
+                .build());
+    }
+
+    @Test
+    void thatListingAppointmentsByProjectShouldResultIntoAppointmentsOfThisProjectOnly() throws Exception {
+        // given
+        var projectId = UUID.randomUUID();
+        var first = saveInProject(LifeArea.PERSONAL, projectId, AppointmentStatus.SCHEDULED);
+        var second = saveInProject(LifeArea.PERSONAL, projectId, AppointmentStatus.CANCELLED);
+        saveInProject(LifeArea.PERSONAL, UUID.randomUUID(), AppointmentStatus.SCHEDULED);
+        saveInProject(LifeArea.PERSONAL, null, AppointmentStatus.SCHEDULED);
+
+        // when / then
+        for (var period : List.of("UPCOMING", "ALL")) {
+            mockMvc.perform(get("/appointments").param("period", period).param("project", projectId.toString())
+                            .with(jwt()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[*].id")
+                            .value(containsInAnyOrder(first.id().toString(), second.id().toString())))
+                    .andExpect(jsonPath("$.items[0].projectId").value(projectId.toString()))
+                    .andExpect(jsonPath("$.totalCount").value(2));
+        }
+        mockMvc.perform(get("/appointments").param("period", "PAST").param("project", projectId.toString())
+                        .with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCount").value(0));
+        mockMvc.perform(get("/appointments/range").param("from", "2026-12-01T00:00:00+01:00")
+                        .param("to", "2026-12-31T00:00:00+01:00").param("project", projectId.toString()).with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id")
+                        .value(containsInAnyOrder(first.id().toString(), second.id().toString())));
+    }
+
+    @Test
+    void thatUpdatingaAppointmentWithAnActiveProjectOfTheAreaShouldResultIntoThatProject() throws Exception {
+        // given
+        var appointment = saveInProject(LifeArea.PERSONAL, null, AppointmentStatus.SCHEDULED);
+        var projectId = project(LifeArea.PERSONAL, ProjectStatus.ACTIVE);
+
+        // when / then
+        mockMvc.perform(update(appointment, projectId, 0))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectId").value(projectId.toString()))
+                .andExpect(jsonPath("$.data.edited").value(true));
+        assertThat(appointmentRepository.findById(appointment.id())).get().extracting(Appointment::projectId).isEqualTo(projectId);
+    }
+
+    @Test
+    void thatUpdatingaAppointmentWithAnUnknownOrForeignOrInactiveProjectShouldResultIntoABadRequest() throws Exception {
+        // given
+        var appointment = saveInProject(LifeArea.PERSONAL, null, AppointmentStatus.SCHEDULED);
+        var projects = List.of(
+                UUID.randomUUID(),
+                project(LifeArea.WORK, ProjectStatus.ACTIVE),
+                project(LifeArea.PERSONAL, ProjectStatus.ARCHIVED),
+                project(LifeArea.PERSONAL, ProjectStatus.PROPOSED));
+
+        // when / then
+        for (var projectId : projects) {
+            mockMvc.perform(update(appointment, projectId, 0)).andExpect(status().isBadRequest());
+        }
+        assertThat(appointmentRepository.findById(appointment.id())).get().extracting(Appointment::projectId).isNull();
+    }
+
+    @Test
+    void thatUpdatingaAppointmentKeepsItsProjectEvenIfArchivedAndWithoutProjectIdRemovesIt() throws Exception {
+        // given
+        var projectId = project(LifeArea.PERSONAL, ProjectStatus.ARCHIVED);
+        var appointment = saveInProject(LifeArea.PERSONAL, projectId, AppointmentStatus.SCHEDULED);
+
+        // when / then
+        mockMvc.perform(update(appointment, projectId, 0))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectId").value(projectId.toString()));
+        mockMvc.perform(update(appointment, null, 1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectId").doesNotExist());
+    }
+
+    private MockHttpServletRequestBuilder update(Appointment appointment, UUID projectId, long version) {
+        var project = projectId == null ? "" : ", \"projectId\": \"" + projectId + "\"";
+        return put("/appointments/{id}", appointment.id()).with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\": \"Dentist\", \"start\": \"2026-12-03T09:00:00+01:00\", \"allDay\": false, \"version\": " + version + project + "}");
+    }
+
+    private UUID project(LifeArea area, ProjectStatus status) {
+        var projectId = UUID.randomUUID();
+        projectProjectionRepository.save(new ProjectProjection(null, projectId, 0, area, status));
+        return projectId;
+    }
+
+    private Appointment saveInProject(LifeArea area, UUID projectId, AppointmentStatus status) {
+        return appointmentRepository.save(Appointment.builder()
+                .source(AppointmentSource.CORE)
+                .sourceId(UUID.randomUUID())
+                .area(area)
+                .projectId(projectId)
+                .status(status)
+                .title("Dentist")
+                .start(java.time.OffsetDateTime.parse("2026-12-03T09:00:00+01:00"))
+                .effectiveEnd(java.time.OffsetDateTime.parse("2026-12-03T09:00:00+01:00"))
+                .edited(false)
                 .build());
     }
 

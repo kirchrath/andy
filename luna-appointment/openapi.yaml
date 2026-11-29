@@ -137,6 +137,12 @@ paths:
           default: []
           items:
             $ref: "#/components/schemas/LifeAreaDto"
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
@@ -174,6 +180,12 @@ paths:
           default: []
           items:
             $ref: "#/components/schemas/LifeAreaDto"
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
@@ -210,6 +222,9 @@ components:
           type: string
           maxLength: 10000
           minLength: 0
+        projectId:
+          type: string
+          format: uuid
         version:
           type: integer
           format: int64
@@ -247,6 +262,9 @@ components:
           format: uuid
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
         edited:
           type: boolean
       required:
@@ -328,6 +346,9 @@ components:
           format: uuid
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
         title:
           type: string
         start:
