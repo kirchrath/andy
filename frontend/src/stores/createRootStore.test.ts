@@ -9,6 +9,10 @@ import { AppointmentStore } from './AppointmentStore';
 import { InboundEventStore } from './InboundEventStore';
 import { NoteListStore } from './NoteListStore';
 import { NoteStore } from './NoteStore';
+import { ProjectCatalogStore } from './ProjectCatalogStore';
+import { ProjectElementsStore } from './ProjectElementsStore';
+import { ProjectListStore } from './ProjectListStore';
+import { ProjectStore } from './ProjectStore';
 import { TaskListStore } from './TaskListStore';
 import { TaskStore } from './TaskStore';
 
@@ -24,6 +28,7 @@ describe('createRootStore', () => {
       VITE_LUNA_ALERT_URL: 'http://localhost:7083',
       VITE_LUNA_NOTE_URL: 'http://localhost:7084',
       VITE_LUNA_APPOINTMENT_URL: 'http://localhost:7085',
+      VITE_LUNA_PROJECT_URL: 'http://localhost:7087',
     } as ImportMetaEnv);
 
     // then
@@ -37,6 +42,10 @@ describe('createRootStore', () => {
     expect(rootStore.appointmentListStore).toBeInstanceOf(AppointmentListStore);
     expect(rootStore.appointmentMonthStore).toBeInstanceOf(AppointmentMonthStore);
     expect(rootStore.appointmentStore).toBeInstanceOf(AppointmentStore);
+    expect(rootStore.projectCatalogStore).toBeInstanceOf(ProjectCatalogStore);
+    expect(rootStore.projectListStore).toBeInstanceOf(ProjectListStore);
+    expect(rootStore.projectStore).toBeInstanceOf(ProjectStore);
+    expect(rootStore.projectElementsStore).toBeInstanceOf(ProjectElementsStore);
   });
 
   it('that creating the root store without environment should result into the vite environment', () => {

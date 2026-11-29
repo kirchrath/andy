@@ -80,6 +80,8 @@ export interface components {
             /** Format: date-time */
             dueDate?: string;
             priority: components["schemas"]["TaskPriorityDto"];
+            /** Format: uuid */
+            projectId?: string;
             /** Format: int64 */
             version: number;
         };
@@ -106,6 +108,8 @@ export interface components {
             /** Format: uuid */
             sourceId?: string;
             area: components["schemas"]["LifeAreaDto"];
+            /** Format: uuid */
+            projectId?: string;
             edited: boolean;
         };
         TaskDto: {
@@ -127,6 +131,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             area: components["schemas"]["LifeAreaDto"];
+            /** Format: uuid */
+            projectId?: string;
             title: string;
             /** Format: date-time */
             dueDate?: string;
@@ -316,6 +322,7 @@ export interface operations {
                 size?: number;
                 status?: components["schemas"]["TaskStatusDto"];
                 area?: components["schemas"]["LifeAreaDto"][];
+                project?: string;
             };
             header?: never;
             path?: never;

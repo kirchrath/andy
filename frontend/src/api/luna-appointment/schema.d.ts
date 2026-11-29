@@ -97,6 +97,8 @@ export interface components {
             allDay: boolean;
             location?: string;
             description?: string;
+            /** Format: uuid */
+            projectId?: string;
             /** Format: int64 */
             version: number;
         };
@@ -116,6 +118,8 @@ export interface components {
             /** Format: uuid */
             sourceId?: string;
             area: components["schemas"]["LifeAreaDto"];
+            /** Format: uuid */
+            projectId?: string;
             edited: boolean;
         };
         AppointmentDto: {
@@ -149,6 +153,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             area: components["schemas"]["LifeAreaDto"];
+            /** Format: uuid */
+            projectId?: string;
             title: string;
             /** Format: date-time */
             start: string;
@@ -341,6 +347,7 @@ export interface operations {
                 size?: number;
                 period?: components["schemas"]["AppointmentPeriodDto"];
                 area?: components["schemas"]["LifeAreaDto"][];
+                project?: string;
             };
             header?: never;
             path?: never;
@@ -379,6 +386,7 @@ export interface operations {
                 from: string;
                 to: string;
                 area?: components["schemas"]["LifeAreaDto"][];
+                project?: string;
             };
             header?: never;
             path?: never;
