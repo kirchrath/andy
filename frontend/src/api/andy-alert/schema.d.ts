@@ -133,7 +133,7 @@ export interface components {
         /** @enum {string} */
         AlertSeverityDto: "INFO" | "WARNING" | "CRITICAL";
         /** @enum {string} */
-        AlertSourceDto: "CORE";
+        AlertSourceDto: "CORE" | "KAFKA";
         /** @enum {string} */
         AlertStatusDto: "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
         AuditDto: {
@@ -152,7 +152,7 @@ export interface components {
         /** @enum {string} */
         LifeAreaDto: "PERSONAL" | "WORK";
         /** @enum {string} */
-        OriginSourceDto: "MANUAL" | "MAIL";
+        OriginSourceDto: "MANUAL" | "MAIL" | "KAFKA";
         AlertListDto: {
             items: components["schemas"]["AlertListItemDto"][];
             /** Format: int32 */
