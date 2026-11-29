@@ -17,6 +17,7 @@ import de.kirchrath.luna.project.dto.ProjectEventDto;
 import de.kirchrath.luna.project.dto.ProjectListItemDto;
 import de.kirchrath.luna.project.dto.ProjectStatusDto;
 import de.kirchrath.luna.project.dto.ProjectUpdateDto;
+import de.kirchrath.luna.project.dto.core.ProjectProposalEventDto;
 
 @Component
 public class ProjectConverter {
@@ -40,6 +41,19 @@ public class ProjectConverter {
                 .description(blankToNull(create.description()))
                 .status(ProjectStatus.ACTIVE)
                 .area(projectMapper.toEntity(create.area()))
+                .build();
+    }
+
+    /** A project proposed by luna-core; it keeps the id luna-core gave it. */
+    public Project fromProposal(ProjectProposalEventDto proposal) {
+        var data = proposal.getData();
+        return Project.builder()
+                .id(proposal.getId())
+                .name(data.getName().strip())
+                .nameKey(nameKey(data.getName()))
+                .description(blankToNull(data.getDescription()))
+                .status(ProjectStatus.PROPOSED)
+                .area(projectMapper.toEntity(data.getArea()))
                 .build();
     }
 

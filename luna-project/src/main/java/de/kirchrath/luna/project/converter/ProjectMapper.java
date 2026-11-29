@@ -35,4 +35,6 @@ public interface ProjectMapper {
     ProjectStatus toEntity(ProjectStatusDto status);
 
     LifeArea toEntity(LifeAreaDto area);
+
+    LifeArea toEntity(de.kirchrath.luna.project.dto.core.LifeAreaDto area);
 }
