@@ -119,6 +119,11 @@ export class ProjectStore {
     }
   }
 
+  /** Forgets the error of a previous form, e.g. when another form is opened. */
+  clearSaveError(): void {
+    this.saveError = null;
+  }
+
   /** Loads the current state again, e.g. after a conflict. */
   async reload(): Promise<void> {
     if (this.id !== null) {
@@ -188,7 +193,9 @@ export class ProjectStore {
     await this.changeStatus(REACTIVATE_PATH);
   }
 
-  private async changeStatus(path: typeof ARCHIVE_PATH | typeof REACTIVATE_PATH | typeof CONFIRM_PATH | typeof REJECT_PATH): Promise<void> {
+  private async changeStatus(
+    path: typeof ARCHIVE_PATH | typeof REACTIVATE_PATH | typeof CONFIRM_PATH | typeof REJECT_PATH,
+  ): Promise<void> {
     const { id } = this;
     if (id === null) {
       return;

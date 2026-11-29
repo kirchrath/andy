@@ -10,6 +10,8 @@ import { ALL_TASKS, useStores, type TaskFilter } from '../stores';
 import { SegmentedControl } from '../ui';
 import { formatDueDate, isOverdue } from './taskDates';
 import { LifeAreaIcon } from './LifeArea';
+import { ProjectFilter } from './ProjectFilter';
+import { ProjectTag } from './ProjectTag';
 
 const ICON_SIZE = 14;
 const CHEVRON_SIZE = 18;
@@ -38,6 +40,7 @@ export const TaskListPage = observer(function TaskListPage() {
           value={store.filter}
           onChange={(filter) => void store.changeFilter(filter)}
         />
+        <ProjectFilter value={store.project} onChange={(project) => void store.changeProject(project)} />
         <span className="is-size-7 has-text-grey">{t(`tasks.count.${store.filter}`, { count: store.totalCount })}</span>
       </div>
       <section className="box task-list" aria-label={t('tasks.title')}>
@@ -113,6 +116,7 @@ const TaskListEntry = observer(function TaskListEntry({ item }: { item: TaskList
             <Clock size={ICON_SIZE} aria-hidden="true" />
             <span>{due}</span>
             {item.edited && <span className="has-text-grey has-text-weight-normal">· {t('tasks.edited')}</span>}
+            <ProjectTag projectId={item.projectId} />
           </span>
         </span>
         <span className={item.priority === 'HIGH' ? 'tag is-rounded is-link is-light' : 'tag is-rounded'}>

@@ -1,7 +1,16 @@
 import type { RouteObject } from 'react-router';
 
 import { AppLayout } from './layout';
-import { ALERT_PATH, APPOINTMENT_PATH, AREAS, NOTE_PATH, PATHS, TASK_PATH } from './navigation';
+import {
+  ALERT_PATH,
+  APPOINTMENT_PATH,
+  AREAS,
+  NEW_PROJECT_PATH,
+  NOTE_PATH,
+  PATHS,
+  PROJECT_PATH,
+  TASK_PATH,
+} from './navigation';
 import {
   AlertDetailPage,
   AlertListPage,
@@ -10,6 +19,9 @@ import {
   ComingSoonPage,
   NoteDetailPage,
   NoteListPage,
+  ProjectDetailPage,
+  ProjectListPage,
+  ProjectNewPage,
   QuickInputPage,
   TaskDetailPage,
   TaskListPage,
@@ -20,6 +32,9 @@ export const routes: RouteObject[] = [
     element: <AppLayout />,
     children: [
       { path: PATHS.quickInput, element: <QuickInputPage /> },
+      { path: PATHS.projects, element: <ProjectListPage /> },
+      { path: NEW_PROJECT_PATH, element: <ProjectNewPage /> },
+      { path: PROJECT_PATH, element: <ProjectDetailPage /> },
       { path: PATHS.tasks, element: <TaskListPage /> },
       { path: TASK_PATH, element: <TaskDetailPage /> },
       { path: PATHS.notes, element: <NoteListPage /> },

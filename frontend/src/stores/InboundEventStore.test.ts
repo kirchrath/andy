@@ -429,4 +429,18 @@ describe('InboundEventStore', () => {
     expect(store.loadError).toBe(false);
     expect(store.items).toHaveLength(1);
   });
+
+  it('that submitting with a project should result into a request with the project', async () => {
+    // given
+    const lunaCore = fakeLunaCoreClient();
+    const store = new InboundEventStore(lunaCore.client, fakePushConnector().connect, new LifeAreaStore());
+
+    // when
+    await store.submit('Order boxes', undefined, 'project-1');
+
+    // then
+    expect(lunaCore.POST).toHaveBeenCalledWith('/inbound-events/manual', {
+      body: expect.objectContaining({ text: 'Order boxes', projectId: 'project-1' }) as unknown,
+    });
+  });
 });

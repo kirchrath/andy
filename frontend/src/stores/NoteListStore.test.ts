@@ -296,4 +296,38 @@ describe('NoteListStore', () => {
     // then
     expect(lunaNote.GET).not.toHaveBeenCalled();
   });
+
+  it('that choosing a project should result into a reload limited to this project', async () => {
+    // given
+    const { store, lunaNote } = createStore();
+    await store.loadInitial();
+    lunaNote.GET.mockClear();
+
+    // when
+    await store.changeProject('project-1');
+    await store.changeProject('project-1');
+
+    // then
+    expect(store.project).toBe('project-1');
+    expect(lunaNote.GET).toHaveBeenCalledTimes(1);
+    expect(lunaNote.GET).toHaveBeenCalledWith('/notes', {
+      params: { query: expect.objectContaining({ project: 'project-1' }) as unknown },
+    });
+  });
+
+  it('that removing the project should result into a reload for all projects', async () => {
+    // given
+    const { store, lunaNote } = createStore();
+    await store.changeProject('project-1');
+    lunaNote.GET.mockClear();
+
+    // when
+    await store.changeProject(null);
+
+    // then
+    expect(store.project).toBeNull();
+    expect(lunaNote.GET).toHaveBeenCalledWith('/notes', {
+      params: { query: expect.not.objectContaining({ project: expect.anything() as unknown }) as unknown },
+    });
+  });
 });

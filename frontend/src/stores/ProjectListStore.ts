@@ -1,6 +1,12 @@
 import { makeAutoObservable, reaction } from 'mobx';
 
-import type { LunaProjectClient, LunaProjectPushConnector, ProjectListItemDto, ProjectStatusDto, PushConnection } from '../api';
+import type {
+  LunaProjectClient,
+  LunaProjectPushConnector,
+  ProjectListItemDto,
+  ProjectStatusDto,
+  PushConnection,
+} from '../api';
 import type { ConnectionState } from './InboundEventStore';
 import type { LifeAreaStore } from './LifeAreaStore';
 

@@ -221,4 +221,58 @@ describe('AlertStore', () => {
     // then
     expect(lunaAlert.POST).not.toHaveBeenCalled();
   });
+
+  it('that choosing a project should result into the updated alert', async () => {
+    // given
+    const { store, lunaAlert } = await loadedStore();
+    lunaAlert.PUT.mockResolvedValueOnce(taskResponse(withVersion(1)));
+
+    // when
+    const saved = await store.changeProject('project-1');
+    lunaAlert.PUT.mockResolvedValueOnce(taskResponse(withVersion(2)));
+    await store.changeProject(undefined);
+
+    // then
+    expect(saved).toBe(true);
+    expect(lunaAlert.PUT).toHaveBeenNthCalledWith(1, '/alerts/{id}/project', {
+      params: { path: { id: 'alert-1' } },
+      body: { projectId: 'project-1' },
+    });
+    expect(lunaAlert.PUT).toHaveBeenNthCalledWith(2, '/alerts/{id}/project', {
+      params: { path: { id: 'alert-1' } },
+      body: {},
+    });
+    expect(store.alert?.audit.version).toBe(2);
+    expect(store.projectError).toBe(false);
+  });
+
+  it('that a rejected or failing project change should result into a project error', async () => {
+    // given
+    const { store, lunaAlert } = await loadedStore();
+    lunaAlert.PUT.mockResolvedValueOnce(failedResponse(400));
+
+    // when
+    const rejected = await store.changeProject('project-1');
+    const afterRejection = store.projectError;
+    lunaAlert.PUT.mockRejectedValueOnce(new Error('offline'));
+    const unreachable = await store.changeProject('project-1');
+
+    // then
+    expect(rejected).toBe(false);
+    expect(afterRejection).toBe(true);
+    expect(unreachable).toBe(false);
+    expect(store.projectError).toBe(true);
+  });
+
+  it('that changing the project without alert should result into no request', async () => {
+    // given
+    const { store, lunaAlert } = createStore();
+
+    // when
+    const saved = await store.changeProject('project-1');
+
+    // then
+    expect(saved).toBe(false);
+    expect(lunaAlert.PUT).not.toHaveBeenCalled();
+  });
 });

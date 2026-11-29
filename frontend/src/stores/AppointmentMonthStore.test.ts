@@ -290,4 +290,26 @@ describe('AppointmentMonthStore', () => {
     // then
     expect(lunaAppointment.GET).not.toHaveBeenCalled();
   });
+
+  it('that choosing a project should result into the month limited to this project', async () => {
+    // given
+    const { store, lunaAppointment } = createStore();
+    await store.load();
+    lunaAppointment.GET.mockClear();
+
+    // when
+    await store.changeProject('project-1');
+    await store.changeProject('project-1');
+    await store.changeProject(null);
+
+    // then
+    expect(store.project).toBeNull();
+    expect(lunaAppointment.GET).toHaveBeenCalledTimes(2);
+    expect(lunaAppointment.GET).toHaveBeenNthCalledWith(1, '/appointments/range', {
+      params: { query: expect.objectContaining({ project: 'project-1' }) as unknown },
+    });
+    expect(lunaAppointment.GET).toHaveBeenNthCalledWith(2, '/appointments/range', {
+      params: { query: expect.not.objectContaining({ project: expect.anything() as unknown }) as unknown },
+    });
+  });
 });

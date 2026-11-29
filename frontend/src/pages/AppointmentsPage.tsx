@@ -23,6 +23,8 @@ import {
   type AppointmentDay,
 } from './appointmentDates';
 import { LifeAreaIcon } from './LifeArea';
+import { ProjectFilter } from './ProjectFilter';
+import { ProjectTag } from './ProjectTag';
 
 type View = 'list' | 'month';
 const MONTH: View = 'month';
@@ -116,6 +118,7 @@ function AppointmentEntry({ entry }: { entry: AppointmentDay<AppointmentListItem
           <span className="appointment-title-line">
             <span className="element-title">{appointment.title}</span>
             <LifeAreaIcon area={appointment.area} />
+            <ProjectTag projectId={appointment.projectId} />
             {cancelled && <span className="tag is-rounded">{t('appointments.cancelled')}</span>}
           </span>
           {(appointment.location !== undefined || dayCount > 1) && (
@@ -185,6 +188,7 @@ const AppointmentAgenda = observer(function AppointmentAgenda({
           value={store.filter}
           onChange={(period) => void store.changeFilter(period)}
         />
+        <ProjectFilter value={store.project} onChange={(project) => void store.changeProject(project)} />
         <ViewToggle view={LIST} onChange={onViewChange} />
       </div>
       <section className="box element-list" aria-label={t('appointments.title')}>
@@ -250,6 +254,7 @@ const AppointmentMonth = observer(function AppointmentMonth({ onViewChange }: { 
             {t('appointments.todayButton')}
           </button>
         </div>
+        <ProjectFilter value={store.project} onChange={(project) => void store.changeProject(project)} />
         <ViewToggle view={MONTH} onChange={onViewChange} />
       </div>
       <ConnectionHint disconnected={store.connection === 'disconnected'} />

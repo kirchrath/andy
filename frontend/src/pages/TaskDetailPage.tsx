@@ -10,6 +10,8 @@ import { useStores } from '../stores';
 import { ChipGroup, RelativeTime } from '../ui';
 import { formatDateTime, fromDueDateInput, toDueDateInput } from './taskDates';
 import { LifeAreaDetail } from './LifeArea';
+import { ProjectOrigin } from './ProjectTag';
+import { ProjectSelect } from './ProjectSelect';
 
 export const MAX_TITLE_LENGTH = 500;
 export const MAX_DESCRIPTION_LENGTH = 10_000;
@@ -133,6 +135,7 @@ const TaskDetail = observer(function TaskDetail({ task }: { task: TaskDto }) {
           <span>{t(`taskDetail.source.${data.source}`)}</span>
         </p>
         <LifeAreaDetail area={data.area} />
+        <ProjectOrigin projectId={data.projectId} />
         <p className="is-size-7 has-text-grey">
           {t(data.edited ? 'taskDetail.editedHint' : 'taskDetail.uneditedHint')}
         </p>
@@ -157,6 +160,7 @@ const TaskForm = observer(function TaskForm({ task }: { task: TaskDto }) {
   const [dueDate, setDueDate] = useState(initialDue.date);
   const [dueTime, setDueTime] = useState(initialDue.time);
   const [priority, setPriority] = useState<TaskPriorityDto>(task.data.priority);
+  const [projectId, setProjectId] = useState(task.data.projectId);
   const [titleMissing, setTitleMissing] = useState(false);
 
   const discard = () => {
@@ -165,6 +169,7 @@ const TaskForm = observer(function TaskForm({ task }: { task: TaskDto }) {
     setDueDate(initialDue.date);
     setDueTime(initialDue.time);
     setPriority(task.data.priority);
+    setProjectId(task.data.projectId);
     setTitleMissing(false);
   };
 
@@ -182,6 +187,7 @@ const TaskForm = observer(function TaskForm({ task }: { task: TaskDto }) {
       priority,
       ...(trimmedDescription === '' ? {} : { description: trimmedDescription }),
       ...(due === undefined ? {} : { dueDate: due }),
+      ...(projectId === undefined ? {} : { projectId }),
     });
   };
 
@@ -278,6 +284,14 @@ const TaskForm = observer(function TaskForm({ task }: { task: TaskDto }) {
           onChange={setPriority}
         />
       </div>
+      <ProjectSelect
+        id="task-project"
+        label={t('projects.fieldLabel')}
+        area={task.data.area}
+        value={projectId}
+        onChange={setProjectId}
+        help={t('projects.editHint')}
+      />
       {store.saveError === 'invalid' && (
         <p className="notification is-danger is-light" role="alert">
           {t('taskDetail.invalid')}

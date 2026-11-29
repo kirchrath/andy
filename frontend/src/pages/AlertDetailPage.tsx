@@ -11,6 +11,8 @@ import { RelativeTime } from '../ui';
 import { SeverityTag } from './SeverityTag';
 import { formatDateTime } from './taskDates';
 import { LifeAreaDetail } from './LifeArea';
+import { ProjectOrigin } from './ProjectTag';
+import { ProjectSelect } from './ProjectSelect';
 
 const ICON_SIZE = 16;
 
@@ -135,6 +137,20 @@ const AlertDetail = observer(function AlertDetail({ alert }: { alert: AlertDto }
           <span>{t(`alertDetail.source.${data.source}`)}</span>
         </p>
         <LifeAreaDetail area={data.area} />
+        <ProjectOrigin projectId={data.projectId} />
+        <ProjectSelect
+          id="alert-project"
+          label={t('projects.fieldLabel')}
+          area={data.area}
+          value={data.projectId}
+          onChange={(projectId) => void store.changeProject(projectId)}
+          help={t('projects.alertHint')}
+        />
+        {store.projectError && (
+          <p className="notification is-danger is-light" role="alert">
+            {t('projects.saveFailed')}
+          </p>
+        )}
         <p className="is-size-7 has-text-grey">{dates.join(' · ')}</p>
       </section>
     </>

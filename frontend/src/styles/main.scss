@@ -1001,3 +1001,26 @@ html {
     animation: none;
   }
 }
+
+.project-tag {
+  gap: 0.25rem;
+  margin-bottom: 0;
+}
+
+.project-filter {
+  margin-left: auto;
+  margin-right: 1rem;
+}
+
+.element-actions {
+  margin: 0.25rem 0 0.5rem 2.25rem;
+}
+
+.project-elements-group {
+  margin-bottom: 1rem;
+
+  ul {
+    margin: 0.25rem 0 0.25rem 1rem;
+    list-style: disc;
+  }
+}

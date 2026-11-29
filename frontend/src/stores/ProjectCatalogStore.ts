@@ -1,6 +1,12 @@
 import { makeAutoObservable } from 'mobx';
 
-import type { LifeAreaDto, LunaProjectClient, LunaProjectPushConnector, ProjectListItemDto, PushConnection } from '../api';
+import type {
+  LifeAreaDto,
+  LunaProjectClient,
+  LunaProjectPushConnector,
+  ProjectListItemDto,
+  PushConnection,
+} from '../api';
 
 const LIST_PATH = '/projects';
 /** Largest page luna-project returns; more projects than that are not offered for selection. */

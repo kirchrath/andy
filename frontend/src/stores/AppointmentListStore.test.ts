@@ -302,4 +302,38 @@ describe('AppointmentListStore', () => {
     // then
     expect(lunaAppointment.GET).not.toHaveBeenCalled();
   });
+
+  it('that choosing a project should result into a reload limited to this project', async () => {
+    // given
+    const { store, lunaAppointment } = createStore();
+    await store.loadInitial();
+    lunaAppointment.GET.mockClear();
+
+    // when
+    await store.changeProject('project-1');
+    await store.changeProject('project-1');
+
+    // then
+    expect(store.project).toBe('project-1');
+    expect(lunaAppointment.GET).toHaveBeenCalledTimes(1);
+    expect(lunaAppointment.GET).toHaveBeenCalledWith('/appointments', {
+      params: { query: expect.objectContaining({ project: 'project-1' }) as unknown },
+    });
+  });
+
+  it('that removing the project should result into a reload for all projects', async () => {
+    // given
+    const { store, lunaAppointment } = createStore();
+    await store.changeProject('project-1');
+    lunaAppointment.GET.mockClear();
+
+    // when
+    await store.changeProject(null);
+
+    // then
+    expect(store.project).toBeNull();
+    expect(lunaAppointment.GET).toHaveBeenCalledWith('/appointments', {
+      params: { query: expect.not.objectContaining({ project: expect.anything() as unknown }) as unknown },
+    });
+  });
 });

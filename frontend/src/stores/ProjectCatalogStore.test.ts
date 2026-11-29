@@ -5,7 +5,13 @@ import { fakeLunaProjectClient, fakePushConnector, PROJECT_ITEM } from '../test'
 import { ProjectCatalogStore } from './ProjectCatalogStore';
 
 const ARCHIVED: ProjectListItemDto = { ...PROJECT_ITEM, id: 'archived', name: 'Taxes', status: 'ARCHIVED' };
-const PROPOSED: ProjectListItemDto = { ...PROJECT_ITEM, id: 'proposed', name: 'Relaunch', status: 'PROPOSED', area: 'WORK' };
+const PROPOSED: ProjectListItemDto = {
+  ...PROJECT_ITEM,
+  id: 'proposed',
+  name: 'Relaunch',
+  status: 'PROPOSED',
+  area: 'WORK',
+};
 const REJECTED: ProjectListItemDto = { ...PROJECT_ITEM, id: 'rejected', name: 'Gone', status: 'REJECTED' };
 
 function createStore(items: ProjectListItemDto[] = [PROJECT_ITEM, ARCHIVED, PROPOSED, REJECTED]) {
@@ -62,7 +68,11 @@ describe('ProjectCatalogStore', () => {
     // given
     const { store, lunaProject } = createStore();
     await store.refresh();
-    lunaProject.GET.mockResolvedValueOnce({ data: undefined, error: undefined, response: new Response(null, { status: 500 }) });
+    lunaProject.GET.mockResolvedValueOnce({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 500 }),
+    });
     lunaProject.GET.mockRejectedValueOnce(new Error('offline'));
 
     // when
