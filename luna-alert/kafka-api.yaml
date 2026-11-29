@@ -32,6 +32,9 @@ components:
           format: uuid
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
       required:
       - area
       - message

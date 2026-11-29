@@ -1,6 +1,7 @@
 package de.kirchrath.luna.alert.data.repository;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,6 +18,13 @@ import de.kirchrath.luna.alert.data.entity.LifeArea;
 public interface AlertRepository extends CrudRepository<Alert, UUID>, PagingAndSortingRepository<Alert, UUID> {
 
     Optional<Alert> findBySourceAndSourceId(AlertSource source, UUID sourceId);
+
+    List<Alert> findByProjectId(UUID projectId);
+
+    Page<Alert> findByAreaInAndProjectId(Collection<LifeArea> areas, UUID projectId, Pageable pageable);
+
+    Page<Alert> findByStatusInAndAreaInAndProjectId(
+            Collection<AlertStatus> statuses, Collection<LifeArea> areas, UUID projectId, Pageable pageable);
 
     Page<Alert> findByAreaIn(Collection<LifeArea> areas, Pageable pageable);
 
