@@ -3,10 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { openNavigation, signIn } from './signIn.ts';
 import { submitInput } from './submitInput.ts';
 
-async function openArea(page: Page, isMobile: boolean, name: string): Promise<void> {
+async function openArea(page: Page, isMobile: boolean, name: string, heading = name): Promise<void> {
   await openNavigation(page, isMobile);
   await page.getByRole('link', { name, exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
 }
 
 test('that a manually created project should result into a project that the input and its task use', async ({
@@ -31,7 +31,7 @@ test('that a manually created project should result into a project that the inpu
   await expect(page.getByText('Noch keine Elemente in diesem Projekt.')).toBeVisible();
 
   // when
-  await openArea(page, isMobile, 'Schnelleingabe');
+  await openArea(page, isMobile, 'Schnelleingabe', 'Was steht an?');
   await page.getByRole('combobox', { name: 'Projekt (optional)' }).selectOption({ label: projectName });
   await page.getByRole('textbox', { name: 'Eingabe' }).fill(`Order boxes ${marker}`);
   await page.getByRole('button', { name: 'Absenden' }).click();

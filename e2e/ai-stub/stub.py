@@ -36,9 +36,10 @@ def title(prefix, body):
 
 
 def project_decision(body):
-    marker = TEST_MARKER.search(body)
-    if "[e2e-propose-" in body and marker is not None:
-        return {"proposal": {"name": f"E2E project {marker.group(0)}", "description": "Proposed by the AI stub"}}
+    # The input is the end of the prompt; the names of existing projects before it may contain markers as well.
+    markers = TEST_MARKER.findall(body)
+    if markers and markers[-1].startswith("[e2e-propose-"):
+        return {"proposal": {"name": f"E2E project {markers[-1]}", "description": "Proposed by the AI stub"}}
     return {}
 
 
