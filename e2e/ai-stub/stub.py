@@ -2,7 +2,8 @@
 
 The classification prompt asks for element types, the qualification prompts for items. Every input becomes one
 task, so the tests can rely on a predictable result; a marker like [e2e-alert-123], [e2e-note-123] or
-[e2e-appointment-123] makes it an alert, a note or an appointment (tomorrow 10:00-11:00 UTC) instead. The marker is copied into the title, so that a test finds its own element among those of
+[e2e-appointment-123] makes it an alert, a note or an appointment (tomorrow 10:00-11:00 UTC) instead. The project prompt answers
+with no project; a marker like [e2e-propose-123] makes the stub propose a new project. The marker is copied into the title, so that a test finds its own element among those of
 other tests. The requested model is added to the title as well, so that a test sees which provider analyzed an input.
 """
 import json
@@ -14,6 +15,7 @@ CLASSIFICATION_MARKER = "Element types"
 ALERT_PROMPT = "You extract all alerts"
 NOTE_PROMPT = "You summarize"
 APPOINTMENT_PROMPT = "You extract all appointments"
+PROJECT_PROMPT = "Decide whether the following input belongs to a project"
 TEST_MARKER = re.compile(r"\[e2e-[\w-]+\]")
 
 
@@ -33,6 +35,13 @@ def title(prefix, body):
     return f"{prefix} ({model})" if marker is None else f"{prefix} ({model}) {marker.group(0)}"
 
 
+def project_decision(body):
+    marker = TEST_MARKER.search(body)
+    if "[e2e-propose-" in body and marker is not None:
+        return {"proposal": {"name": f"E2E project {marker.group(0)}", "description": "Proposed by the AI stub"}}
+    return {}
+
+
 def qualification(body):
     if ALERT_PROMPT in body:
         return {"items": [{"title": title("E2E alert", body), "message": "Disk almost full",
@@ -50,7 +59,10 @@ def qualification(body):
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
-        answer = classification(body) if CLASSIFICATION_MARKER in body else qualification(body)
+        if PROJECT_PROMPT in body:
+            answer = project_decision(body)
+        else:
+            answer = classification(body) if CLASSIFICATION_MARKER in body else qualification(body)
         payload = json.dumps({
             "id": "e2e",
             "object": "chat.completion",

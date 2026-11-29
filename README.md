@@ -10,6 +10,7 @@ Die Infrastruktur-Services (Traefik, step-ca, PostgreSQL, Keycloak) stehen in
 `luna-core` in [`swarm/luna-core.yml`](swarm/luna-core.yml), die Element-Services in
 [`swarm/luna-task.yml`](swarm/luna-task.yml), [`swarm/luna-alert.yml`](swarm/luna-alert.yml),
 [`swarm/luna-note.yml`](swarm/luna-note.yml) und [`swarm/luna-appointment.yml`](swarm/luna-appointment.yml),
+`luna-project` (Projekte) in [`swarm/luna-project.yml`](swarm/luna-project.yml),
 `luna-mail` (E-Mail-Abruf) in [`swarm/luna-mail.yml`](swarm/luna-mail.yml) und das Frontend in
 [`swarm/frontend.yml`](swarm/frontend.yml). Alle werden im selben Stack `luna` deployt.
 
@@ -25,6 +26,7 @@ Die Infrastruktur-Services (Traefik, step-ca, PostgreSQL, Keycloak) stehen in
 | `luna-alert` | `luna-alert:${LUNA_ALERT_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/luna-alert`) |
 | `luna-note` | `luna-note:${LUNA_NOTE_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/luna-note`) |
 | `luna-appointment` | `luna-appointment:${LUNA_APPOINTMENT_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/luna-appointment`) |
+| `luna-project` | `luna-project:${LUNA_PROJECT_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/luna-project`) |
 | `luna-mail` | `luna-mail:${LUNA_MAIL_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/luna-mail`) |
 | Frontend | `luna-frontend:${LUNA_FRONTEND_VERSION}` (lokal gebaut, nginx) | – (über Traefik unter `/`) |
 
@@ -58,7 +60,7 @@ Beispiel mit zufälligen Passwörtern:
 for secret in step_ca_password postgres_password keycloak_db_password luna_db_password keycloak_admin_password \
               kafka_admin_password kafka_luna_core_password kafka_luna_task_password \
               kafka_luna_alert_password kafka_luna_note_password kafka_luna_appointment_password \
-              kafka_luna_mail_password; do
+              kafka_luna_project_password kafka_luna_mail_password; do
   openssl rand -base64 24 | tr -d '\n' | docker secret create "$secret" -
 done
 ```
@@ -128,10 +130,11 @@ export LUNA_CORE_VERSION=0.0.1-SNAPSHOT
 # luna-task: Version des lokal gebauten Images (siehe luna-task/pom.xml). Pflicht.
 export LUNA_TASK_VERSION=0.0.1-SNAPSHOT
 
-# luna-alert, luna-note und luna-appointment: Versionen der lokal gebauten Images (siehe jeweilige pom.xml). Pflicht.
+# luna-alert, luna-note, luna-appointment und luna-project: Versionen der lokal gebauten Images (siehe jeweilige pom.xml). Pflicht.
 export LUNA_ALERT_VERSION=0.0.1-SNAPSHOT
 export LUNA_NOTE_VERSION=0.0.1-SNAPSHOT
 export LUNA_APPOINTMENT_VERSION=0.0.1-SNAPSHOT
+export LUNA_PROJECT_VERSION=0.0.1-SNAPSHOT
 
 # luna-mail: Version des lokal gebauten Images und aktuelle Version des Secrets mail_accounts_v<n>. Pflicht.
 export LUNA_MAIL_VERSION=0.0.1-SNAPSHOT
@@ -203,7 +206,7 @@ Tests des Frontends Node 24):
 ./build.sh                              # alle Projekte mit Tests (Backends ./mvnw verify, Frontend Lint und Coverage)
 ```
 
-Projekte: `luna-core`, `luna-task`, `luna-alert`, `luna-note`, `luna-appointment`, `luna-mail`, `frontend`.
+Projekte: `luna-core`, `luna-task`, `luna-alert`, `luna-note`, `luna-appointment`, `luna-project`, `luna-mail`, `frontend`.
 Getaggt wird mit der Version aus der jeweiligen `pom.xml` (zusätzlich `latest`) bzw. aus `frontend/package.json`;
 diese Versionen gehören in die Variablen aus Schritt 4. Das Frontend-Image baut Node im Build-Container, ohne Tests
 ist auf dem Server also kein Node nötig.
@@ -212,7 +215,7 @@ ist auf dem Server also kein Node nötig.
 
 ```bash
 docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/luna-core.yml -c swarm/luna-task.yml \
-  -c swarm/luna-alert.yml -c swarm/luna-note.yml -c swarm/luna-appointment.yml \
+  -c swarm/luna-alert.yml -c swarm/luna-note.yml -c swarm/luna-appointment.yml -c swarm/luna-project.yml \
   -c swarm/luna-mail.yml -c swarm/frontend.yml luna
 ```
 
@@ -230,6 +233,7 @@ docker service logs luna_luna-task
 docker service logs luna_luna-alert
 docker service logs luna_luna-note
 docker service logs luna_luna-appointment
+docker service logs luna_luna-project
 docker service logs luna_luna-mail
 docker service ps luna_frontend
 ```
@@ -237,7 +241,7 @@ docker service ps luna_frontend
 - Alle Services zeigen `1/1`. Ausnahme: `kafka-init` beendet sich nach getaner Arbeit und zeigt dann `0/1`.
 - Das Log von `kafka-init` endet mit `Kafka users and ACLs are up to date.`
 - Das Log von `luna-core` enthält `Started Application`; `https://luna.internal/api/luna-core/actuator/health`
-  meldet `UP`. Ebenso `luna-task`, `luna-alert`, `luna-note`, `luna-appointment` und `luna-mail` unter
+  meldet `UP`. Ebenso `luna-task`, `luna-alert`, `luna-note`, `luna-appointment`, `luna-project` und `luna-mail` unter
   `https://luna.internal/api/<service>/actuator/health`.
 - `https://luna.internal/` leitet zur Anmeldung bei Keycloak weiter und zeigt danach Luna.
 
@@ -272,18 +276,18 @@ Lokal: PostgreSQL unter `localhost:7432`, Keycloak unter `http://localhost:7080/
 export LUNA_KAFKA_CERT_VERSION=2
 swarm/kafka/create-certificate.sh "$LUNA_KAFKA_CERT_VERSION"
 docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/luna-core.yml -c swarm/luna-task.yml \
-  -c swarm/luna-alert.yml -c swarm/luna-note.yml -c swarm/luna-appointment.yml \
+  -c swarm/luna-alert.yml -c swarm/luna-note.yml -c swarm/luna-appointment.yml -c swarm/luna-project.yml \
   -c swarm/luna-mail.yml -c swarm/frontend.yml luna
 ```
 
 Alte Versionen können danach mit `docker secret rm kafka_keystore_v1 kafka_keystore_password_v1` entfernt werden.
 
-**Bestehende Installation um einen Service erweitern** (`luna-task`, `luna-alert`, `luna-note`, `luna-appointment`, `luna-mail`): einmalig
+**Bestehende Installation um einen Service erweitern** (`luna-task`, `luna-alert`, `luna-note`, `luna-appointment`, `luna-project`, `luna-mail`): einmalig
 das Secret anlegen, die Versions-Variable setzen (Schritt 4), das Image bauen (Schritt 9) und neu deployen
 (Schritt 10), z. B.:
 
 ```bash
-for service in task alert note appointment mail; do
+for service in task alert note appointment project mail; do
   docker secret inspect "kafka_luna_${service}_password" > /dev/null 2>&1 ||
     openssl rand -base64 24 | tr -d '\n' | docker secret create "kafka_luna_${service}_password" -
 done

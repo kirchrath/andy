@@ -1,7 +1,7 @@
 # Luna E2E-Tests
 
 Ende-zu-Ende-Tests mit Playwright gegen eine eigene Test-Umgebung (Docker Compose), die alle Teile von Luna so
-verbindet wie der Stack: Traefik, Frontend (nginx-Image), `luna-core`, `luna-task`, `luna-alert`, `luna-note`, `luna-appointment` und `luna-mail` (Jib-Images), ein
+verbindet wie der Stack: Traefik, Frontend (nginx-Image), `luna-core`, `luna-task`, `luna-alert`, `luna-note`, `luna-appointment`, `luna-project` und `luna-mail` (Jib-Images), ein
 Test-Mailserver (GreenMail), Keycloak, PostgreSQL
 und Kafka.
 Statt eines KI-Anbieters antwortet ein Stub mit festen Antworten (jede Eingabe wird zu einer Aufgabe).

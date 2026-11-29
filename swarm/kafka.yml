@@ -63,11 +63,12 @@ services:
       # Every service may write to (and auto-create) topics starting with luna_<service without luna->_.
       # Each service needs the secret kafka_<service with _ instead of ->_password (declared below).
       LUNA_KAFKA_SERVICES: |
-        luna-core: luna_mail_email, luna_core_email_retry, luna_core_dlt
-        luna-task: luna_core_task, luna_task_task_retry, luna_task_dlt
-        luna-alert: luna_core_alert, luna_alert_alert_retry, luna_alert_dlt
-        luna-note: luna_core_note, luna_note_note_retry, luna_note_dlt
-        luna-appointment: luna_core_appointment, luna_appointment_appointment_retry, luna_appointment_dlt
+        luna-core: luna_mail_email, luna_core_email_retry, luna_project_project, luna_core_project_retry, luna_core_dlt
+        luna-task: luna_core_task, luna_task_task_retry, luna_project_project, luna_task_project_retry, luna_task_dlt
+        luna-alert: luna_core_alert, luna_alert_alert_retry, luna_project_project, luna_alert_project_retry, luna_alert_dlt
+        luna-note: luna_core_note, luna_note_note_retry, luna_project_project, luna_note_project_retry, luna_note_dlt
+        luna-appointment: luna_core_appointment, luna_appointment_appointment_retry, luna_project_project, luna_appointment_project_retry, luna_appointment_dlt
+        luna-project: luna_core_project, luna_project_project_retry, luna_project_dlt
         luna-mail:
     volumes:
       # Root certificate of step-ca to verify the Kafka certificate.
@@ -85,6 +86,7 @@ services:
       - kafka_luna_note_password
       - kafka_luna_appointment_password
       - kafka_luna_mail_password
+      - kafka_luna_project_password
     networks:
       - luna
     deploy:
@@ -121,6 +123,8 @@ secrets:
   kafka_luna_appointment_password:
     external: true
   kafka_luna_mail_password:
+    external: true
+  kafka_luna_project_password:
     external: true
   kafka_keystore:
     external: true
