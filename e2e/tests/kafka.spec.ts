@@ -25,67 +25,74 @@ function writeDeadLetter(value: string): void {
   );
 }
 
-test('that a message in the dead letter topic of a foreign cluster should result into an alert', async ({
-  page,
-  isMobile,
-}, testInfo) => {
-  // given
-  const marker = `[e2e-kafka-${testInfo.project.name}-${String(Date.now())}]`;
-  await signIn(page);
-  await openNavigation(page, isMobile);
-  await page.getByRole('link', { name: 'Warnungen' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Warnungen' })).toBeVisible();
+// The cluster and its switch are shared by the whole environment, so these tests run in one project only.
+test.describe('Kafka sources', () => {
+  test('that a message in the dead letter topic of a foreign cluster should result into an alert', async ({
+    page,
+    isMobile,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'The foreign cluster is shared by both projects');
+    // given
+    const marker = `[e2e-kafka-${String(Date.now())}]`;
+    await signIn(page);
+    await openNavigation(page, isMobile);
+    await page.getByRole('link', { name: 'Warnungen' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Warnungen' })).toBeVisible();
 
-  // when
-  writeDeadLetter(`{"order":"${marker}"}`);
+    // when
+    writeDeadLetter(`{"order":"${marker}"}`);
 
-  // then
-  // andy-kafka reads the topic, andy-alert shows the alert through its push signal; the list is never polled.
-  const alert = page.getByRole('listitem').filter({ hasText: marker });
-  await expect(alert).toBeVisible({ timeout: 30_000 });
-  await expect(alert.getByText(DEAD_LETTER_TOPIC)).toBeVisible();
-  await expect(alert.getByText('Warnung', { exact: true })).toBeVisible();
+    // then
+    // andy-kafka reads the topic, andy-alert shows the alert through its push signal; the list is never polled.
+    // The list shows the topic as title and the newest alert first; the message is on the details page.
+    const alert = page.getByRole('listitem').filter({ hasText: DEAD_LETTER_TOPIC }).first();
+    await expect(alert).toBeVisible({ timeout: 30_000 });
+    await expect(alert.getByText('partner')).toBeVisible();
 
-  // when
-  await alert.getByRole('link').click();
+    // when
+    await alert.getByRole('link').click();
 
-  // then
-  await expect(page.getByRole('heading', { level: 1, name: DEAD_LETTER_TOPIC })).toBeVisible();
-  await expect(page.getByText('Aus einem Kafka-Topic angelegt')).toBeVisible();
-  await expect(page.getByText('Cluster: partner')).toBeVisible();
-  await expect(page.getByText(`Topic: ${DEAD_LETTER_TOPIC}`)).toBeVisible();
-});
+    // then
+    await expect(page.getByRole('heading', { level: 1, name: DEAD_LETTER_TOPIC })).toBeVisible();
+    await expect(page.getByText(marker)).toBeVisible();
+    await expect(page.getByText('Aus einem Kafka-Topic angelegt')).toBeVisible();
+    await expect(page.getByText('Cluster: partner')).toBeVisible();
+    await expect(page.getByText(`Topic: ${DEAD_LETTER_TOPIC}`)).toBeVisible();
+  });
 
-test('that a switched off cluster should result into its messages after it is switched on again', async ({
-  page,
-  isMobile,
-}, testInfo) => {
-  // The switch belongs to the whole environment; only one of the two projects uses it, so they do not disturb each other.
-  test.skip(testInfo.project.name !== 'desktop', 'The switch is shared by both projects');
-  // given
-  const marker = `[e2e-kafka-off-${String(Date.now())}]`;
-  await signIn(page);
-  await openNavigation(page, isMobile);
-  await page.getByRole('link', { name: 'Kafka-Quellen' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Kafka-Quellen' })).toBeVisible();
-  const cluster = page.getByRole('listitem').filter({ hasText: 'partner' });
-  await expect(cluster.getByText('In Ordnung')).toBeVisible();
+  test('that a switched off cluster should result into its messages after it is switched on again', async ({
+    page,
+    isMobile,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'The foreign cluster is shared by both projects');
+    // given
+    const marker = `[e2e-kafka-off-${String(Date.now())}]`;
+    await signIn(page);
+    await openNavigation(page, isMobile);
+    await page.getByRole('link', { name: 'Kafka-Quellen' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Kafka-Quellen' })).toBeVisible();
+    const cluster = page.getByRole('listitem').filter({ hasText: 'partner' });
+    await expect(cluster.getByText('In Ordnung')).toBeVisible();
 
-  // when
-  await cluster.getByRole('switch', { name: 'partner lesen' }).click();
+    // when
+    await cluster.getByRole('switch', { name: 'partner lesen' }).click();
 
-  // then
-  await expect(cluster.getByRole('switch', { name: 'partner lesen' })).toHaveAttribute('aria-checked', 'false');
+    // then
+    await expect(cluster.getByRole('switch', { name: 'partner lesen' })).toHaveAttribute('aria-checked', 'false');
 
-  // when
-  writeDeadLetter(`{"order":"${marker}"}`);
-  // andy-kafka polls every second in the test environment; nothing is read while the cluster is off.
-  await page.waitForTimeout(5000);
-  await cluster.getByRole('switch', { name: 'partner lesen' }).click();
+    // when
+    writeDeadLetter(`{"order":"${marker}"}`);
+    // andy-kafka polls every second in the test environment; nothing is read while the cluster is off.
+    await page.waitForTimeout(5000);
+    await cluster.getByRole('switch', { name: 'partner lesen' }).click();
 
-  // then
-  await expect(cluster.getByRole('switch', { name: 'partner lesen' })).toHaveAttribute('aria-checked', 'true');
-  await openNavigation(page, isMobile);
-  await page.getByRole('link', { name: 'Warnungen' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: marker })).toBeVisible({ timeout: 30_000 });
+    // then
+    await expect(cluster.getByRole('switch', { name: 'partner lesen' })).toHaveAttribute('aria-checked', 'true');
+    await openNavigation(page, isMobile);
+    await page.getByRole('link', { name: 'Warnungen' }).click();
+    const alert = page.getByRole('listitem').filter({ hasText: DEAD_LETTER_TOPIC }).first();
+    await expect(alert).toBeVisible({ timeout: 30_000 });
+    await alert.getByRole('link').click();
+    await expect(page.getByText(marker)).toBeVisible();
+  });
 });
