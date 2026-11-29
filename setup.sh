@@ -212,6 +212,26 @@ deploy() {
   docker stack deploy "${args[@]}" "$STACK"
 }
 
+# Images keep their tag (the version of the pom.xml) when they are built again, and Swarm does not restart a service
+# whose tag did not change. So every service whose running container uses an older image than the one the tag points
+# to now is restarted. Works for the containers of this node, which is all of them on a single-node swarm.
+restart_outdated_services() {
+  local service image newest container outdated
+  for service in $(docker stack services "$STACK" --format '{{.Name}}'); do
+    image="$(docker service inspect "$service" --format '{{.Spec.TaskTemplate.ContainerSpec.Image}}')"
+    image="${image%%@*}"
+    newest="$(docker image inspect "$image" --format '{{.Id}}' 2> /dev/null)" || continue
+    outdated=false
+    for container in $(docker ps -q --filter "label=com.docker.swarm.service.name=$service"); do
+      [[ "$(docker inspect "$container" --format '{{.Image}}')" == "$newest" ]] || outdated=true
+    done
+    if [[ "$outdated" == true ]]; then
+      echo "  $service läuft mit einem älteren Image und wird neu gestartet"
+      docker service update --force --quiet "$service" > /dev/null
+    fi
+  done
+}
+
 create_keycloak_user() {
   local admin_password=$1 username email first_name last_name password token existing
   echo "Andy-Konto in Keycloak (Realm '$KEYCLOAK_REALM'):"
@@ -343,6 +363,11 @@ log "Gesamten Stack deployen"
 deploy "${STACK_FILES[@]}"
 log "Auf die Services warten (bis zu $((READY_TIMEOUT_SECONDS / 60)) Minuten)"
 wait_until "all services" all_services_ready
+if [[ "$build" == true ]]; then
+  log "Services mit neu gebauten Images neu starten"
+  restart_outdated_services
+  wait_until "all services" all_services_ready
+fi
 docker stack services "$STACK" --format 'table {{.Name}}\t{{.Replicas}}\t{{.Image}}'
 
 log "Root-Zertifikat von step-ca"
