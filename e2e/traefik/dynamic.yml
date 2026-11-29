@@ -2,41 +2,41 @@
 # everything else to the frontend.
 http:
   routers:
-    luna-core:
-      rule: PathPrefix(`/api/luna-core`)
+    andy-core:
+      rule: PathPrefix(`/api/andy-core`)
       entryPoints: [web]
-      middlewares: [luna-core-strip-prefix]
-      service: luna-core
-    luna-task:
-      rule: PathPrefix(`/api/luna-task`)
+      middlewares: [andy-core-strip-prefix]
+      service: andy-core
+    andy-task:
+      rule: PathPrefix(`/api/andy-task`)
       entryPoints: [web]
-      middlewares: [luna-task-strip-prefix]
-      service: luna-task
-    luna-note:
-      rule: PathPrefix(`/api/luna-note`)
+      middlewares: [andy-task-strip-prefix]
+      service: andy-task
+    andy-note:
+      rule: PathPrefix(`/api/andy-note`)
       entryPoints: [web]
-      middlewares: [luna-note-strip-prefix]
-      service: luna-note
-    luna-appointment:
-      rule: PathPrefix(`/api/luna-appointment`)
+      middlewares: [andy-note-strip-prefix]
+      service: andy-note
+    andy-appointment:
+      rule: PathPrefix(`/api/andy-appointment`)
       entryPoints: [web]
-      middlewares: [luna-appointment-strip-prefix]
-      service: luna-appointment
-    luna-project:
-      rule: PathPrefix(`/api/luna-project`)
+      middlewares: [andy-appointment-strip-prefix]
+      service: andy-appointment
+    andy-project:
+      rule: PathPrefix(`/api/andy-project`)
       entryPoints: [web]
-      middlewares: [luna-project-strip-prefix]
-      service: luna-project
-    luna-mail:
-      rule: PathPrefix(`/api/luna-mail`)
+      middlewares: [andy-project-strip-prefix]
+      service: andy-project
+    andy-mail:
+      rule: PathPrefix(`/api/andy-mail`)
       entryPoints: [web]
-      middlewares: [luna-mail-strip-prefix]
-      service: luna-mail
-    luna-alert:
-      rule: PathPrefix(`/api/luna-alert`)
+      middlewares: [andy-mail-strip-prefix]
+      service: andy-mail
+    andy-alert:
+      rule: PathPrefix(`/api/andy-alert`)
       entryPoints: [web]
-      middlewares: [luna-alert-strip-prefix]
-      service: luna-alert
+      middlewares: [andy-alert-strip-prefix]
+      service: andy-alert
     keycloak:
       rule: PathPrefix(`/auth`)
       entryPoints: [web]
@@ -46,49 +46,49 @@ http:
       entryPoints: [web]
       service: frontend
   middlewares:
-    luna-core-strip-prefix:
+    andy-core-strip-prefix:
       stripPrefix:
-        prefixes: [/api/luna-core]
-    luna-task-strip-prefix:
+        prefixes: [/api/andy-core]
+    andy-task-strip-prefix:
       stripPrefix:
-        prefixes: [/api/luna-task]
-    luna-note-strip-prefix:
+        prefixes: [/api/andy-task]
+    andy-note-strip-prefix:
       stripPrefix:
-        prefixes: [/api/luna-note]
-    luna-appointment-strip-prefix:
+        prefixes: [/api/andy-note]
+    andy-appointment-strip-prefix:
       stripPrefix:
-        prefixes: [/api/luna-appointment]
-    luna-project-strip-prefix:
+        prefixes: [/api/andy-appointment]
+    andy-project-strip-prefix:
       stripPrefix:
-        prefixes: [/api/luna-project]
-    luna-mail-strip-prefix:
+        prefixes: [/api/andy-project]
+    andy-mail-strip-prefix:
       stripPrefix:
-        prefixes: [/api/luna-mail]
-    luna-alert-strip-prefix:
+        prefixes: [/api/andy-mail]
+    andy-alert-strip-prefix:
       stripPrefix:
-        prefixes: [/api/luna-alert]
+        prefixes: [/api/andy-alert]
   services:
-    luna-core:
+    andy-core:
       loadBalancer:
-        servers: [{ url: http://luna-core:7081 }]
-    luna-task:
+        servers: [{ url: http://andy-core:7081 }]
+    andy-task:
       loadBalancer:
-        servers: [{ url: http://luna-task:7082 }]
-    luna-note:
+        servers: [{ url: http://andy-task:7082 }]
+    andy-note:
       loadBalancer:
-        servers: [{ url: http://luna-note:7084 }]
-    luna-appointment:
+        servers: [{ url: http://andy-note:7084 }]
+    andy-appointment:
       loadBalancer:
-        servers: [{ url: http://luna-appointment:7085 }]
-    luna-project:
+        servers: [{ url: http://andy-appointment:7085 }]
+    andy-project:
       loadBalancer:
-        servers: [{ url: http://luna-project:7087 }]
-    luna-mail:
+        servers: [{ url: http://andy-project:7087 }]
+    andy-mail:
       loadBalancer:
-        servers: [{ url: http://luna-mail:7086 }]
-    luna-alert:
+        servers: [{ url: http://andy-mail:7086 }]
+    andy-alert:
       loadBalancer:
-        servers: [{ url: http://luna-alert:7083 }]
+        servers: [{ url: http://andy-alert:7083 }]
     keycloak:
       loadBalancer:
         servers: [{ url: http://keycloak:8080 }]

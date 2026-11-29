@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AlertDto } from '../api';
-import { fakeLunaAlertClient, ALERT } from '../test';
+import { fakeAndyAlertClient, ALERT } from '../test';
 import { AlertStore } from './AlertStore';
 
-type TaskResponse = Awaited<ReturnType<ReturnType<typeof fakeLunaAlertClient>['PUT']>>;
+type TaskResponse = Awaited<ReturnType<ReturnType<typeof fakeAndyAlertClient>['PUT']>>;
 
 function taskResponse(task: AlertDto): TaskResponse {
   return { data: task, error: undefined, response: new Response() };
@@ -18,12 +18,12 @@ function withVersion(version: number): AlertDto {
   return { ...ALERT, audit: { ...ALERT.audit, version } };
 }
 
-function createStore(lunaAlert = fakeLunaAlertClient()) {
-  return { store: new AlertStore(lunaAlert.client), lunaAlert };
+function createStore(andyAlert = fakeAndyAlertClient()) {
+  return { store: new AlertStore(andyAlert.client), andyAlert };
 }
 
-async function loadedStore(lunaAlert = fakeLunaAlertClient()) {
-  const created = createStore(lunaAlert);
+async function loadedStore(andyAlert = fakeAndyAlertClient()) {
+  const created = createStore(andyAlert);
   await created.store.load('alert-1');
   return created;
 }
@@ -31,7 +31,7 @@ async function loadedStore(lunaAlert = fakeLunaAlertClient()) {
 describe('AlertStore', () => {
   it('that loading an alert should result into the loaded alert', async () => {
     // given
-    const { store, lunaAlert } = createStore();
+    const { store, andyAlert } = createStore();
 
     // when
     const loading = store.load('alert-1');
@@ -40,7 +40,7 @@ describe('AlertStore', () => {
 
     // then
     expect(stateWhileLoading).toBe('loading');
-    expect(lunaAlert.GET).toHaveBeenCalledWith('/alerts/{id}', { params: { path: { id: 'alert-1' } } });
+    expect(andyAlert.GET).toHaveBeenCalledWith('/alerts/{id}', { params: { path: { id: 'alert-1' } } });
     expect(store.id).toBe('alert-1');
     expect(store.alert).toEqual(ALERT);
     expect(store.loadState).toBe('loaded');
@@ -48,7 +48,7 @@ describe('AlertStore', () => {
 
   it('that loading an unknown alert should result into not found', async () => {
     // given
-    const { store } = createStore(fakeLunaAlertClient(undefined, null));
+    const { store } = createStore(fakeAndyAlertClient(undefined, null));
 
     // when
     await store.load('unknown');
@@ -60,8 +60,8 @@ describe('AlertStore', () => {
 
   it('that a server error while loading should result into a failed load', async () => {
     // given
-    const { store, lunaAlert } = createStore();
-    lunaAlert.GET.mockResolvedValueOnce(failedResponse(500));
+    const { store, andyAlert } = createStore();
+    andyAlert.GET.mockResolvedValueOnce(failedResponse(500));
 
     // when
     await store.load('alert-1');
@@ -72,8 +72,8 @@ describe('AlertStore', () => {
 
   it('that an unreachable backend while loading should result into a failed load', async () => {
     // given
-    const { store, lunaAlert } = createStore();
-    lunaAlert.GET.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyAlert } = createStore();
+    andyAlert.GET.mockRejectedValueOnce(new Error('network down'));
 
     // when
     await store.load('alert-1');
@@ -84,9 +84,9 @@ describe('AlertStore', () => {
 
   it('that loading another alert should result into no task of the previous one meanwhile', async () => {
     // given
-    const { store, lunaAlert } = await loadedStore();
+    const { store, andyAlert } = await loadedStore();
     let resolveSecond: (response: TaskResponse) => void = () => undefined;
-    lunaAlert.GET.mockReturnValueOnce(new Promise((resolve) => (resolveSecond = resolve)));
+    andyAlert.GET.mockReturnValueOnce(new Promise((resolve) => (resolveSecond = resolve)));
 
     // when
     const loading = store.load('alert-2');
@@ -101,10 +101,10 @@ describe('AlertStore', () => {
 
   it('that a late answer for a previous alert should result into the latest alert only', async () => {
     // given
-    const { store, lunaAlert } = createStore();
+    const { store, andyAlert } = createStore();
     let resolveFirst: (response: TaskResponse) => void = () => undefined;
     let rejectOther: (error: Error) => void = () => undefined;
-    lunaAlert.GET.mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
+    andyAlert.GET.mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
       .mockReturnValueOnce(new Promise((_, reject) => (rejectOther = reject)))
       .mockResolvedValueOnce(taskResponse(withVersion(9)));
     const first = store.load('alert-1');
@@ -124,31 +124,31 @@ describe('AlertStore', () => {
 
   it('that reloading should result into loading the current alert again', async () => {
     // given
-    const { store, lunaAlert } = await loadedStore();
+    const { store, andyAlert } = await loadedStore();
 
     // when
     await store.reload();
 
     // then
-    expect(lunaAlert.GET).toHaveBeenCalledTimes(2);
+    expect(andyAlert.GET).toHaveBeenCalledTimes(2);
   });
 
   it('that reloading without alert should result into no request', async () => {
     // given
-    const { store, lunaAlert } = createStore();
+    const { store, andyAlert } = createStore();
 
     // when
     await store.reload();
 
     // then
-    expect(lunaAlert.GET).not.toHaveBeenCalled();
+    expect(andyAlert.GET).not.toHaveBeenCalled();
   });
 
   it('that acknowledging should result into the acknowledged alert', async () => {
     // given
-    const { store, lunaAlert } = await loadedStore();
+    const { store, andyAlert } = await loadedStore();
     const completed: AlertDto = { ...withVersion(4), data: { ...ALERT.data, status: 'ACKNOWLEDGED' } };
-    lunaAlert.POST.mockResolvedValueOnce(taskResponse(completed));
+    andyAlert.POST.mockResolvedValueOnce(taskResponse(completed));
 
     // when
     const completing = store.acknowledge();
@@ -157,38 +157,38 @@ describe('AlertStore', () => {
 
     // then
     expect(changingWhileRunning).toBe(true);
-    expect(lunaAlert.POST).toHaveBeenCalledWith('/alerts/{id}/acknowledge', { params: { path: { id: 'alert-1' } } });
+    expect(andyAlert.POST).toHaveBeenCalledWith('/alerts/{id}/acknowledge', { params: { path: { id: 'alert-1' } } });
     expect(store.alert?.data.status).toBe('ACKNOWLEDGED');
     expect(store.statusChanging).toBe(false);
   });
 
   it('that resolving should result into a request to resolve', async () => {
     // given
-    const { store, lunaAlert } = await loadedStore();
+    const { store, andyAlert } = await loadedStore();
 
     // when
     await store.resolve();
 
     // then
-    expect(lunaAlert.POST).toHaveBeenCalledWith('/alerts/{id}/resolve', { params: { path: { id: 'alert-1' } } });
+    expect(andyAlert.POST).toHaveBeenCalledWith('/alerts/{id}/resolve', { params: { path: { id: 'alert-1' } } });
   });
 
   it('that reopening should result into a request to reopen', async () => {
     // given
-    const { store, lunaAlert } = await loadedStore();
+    const { store, andyAlert } = await loadedStore();
 
     // when
     await store.reopen();
 
     // then
-    expect(lunaAlert.POST).toHaveBeenCalledWith('/alerts/{id}/reopen', { params: { path: { id: 'alert-1' } } });
+    expect(andyAlert.POST).toHaveBeenCalledWith('/alerts/{id}/reopen', { params: { path: { id: 'alert-1' } } });
     expect(store.statusError).toBe(false);
   });
 
   it('that a rejected status change should result into a status error', async () => {
     // given
-    const { store, lunaAlert } = await loadedStore();
-    lunaAlert.POST.mockResolvedValueOnce(failedResponse(404));
+    const { store, andyAlert } = await loadedStore();
+    andyAlert.POST.mockResolvedValueOnce(failedResponse(404));
 
     // when
     await store.acknowledge();
@@ -200,8 +200,8 @@ describe('AlertStore', () => {
 
   it('that an unreachable backend while changing the status should result into a status error', async () => {
     // given
-    const { store, lunaAlert } = await loadedStore();
-    lunaAlert.POST.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyAlert } = await loadedStore();
+    andyAlert.POST.mockRejectedValueOnce(new Error('network down'));
 
     // when
     await store.reopen();
@@ -213,32 +213,32 @@ describe('AlertStore', () => {
 
   it('that changing the status without alert should result into no request', async () => {
     // given
-    const { store, lunaAlert } = createStore();
+    const { store, andyAlert } = createStore();
 
     // when
     await store.acknowledge();
 
     // then
-    expect(lunaAlert.POST).not.toHaveBeenCalled();
+    expect(andyAlert.POST).not.toHaveBeenCalled();
   });
 
   it('that choosing a project should result into the updated alert', async () => {
     // given
-    const { store, lunaAlert } = await loadedStore();
-    lunaAlert.PUT.mockResolvedValueOnce(taskResponse(withVersion(1)));
+    const { store, andyAlert } = await loadedStore();
+    andyAlert.PUT.mockResolvedValueOnce(taskResponse(withVersion(1)));
 
     // when
     const saved = await store.changeProject('project-1');
-    lunaAlert.PUT.mockResolvedValueOnce(taskResponse(withVersion(2)));
+    andyAlert.PUT.mockResolvedValueOnce(taskResponse(withVersion(2)));
     await store.changeProject(undefined);
 
     // then
     expect(saved).toBe(true);
-    expect(lunaAlert.PUT).toHaveBeenNthCalledWith(1, '/alerts/{id}/project', {
+    expect(andyAlert.PUT).toHaveBeenNthCalledWith(1, '/alerts/{id}/project', {
       params: { path: { id: 'alert-1' } },
       body: { projectId: 'project-1' },
     });
-    expect(lunaAlert.PUT).toHaveBeenNthCalledWith(2, '/alerts/{id}/project', {
+    expect(andyAlert.PUT).toHaveBeenNthCalledWith(2, '/alerts/{id}/project', {
       params: { path: { id: 'alert-1' } },
       body: {},
     });
@@ -248,13 +248,13 @@ describe('AlertStore', () => {
 
   it('that a rejected or failing project change should result into a project error', async () => {
     // given
-    const { store, lunaAlert } = await loadedStore();
-    lunaAlert.PUT.mockResolvedValueOnce(failedResponse(400));
+    const { store, andyAlert } = await loadedStore();
+    andyAlert.PUT.mockResolvedValueOnce(failedResponse(400));
 
     // when
     const rejected = await store.changeProject('project-1');
     const afterRejection = store.projectError;
-    lunaAlert.PUT.mockRejectedValueOnce(new Error('offline'));
+    andyAlert.PUT.mockRejectedValueOnce(new Error('offline'));
     const unreachable = await store.changeProject('project-1');
 
     // then
@@ -266,13 +266,13 @@ describe('AlertStore', () => {
 
   it('that changing the project without alert should result into no request', async () => {
     // given
-    const { store, lunaAlert } = createStore();
+    const { store, andyAlert } = createStore();
 
     // when
     const saved = await store.changeProject('project-1');
 
     // then
     expect(saved).toBe(false);
-    expect(lunaAlert.PUT).not.toHaveBeenCalled();
+    expect(andyAlert.PUT).not.toHaveBeenCalled();
   });
 });

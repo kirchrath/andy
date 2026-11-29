@@ -17,7 +17,7 @@ test('that submitting an input should result into an analysed entry with the cre
   await expect(page.getByRole('textbox', { name: 'Eingabe' })).toHaveValue('');
   const entry = page.getByRole('listitem').filter({ hasText: text });
   await expect(entry).toBeVisible();
-  // The status changes through the push signal of luna-core; the list is never polled.
+  // The status changes through the push signal of andy-core; the list is never polled.
   await expect(entry.getByText('Analysiert', { exact: true })).toBeVisible();
   await expect(entry.getByText('Aufgabe', { exact: true })).toBeVisible();
 });

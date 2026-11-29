@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ProjectDto } from '../api';
-import { fakeLunaProjectClient, PROJECT } from '../test';
+import { fakeAndyProjectClient, PROJECT } from '../test';
 import { ProjectStore } from './ProjectStore';
 
-type TaskResponse = Awaited<ReturnType<ReturnType<typeof fakeLunaProjectClient>['PUT']>>;
+type TaskResponse = Awaited<ReturnType<ReturnType<typeof fakeAndyProjectClient>['PUT']>>;
 
 const CHANGES = { name: 'Move 2026', description: 'Flat in Bonn' } as const;
 
@@ -20,12 +20,12 @@ function withVersion(version: number): ProjectDto {
   return { ...PROJECT, audit: { ...PROJECT.audit, version } };
 }
 
-function createStore(lunaProject = fakeLunaProjectClient()) {
-  return { store: new ProjectStore(lunaProject.client), lunaProject };
+function createStore(andyProject = fakeAndyProjectClient()) {
+  return { store: new ProjectStore(andyProject.client), andyProject };
 }
 
-async function loadedStore(lunaProject = fakeLunaProjectClient()) {
-  const created = createStore(lunaProject);
+async function loadedStore(andyProject = fakeAndyProjectClient()) {
+  const created = createStore(andyProject);
   await created.store.load('project-1');
   return created;
 }
@@ -33,7 +33,7 @@ async function loadedStore(lunaProject = fakeLunaProjectClient()) {
 describe('ProjectStore', () => {
   it('that loading a project should result into the loaded project', async () => {
     // given
-    const { store, lunaProject } = createStore();
+    const { store, andyProject } = createStore();
 
     // when
     const loading = store.load('project-1');
@@ -42,7 +42,7 @@ describe('ProjectStore', () => {
 
     // then
     expect(stateWhileLoading).toBe('loading');
-    expect(lunaProject.GET).toHaveBeenCalledWith('/projects/{id}', { params: { path: { id: 'project-1' } } });
+    expect(andyProject.GET).toHaveBeenCalledWith('/projects/{id}', { params: { path: { id: 'project-1' } } });
     expect(store.id).toBe('project-1');
     expect(store.project).toEqual(PROJECT);
     expect(store.loadState).toBe('loaded');
@@ -50,7 +50,7 @@ describe('ProjectStore', () => {
 
   it('that loading an unknown project should result into not found', async () => {
     // given
-    const { store } = createStore(fakeLunaProjectClient(undefined, null));
+    const { store } = createStore(fakeAndyProjectClient(undefined, null));
 
     // when
     await store.load('unknown');
@@ -62,8 +62,8 @@ describe('ProjectStore', () => {
 
   it('that a server error while loading should result into a failed load', async () => {
     // given
-    const { store, lunaProject } = createStore();
-    lunaProject.GET.mockResolvedValueOnce(failedResponse(500));
+    const { store, andyProject } = createStore();
+    andyProject.GET.mockResolvedValueOnce(failedResponse(500));
 
     // when
     await store.load('project-1');
@@ -74,8 +74,8 @@ describe('ProjectStore', () => {
 
   it('that an unreachable backend while loading should result into a failed load', async () => {
     // given
-    const { store, lunaProject } = createStore();
-    lunaProject.GET.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyProject } = createStore();
+    andyProject.GET.mockRejectedValueOnce(new Error('network down'));
 
     // when
     await store.load('project-1');
@@ -86,9 +86,9 @@ describe('ProjectStore', () => {
 
   it('that loading another project should result into no task of the previous one meanwhile', async () => {
     // given
-    const { store, lunaProject } = await loadedStore();
+    const { store, andyProject } = await loadedStore();
     let resolveSecond: (response: TaskResponse) => void = () => undefined;
-    lunaProject.GET.mockReturnValueOnce(new Promise((resolve) => (resolveSecond = resolve)));
+    andyProject.GET.mockReturnValueOnce(new Promise((resolve) => (resolveSecond = resolve)));
 
     // when
     const loading = store.load('project-2');
@@ -103,10 +103,10 @@ describe('ProjectStore', () => {
 
   it('that a late answer for a previous project should result into the latest project only', async () => {
     // given
-    const { store, lunaProject } = createStore();
+    const { store, andyProject } = createStore();
     let resolveFirst: (response: TaskResponse) => void = () => undefined;
     let rejectOther: (error: Error) => void = () => undefined;
-    lunaProject.GET.mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
+    andyProject.GET.mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
       .mockReturnValueOnce(new Promise((_, reject) => (rejectOther = reject)))
       .mockResolvedValueOnce(taskResponse(withVersion(9)));
     const first = store.load('project-1');
@@ -126,30 +126,30 @@ describe('ProjectStore', () => {
 
   it('that reloading should result into loading the current project again', async () => {
     // given
-    const { store, lunaProject } = await loadedStore();
+    const { store, andyProject } = await loadedStore();
 
     // when
     await store.reload();
 
     // then
-    expect(lunaProject.GET).toHaveBeenCalledTimes(2);
+    expect(andyProject.GET).toHaveBeenCalledTimes(2);
   });
 
   it('that reloading without project should result into no request', async () => {
     // given
-    const { store, lunaProject } = createStore();
+    const { store, andyProject } = createStore();
 
     // when
     await store.reload();
 
     // then
-    expect(lunaProject.GET).not.toHaveBeenCalled();
+    expect(andyProject.GET).not.toHaveBeenCalled();
   });
 
   it('that saving changes should result into an update with the loaded version', async () => {
     // given
-    const { store, lunaProject } = await loadedStore();
-    lunaProject.PUT.mockResolvedValueOnce(taskResponse(withVersion(4)));
+    const { store, andyProject } = await loadedStore();
+    andyProject.PUT.mockResolvedValueOnce(taskResponse(withVersion(4)));
 
     // when
     const saving = store.save(CHANGES);
@@ -159,7 +159,7 @@ describe('ProjectStore', () => {
     // then
     expect(savingWhileRunning).toBe(true);
     expect(saved).toBe(true);
-    expect(lunaProject.PUT).toHaveBeenCalledWith('/projects/{id}', {
+    expect(andyProject.PUT).toHaveBeenCalledWith('/projects/{id}', {
       params: { path: { id: 'project-1' } },
       body: { ...CHANGES, version: 2 },
     });
@@ -174,8 +174,8 @@ describe('ProjectStore', () => {
     [500, 'failed'],
   ] as const)('that a status %i while saving should result into the save error %s', async (status, error) => {
     // given
-    const { store, lunaProject } = await loadedStore();
-    lunaProject.PUT.mockResolvedValueOnce(failedResponse(status));
+    const { store, andyProject } = await loadedStore();
+    andyProject.PUT.mockResolvedValueOnce(failedResponse(status));
 
     // when
     const saved = await store.save(CHANGES);
@@ -188,8 +188,8 @@ describe('ProjectStore', () => {
 
   it('that an unreachable backend while saving should result into a failed save', async () => {
     // given
-    const { store, lunaProject } = await loadedStore();
-    lunaProject.PUT.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyProject } = await loadedStore();
+    andyProject.PUT.mockRejectedValueOnce(new Error('network down'));
 
     // when
     const saved = await store.save(CHANGES);
@@ -201,24 +201,24 @@ describe('ProjectStore', () => {
 
   it('that saving without loaded project should result into no request', async () => {
     // given
-    const { store, lunaProject } = createStore(fakeLunaProjectClient(undefined, null));
+    const { store, andyProject } = createStore(fakeAndyProjectClient(undefined, null));
     await store.load('unknown');
 
     // when
     const saved = await store.save(CHANGES);
-    const savedWithoutId = await createStore(lunaProject).store.save(CHANGES);
+    const savedWithoutId = await createStore(andyProject).store.save(CHANGES);
 
     // then
     expect(saved).toBe(false);
     expect(savedWithoutId).toBe(false);
-    expect(lunaProject.PUT).not.toHaveBeenCalled();
+    expect(andyProject.PUT).not.toHaveBeenCalled();
   });
 
   it('that archiving should result into the archived project', async () => {
     // given
-    const { store, lunaProject } = await loadedStore();
+    const { store, andyProject } = await loadedStore();
     const completed: ProjectDto = { ...withVersion(4), data: { ...PROJECT.data, status: 'ARCHIVED' } };
-    lunaProject.POST.mockResolvedValueOnce(taskResponse(completed));
+    andyProject.POST.mockResolvedValueOnce(taskResponse(completed));
 
     // when
     const completing = store.archive();
@@ -227,20 +227,20 @@ describe('ProjectStore', () => {
 
     // then
     expect(changingWhileRunning).toBe(true);
-    expect(lunaProject.POST).toHaveBeenCalledWith('/projects/{id}/archive', { params: { path: { id: 'project-1' } } });
+    expect(andyProject.POST).toHaveBeenCalledWith('/projects/{id}/archive', { params: { path: { id: 'project-1' } } });
     expect(store.project?.data.status).toBe('ARCHIVED');
     expect(store.statusChanging).toBe(false);
   });
 
   it('that reactivating should result into a request to reactivate', async () => {
     // given
-    const { store, lunaProject } = await loadedStore();
+    const { store, andyProject } = await loadedStore();
 
     // when
     await store.reactivate();
 
     // then
-    expect(lunaProject.POST).toHaveBeenCalledWith('/projects/{id}/reactivate', {
+    expect(andyProject.POST).toHaveBeenCalledWith('/projects/{id}/reactivate', {
       params: { path: { id: 'project-1' } },
     });
     expect(store.statusError).toBe(false);
@@ -248,8 +248,8 @@ describe('ProjectStore', () => {
 
   it('that a rejected status change should result into a status error', async () => {
     // given
-    const { store, lunaProject } = await loadedStore();
-    lunaProject.POST.mockResolvedValueOnce(failedResponse(404));
+    const { store, andyProject } = await loadedStore();
+    andyProject.POST.mockResolvedValueOnce(failedResponse(404));
 
     // when
     await store.archive();
@@ -261,8 +261,8 @@ describe('ProjectStore', () => {
 
   it('that an unreachable backend while changing the status should result into a status error', async () => {
     // given
-    const { store, lunaProject } = await loadedStore();
-    lunaProject.POST.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyProject } = await loadedStore();
+    andyProject.POST.mockRejectedValueOnce(new Error('network down'));
 
     // when
     await store.reactivate();
@@ -274,19 +274,19 @@ describe('ProjectStore', () => {
 
   it('that changing the status without project should result into no request', async () => {
     // given
-    const { store, lunaProject } = createStore();
+    const { store, andyProject } = createStore();
 
     // when
     await store.archive();
 
     // then
-    expect(lunaProject.POST).not.toHaveBeenCalled();
+    expect(andyProject.POST).not.toHaveBeenCalled();
   });
 
   it('that creating a project should result into its id and a request with the new data', async () => {
     // given
-    const { store, lunaProject } = createStore();
-    lunaProject.POST.mockResolvedValueOnce({
+    const { store, andyProject } = createStore();
+    andyProject.POST.mockResolvedValueOnce({
       data: { id: 'new-id' },
       error: undefined,
       response: new Response(),
@@ -298,15 +298,15 @@ describe('ProjectStore', () => {
 
     // then
     expect(id).toBe('new-id');
-    expect(lunaProject.POST).toHaveBeenCalledWith('/projects', { body: project });
+    expect(andyProject.POST).toHaveBeenCalledWith('/projects', { body: project });
     expect(store.saving).toBe(false);
     expect(store.saveError).toBeNull();
   });
 
   it('that creating a project with a taken name or invalid data should result into a save error', async () => {
     // given
-    const { store, lunaProject } = createStore();
-    lunaProject.POST.mockResolvedValueOnce(failedResponse(409)).mockResolvedValueOnce(failedResponse(400));
+    const { store, andyProject } = createStore();
+    andyProject.POST.mockResolvedValueOnce(failedResponse(409)).mockResolvedValueOnce(failedResponse(400));
     const project = { name: 'Move', area: 'PERSONAL' } as const;
 
     // when
@@ -323,8 +323,8 @@ describe('ProjectStore', () => {
 
   it('that an unreachable backend while creating should result into a failed save', async () => {
     // given
-    const { store, lunaProject } = createStore();
-    lunaProject.POST.mockRejectedValueOnce(new Error('offline'));
+    const { store, andyProject } = createStore();
+    andyProject.POST.mockRejectedValueOnce(new Error('offline'));
 
     // when
     const id = await store.create({ name: 'Move', area: 'WORK' });
@@ -337,14 +337,14 @@ describe('ProjectStore', () => {
 
   it('that confirming and rejecting should result into requests to the matching endpoints', async () => {
     // given
-    const { store, lunaProject } = await loadedStore();
+    const { store, andyProject } = await loadedStore();
 
     // when
     await store.confirm();
     await store.reject();
 
     // then
-    expect(lunaProject.POST).toHaveBeenCalledWith('/projects/{id}/confirm', { params: { path: { id: 'project-1' } } });
-    expect(lunaProject.POST).toHaveBeenCalledWith('/projects/{id}/reject', { params: { path: { id: 'project-1' } } });
+    expect(andyProject.POST).toHaveBeenCalledWith('/projects/{id}/confirm', { params: { path: { id: 'project-1' } } });
+    expect(andyProject.POST).toHaveBeenCalledWith('/projects/{id}/reject', { params: { path: { id: 'project-1' } } });
   });
 });

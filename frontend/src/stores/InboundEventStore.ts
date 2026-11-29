@@ -1,16 +1,16 @@
 import { makeAutoObservable, reaction } from 'mobx';
 
 import type {
-  LunaCoreClient,
-  LunaCorePushConnector,
-  LunaElementTypeDto,
+  AndyCoreClient,
+  AndyCorePushConnector,
+  AndyElementTypeDto,
   InboundEventListItemDto,
   PushConnection,
 } from '../api';
 import type { LifeAreaStore } from './LifeAreaStore';
 
 export const PAGE_SIZE = 10;
-/** Largest page luna-core returns; a refresh of more visible entries is limited to it. */
+/** Largest page andy-core returns; a refresh of more visible entries is limited to it. */
 export const MAX_PAGE_SIZE = 100;
 const HTTP_BAD_REQUEST = 400;
 const LIST_PATH = '/inbound-events';
@@ -32,15 +32,15 @@ export class InboundEventStore {
   private _submitError: SubmitError | null = null;
   private _connection: ConnectionState = 'idle';
 
-  private readonly client: LunaCoreClient;
-  private readonly connectPush: LunaCorePushConnector;
+  private readonly client: AndyCoreClient;
+  private readonly connectPush: AndyCorePushConnector;
   private readonly lifeAreaStore: LifeAreaStore;
   private pushConnection: PushConnection | null = null;
   private wasConnected = false;
   /** Only the response of the latest request is shown, e.g. after switching the life area quickly. */
   private latestRequest = 0;
 
-  constructor(client: LunaCoreClient, connectPush: LunaCorePushConnector, lifeAreaStore: LifeAreaStore) {
+  constructor(client: AndyCoreClient, connectPush: AndyCorePushConnector, lifeAreaStore: LifeAreaStore) {
     this.client = client;
     this.connectPush = connectPush;
     this.lifeAreaStore = lifeAreaStore;
@@ -147,7 +147,7 @@ export class InboundEventStore {
   }
 
   /** Returns whether the input was accepted. */
-  async submit(text: string, typeHint: LunaElementTypeDto | undefined, projectId?: string): Promise<boolean> {
+  async submit(text: string, typeHint: AndyElementTypeDto | undefined, projectId?: string): Promise<boolean> {
     this.submitting = true;
     this.submitError = null;
     try {

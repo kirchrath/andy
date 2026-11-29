@@ -1,14 +1,14 @@
-# Kafka for Luna: broker (TLS + SASL/SCRAM, ACLs) and an init service that maintains users and ACLs.
+# Kafka for Andy: broker (TLS + SASL/SCRAM, ACLs) and an init service that maintains users and ACLs.
 #
 # Deploy together with the infrastructure, after the Kafka certificate has been created:
-#   LUNA_KAFKA_CERT_VERSION=1 docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml luna
+#   ANDY_KAFKA_CERT_VERSION=1 docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml andy
 #
 # Prerequisites (external Docker secrets, certificate script): see README.md.
 
 services:
   kafka:
     image: apache/kafka:4.4.0
-    entrypoint: ["/bin/bash", "/usr/local/bin/luna-kafka-start.sh"]
+    entrypoint: ["/bin/bash", "/usr/local/bin/andy-kafka-start.sh"]
     environment:
       CLUSTER_ID: qqalXaoNQMeha0I88S166g
       KAFKA_NODE_ID: 1
@@ -20,8 +20,8 @@ services:
       # CONTROLLER only listens on localhost inside the container.
       KAFKA_LISTENERS: INTERNAL://:9094,CONTROLLER://localhost:9093,EXTERNAL://:9095
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:SASL_SSL,CONTROLLER:PLAINTEXT,EXTERNAL:SASL_SSL
-      # Address announced to external clients. On the server e.g. LUNA_KAFKA_HOST=luna.internal:7094.
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9094,EXTERNAL://${LUNA_KAFKA_HOST:-localhost:7094}
+      # Address announced to external clients. On the server e.g. ANDY_KAFKA_HOST=andy.internal:7094.
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9094,EXTERNAL://${ANDY_KAFKA_HOST:-localhost:7094}
       KAFKA_SASL_ENABLED_MECHANISMS: SCRAM-SHA-512
       KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: SCRAM-SHA-512
       KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
@@ -46,56 +46,56 @@ services:
       - /etc/localtime:/etc/localtime:ro
     configs:
       - source: kafka_start
-        target: /usr/local/bin/luna-kafka-start.sh
+        target: /usr/local/bin/andy-kafka-start.sh
         mode: 0555
     secrets:
       - kafka_admin_password
       - kafka_keystore
       - kafka_keystore_password
     networks:
-      - luna
+      - andy
 
   kafka-init:
     image: apache/kafka:4.4.0
-    entrypoint: ["/bin/bash", "/usr/local/bin/luna-kafka-init.sh"]
+    entrypoint: ["/bin/bash", "/usr/local/bin/andy-kafka-init.sh"]
     environment:
       # One line per service: "<service>: <topics the service may read, comma separated>".
-      # Every service may write to (and auto-create) topics starting with luna_<service without luna->_.
+      # Every service may write to (and auto-create) topics starting with andy_<service without andy->_.
       # Each service needs the secret kafka_<service with _ instead of ->_password (declared below).
-      LUNA_KAFKA_SERVICES: |
-        luna-core: luna_mail_email, luna_core_email_retry, luna_project_project, luna_core_project_retry, luna_core_dlt
-        luna-task: luna_core_task, luna_task_task_retry, luna_project_project, luna_task_project_retry, luna_task_dlt
-        luna-alert: luna_core_alert, luna_alert_alert_retry, luna_project_project, luna_alert_project_retry, luna_alert_dlt
-        luna-note: luna_core_note, luna_note_note_retry, luna_project_project, luna_note_project_retry, luna_note_dlt
-        luna-appointment: luna_core_appointment, luna_appointment_appointment_retry, luna_project_project, luna_appointment_project_retry, luna_appointment_dlt
-        luna-project: luna_core_project, luna_project_project_retry, luna_project_dlt
-        luna-mail:
+      ANDY_KAFKA_SERVICES: |
+        andy-core: andy_mail_email, andy_core_email_retry, andy_project_project, andy_core_project_retry, andy_core_dlt
+        andy-task: andy_core_task, andy_task_task_retry, andy_project_project, andy_task_project_retry, andy_task_dlt
+        andy-alert: andy_core_alert, andy_alert_alert_retry, andy_project_project, andy_alert_project_retry, andy_alert_dlt
+        andy-note: andy_core_note, andy_note_note_retry, andy_project_project, andy_note_project_retry, andy_note_dlt
+        andy-appointment: andy_core_appointment, andy_appointment_appointment_retry, andy_project_project, andy_appointment_project_retry, andy_appointment_dlt
+        andy-project: andy_core_project, andy_project_project_retry, andy_project_dlt
+        andy-mail:
     volumes:
       # Root certificate of step-ca to verify the Kafka certificate.
       - step-ca-data:/step:ro
       - /etc/localtime:/etc/localtime:ro
     configs:
       - source: kafka_init
-        target: /usr/local/bin/luna-kafka-init.sh
+        target: /usr/local/bin/andy-kafka-init.sh
         mode: 0555
     secrets:
       - kafka_admin_password
-      - kafka_luna_core_password
-      - kafka_luna_task_password
-      - kafka_luna_alert_password
-      - kafka_luna_note_password
-      - kafka_luna_appointment_password
-      - kafka_luna_mail_password
-      - kafka_luna_project_password
+      - kafka_andy_core_password
+      - kafka_andy_task_password
+      - kafka_andy_alert_password
+      - kafka_andy_note_password
+      - kafka_andy_appointment_password
+      - kafka_andy_mail_password
+      - kafka_andy_project_password
     networks:
-      - luna
+      - andy
     deploy:
       restart_policy:
         condition: on-failure
 
 networks:
-  luna:
-    name: luna
+  andy:
+    name: andy
     driver: overlay
     attachable: true
 
@@ -112,23 +112,23 @@ configs:
 secrets:
   kafka_admin_password:
     external: true
-  kafka_luna_core_password:
+  kafka_andy_core_password:
     external: true
-  kafka_luna_task_password:
+  kafka_andy_task_password:
     external: true
-  kafka_luna_alert_password:
+  kafka_andy_alert_password:
     external: true
-  kafka_luna_note_password:
+  kafka_andy_note_password:
     external: true
-  kafka_luna_appointment_password:
+  kafka_andy_appointment_password:
     external: true
-  kafka_luna_mail_password:
+  kafka_andy_mail_password:
     external: true
-  kafka_luna_project_password:
+  kafka_andy_project_password:
     external: true
   kafka_keystore:
     external: true
-    name: kafka_keystore_v${LUNA_KAFKA_CERT_VERSION:?set LUNA_KAFKA_CERT_VERSION to the current Kafka certificate version}
+    name: kafka_keystore_v${ANDY_KAFKA_CERT_VERSION:?set ANDY_KAFKA_CERT_VERSION to the current Kafka certificate version}
   kafka_keystore_password:
     external: true
-    name: kafka_keystore_password_v${LUNA_KAFKA_CERT_VERSION:?set LUNA_KAFKA_CERT_VERSION to the current Kafka certificate version}
+    name: kafka_keystore_password_v${ANDY_KAFKA_CERT_VERSION:?set ANDY_KAFKA_CERT_VERSION to the current Kafka certificate version}

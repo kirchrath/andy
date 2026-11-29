@@ -1,0 +1,19 @@
+spring:
+  config:
+    import:
+      - optional:configtree:/run/secrets/
+      # All accounts with their app passwords, from the secret mail_accounts_v<n>.
+      - optional:file:/run/secrets/mail-accounts.yml
+  datasource:
+    url: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_mail
+    username: andy
+  kafka:
+    bootstrap-servers: kafka:9094
+    ssl:
+      trust-store-location: file:/step/certs/root_ca.crt
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://andy.internal/auth/realms/andy
+          jwk-set-uri: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs

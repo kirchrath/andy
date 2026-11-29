@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { AppointmentDto } from '../api';
 import { APPOINTMENT, fakeRootStore, renderApp } from '../test';
 
-type AppointmentResponse = Awaited<ReturnType<ReturnType<typeof fakeRootStore>['lunaAppointment']['PUT']>>;
+type AppointmentResponse = Awaited<ReturnType<ReturnType<typeof fakeRootStore>['andyAppointment']['PUT']>>;
 
 function local(month: number, day: number, hours = 0, minutes = 0): string {
   return new Date(2026, month - 1, day, hours, minutes).toISOString();
@@ -44,10 +44,10 @@ function metaLine(): string | null {
 describe('AppointmentDetailPage', () => {
   it('that opening an appointment should result into its data, status and origin', async () => {
     // when
-    const { lunaAppointment } = await renderLoaded();
+    const { andyAppointment } = await renderLoaded();
 
     // then
-    expect(lunaAppointment.GET).toHaveBeenCalledWith('/appointments/{id}', {
+    expect(andyAppointment.GET).toHaveBeenCalledWith('/appointments/{id}', {
       params: { path: { id: 'appointment-1' } },
     });
     expect(screen.getByText('Termine', { selector: '.element-back span' }).closest('a')).toHaveAttribute(
@@ -88,12 +88,12 @@ describe('AppointmentDetailPage', () => {
 
   it('that saving changes should result into an update with the loaded version', async () => {
     // given
-    const { lunaAppointment } = await renderLoaded();
+    const { andyAppointment } = await renderLoaded();
     const saved: AppointmentDto = {
       data: { ...DENTIST.data, title: 'Dentist check-up', edited: true },
       audit: { ...DENTIST.audit, version: 2 },
     };
-    lunaAppointment.PUT.mockResolvedValueOnce(response(saved));
+    andyAppointment.PUT.mockResolvedValueOnce(response(saved));
 
     // when
     await userEvent.clear(screen.getByLabelText('Titel'));
@@ -106,7 +106,7 @@ describe('AppointmentDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
     // then
-    expect(lunaAppointment.PUT).toHaveBeenCalledWith('/appointments/{id}', {
+    expect(andyAppointment.PUT).toHaveBeenCalledWith('/appointments/{id}', {
       params: { path: { id: 'appointment-1' } },
       body: {
         title: 'Dentist check-up',
@@ -125,7 +125,7 @@ describe('AppointmentDetailPage', () => {
 
   it('that saving an all-day appointment without end should result into days without times', async () => {
     // given
-    const { lunaAppointment } = await renderLoaded();
+    const { andyAppointment } = await renderLoaded();
 
     // when
     await userEvent.click(screen.getByLabelText('Ganztägig'));
@@ -138,7 +138,7 @@ describe('AppointmentDetailPage', () => {
     // then
     expect(screen.queryByLabelText('Uhrzeit Beginn')).toBeNull();
     expect(screen.queryByLabelText('Uhrzeit Ende')).toBeNull();
-    expect(lunaAppointment.PUT).toHaveBeenCalledWith('/appointments/{id}', {
+    expect(andyAppointment.PUT).toHaveBeenCalledWith('/appointments/{id}', {
       params: { path: { id: 'appointment-1' } },
       body: { title: 'Dentist Dr. Weber', start: local(12, 1), allDay: true, location: 'Home', version: 1 },
     });
@@ -146,7 +146,7 @@ describe('AppointmentDetailPage', () => {
 
   it('that saving without title and with an end before the start should result into hints and no update', async () => {
     // given
-    const { lunaAppointment } = await renderLoaded();
+    const { andyAppointment } = await renderLoaded();
 
     // when
     await userEvent.clear(screen.getByLabelText('Titel'));
@@ -158,7 +158,7 @@ describe('AppointmentDetailPage', () => {
     expect(
       screen.getByText('Bitte gib einen Beginn an; das Ende darf nicht vor dem Beginn liegen.'),
     ).toBeInTheDocument();
-    expect(lunaAppointment.PUT).not.toHaveBeenCalled();
+    expect(andyAppointment.PUT).not.toHaveBeenCalled();
 
     // when
     await userEvent.type(screen.getByLabelText('Titel'), 'x');
@@ -218,12 +218,12 @@ describe('AppointmentDetailPage', () => {
 
   it('that a conflict should result into a hint that reloads the current version', async () => {
     // given
-    const { lunaAppointment } = await renderLoaded();
-    lunaAppointment.PUT.mockResolvedValueOnce(response(undefined, 409));
+    const { andyAppointment } = await renderLoaded();
+    andyAppointment.PUT.mockResolvedValueOnce(response(undefined, 409));
     await userEvent.type(screen.getByLabelText('Titel'), ' now');
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     await screen.findByText('Der Termin wurde inzwischen geändert.');
-    lunaAppointment.GET.mockResolvedValueOnce(
+    andyAppointment.GET.mockResolvedValueOnce(
       response({ ...withData({ title: 'Changed elsewhere' }), audit: { ...DENTIST.audit, version: 5 } }),
     );
 
@@ -236,12 +236,12 @@ describe('AppointmentDetailPage', () => {
   });
 
   it.each([
-    [400, 'Luna konnte die Änderungen nicht annehmen. Prüfe die Eingaben und versuche es erneut.'],
+    [400, 'Andy konnte die Änderungen nicht annehmen. Prüfe die Eingaben und versuche es erneut.'],
     [500, 'Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal.'],
   ])('that a status %i while saving should result into an error', async (status, message) => {
     // given
-    const { lunaAppointment } = await renderLoaded();
-    lunaAppointment.PUT.mockResolvedValueOnce(response(undefined, status));
+    const { andyAppointment } = await renderLoaded();
+    andyAppointment.PUT.mockResolvedValueOnce(response(undefined, status));
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -252,18 +252,18 @@ describe('AppointmentDetailPage', () => {
 
   it('that cancelling should result into a cancelled appointment that can be restored', async () => {
     // given
-    const { lunaAppointment } = await renderLoaded();
+    const { andyAppointment } = await renderLoaded();
     const cancelled: AppointmentDto = {
       data: { ...DENTIST.data, status: 'CANCELLED', cancelledDate: '2026-11-26T14:00:00Z', edited: true },
       audit: { ...DENTIST.audit, version: 2 },
     };
-    lunaAppointment.POST.mockResolvedValueOnce(response(cancelled));
+    andyAppointment.POST.mockResolvedValueOnce(response(cancelled));
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Absagen' }));
 
     // then
-    expect(lunaAppointment.POST).toHaveBeenCalledWith('/appointments/{id}/cancel', {
+    expect(andyAppointment.POST).toHaveBeenCalledWith('/appointments/{id}/cancel', {
       params: { path: { id: 'appointment-1' } },
     });
     expect(await screen.findByRole('button', { name: 'Wiederherstellen' })).toBeInTheDocument();
@@ -275,15 +275,15 @@ describe('AppointmentDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Wiederherstellen' }));
 
     // then
-    expect(lunaAppointment.POST).toHaveBeenLastCalledWith('/appointments/{id}/restore', {
+    expect(andyAppointment.POST).toHaveBeenLastCalledWith('/appointments/{id}/restore', {
       params: { path: { id: 'appointment-1' } },
     });
   });
 
   it('that a failed status change should result into an error', async () => {
     // given
-    const { lunaAppointment } = await renderLoaded();
-    lunaAppointment.POST.mockResolvedValueOnce(response(undefined, 500));
+    const { andyAppointment } = await renderLoaded();
+    andyAppointment.POST.mockResolvedValueOnce(response(undefined, 500));
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Absagen' }));
@@ -308,7 +308,7 @@ describe('AppointmentDetailPage', () => {
   it('that a failed load should result into an error with retry', async () => {
     // given
     const fakes = fakeRootStore(undefined, { appointment: DENTIST });
-    fakes.lunaAppointment.GET.mockRejectedValueOnce(new Error('network down'));
+    fakes.andyAppointment.GET.mockRejectedValueOnce(new Error('network down'));
     await renderApp('/calendar/appointment-1', { rootStore: fakes.rootStore });
     const alert = await screen.findByRole('alert');
     const message = within(alert).getByText('Der Termin konnte nicht geladen werden.');
@@ -324,7 +324,7 @@ describe('AppointmentDetailPage', () => {
   it('that loading should result into a progress bar', async () => {
     // given
     const fakes = fakeRootStore();
-    fakes.lunaAppointment.GET.mockReturnValueOnce(new Promise(() => undefined));
+    fakes.andyAppointment.GET.mockReturnValueOnce(new Promise(() => undefined));
 
     // when
     await renderApp('/calendar/appointment-1', { rootStore: fakes.rootStore });

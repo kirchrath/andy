@@ -1,5 +1,5 @@
-# Image of the Luna frontend: build with Node, serve the static files with nginx (without root).
-# Build on the server: docker build --platform linux/amd64 -t luna-frontend:<version> frontend
+# Image of the Andy frontend: build with Node, serve the static files with nginx (without root).
+# Build on the server: docker build --platform linux/amd64 -t andy-frontend:<version> frontend
 # MODE selects the Vite environment file (.env.<MODE>); e2e/ builds with MODE=e2e.
 
 FROM node:24.22.3-alpine AS build

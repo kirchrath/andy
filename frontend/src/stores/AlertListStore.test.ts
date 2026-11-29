@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AlertListDto, AlertListItemDto } from '../api';
-import { fakeLunaAlertClient, fakePushConnector } from '../test';
+import { fakeAndyAlertClient, fakePushConnector } from '../test';
 import { LifeAreaStore } from './LifeAreaStore';
 import { AlertListStore } from './AlertListStore';
 
-type ListResponse = Awaited<ReturnType<ReturnType<typeof fakeLunaAlertClient>['GET']>>;
+type ListResponse = Awaited<ReturnType<ReturnType<typeof fakeAndyAlertClient>['GET']>>;
 
 function item(id: string, status: AlertListItemDto['status'] = 'OPEN'): AlertListItemDto {
   return {
@@ -32,13 +32,13 @@ function failedResponse(status: number): ListResponse {
 }
 
 function createStore(
-  lunaAlert = fakeLunaAlertClient(),
+  andyAlert = fakeAndyAlertClient(),
   push = fakePushConnector(),
   lifeAreaStore = new LifeAreaStore(),
 ) {
   return {
-    store: new AlertListStore(lunaAlert.client, push.connect, lifeAreaStore),
-    lunaAlert,
+    store: new AlertListStore(andyAlert.client, push.connect, lifeAreaStore),
+    andyAlert,
     push,
     lifeAreaStore,
   };
@@ -57,14 +57,14 @@ function deferred() {
 describe('AlertListStore', () => {
   it('that loading initially should result into the first page of active alerts', async () => {
     // given
-    const { store, lunaAlert } = createStore();
-    lunaAlert.GET.mockResolvedValueOnce(listResponse(items(20), 45));
+    const { store, andyAlert } = createStore();
+    andyAlert.GET.mockResolvedValueOnce(listResponse(items(20), 45));
 
     // when
     await store.loadInitial();
 
     // then
-    expect(lunaAlert.GET).toHaveBeenCalledWith('/alerts', {
+    expect(andyAlert.GET).toHaveBeenCalledWith('/alerts', {
       params: { query: { page: 0, size: 20, status: ['OPEN', 'ACKNOWLEDGED'] } },
     });
     expect(store.filter).toBe('ACTIVE');
@@ -76,16 +76,16 @@ describe('AlertListStore', () => {
 
   it('that loading more should result into the next page without alerts already shown', async () => {
     // given
-    const { store, lunaAlert } = createStore();
-    lunaAlert.GET.mockResolvedValueOnce(listResponse(items(20), 41));
+    const { store, andyAlert } = createStore();
+    andyAlert.GET.mockResolvedValueOnce(listResponse(items(20), 41));
     await store.loadInitial();
-    lunaAlert.GET.mockResolvedValueOnce(listResponse([item('alert-19'), ...items(20, 'later')], 41));
+    andyAlert.GET.mockResolvedValueOnce(listResponse([item('alert-19'), ...items(20, 'later')], 41));
 
     // when
     await store.loadMore();
 
     // then
-    expect(lunaAlert.GET).toHaveBeenLastCalledWith('/alerts', {
+    expect(andyAlert.GET).toHaveBeenLastCalledWith('/alerts', {
       params: { query: { page: 1, size: 20, status: ['OPEN', 'ACKNOWLEDGED'] } },
     });
     expect(store.items).toHaveLength(40);
@@ -93,52 +93,52 @@ describe('AlertListStore', () => {
 
   it('that refreshing should result into reloading all visible alerts up to the largest page', async () => {
     // given
-    const { store, lunaAlert } = createStore();
-    lunaAlert.GET.mockResolvedValueOnce(listResponse(items(120), 120));
+    const { store, andyAlert } = createStore();
+    andyAlert.GET.mockResolvedValueOnce(listResponse(items(120), 120));
     await store.loadInitial();
 
     // when
     await store.refresh();
 
     // then
-    expect(lunaAlert.GET).toHaveBeenLastCalledWith('/alerts', {
+    expect(andyAlert.GET).toHaveBeenLastCalledWith('/alerts', {
       params: { query: { page: 0, size: 100, status: ['OPEN', 'ACKNOWLEDGED'] } },
     });
   });
 
   it('that showing all alerts should result into a list without status filter', async () => {
     // given
-    const { store, lunaAlert } = createStore();
-    lunaAlert.GET.mockResolvedValueOnce(listResponse(items(3), 3));
+    const { store, andyAlert } = createStore();
+    andyAlert.GET.mockResolvedValueOnce(listResponse(items(3), 3));
     await store.loadInitial();
-    lunaAlert.GET.mockResolvedValueOnce(listResponse([item('resolved', 'RESOLVED')], 1));
+    andyAlert.GET.mockResolvedValueOnce(listResponse([item('resolved', 'RESOLVED')], 1));
 
     // when
     await store.changeFilter('ALL');
 
     // then
-    expect(lunaAlert.GET).toHaveBeenLastCalledWith('/alerts', { params: { query: { page: 0, size: 20 } } });
+    expect(andyAlert.GET).toHaveBeenLastCalledWith('/alerts', { params: { query: { page: 0, size: 20 } } });
     expect(store.filter).toBe('ALL');
     expect(store.items.map(({ id }) => id)).toEqual(['resolved']);
   });
 
   it('that choosing the current filter again should result into no request', async () => {
     // given
-    const { store, lunaAlert } = createStore();
+    const { store, andyAlert } = createStore();
 
     // when
     await store.changeFilter('ACTIVE');
 
     // then
-    expect(lunaAlert.GET).not.toHaveBeenCalled();
+    expect(andyAlert.GET).not.toHaveBeenCalled();
   });
 
   it('that an outdated response should result into the list of the latest request', async () => {
     // given
-    const { store, lunaAlert } = createStore();
+    const { store, andyAlert } = createStore();
     const first = deferred();
     const second = deferred();
-    lunaAlert.GET.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    andyAlert.GET.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     const firstLoad = store.loadInitial();
     const secondLoad = store.changeFilter('RESOLVED');
 
@@ -155,9 +155,9 @@ describe('AlertListStore', () => {
 
   it('that an outdated failure should result into no load error', async () => {
     // given
-    const { store, lunaAlert } = createStore();
+    const { store, andyAlert } = createStore();
     const first = deferred();
-    lunaAlert.GET.mockReturnValueOnce(first.promise).mockResolvedValueOnce(
+    andyAlert.GET.mockReturnValueOnce(first.promise).mockResolvedValueOnce(
       listResponse([item('resolved', 'RESOLVED')], 1),
     );
     const firstLoad = store.loadInitial();
@@ -174,8 +174,8 @@ describe('AlertListStore', () => {
 
   it('that a failed response should result into a load error', async () => {
     // given
-    const { store, lunaAlert } = createStore();
-    lunaAlert.GET.mockResolvedValueOnce(failedResponse(500));
+    const { store, andyAlert } = createStore();
+    andyAlert.GET.mockResolvedValueOnce(failedResponse(500));
 
     // when
     await store.loadInitial();
@@ -187,8 +187,8 @@ describe('AlertListStore', () => {
 
   it('that an unreachable backend should result into a load error that a later load clears', async () => {
     // given
-    const { store, lunaAlert } = createStore();
-    lunaAlert.GET.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyAlert } = createStore();
+    andyAlert.GET.mockRejectedValueOnce(new Error('network down'));
     await store.loadInitial();
     const errorBefore = store.loadError;
 
@@ -202,7 +202,7 @@ describe('AlertListStore', () => {
 
   it('that acknowledging an alert should result into a request and a reloaded list', async () => {
     // given
-    const { store, lunaAlert } = createStore();
+    const { store, andyAlert } = createStore();
     const task = item('alert-1');
 
     // when
@@ -212,16 +212,16 @@ describe('AlertListStore', () => {
 
     // then
     expect(pendingWhileRunning).toBe(true);
-    expect(lunaAlert.POST).toHaveBeenCalledWith('/alerts/{id}/acknowledge', { params: { path: { id: 'alert-1' } } });
-    expect(lunaAlert.GET).toHaveBeenCalledTimes(1);
+    expect(andyAlert.POST).toHaveBeenCalledWith('/alerts/{id}/acknowledge', { params: { path: { id: 'alert-1' } } });
+    expect(andyAlert.GET).toHaveBeenCalledTimes(1);
     expect(store.isPending('alert-1')).toBe(false);
     expect(store.actionError).toBe(false);
   });
 
   it('that a rejected status change should result into an action error without reload', async () => {
     // given
-    const { store, lunaAlert } = createStore();
-    lunaAlert.POST.mockResolvedValueOnce({
+    const { store, andyAlert } = createStore();
+    andyAlert.POST.mockResolvedValueOnce({
       data: undefined,
       error: undefined,
       response: new Response(null, { status: 404 }),
@@ -233,13 +233,13 @@ describe('AlertListStore', () => {
     // then
     expect(store.actionError).toBe(true);
     expect(store.pendingIds).toEqual([]);
-    expect(lunaAlert.GET).not.toHaveBeenCalled();
+    expect(andyAlert.GET).not.toHaveBeenCalled();
   });
 
   it('that an unreachable backend should result into an action error', async () => {
     // given
-    const { store, lunaAlert } = createStore();
-    lunaAlert.POST.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyAlert } = createStore();
+    andyAlert.POST.mockRejectedValueOnce(new Error('network down'));
 
     // when
     await store.acknowledge(item('alert-1'));
@@ -251,19 +251,19 @@ describe('AlertListStore', () => {
 
   it('that a push signal should result into a refreshed list', () => {
     // given
-    const { store, lunaAlert, push } = createStore();
+    const { store, andyAlert, push } = createStore();
     store.connect();
 
     // when
     push.handlers[0]?.onSignal({ id: 'alert-1' });
 
     // then
-    expect(lunaAlert.GET).toHaveBeenCalledTimes(1);
+    expect(andyAlert.GET).toHaveBeenCalledTimes(1);
   });
 
   it('that connecting twice should result into one connection without reload', () => {
     // given
-    const { store, lunaAlert, push } = createStore();
+    const { store, andyAlert, push } = createStore();
 
     // when
     store.connect();
@@ -273,12 +273,12 @@ describe('AlertListStore', () => {
     // then
     expect(push.connect).toHaveBeenCalledTimes(1);
     expect(store.connection).toBe('connected');
-    expect(lunaAlert.GET).not.toHaveBeenCalled();
+    expect(andyAlert.GET).not.toHaveBeenCalled();
   });
 
   it('that an interrupted connection should result into a disconnected state and a reload after reconnecting', () => {
     // given
-    const { store, lunaAlert, push } = createStore();
+    const { store, andyAlert, push } = createStore();
     store.connect();
     push.handlers[0]?.onConnected();
 
@@ -290,7 +290,7 @@ describe('AlertListStore', () => {
     // then
     expect(stateWhileInterrupted).toBe('disconnected');
     expect(store.connection).toBe('connected');
-    expect(lunaAlert.GET).toHaveBeenCalledTimes(1);
+    expect(andyAlert.GET).toHaveBeenCalledTimes(1);
   });
 
   it('that disconnecting should result into a closed connection and an idle state', async () => {
@@ -309,22 +309,22 @@ describe('AlertListStore', () => {
 
   it('that a chosen life area should result into requests of this area only', async () => {
     // given
-    const { store, lunaAlert, lifeAreaStore } = createStore();
+    const { store, andyAlert, lifeAreaStore } = createStore();
     lifeAreaStore.changeFilter('WORK');
 
     // when
     await store.loadInitial();
 
     // then
-    expect(lunaAlert.GET).toHaveBeenCalledWith('/alerts', {
+    expect(andyAlert.GET).toHaveBeenCalledWith('/alerts', {
       params: { query: { page: 0, size: 20, status: ['OPEN', 'ACKNOWLEDGED'], area: ['WORK'] } },
     });
   });
 
   it('that another life area while the list is shown should result into reloading it for this area', async () => {
     // given
-    const { store, lunaAlert, lifeAreaStore } = createStore();
-    lunaAlert.GET.mockResolvedValueOnce(listResponse(items(3), 3));
+    const { store, andyAlert, lifeAreaStore } = createStore();
+    andyAlert.GET.mockResolvedValueOnce(listResponse(items(3), 3));
     await store.loadInitial();
     store.connect();
 
@@ -333,29 +333,29 @@ describe('AlertListStore', () => {
 
     // then
     await vi.waitFor(() => {
-      expect(lunaAlert.GET).toHaveBeenLastCalledWith('/alerts', {
+      expect(andyAlert.GET).toHaveBeenLastCalledWith('/alerts', {
         params: { query: { page: 0, size: 20, status: ['OPEN', 'ACKNOWLEDGED'], area: ['WORK'] } },
       });
     });
-    expect(lunaAlert.GET).toHaveBeenCalledTimes(2);
+    expect(andyAlert.GET).toHaveBeenCalledTimes(2);
   });
 
   it('that another life area while the list is not shown should result into no request', () => {
     // given
-    const { lunaAlert, lifeAreaStore } = createStore();
+    const { andyAlert, lifeAreaStore } = createStore();
 
     // when
     lifeAreaStore.changeFilter('WORK');
 
     // then
-    expect(lunaAlert.GET).not.toHaveBeenCalled();
+    expect(andyAlert.GET).not.toHaveBeenCalled();
   });
 
   it('that choosing a project should result into a reload limited to this project', async () => {
     // given
-    const { store, lunaAlert } = createStore();
+    const { store, andyAlert } = createStore();
     await store.loadInitial();
-    lunaAlert.GET.mockClear();
+    andyAlert.GET.mockClear();
 
     // when
     await store.changeProject('project-1');
@@ -363,24 +363,24 @@ describe('AlertListStore', () => {
 
     // then
     expect(store.project).toBe('project-1');
-    expect(lunaAlert.GET).toHaveBeenCalledTimes(1);
-    expect(lunaAlert.GET).toHaveBeenCalledWith('/alerts', {
+    expect(andyAlert.GET).toHaveBeenCalledTimes(1);
+    expect(andyAlert.GET).toHaveBeenCalledWith('/alerts', {
       params: { query: expect.objectContaining({ project: 'project-1' }) as unknown },
     });
   });
 
   it('that removing the project should result into a reload for all projects', async () => {
     // given
-    const { store, lunaAlert } = createStore();
+    const { store, andyAlert } = createStore();
     await store.changeProject('project-1');
-    lunaAlert.GET.mockClear();
+    andyAlert.GET.mockClear();
 
     // when
     await store.changeProject(null);
 
     // then
     expect(store.project).toBeNull();
-    expect(lunaAlert.GET).toHaveBeenCalledWith('/alerts', {
+    expect(andyAlert.GET).toHaveBeenCalledWith('/alerts', {
       params: { query: expect.not.objectContaining({ project: expect.anything() as unknown }) as unknown },
     });
   });

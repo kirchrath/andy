@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Leitfaden für KI-Agenten (Claude Code, Codex, Copilot u. a.), die an **Luna** arbeiten.
+Leitfaden für KI-Agenten (Claude Code, Codex, Copilot u. a.), die an **Andy** arbeiten.
 Diese Datei ist die zentrale Quelle für Arbeitsweise, Konventionen und Projektkontext.
 Sie wird gepflegt, sobald sich am Projekt etwas Wesentliches ändert.
 
@@ -11,7 +11,7 @@ Sie wird gepflegt, sobald sich am Projekt etwas Wesentliches ändert.
 
 ## Projektstatus
 
-Luna ist eine **zentrale Anwendung zur Verwaltung des Alltags** – für **einen einzelnen Benutzer**.
+Andy ist eine **zentrale Anwendung zur Verwaltung des Alltags** – für **einen einzelnen Benutzer**.
 
 Geplante Bereiche:
 
@@ -19,58 +19,58 @@ Geplante Bereiche:
 - Termine & Kalender
 - Einkauf & Haushalt
 - Finanzen & Verträge
-- Monitoring: Heimnetz & Server, Smart Home & Energie, Gesundheit & Gewohnheiten sowie Luna selbst
+- Monitoring: Heimnetz & Server, Smart Home & Energie, Gesundheit & Gewohnheiten sowie Andy selbst
   (Logs, Metriken, Health-Checks)
 
 **Phase: Konzeption.** Das erste Feature ist festgelegt (siehe unten). Keine Fachfunktionen implementieren,
 solange sie nicht ausdrücklich beauftragt sind.
 
-Bisher existieren die Dokumentation, die Infrastruktur (`swarm/`), `luna-core` (manuelle Eingabe, Analyse per
+Bisher existieren die Dokumentation, die Infrastruktur (`swarm/`), `andy-core` (manuelle Eingabe, Analyse per
 Spring AI, Veröffentlichung der Elemente auf Kafka, Liste der letzten Eingaben mit Push-Signal), die Element-Services
-`luna-task`, `luna-alert`, `luna-note` und `luna-appointment` (Verarbeitung der Core-Events, REST-Endpunkte),
-`luna-mail` (E-Mail als zweite Quelle), `luna-project` (Projekte), das
+`andy-task`, `andy-alert`, `andy-note` und `andy-appointment` (Verarbeitung der Core-Events, REST-Endpunkte),
+`andy-mail` (E-Mail als zweite Quelle), `andy-project` (Projekte), das
 Frontend (Layout, Anmeldung, Schnelleingabe, Projekte, Aufgaben, Notizen, Warnungen, Termine; weitere Bereiche als Platzhalter) und die E2E-Tests (`e2e/`).
 
 Noch offen (bitte hier eintragen, sobald entschieden):
 
-- **Reihenfolge / erstes Feature:** **Verarbeitung in `luna-core`** mit der manuellen Eingabe als erster Quelle,
+- **Reihenfolge / erstes Feature:** **Verarbeitung in `andy-core`** mit der manuellen Eingabe als erster Quelle,
   in kleinen, einzeln beauftragten Schritten:
   1. Kafka im Stack (`swarm/kafka.yml`) mit TLS, SASL/SCRAM und ACLs (erledigt)
   2. Eingang: REST-Endpunkt für die manuelle Eingabe; eingehendes Event speichern (erledigt)
   3. Analyse per Spring AI (Entscheidung über den Element-Typ) (erledigt)
-  4. Ausgang: erzeugte Elemente qualifizieren, speichern und auf `luna_core_<typ>` publizieren; `luna-core` im Stack (erledigt)
-  5. Backend: List-Endpunkt in `luna-core` für die letzten Eingaben (Status und daraus entstandene Elemente) (erledigt)
+  4. Ausgang: erzeugte Elemente qualifizieren, speichern und auf `andy_core_<typ>` publizieren; `andy-core` im Stack (erledigt)
+  5. Backend: List-Endpunkt in `andy-core` für die letzten Eingaben (Status und daraus entstandene Elemente) (erledigt)
   6. Frontend: Seite für die manuelle Eingabe (visuelle Planung in [frontend/docs](frontend/docs/README.md)),
      in Teilschritten:
      - 6a Grundgerüst mit Layout, Navigation und Platzhaltern (erledigt)
-     - 6b Anmeldung: Realm `luna` per Realm-Import im Stack, Client fürs Frontend, OIDC mit
+     - 6b Anmeldung: Realm `andy` per Realm-Import im Stack, Client fürs Frontend, OIDC mit
        `oidc-client-ts` + `react-oidc-context` (erledigt)
      - 6c Schnelleingabe mit Liste der letzten Eingaben, aufgeteilt in:
-       - 6c-1 Push-Signal in `luna-core` per STOMP/WebSocket bei Statuswechsel einer Eingabe (erledigt)
+       - 6c-1 Push-Signal in `andy-core` per STOMP/WebSocket bei Statuswechsel einer Eingabe (erledigt)
        - 6c-2 Frontend: generierter API-Wrapper, MobX-Store, Seite und STOMP-Abonnement (erledigt)
      - 6d nginx-Image und `swarm/frontend.yml` (erledigt)
      - 6e E2E-Tests mit Playwright (erledigt)
-  7. **Element-Services:** je Element-Art ein eigener Service, der die Events von `luna-core` verarbeitet
+  7. **Element-Services:** je Element-Art ein eigener Service, der die Events von `andy-core` verarbeitet
      (erste Verarbeitung: Speichern, siehe [Element-Services](#element-services)). Je Service ein eigener Schritt:
-     - 7a `luna-task` (Vorlage für die weiteren), aufgeteilt in:
+     - 7a `andy-task` (Vorlage für die weiteren), aufgeteilt in:
        - 7a-1 Service selbst: Consumer mit Retry/DLT, Projection, Aufgabe, Kafka-Event, Push, REST (erledigt)
        - 7a-2 Stack-Datei, Kafka-Benutzer und ACLs, Secrets, Betriebs-README, E2E-Umgebung (erledigt)
        - 7a-3 Frontend: Seiten „Aufgaben“ (Liste) und Details/Bearbeiten, fachliche E2E-Tests (erledigt;
          Planung in [frontend/docs](frontend/docs/README.md#aufgaben-schritt-7a-3))
-     - 7b `luna-alert` und `luna-note` mit Stack, Frontend-Bereichen „Warnungen“ und „Notizen“ und E2E-Tests
+     - 7b `andy-alert` und `andy-note` mit Stack, Frontend-Bereichen „Warnungen“ und „Notizen“ und E2E-Tests
        (erledigt; Planung in [frontend/docs](frontend/docs/README.md#warnungen-und-notizen-schritt-7b))
-     - 7c `luna-appointment` mit Stack, Frontend-Bereich „Termine“ (Liste und Monat) und E2E-Tests (erledigt;
+     - 7c `andy-appointment` mit Stack, Frontend-Bereich „Termine“ (Liste und Monat) und E2E-Tests (erledigt;
        Planung in [frontend/docs](frontend/docs/README.md#termine-schritt-7c))
-  8. Weitere Quellen; `luna-core` ordnet nur ein und verteilt weiter:
-     - 8a **E-Mail per IMAP** (erledigt): ein Service `luna-mail` für alle Anbieter (Adapter je Zugriffsart statt eines
+  8. Weitere Quellen; `andy-core` ordnet nur ein und verteilt weiter:
+     - 8a **E-Mail per IMAP** (erledigt): ein Service `andy-mail` für alle Anbieter (Adapter je Zugriffsart statt eines
        Services je Anbieter); Konten mit App-Passwort im Secret `mail_accounts_v<n>`, Host/Port je Konto (Standard
        Gmail); Abruf jede Minute, nur neue E-Mails im Posteingang (kein Nachholen); Kopf, Text und Anhangsnamen;
-       `luna-core` liest `luna_mail_email`, „Letzte Eingaben“ zeigt alle Quellen (`GET /inbound-events`).
+       `andy-core` liest `andy_mail_email`, „Letzte Eingaben“ zeigt alle Quellen (`GET /inbound-events`).
      - _TODO_ **Outlook (Microsoft-365-Arbeitskonto):** zurückgestellt. IMAP mit Passwort geht nicht mehr, OAuth braucht
        eine App-Registrierung, die nur die IT anlegen kann; Weiterleiten ist gesperrt. Optionen: IT registriert eine
-       App (Microsoft Graph, `Mail.Read` delegiert, Gerätecode-Anmeldung) oder Chrome-Erweiterung „An Luna senden“, die
+       App (Microsoft Graph, `Mail.Read` delegiert, Gerätecode-Anmeldung) oder Chrome-Erweiterung „An Andy senden“, die
        nur liest, was Outlook im Web anzeigt (nie dessen Anmeldung nutzen).
-  9. **Zurückgestellt bis zum Schluss:** `luna-invoice` und `luna-contract` nach demselben Muster
+  9. **Zurückgestellt bis zum Schluss:** `andy-invoice` und `andy-contract` nach demselben Muster
      (Namen, Felder und Endpunkte je Service vor der Umsetzung klären).
   10. **Lebensbereiche** (siehe [Lebensbereiche](#lebensbereiche)):
       - 10a Bereich an Eingabe und allen Elementen, Weitergabe über Kafka, Anzeige und globaler Filter (erledigt)
@@ -88,10 +88,10 @@ Noch offen (bitte hier eintragen, sobald entschieden):
         der Schnelleingabe (optionales Feld, Vorrang), (2) durch die KI und (3) am Element; die Änderung zählt als
         Bearbeitung (`edited`; bei Warnungen eigener Endpunkt) und wird von neueren Analyse-Ergebnissen nicht
         überschrieben. Das Projekt lässt sich auch wieder entfernen.
-      - **Neuer Service `luna-project` (Port 7087):** Projekte per REST (**manuell anlegen** – sofort `AKTIV`, mit Name,
-        optionaler Beschreibung und Bereich –, bearbeiten, archivieren, Vorschläge bestätigen/ablehnen), veröffentlicht jede Änderung auf `luna_project_project`, liest Vorschläge von
-        `luna_core_project` (Status `VORGESCHLAGEN`).
-      - **luna-core:** hält eine Kopie der Projekte; die KI bekommt die aktiven und vorgeschlagenen Projekte des
+      - **Neuer Service `andy-project` (Port 7087):** Projekte per REST (**manuell anlegen** – sofort `AKTIV`, mit Name,
+        optionaler Beschreibung und Bereich –, bearbeiten, archivieren, Vorschläge bestätigen/ablehnen), veröffentlicht jede Änderung auf `andy_project_project`, liest Vorschläge von
+        `andy_core_project` (Status `VORGESCHLAGEN`).
+      - **andy-core:** hält eine Kopie der Projekte; die KI bekommt die aktiven und vorgeschlagenen Projekte des
         Bereichs der Eingabe (Name, Beschreibung) und wählt keins oder eins oder **schlägt ein neues vor**; Projektnamen
         gehen nur an den KI-Anbieter desselben Bereichs. Die Eingabe bekommt ein optionales `projectId`; Element-Events
         tragen es neben `area`.
@@ -108,7 +108,7 @@ Betrieb: siehe Abschnitt [Betrieb](#betrieb) (Heimnetz, Docker Stack).
 
 Weitere offene Punkte (_TODO_, nicht ohne Auftrag umsetzen):
 
-- **Firefox meldet „Nicht sicher“** für `https://luna.internal`, obwohl das Root-Zertifikat importiert ist und die
+- **Firefox meldet „Nicht sicher“** für `https://andy.internal`, obwohl das Root-Zertifikat importiert ist und die
   Kette mit `openssl s_client` als `0 (ok)` geprüft wird. Ursache noch unklar.
 
 Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschläge zur Auswahl vorlegen (siehe Grundprinzip 3).
@@ -117,13 +117,13 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
 
 | Backend | Zweck | Details |
 |---|---|---|
-| `luna-core` | **Event-Analyse:** empfängt Events aus unterschiedlichen Quellen, analysiert sie per **Spring AI** und entscheidet, welche neuen Elemente (z. B. Aufgabe, Alert) bzw. Events daraus entstehen. | [luna-core/README.md](luna-core/README.md) |
-| `luna-task` | **Aufgaben:** verarbeitet die Aufgaben-Events von `luna-core` (`luna_core_task`), speichert sie als eigene Aufgaben, bietet List-, Detail- und Update-Endpunkte und veröffentlicht jede Änderung auf `luna_task_task`. | [luna-task/README.md](luna-task/README.md) |
-| `luna-alert` | **Warnungen:** verarbeitet die Alert-Events von `luna-core` (`luna_core_alert`); Status offen/bestätigt/behoben, Inhalte nicht bearbeitbar; veröffentlicht jede Änderung auf `luna_alert_alert`. | [luna-alert/README.md](luna-alert/README.md) |
-| `luna-note` | **Notizen:** verarbeitet die Notiz-Events von `luna-core` (`luna_core_note`); bearbeiten, archivieren, wiederherstellen; veröffentlicht jede Änderung auf `luna_note_note`. | [luna-note/README.md](luna-note/README.md) |
-| `luna-appointment` | **Termine:** verarbeitet die Termin-Events von `luna-core` (`luna_core_appointment`); bearbeiten, absagen, wiederherstellen; Listen nach Zeitraum und Monat; veröffentlicht jede Änderung auf `luna_appointment_appointment`. | [luna-appointment/README.md](luna-appointment/README.md) |
-| `luna-project` | **Projekte:** Sammler je Lebensbereich (Status vorgeschlagen/aktiv/archiviert/abgelehnt); legt Projekte manuell an, bestätigt oder lehnt Vorschläge der KI ab und veröffentlicht jede Änderung auf `luna_project_project`; liest Vorschläge von `luna_core_project`. | [luna-project/README.md](luna-project/README.md) |
-| `luna-mail` | **Quelle E-Mail:** holt neue E-Mails der konfigurierten IMAP-Konten (TLS, nur lesend) und veröffentlicht sie auf `luna_mail_email`; keine REST-Endpunkte. | [luna-mail/README.md](luna-mail/README.md) |
+| `andy-core` | **Event-Analyse:** empfängt Events aus unterschiedlichen Quellen, analysiert sie per **Spring AI** und entscheidet, welche neuen Elemente (z. B. Aufgabe, Alert) bzw. Events daraus entstehen. | [andy-core/README.md](andy-core/README.md) |
+| `andy-task` | **Aufgaben:** verarbeitet die Aufgaben-Events von `andy-core` (`andy_core_task`), speichert sie als eigene Aufgaben, bietet List-, Detail- und Update-Endpunkte und veröffentlicht jede Änderung auf `andy_task_task`. | [andy-task/README.md](andy-task/README.md) |
+| `andy-alert` | **Warnungen:** verarbeitet die Alert-Events von `andy-core` (`andy_core_alert`); Status offen/bestätigt/behoben, Inhalte nicht bearbeitbar; veröffentlicht jede Änderung auf `andy_alert_alert`. | [andy-alert/README.md](andy-alert/README.md) |
+| `andy-note` | **Notizen:** verarbeitet die Notiz-Events von `andy-core` (`andy_core_note`); bearbeiten, archivieren, wiederherstellen; veröffentlicht jede Änderung auf `andy_note_note`. | [andy-note/README.md](andy-note/README.md) |
+| `andy-appointment` | **Termine:** verarbeitet die Termin-Events von `andy-core` (`andy_core_appointment`); bearbeiten, absagen, wiederherstellen; Listen nach Zeitraum und Monat; veröffentlicht jede Änderung auf `andy_appointment_appointment`. | [andy-appointment/README.md](andy-appointment/README.md) |
+| `andy-project` | **Projekte:** Sammler je Lebensbereich (Status vorgeschlagen/aktiv/archiviert/abgelehnt); legt Projekte manuell an, bestätigt oder lehnt Vorschläge der KI ab und veröffentlicht jede Änderung auf `andy_project_project`; liest Vorschläge von `andy_core_project`. | [andy-project/README.md](andy-project/README.md) |
+| `andy-mail` | **Quelle E-Mail:** holt neue E-Mails der konfigurierten IMAP-Konten (TLS, nur lesend) und veröffentlicht sie auf `andy_mail_email`; keine REST-Endpunkte. | [andy-mail/README.md](andy-mail/README.md) |
 
 ## Grundprinzipien
 
@@ -143,14 +143,14 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
 
 ## Tech-Stack
 
-### Backends (`luna-core/` und weitere)
+### Backends (`andy-core/` und weitere)
 
 | Thema | Entscheidung |
 |---|---|
 | Sprache | Java **25** |
 | Framework | Spring Boot **4.1.1 oder neuer** |
 | Build-Tool | **Maven** (mit Maven Wrapper `mvnw`) |
-| Basispaket / groupId | `de.kirchrath.luna` |
+| Basispaket / groupId | `de.kirchrath.andy` |
 | Datenbank | **PostgreSQL** |
 | Persistenz / ORM | **Spring Data JDBC**, Entities sind **Records** |
 | Schema-Migration | **Flyway** (versionierte SQL-Migrationen unter `src/main/resources/db/migration`) |
@@ -159,18 +159,18 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
 | Container-Image | **Jib** (Maven-Plugin), Basis-Image **`amazoncorretto:25`**, nur **`linux/amd64`** |
 | Tests | **JUnit 5**, **Spring Boot Test**, **Testcontainers** (PostgreSQL, Keycloak, Kafka, GreenMail `greenmail/standalone:2.1.15` für IMAP/SMTP) |
 | Service-Kommunikation | **Kafka** – Kommunikation zwischen Services **ausschließlich** über Kafka |
-| KI / Event-Analyse | **Spring AI 2.1.0** (in `luna-core`); **ein Anbieter je Lebensbereich** (Ollama, Anthropic Claude, OpenAI-kompatibel) über `app.ai.providers.<name>` (`type`, `base-url`, `model`, `api-key`) und `app.ai.areas.<BEREICH>`, kein Standard; die Modelle baut `luna-core` selbst (`ChatModelFactory`), die Auto-Konfiguration ist für alle Modellarten mit `none` abgeschaltet |
+| KI / Event-Analyse | **Spring AI 2.1.0** (in `andy-core`); **ein Anbieter je Lebensbereich** (Ollama, Anthropic Claude, OpenAI-kompatibel) über `app.ai.providers.<name>` (`type`, `base-url`, `model`, `api-key`) und `app.ai.areas.<BEREICH>`, kein Standard; die Modelle baut `andy-core` selbst (`ChatModelFactory`), die Auto-Konfiguration ist für alle Modellarten mit `none` abgeschaltet |
 | Mapping | **MapStruct 1.6.3** (Mapper in `converter`); nicht gemappte Ziele brechen den Build ab (`-Amapstruct.unmappedTargetPolicy=ERROR` im `maven-compiler-plugin`), außer sie sind per `@Mapping(target = …, ignore = true)` ausdrücklich ausgenommen – z. B. `withId` aus `EntityWithId`, das MapStruct für einen Fluent-Setter hält |
-| E-Mail | **Jakarta Mail** (`spring-boot-starter-mail`, Version von Spring Boot) und **jsoup 1.24.1** (HTML → Text) in `luna-mail` |
+| E-Mail | **Jakarta Mail** (`spring-boot-starter-mail`, Version von Spring Boot) und **jsoup 1.24.1** (HTML → Text) in `andy-mail` |
 | Lombok | Version von Spring Boot verwaltet; **nur** `@Slf4j`, `@Builder(toBuilder = true)` und `@With` |
 | Architekturtests | **ArchUnit 1.5.1** (`archunit-junit5`) |
 | Testabdeckung | **JaCoCo**, **100 % in allen Zählern** (Instruction, Line, Branch, Complexity, Method, Class), Build bricht bei Unterschreitung ab |
 
 - Backends werden primär in Java mit Spring Boot geschrieben. Abweichungen nur nach Rücksprache.
-- **Mehrere Backends:** Luna besteht aus mehreren Backends. Das erste ist **`luna-core`**.
-  - Jedes Backend liegt in einem **eigenen Ordner auf oberster Ebene**, benannt nach dem Service (z. B. `luna-core/`).
-  - **Benennung:** `artifactId` = Ordnername (z. B. `luna-core`), Java-Paket = `de.kirchrath.luna.` + Service-Name
-    ohne `luna-` (z. B. `de.kirchrath.luna.core`).
+- **Mehrere Backends:** Andy besteht aus mehreren Backends. Das erste ist **`andy-core`**.
+  - Jedes Backend liegt in einem **eigenen Ordner auf oberster Ebene**, benannt nach dem Service (z. B. `andy-core/`).
+  - **Benennung:** `artifactId` = Ordnername (z. B. `andy-core`), Java-Paket = `de.kirchrath.andy.` + Service-Name
+    ohne `andy-` (z. B. `de.kirchrath.andy.core`).
   - Jedes Backend ist ein **unabhängiges Maven-Projekt** mit eigener `pom.xml` und eigenem `mvnw`
     (keine Parent-POM, keine Multi-Modul-Struktur).
   - Jedes Backend bekommt einen **eigenen festen Port** (siehe [Services & Ports](#services--ports)),
@@ -179,11 +179,11 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
 - **Kommunikation zwischen Services:** Backends kommunizieren untereinander **immer und ausschließlich
   über Kafka**. Keine direkten REST- oder sonstigen synchronen Aufrufe zwischen Backends.
   Das Frontend ruft die Backends weiterhin über den generierten REST-Wrapper auf (siehe [Frontend](#frontend-frontend)).
-  - **Topic-Namen:** `luna_<erzeuger>_<inhalt>` – `<erzeuger>` ist der Service, der in das Topic schreibt
-    (Service-Name ohne `luna-`), `<inhalt>` der Inhalt; beides **Englisch**, kleingeschrieben.
-    Beispiele: `luna_mail_email` (ein Mail-Service liefert E-Mails), `luna_core_task` (`luna-core` erzeugt Aufgaben).
-    Retry-Topics: `luna_<konsument>_<inhalt>_retry` (z. B. `luna_core_email_retry`), Dead-Letter-Topic je Service:
-    `luna_<konsument>_dlt` (z. B. `luna_core_dlt`).
+  - **Topic-Namen:** `andy_<erzeuger>_<inhalt>` – `<erzeuger>` ist der Service, der in das Topic schreibt
+    (Service-Name ohne `andy-`), `<inhalt>` der Inhalt; beides **Englisch**, kleingeschrieben.
+    Beispiele: `andy_mail_email` (ein Mail-Service liefert E-Mails), `andy_core_task` (`andy-core` erzeugt Aufgaben).
+    Retry-Topics: `andy_<konsument>_<inhalt>_retry` (z. B. `andy_core_email_retry`), Dead-Letter-Topic je Service:
+    `andy_<konsument>_dlt` (z. B. `andy_core_dlt`).
   - **Topic-Namen kommen immer aus der `application.yml`** (z. B. `app.kafka.topics.<inhalt>`), nie aus dem Code.
   - **Typisiert senden:** `KafkaTemplate<UUID, <Basis-Event>>` mit UUID-Key-Serializer und JSON-Value-Serializer
     (ohne Typ-Header; der Typ ergibt sich aus dem Topic und der Property `type`). Alle veröffentlichten Events implementieren ein
@@ -191,8 +191,8 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
     Das Interface trägt den Discriminator **`type`** (Werte = Namen des zugehörigen DTO-Enums, als Konstanten in
     `<Enum>.Constants`) per `@JsonTypeInfo`/`@JsonSubTypes` sowie `@Schema(oneOf, discriminatorProperty,
     discriminatorMapping)`, damit Typ und Untertypen in `kafka-api.yaml` veröffentlicht werden.
-    **Ausnahme:** Veröffentlicht ein Service nur **eine Event-Art je Topic** (z. B. `luna-task` mit `TaskEventDto` auf
-    `luna_task_task`), entfallen sealed Interface und `type`; gesendet wird dann `KafkaTemplate<UUID, <Event>Dto>`.
+    **Ausnahme:** Veröffentlicht ein Service nur **eine Event-Art je Topic** (z. B. `andy-task` mit `TaskEventDto` auf
+    `andy_task_task`), entfallen sealed Interface und `type`; gesendet wird dann `KafkaTemplate<UUID, <Event>Dto>`.
   - **Kafka-API:** Jeder Service, der per Kafka veröffentlicht, erzeugt im `GenerateOpenApiTest` zusätzlich
     **`<backend>/kafka-api.yaml`** (OpenAPI) mit allen veröffentlichten DTOs und dem Topic je Event (eingecheckt).
     Jedes Feld dieser DTOs trägt `@Schema(requiredMode = …)` (`REQUIRED` bzw. `NOT_REQUIRED`).
@@ -200,10 +200,10 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
     `kafka-api.yaml` des erzeugenden Services generiert. Dessen `GenerateOpenApiTest` kopiert die Datei zusätzlich
     nach **`<konsument>/src/main/resources/kafka-api/<erzeuger>.yaml`** (eingecheckt; Liste der Kopien im Test).
     Der Konsument generiert daraus beim Build per **openapi-generator-maven-plugin** (Generator `spring`, nur Modelle,
-    nur die benötigten per `modelsToGenerate`) Klassen im Package **`dto.<erzeuger ohne luna->`**
-    (z. B. `de.kirchrath.luna.task.dto.core`). Ändert sich ein Event, im selben Commit Spec und Kopien erneuern.
-- **Element-Services** (je Element-Art ein Service, z. B. `luna-task`): <a id="element-services"></a>
-  - **Projection:** Jedes eingehende Event von `luna-core` landet zuerst in einer Projection-Entität
+    nur die benötigten per `modelsToGenerate`) Klassen im Package **`dto.<erzeuger ohne andy->`**
+    (z. B. `de.kirchrath.andy.task.dto.core`). Ändert sich ein Event, im selben Commit Spec und Kopien erneuern.
+- **Element-Services** (je Element-Art ein Service, z. B. `andy-task`): <a id="element-services"></a>
+  - **Projection:** Jedes eingehende Event von `andy-core` landet zuerst in einer Projection-Entität
     `Core<Element>Projection(id, core<Element>Id, version)`, z. B. `CoreTaskProjection(id, coreTaskId, version)`.
     `version` ist hier die **Version des Core-Events** (`audit.version`) – bewusste Ausnahme von der
     Entitäten-Regel: die Projection hat **kein eigenes Optimistic Locking** und **keine Audit-Felder**
@@ -215,19 +215,19 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
     Eine neuere Core-Version **überschreibt nur unbearbeitete** Entitäten; bei bearbeiteten wird sie nur in der
     Projection vermerkt.
   - **Eigene Events:** Nach dem Anlegen und **jeder Änderung** veröffentlicht der Service den vollständigen Stand
-    (`<Element>EventDto(id, audit, data)`, Key = eigene ID, nach dem Commit) auf `luna_<service>_<inhalt>`,
-    z. B. `luna_task_task`.
-  - **REST:** List-Endpunkt, Detail-Endpunkt und Update-Endpunkte (für `luna-task`: `PUT /tasks/{id}` mit
+    (`<Element>EventDto(id, audit, data)`, Key = eigene ID, nach dem Commit) auf `andy_<service>_<inhalt>`,
+    z. B. `andy_task_task`.
+  - **REST:** List-Endpunkt, Detail-Endpunkt und Update-Endpunkte (für `andy-task`: `PUT /tasks/{id}` mit
     Optimistic Locking über `version` → `409` bei Konflikt, `POST /tasks/{id}/complete` und `/reopen`).
-  - **`luna-task`:** `Task` mit `title`, `description`, `dueDate`, `priority` (wie im Core-Event), `status`
+  - **`andy-task`:** `Task` mit `title`, `description`, `dueDate`, `priority` (wie im Core-Event), `status`
     (`OPEN`, `DONE`), `completedDate`, `source`, `sourceId` und `edited`.
-  - **`luna-alert`:** `Alert` mit `title`, `message`, `severity`, `affectedSystem`, `status` (`OPEN`, `ACKNOWLEDGED`,
+  - **`andy-alert`:** `Alert` mit `title`, `message`, `severity`, `affectedSystem`, `status` (`OPEN`, `ACKNOWLEDGED`,
     `RESOLVED`), `acknowledgedDate`, `resolvedDate`, `source`, `sourceId`. **Ausnahme:** Inhalte sind nicht
     bearbeitbar, daher **kein `edited`**; neuere Core-Versionen überschreiben den Inhalt immer, der Status bleibt.
     Sortierung nach Schwere über eine zusätzliche Spalte `severity_rank` (Enums sind als Text gespeichert).
-  - **`luna-note`:** `Note` mit `title`, `summary`, `status` (`ACTIVE`, `ARCHIVED`), `archivedDate`, `source`,
+  - **`andy-note`:** `Note` mit `title`, `summary`, `status` (`ACTIVE`, `ARCHIVED`), `archivedDate`, `source`,
     `sourceId` und `edited`.
-  - **`luna-appointment`:** `Appointment` mit `title`, `start`, `end` (optional, nicht vor `start`), `allDay`,
+  - **`andy-appointment`:** `Appointment` mit `title`, `start`, `end` (optional, nicht vor `start`), `allDay`,
     `location`, `description`, `status` (`SCHEDULED`, `CANCELLED`), `cancelledDate`, `source`, `sourceId` und `edited`.
     Ganztägige Termine beginnen um 00:00 Ortszeit, `end` ist der letzte Tag. Eine zusätzliche Spalte `effective_end`
     (Ende, ohne Ende der Beginn, ganztägig das Ende des letzten Tages) trennt kommende von vergangenen Terminen
@@ -237,24 +237,24 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
   **jedem** Service als eigener Enum (neue Werte in allen Services im selben Commit). Bestimmt wird er bei der Eingabe
   (manuell Pflichtfeld, E-Mail-Konten Pflichtangabe `area` im Secret) und ist danach **unveränderlich**: Element-
   Services setzen ihn nur beim Anlegen aus dem Core-Event, weder Update-Endpunkte noch neuere Core-Versionen ändern ihn.
-  `luna-core` veröffentlicht ihn als `area` im Element-Event (nicht in `…EventDataDto`, das ist auch das KI-Schema),
+  `andy-core` veröffentlicht ihn als `area` im Element-Event (nicht in `…EventDataDto`, das ist auch das KI-Schema),
   Element-Services in `data`. Alle List-Endpunkte filtern optional nach einem oder mehreren Bereichen
   (`?area=A&area=B`; Repository-Methoden mit `…AreaIn(Collection<LifeArea>)`; ohne Filter alle Werte). Bestand vor der
-  Einführung: `WORK`. `luna-core` analysiert jede Eingabe nur mit dem KI-Anbieter ihres Bereichs (`AreaChatClients`).
-- **Projekte:** <a id="projekte"></a> `luna-project` verwaltet `Project(name, nameKey, description, status, area)` mit Status
+  Einführung: `WORK`. `andy-core` analysiert jede Eingabe nur mit dem KI-Anbieter ihres Bereichs (`AreaChatClients`).
+- **Projekte:** <a id="projekte"></a> `andy-project` verwaltet `Project(name, nameKey, description, status, area)` mit Status
   `PROPOSED`, `ACTIVE`, `ARCHIVED`, `REJECTED`; nie gelöscht, Name je Bereich eindeutig (ohne Beachtung der Schreibweise,
   abgelehnte zählen nicht). Ein Element hat höchstens ein Projekt **seines Bereichs** (`projectId` in Event und `data`).
   Gesetzt wird es bei der Schnelleingabe (`ManualInputDataDto.projectId`, Vorrang), durch die KI (`ProjectAssigner` in
-  `luna-core`, eine Entscheidung je Eingabe; Projektnamen gehen nur an den KI-Anbieter des Bereichs) oder am Element
+  `andy-core`, eine Entscheidung je Eingabe; Projektnamen gehen nur an den KI-Anbieter des Bereichs) oder am Element
   (`PUT` mit `projectId`, zählt als Bearbeitung; bei Warnungen `PUT /alerts/{id}/project`). Neuere Core-Versionen
   überschreiben ein Projekt nur bei unbearbeiteten Elementen (Warnungen: nie). Schlägt die KI ein neues Projekt vor, trägt
-  `luna-core` es sofort in seine Kopie ein und veröffentlicht `ProjectProposalEventDto` auf `luna_core_project`
-  (die ID gilt auch in `luna-project`); gibt es den Namen schon, wird das bestehende Projekt genommen, sonst speichert
-  `luna-project` den Vorschlag als `REJECTED`. `luna-core` und alle Element-Services halten eine Kopie der Projekte
+  `andy-core` es sofort in seine Kopie ein und veröffentlicht `ProjectProposalEventDto` auf `andy_core_project`
+  (die ID gilt auch in `andy-project`); gibt es den Namen schon, wird das bestehende Projekt genommen, sonst speichert
+  `andy-project` den Vorschlag als `REJECTED`. `andy-core` und alle Element-Services halten eine Kopie der Projekte
   (`ProjectProjection`, Version aus dem Event); Element-Services lehnen ein unbekanntes, fremdes oder nicht aktives
   Projekt bei Änderungen mit `400` ab (das bereits gesetzte bleibt erlaubt) und entfernen ein abgelehntes Projekt
   von ihren Elementen (ohne `edited`; archivierte bleiben). Die Listen filtern per `?project=`.
-- **Quell-Services** (z. B. `luna-mail`): liefern Rohdaten an `luna-core` (`luna_<quelle>_<inhalt>`); `luna-core`
+- **Quell-Services** (z. B. `andy-mail`): liefern Rohdaten an `andy-core` (`andy_<quelle>_<inhalt>`); `andy-core`
   speichert sie als `InboundEvent` mit `source` und `source_id` (ID des Quell-Events, doppelte werden ignoriert) und
   analysiert sie wie manuelle Eingaben. Die Analyse-Eingabe je Quelle baut `InboundEventReader`.
 - **Push an das Frontend:** Backends melden Änderungen per **STOMP über WebSocket** (Spring
@@ -270,7 +270,7 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
   **Enums sind eigene, wiederverwendbare Typen:** jeder `*Dto`-Enum trägt `@Schema(enumAsRef = true)` und erscheint in
   `openapi.yaml` und `kafka-api.yaml` nur als `$ref` auf `components/schemas`, nie eingebettet (auch nicht in
   Query-Parametern). Konsumenten von Kafka-Events nehmen die Enums in `modelsToGenerate` auf (Package `dto.<erzeuger>`,
-  z. B. `de.kirchrath.luna.core.dto.mail.LifeAreaDto`; beim Mapping vollqualifiziert, da der eigene Enum gleich heißt);
+  z. B. `de.kirchrath.andy.core.dto.mail.LifeAreaDto`; beim Mapping vollqualifiziert, da der eigene Enum gleich heißt);
   im Frontend zeigen die Typ-Aliase auf `Schemas['<Enum>Dto']`.
   **Optionale Felder** fehlen in REST-Antworten, statt `null` zu sein (`spring.jackson.default-property-inclusion:
   non_null`), so wie die Spec sie beschreibt; sonst wird im Frontend z. B. aus `dueDate: null` der 01.01.1970.
@@ -280,24 +280,24 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
   - Kein eigenes `Dockerfile` für Backends; die Image-Konfiguration liegt in der `pom.xml`.
   - Images werden **lokal** in den Docker-Daemon gebaut (`jib:dockerBuild`), nur für `linux/amd64`.
     Keine Registry konfigurieren (siehe [Betrieb](#betrieb)).
-- **Datenbank:** Alle Backends nutzen dieselbe Luna-Datenbank, aber jedes Backend hat ein **eigenes Schema**.
+- **Datenbank:** Alle Backends nutzen dieselbe Andy-Datenbank, aber jedes Backend hat ein **eigenes Schema**.
   Schemaänderungen ausschließlich über neue Flyway-Migrationen; bestehende Migrationen nie ändern.
 - **CORS:** Lokal ruft das Frontend die Backends direkt auf; die Backends erlauben daher lokal CORS für
   `http://localhost:5173`. In Produktion ist kein CORS nötig (gleiche Origin über Traefik).
   Damit Spring die gleiche Origin hinter Traefik erkennt, werten alle Backends die `X-Forwarded-*`-Header aus
   (`server.forward-headers-strategy: framework`); sonst gilt jedes POST/PUT und der WebSocket-Handshake von
-  `https://luna.internal` als fremde Origin (`403`). Jeder Controller-Test sichert das mit einem weitergeleiteten
+  `https://andy.internal` als fremde Origin (`403`). Jeder Controller-Test sichert das mit einem weitergeleiteten
   Request ab (`thatARequestForwardedByTraefikFromTheOwnHttpsOriginShouldResultIntoNoCorsRejection`).
   Den **WebSocket-Handshake** leitet Traefik mit `X-Forwarded-Proto: wss` weiter; die errechnete URL (`wss://…`) passt
-  dann nie zur Origin `https://luna.internal`. Deshalb erlaubt das Profil `prod` die eigene Origin ausdrücklich
-  (`app.cors.allowed-origins: https://luna.internal`), die E2E-Umgebung `http://localhost:7180`. Die
+  dann nie zur Origin `https://andy.internal`. Deshalb erlaubt das Profil `prod` die eigene Origin ausdrücklich
+  (`app.cors.allowed-origins: https://andy.internal`), die E2E-Umgebung `http://localhost:7180`. Die
   `*NotificationIntegrationTest`s prüfen einen so weitergeleiteten Handshake.
 
 ### Regeln für Java-Services
 
 #### Package-Struktur
 
-Im Haupt-Package (z. B. `de.kirchrath.luna.core`) liegt **nur** `Application.java`. Alle weiteren Klassen liegen
+Im Haupt-Package (z. B. `de.kirchrath.andy.core`) liegt **nur** `Application.java`. Alle weiteren Klassen liegen
 in diesen Sub-Packages:
 
 | Package | Inhalt |
@@ -322,8 +322,8 @@ in diesen Sub-Packages:
     (liefert eine Kopie mit neuer ID). Der zentrale Listener **`EntityIdCallback`** (`config`,
     `BeforeConvertCallback`) setzt vor dem Speichern per `UuidProvider` eine neue ID, wenn `id()` `null` ist.
   - **Audit-Felder:** `@CreatedDate`, `@LastModifiedDate` (Auditing mit dem `TimeProvider`) und `@Version`.
-- **Enums** für Entities und DTOs sind **getrennt** (z. B. `LunaElementType` in `data.entity`,
-  `LunaElementTypeDto` in `dto`) und werden über Converter aufeinander abgebildet (siehe unten).
+- **Enums** für Entities und DTOs sind **getrennt** (z. B. `AndyElementType` in `data.entity`,
+  `AndyElementTypeDto` in `dto`) und werden über Converter aufeinander abgebildet (siehe unten).
 - **Enums** werden in der Datenbank als **String** gespeichert. Die erlaubten Werte werden **nicht** als
   Constraint in der Migration gepflegt.
 
@@ -371,7 +371,7 @@ in diesen Sub-Packages:
   - Umgesetzt über die **nicht blockierenden Retry-Topics** von Spring Kafka (`RetryTopicConfiguration` aus
     `app.kafka.retry.retries` und `app.kafka.retry.delay`, feste Wartezeit, **ein** Retry-Topic). Die Topic-Namen
     kommen per eigener `RetryTopicNamesProviderFactory` aus `app.kafka.topics` statt aus Springs Suffixen
-    (Vorlage: `luna-task`, `config/KafkaConfig`).
+    (Vorlage: `andy-task`, `config/KafkaConfig`).
   - Nicht lesbare Events (`ErrorHandlingDeserializer`) gehen **ohne Wiederholung direkt** ins DLT.
 - **Scheduler:** Fehler spiegeln sich im **Status der verarbeiteten Entität** wider (z. B. `attempts`, `FAILED`).
 - **REST:** Ist der Client für den Fehler verantwortlich, antwortet der Service mit einem passenden
@@ -449,14 +449,14 @@ record TaskDataDto(String title, String description) {}
 
 - Die API wird per **OpenAPI** veröffentlicht.
 - Ein **spezieller Test** erzeugt die Spezifikation und schreibt sie nach **`<backend>/openapi.yaml`**
-  (z. B. `luna-core/openapi.yaml`). Die Datei ist eingecheckt; aus ihr wird der Frontend-Wrapper generiert.
+  (z. B. `andy-core/openapi.yaml`). Die Datei ist eingecheckt; aus ihr wird der Frontend-Wrapper generiert.
   - Der Test heißt **`GenerateOpenApiTest`** und liegt in einem **eigenen Quellverzeichnis `src/openapi/java`**
     (neben `src/main` und `src/test`).
   - Er läuft **nur mit dem Maven-Profil `openapi`** (`./mvnw verify -Popenapi`); normale Testläufe verändern
     `openapi.yaml` nicht. Das Profil bindet `src/openapi/java` per `build-helper-maven-plugin` als Testquelle ein.
-  - Titel, Version und Server stehen per `@OpenAPIDefinition` an `Application.java`: Titel z. B. `Luna Core API`,
+  - Titel, Version und Server stehen per `@OpenAPIDefinition` an `Application.java`: Titel z. B. `Andy Core API`,
     Version = Projekt-Version (`spring.application.version: @project.version@` in `application.yml`),
-    Server = Pfad-Präfix in Produktion (z. B. `/api/luna-core`).
+    Server = Pfad-Präfix in Produktion (z. B. `/api/andy-core`).
   - Ohne Token erreichbar sind `/v3/api-docs/**`, `/v3/api-docs.yaml`, die Swagger-UI (`/swagger-ui.html`,
     `/swagger-ui/**`) und `/actuator/health`.
 
@@ -483,7 +483,7 @@ record TaskDataDto(String title, String description) {}
   Integrationstests stören könnten, starten mit `initialDelay` (z. B. `MailScheduler`). Zeitpunkte aus JSON-Events
   kommen in UTC an; für relative Angaben vorher per `TimeProvider.atServerOffset` in die Server-Zeitzone bringen.
 - **Umgebungsvariablen aus der Shell** (z. B. ein früher exportiertes `SPRING_AI_MODEL_CHAT`) gelten auch in Tests
-  und überschreiben die `application.yml`. Tests von `luna-core` setzen daher `spring.ai.model.chat=none` in den
+  und überschreiben die `application.yml`. Tests von `andy-core` setzen daher `spring.ai.model.chat=none` in den
   `@SpringBootTest`-Properties (ein `DynamicPropertyRegistrar` greift für Auto-Konfigurationen zu spät). Die
   KI-Anbieter liefert in Tests `ChatModelTestConfig` (ein gemocktes `ChatModel` für alle Bereiche).
 - **Zeitzone:** Tests dürfen nicht von der Zeitzone des Rechners abhängen (der Laptop läuft auf Europe/Berlin, CI und
@@ -523,7 +523,7 @@ void thatCreatingATaskShouldResultIntoAPersistedTask() {
 | Codequalität | **ESLint** (typescript-eslint `strictTypeChecked`, React-Hooks) und **Prettier** (`npm run lint`) |
 | Icons | **lucide-react**; Logo als eigene Komponente |
 | Schriften | **Inter** und **Space Grotesk** (Überschriften), lokal über `@fontsource-variable` |
-| Design | Ruhige, graue Oberfläche: Hintergrund **`#f3f4f6`** (Bulma `--bulma-background`), Primärfarbe **`#4a5260`** (Bulma `$primary`); kräftige Farbe nur für Highlights: Petrol **`#1f7a8c`** (Bulma `$link`), für Überfälliges und kritische Warnungen Orange **`#d9822b`** (`$luna-overdue`); dunkler Modus automatisch nach Geräteeinstellung |
+| Design | Ruhige, graue Oberfläche: Hintergrund **`#f3f4f6`** (Bulma `--bulma-background`), Primärfarbe **`#4a5260`** (Bulma `$primary`); kräftige Farbe nur für Highlights: Petrol **`#1f7a8c`** (Bulma `$link`), für Überfälliges und kritische Warnungen Orange **`#d9822b`** (`$andy-overdue`); dunkler Modus automatisch nach Geräteeinstellung |
 | Install-Skripte | npm 11 führt Install-Skripte von Abhängigkeiten nur nach Freigabe aus (`allowScripts` in `package.json`). Jedes neue Skript **prüfen** und bewusst freigeben (`true`) oder ablehnen (`false`); abgelehnt sind `@parcel/watcher` und `fsevents` (bringen fertige Binaries mit, die Skripte würden nur nativ kompilieren) |
 | Versionen | in `package.json` **exakt gepinnt** (`.npmrc`: `save-exact`), `package-lock.json` eingecheckt; TypeScript **5.9.x** (neuere Versionen werden von typescript-eslint und openapi-typescript noch nicht unterstützt) |
 
@@ -533,11 +533,11 @@ void thatCreatingATaskShouldResultIntoAPersistedTask() {
   - Komponenten in `src/ui` sind fachneutral (keine Geschäftslogik, keine API-Aufrufe) und nutzen Bulma-Klassen.
 - **Backend-Zugriff:** Eigene Backends werden **ausschließlich** über den aus der OpenAPI-Spec generierten
   TypeScript-Wrapper unter **`src/api`** aufgerufen.
-  - **Ein Unterordner pro Backend** (z. B. `src/api/luna-core/`) mit eigenem Client und eigenen Typen;
+  - **Ein Unterordner pro Backend** (z. B. `src/api/andy-core/`) mit eigenem Client und eigenen Typen;
     jedes Backend wird separat generiert.
   - Die **Basis-URL jedes Backends ist konfigurierbar** (Vite-Umgebungsvariable pro Backend):
     lokal direkt der Backend-Port (z. B. `http://localhost:7081`), in Produktion das Pfad-Präfix
-    (z. B. `/api/luna-core`). Keine URLs fest im Code.
+    (z. B. `/api/andy-core`). Keine URLs fest im Code.
   - Keine direkten `fetch`/`axios`-Aufrufe an eigene Backends außerhalb von `src/api`.
   - **Jede Kommunikation mit einem Backend läuft über MobX-Stores** (ausgenommen die OIDC-Anmeldung).
     Komponenten rufen den API-Wrapper nie direkt auf, sondern lesen Daten und Ladezustand aus Stores
@@ -554,34 +554,34 @@ void thatCreatingATaskShouldResultIntoAPersistedTask() {
   - `src/api/shared/` enthält den gemeinsamen Code aller Backends: `createAuthorizedClient` (`openapi-fetch` mit
     Token-Middleware, Token aus dem gemeinsamen `UserManager`) und `createPushConnector` (`@stomp/stompjs`, ein Topic
     je Verbindung). `src/api/<backend>/` enthält das generierte `schema.d.ts`, dünne Fabriken
-    (`createLunaCoreClient`, `createLunaCorePushConnector` …) mit dem Push-Topic des Backends und Typ-Aliase.
+    (`createAndyCoreClient`, `createAndyCorePushConnector` …) mit dem Push-Topic des Backends und Typ-Aliase.
     Das `schema.d.ts` wird nicht über `index.ts` exportiert (die Namen `paths`/`components` kollidieren sonst).
     Push-DTOs nimmt der springdoc-`OpenApiCustomizer` des Backends (`config/OpenApiConfig`) als Schemas in die
     OpenAPI-Definition auf, damit auch ihre Typen generiert werden.
-  - Basis-URL je Backend in `.env.development`/`.env.production`/`.env.e2e` (`VITE_LUNA_CORE_URL`,
-    `VITE_LUNA_TASK_URL`, `VITE_LUNA_ALERT_URL`, `VITE_LUNA_NOTE_URL`, `VITE_LUNA_APPOINTMENT_URL`, `VITE_LUNA_PROJECT_URL`).
+  - Basis-URL je Backend in `.env.development`/`.env.production`/`.env.e2e` (`VITE_ANDY_CORE_URL`,
+    `VITE_ANDY_TASK_URL`, `VITE_ANDY_ALERT_URL`, `VITE_ANDY_NOTE_URL`, `VITE_ANDY_APPOINTMENT_URL`, `VITE_ANDY_PROJECT_URL`).
   - Generierter Code wird **eingecheckt** und nie von Hand geändert (auch nicht von Prettier: `schema.d.ts` steht in
     `.prettierignore`). Bei API-Änderungen: Backend anpassen,
     Spec erzeugen, Wrapper neu generieren und im selben Commit mit einchecken.
 - **Docker-Image:** Das Frontend wird als eigenes **nginx-Image** ausgeliefert (Dockerfile im Frontend-Projekt,
   nur `linux/amd64`, lokal gebaut). nginx liefert ausschließlich die statischen Dateien aus;
   API-Aufrufe routet **Traefik direkt an das jeweilige Backend**.
-  - Image **`luna-frontend:<version>`** (Version aus `frontend/package.json`), gebaut per
-    `docker build --platform linux/amd64 -t luna-frontend:<version> frontend`.
+  - Image **`andy-frontend:<version>`** (Version aus `frontend/package.json`), gebaut per
+    `docker build --platform linux/amd64 -t andy-frontend:<version> frontend`.
   - **Multi-Stage:** `node:24.22.3-alpine` baut (`npm ci`, `npm run build`), ausgeliefert wird
     **`nginxinc/nginx-unprivileged:1.30.6-alpine`** (ohne Root, Port **8080**). Die Plattform kommt vom Build-Befehl,
     nicht aus den `FROM`-Zeilen.
   - `frontend/nginx/`: SPA-Fallback auf `index.html`, `index.html` mit `no-cache`, `/assets/` ein Jahr `immutable`,
     Sicherheits-Header (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`) und eine
     **Content-Security-Policy nur für die eigene Origin** (`'self'`; App, API, Keycloak und WebSocket laufen alle unter
-    `luna.internal`). Neue externe Quellen erfordern eine Anpassung der CSP. `/healthz` für den Healthcheck.
+    `andy.internal`). Neue externe Quellen erfordern eine Anpassung der CSP. `/healthz` für den Healthcheck.
 - **Texte:** Keine fest codierten UI-Texte; alle Texte über react-i18next. Neue Schlüssel immer in
   **Deutsch und Englisch** anlegen.
 - **Barrel-Dateien:** Jeder Ordner unter `src/` hat ein `index.ts`, das alle Dateien und Unterordner exportiert.
   Von außen wird ein Ordner **nur über sein `index.ts`** importiert (z. B. `from '../ui'`); innerhalb eines Ordners
   importieren sich Dateien **direkt** (z. B. `from './Sidebar'`), damit keine zirkulären Importe entstehen.
   ESLint (`no-restricted-imports`) verbietet Importe an einem `index.ts` vorbei; ausgenommen sind Stylesheets.
-- **Anmeldung (OIDC):** `oidc-client-ts` + `react-oidc-context` gegen den Keycloak-Client `luna-frontend`.
+- **Anmeldung (OIDC):** `oidc-client-ts` + `react-oidc-context` gegen den Keycloak-Client `andy-frontend`.
   - Die ganze App ist geschützt: Ohne Anmeldung leitet `AuthGate` sofort zu Keycloak weiter und kehrt danach zur
     angeforderten Seite zurück (Pfad im OIDC-`state`). Abmelden beendet auch die Keycloak-Sitzung.
   - Tokens im **sessionStorage**, Erneuerung automatisch per Refresh-Token.
@@ -601,10 +601,10 @@ void thatCreatingATaskShouldResultIntoAPersistedTask() {
 
 - **Playwright** für E2E-Tests über Frontend und Backend hinweg, im eigenen npm-Projekt **`e2e/`** (Node 24,
   `@playwright/test` exakt gepinnt, ESLint/Prettier, Testnamen und given/when/then wie überall).
-- Getestet wird gegen eine **eigene Test-Umgebung** (`e2e/docker-compose.yml`, Projekt `luna-e2e`,
+- Getestet wird gegen eine **eigene Test-Umgebung** (`e2e/docker-compose.yml`, Projekt `andy-e2e`,
   `http://localhost:7180`): Traefik mit demselben Routing wie im Stack (ohne TLS), Frontend-Image (`MODE=e2e`,
-  `frontend/.env.e2e`), die Images von `luna-core`, `luna-task`, `luna-alert`, `luna-note`, `luna-appointment`, `luna-project` und `luna-mail`, Keycloak mit Realm-Import, PostgreSQL, Kafka ohne TLS, ein
-  Test-Mailserver (**GreenMail**, Tests senden per SMTP, `luna-mail` liest per IMAP) und ein
+  `frontend/.env.e2e`), die Images von `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project` und `andy-mail`, Keycloak mit Realm-Import, PostgreSQL, Kafka ohne TLS, ein
+  Test-Mailserver (**GreenMail**, Tests senden per SMTP, `andy-mail` liest per IMAP) und ein
   **OpenAI-kompatibler KI-Stub** mit festen Antworten (deterministisch).
 - `npm test` baut die Images, startet die Umgebung, bereitet Keycloak vor (Weiterleitung auf Port 7180 und
   Testbenutzer per Admin-API – der Realm im Repo bleibt unverändert), testet und räumt auf.
@@ -622,18 +622,18 @@ Ports für Backends werden **ab 7080 fortlaufend** vergeben (7080 ist durch Keyc
 | PostgreSQL | 7432 | – |
 | Kafka | 7094 | – |
 | Keycloak | 7080 | `/auth` (Keycloak mit relativem Pfad `/auth` konfiguriert, **ohne** StripPrefix) |
-| `luna-core` | 7081 | `/api/luna-core` |
-| `luna-task` | 7082 | `/api/luna-task` |
-| `luna-alert` | 7083 | `/api/luna-alert` |
-| `luna-note` | 7084 | `/api/luna-note` |
-| `luna-appointment` | 7085 | `/api/luna-appointment` |
-| `luna-mail` | 7086 | `/api/luna-mail` |
-| `luna-project` | 7087 | `/api/luna-project` |
+| `andy-core` | 7081 | `/api/andy-core` |
+| `andy-task` | 7082 | `/api/andy-task` |
+| `andy-alert` | 7083 | `/api/andy-alert` |
+| `andy-note` | 7084 | `/api/andy-note` |
+| `andy-appointment` | 7085 | `/api/andy-appointment` |
+| `andy-mail` | 7086 | `/api/andy-mail` |
+| `andy-project` | 7087 | `/api/andy-project` |
 | _nächstes Backend_ | 7088 | `/api/<backend-name>` |
 
 ## Betrieb
 
-Luna läuft im **Heimnetz** als **Docker Stack** (Docker Swarm, `docker stack deploy`) auf **einem Knoten**.
+Andy läuft im **Heimnetz** als **Docker Stack** (Docker Swarm, `docker stack deploy`) auf **einem Knoten**.
 
 | Thema | Entscheidung |
 |---|---|
@@ -641,20 +641,20 @@ Luna läuft im **Heimnetz** als **Docker Stack** (Docker Swarm, `docker stack de
 | Architektur | nur **`linux/amd64`** |
 | Container-Registry | **keine** – Images werden lokal auf dem Knoten gebaut |
 | Reverse Proxy | **Traefik** im Stack (Routing über Service-Labels; `/api/<backend-name>` an das jeweilige Backend **mit StripPrefix**, alles andere ans Frontend) |
-| Domain | **`luna.internal`** (nur im Heimnetz) |
+| Domain | **`andy.internal`** (nur im Heimnetz) |
 | Namensauflösung | vorerst über die **hosts-Datei** der einzelnen Geräte |
 | HTTPS | eigene CA mit **step-ca** im Stack; Traefik bezieht und erneuert Zertifikate per **ACME** von step-ca |
-| Identity Provider | **Keycloak** läuft im Luna-Stack |
-| Datenbank | **eine PostgreSQL-Instanz**; getrennte Datenbanken für Luna und Keycloak; in der Luna-Datenbank **ein Schema pro Backend** |
+| Identity Provider | **Keycloak** läuft im Andy-Stack |
+| Datenbank | **eine PostgreSQL-Instanz**; getrennte Datenbanken für Andy und Keycloak; in der Andy-Datenbank **ein Schema pro Backend** |
 
 Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images), Keycloak, PostgreSQL, Kafka.
 
-- **Stack-Dateien** liegen unter `swarm/`. Ein Stack `luna`, mehrere Dateien:
+- **Stack-Dateien** liegen unter `swarm/`. Ein Stack `andy`, mehrere Dateien:
   `swarm/infrastructure.yml` (Traefik, step-ca, PostgreSQL, Keycloak), `swarm/kafka.yml` (Kafka und `kafka-init`),
-  `swarm/luna-core.yml` (Backend `luna-core`), `swarm/luna-task.yml`, `swarm/luna-alert.yml`, `swarm/luna-note.yml`,
-  `swarm/luna-appointment.yml`
-  (Element-Services), `swarm/luna-project.yml` (Projekte), `swarm/luna-mail.yml` (E-Mail-Abruf), `swarm/frontend.yml` (Frontend), weitere Backends je eine Datei `swarm/<backend>.yml`.
-  Deploy gemeinsam: `docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/luna-core.yml -c swarm/luna-task.yml -c swarm/luna-alert.yml -c swarm/luna-note.yml -c swarm/luna-appointment.yml -c swarm/luna-project.yml -c swarm/luna-mail.yml -c swarm/frontend.yml [-c …] luna`
+  `swarm/andy-core.yml` (Backend `andy-core`), `swarm/andy-task.yml`, `swarm/andy-alert.yml`, `swarm/andy-note.yml`,
+  `swarm/andy-appointment.yml`
+  (Element-Services), `swarm/andy-project.yml` (Projekte), `swarm/andy-mail.yml` (E-Mail-Abruf), `swarm/frontend.yml` (Frontend), weitere Backends je eine Datei `swarm/<backend>.yml`.
+  Deploy gemeinsam: `docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml -c swarm/andy-task.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml -c swarm/andy-mail.yml -c swarm/frontend.yml [-c …] andy`
   (Pflichtvariablen siehe README).
   Kafka steht in einer eigenen Datei, weil sein Zertifikat erst erzeugt werden kann, wenn step-ca läuft.
 - **Image-Versionen** sind **exakt gepinnt** (aktuell Traefik `v3.7.19`, step-ca `0.30.2`, PostgreSQL `18.7`,
@@ -663,57 +663,57 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
   Backends lesen sie per **`spring.config.import=optional:configtree:/run/secrets/`** (Profil `prod`); das Secret
   wird dazu mit dem **Property-Namen als Ziel** eingebunden (z. B. `target: spring.datasource.password`).
 - **Eigene Images** (Backends und Frontend) werden im Stack über eine Versions-Variable referenziert
-  (z. B. `luna-core:${LUNA_CORE_VERSION}`, `luna-frontend:${LUNA_FRONTEND_VERSION}`), nie über `latest`.
+  (z. B. `andy-core:${ANDY_CORE_VERSION}`, `andy-frontend:${ANDY_FRONTEND_VERSION}`), nie über `latest`.
   Pflichtvariablen als `${VAR:?Meldung}` – die Meldung **ohne Bindestrich**, sonst liest Docker ihn als
   Standardwert-Operator. Mit `docker stack config -c …` prüfen.
 - Die Infrastruktur-Datei dient **auch der lokalen Entwicklung**; PostgreSQL (7432) und Keycloak (7080) sind
-  daher auch auf dem Server veröffentlicht. Die Keycloak-URL (Issuer) ist über `LUNA_KEYCLOAK_URL` umschaltbar – **nur** für den Vite-Dev-Server auf
-  `http://localhost:7080/auth`; mit dem Frontend-Image im Stack (auch lokal unter `luna.internal`) bleibt sie auf dem
+  daher auch auf dem Server veröffentlicht. Die Keycloak-URL (Issuer) ist über `ANDY_KEYCLOAK_URL` umschaltbar – **nur** für den Vite-Dev-Server auf
+  `http://localhost:7080/auth`; mit dem Frontend-Image im Stack (auch lokal unter `andy.internal`) bleibt sie auf dem
   Standard, sonst schlägt die Anmeldung nach dem Login fehl (Issuer passt nicht).
 - **Kafka** (`apache/kafka`, KRaft-Modus, ein Knoten) läuft in `swarm/kafka.yml`, ist wie PostgreSQL und
   Keycloak auch auf dem Server unter **7094** veröffentlicht (lokale Entwicklung) und speichert seine Daten im
   Volume `kafka-data`. Backends im Stack nutzen `kafka:9094`; die für externe Clients mitgeteilte Adresse ist über
-  `LUNA_KAFKA_HOST` umschaltbar (Standard `localhost:7094`, auf dem Server z. B. `luna.internal:7094`).
+  `ANDY_KAFKA_HOST` umschaltbar (Standard `localhost:7094`, auf dem Server z. B. `andy.internal:7094`).
 - **Kafka-Sicherheit:** **immer TLS** und **SASL/SCRAM-SHA-512** (auch lokal); nur der Controller-Listener lauscht
   ohne TLS auf `localhost` im Container.
   - Zertifikat von step-ca, **1 Jahr** gültig, über einen eigenen Provisioner `kafka`; erzeugt per
     `swarm/kafka/create-certificate.sh <n>` als **versionierte Secrets** `kafka_keystore_v<n>` /
-    `kafka_keystore_password_v<n>`, ausgewählt über `LUNA_KAFKA_CERT_VERSION`.
+    `kafka_keystore_password_v<n>`, ausgewählt über `ANDY_KAFKA_CERT_VERSION`.
   - **Ein Kafka-Benutzer je Service** (Name = Service-Name, Passwort-Secret `kafka_<service mit _>_password`),
     Superuser `admin` (`kafka_admin_password`).
   - **ACLs je Service:** schreiben (inkl. automatischer Topic-Anlage beim ersten Schreiben) nur auf Topics mit dem
-    eigenen Präfix `luna_<service ohne luna->_`; lesen nur **ausdrücklich freigegebene** Topics (inkl. eigenem
+    eigenen Präfix `andy_<service ohne andy->_`; lesen nur **ausdrücklich freigegebene** Topics (inkl. eigenem
     Retry-Topic und DLT, deren Listener ebenfalls lesen); Consumer-Gruppe = Service-Name.
   - Fremde Topics darf ein Leser nicht anlegen. Damit ein Consumer auch vor dem ersten Event des Erzeugers startet,
     legt **`kafka-init` alle lesbaren Topics** an (`--if-not-exists`). Consumer setzen zusätzlich
     `spring.kafka.listener.auth-exception-retry-interval` (z. B. `10s`), damit sie bei fehlenden Rechten oder Topics
     (z. B. während `kafka-init` noch läuft) nicht endgültig stoppen.
-  - Benutzer und ACLs pflegt der Init-Service **`kafka-init`** idempotent bei jedem Deploy aus `LUNA_KAFKA_SERVICES`
+  - Benutzer und ACLs pflegt der Init-Service **`kafka-init`** idempotent bei jedem Deploy aus `ANDY_KAFKA_SERVICES`
     in `swarm/kafka.yml`.
   - Kafka-Tests (Testcontainers) laufen **ohne** TLS/SASL.
 - **Zeitzone:** **Alle** Container (Infrastruktur und Backends) binden `/etc/localtime:/etc/localtime:ro`
   vom Host ein; Logs und `TimeProvider` nutzen so die Zeitzone des Servers.
 - Traefik leitet HTTP auf HTTPS um; **kein Traefik-Dashboard**.
-- PostgreSQL legt beim ersten Start per Init-Skript die Datenbanken `keycloak` und `luna` mit je einem Benutzer an.
-- Der **Keycloak-Realm** für Luna heißt **`luna`** (Issuer lokal `http://localhost:7080/auth/realms/luna`,
-  im Stack `https://luna.internal/auth/realms/luna`). Er wird aus **`swarm/keycloak/luna-realm.json`** per
+- PostgreSQL legt beim ersten Start per Init-Skript die Datenbanken `keycloak` und `andy` mit je einem Benutzer an.
+- Der **Keycloak-Realm** für Andy heißt **`andy`** (Issuer lokal `http://localhost:7080/auth/realms/andy`,
+  im Stack `https://andy.internal/auth/realms/andy`). Er wird aus **`swarm/keycloak/andy-realm.json`** per
   `--import-realm` angelegt – **nur wenn er noch nicht existiert**; spätere Änderungen an der Datei zusätzlich in der
   Admin-Konsole nachziehen. Der Import enthält **keine Benutzer und keine Secrets**.
-  - Client **`luna-frontend`**: öffentlich, nur Authorization Code mit **PKCE (S256)**, Weiterleitungen nur an
-    `https://luna.internal/*` und `http://localhost:5173/*`.
+  - Client **`andy-frontend`**: öffentlich, nur Authorization Code mit **PKCE (S256)**, Weiterleitungen nur an
+    `https://andy.internal/*` und `http://localhost:5173/*`.
   - Realm: Anmeldeseite Deutsch (Standard) und Englisch, „Angemeldet bleiben“, keine Registrierung.
-- **Schema-Namen** in der Luna-Datenbank: Service-Name mit `_` statt `-` (z. B. `luna_core`).
+- **Schema-Namen** in der Andy-Datenbank: Service-Name mit `_` statt `-` (z. B. `andy_core`).
 - Traefik entfernt das Pfad-Präfix vor der Weiterleitung; Backends kennen ihr Präfix nicht und haben
   lokal und in Produktion dieselben Pfade.
 
-- Das Root-Zertifikat von step-ca muss auf jedem Gerät installiert werden, das Luna nutzt.
+- Das Root-Zertifikat von step-ca muss auf jedem Gerät installiert werden, das Andy nutzt.
 - **Backends → Keycloak:** Im Stack holen Backends die Schlüssel **intern per HTTP**
-  (`jwk-set-uri: http://keycloak:8080/auth/realms/luna/protocol/openid-connect/certs`); die `issuer-uri` bleibt
-  `https://luna.internal/auth/realms/luna` und wird im Token geprüft. Dafür ist kein Truststore nötig.
+  (`jwk-set-uri: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs`); die `issuer-uri` bleibt
+  `https://andy.internal/auth/realms/andy` und wird im Token geprüft. Dafür ist kein Truststore nötig.
 - **Backends → Kafka:** TLS mit dem Root-Zertifikat von step-ca, das **zur Laufzeit** aus dem read-only
   eingebundenen step-ca-Volume gelesen wird (`/step/certs/root_ca.crt`, PEM). Kein eingechecktes Zertifikat,
   kein Truststore im Image.
-- Innerhalb des Stacks löst `luna.internal` über einen **Netzwerk-Alias am Traefik-Service** auf Traefik auf.
+- Innerhalb des Stacks löst `andy.internal` über einen **Netzwerk-Alias am Traefik-Service** auf Traefik auf.
 - **Lokale Entwicklung:** Backends erreichen Keycloak direkt unter `http://localhost:7080/auth` (ohne Traefik/TLS).
   Die Keycloak-/Issuer-URL ist daher je Umgebung konfigurierbar und nie fest im Code.
 - Secrets (DB-Passwörter, Keycloak-Admin, Kafka-Passwörter und -Keystore, CA-Schlüssel und -Passwort) als **Docker Secrets** bzw. außerhalb des Repos
@@ -733,13 +733,13 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ├── README.md        # Projektbeschreibung für Menschen
 ├── LICENSE          # MIT-Lizenz
 ├── swarm/           # Docker-Stack-Dateien (infrastructure.yml, kafka.yml, <backend>.yml) und Configs/Skripte
-├── luna-core/       # Erstes Backend: Event-Analyse (Spring Boot, Maven, Jib), Port 7081
-├── luna-task/       # Aufgaben: verarbeitet Aufgaben-Events von luna-core, Port 7082
-├── luna-alert/      # Warnungen: verarbeitet Alert-Events von luna-core, Port 7083
-├── luna-note/       # Notizen: verarbeitet Notiz-Events von luna-core, Port 7084
-├── luna-appointment/ # Termine: verarbeitet Termin-Events von luna-core, Port 7085
-├── luna-project/    # Projekte: REST, Vorschläge von luna-core, Port 7087
-├── luna-mail/       # Quelle E-Mail: holt neue E-Mails per IMAP, Port 7086
+├── andy-core/       # Erstes Backend: Event-Analyse (Spring Boot, Maven, Jib), Port 7081
+├── andy-task/       # Aufgaben: verarbeitet Aufgaben-Events von andy-core, Port 7082
+├── andy-alert/      # Warnungen: verarbeitet Alert-Events von andy-core, Port 7083
+├── andy-note/       # Notizen: verarbeitet Notiz-Events von andy-core, Port 7084
+├── andy-appointment/ # Termine: verarbeitet Termin-Events von andy-core, Port 7085
+├── andy-project/    # Projekte: REST, Vorschläge von andy-core, Port 7087
+├── andy-mail/       # Quelle E-Mail: holt neue E-Mails per IMAP, Port 7086
 ├── <backend-name>/  # Weitere Backends nach demselben Muster
 ├── e2e/             # E2E-Tests (Playwright) mit eigener Test-Umgebung (Docker Compose)
 └── frontend/        # React-Frontend (Vite, npm, nginx-Image: Dockerfile, nginx/)
@@ -758,18 +758,18 @@ Bei neuen Top-Level-Verzeichnissen diese Übersicht aktualisieren.
 Alle Projekte und ihre Images auf einmal: `./build.sh [--skip-tests] [projekt …]` (Wurzelverzeichnis; neue Backends
 dort in `BACKENDS` eintragen).
 
-Backends (Beispiel `luna-core`, benötigt Java 25 und Docker für Testcontainers):
+Backends (Beispiel `andy-core`, benötigt Java 25 und Docker für Testcontainers):
 
 ```bash
-cd luna-core
+cd andy-core
 
 # Bauen, testen, Coverage prüfen
 ./mvnw verify
 
-# OpenAPI-Spezifikation neu erzeugen (schreibt luna-core/openapi.yaml)
+# OpenAPI-Spezifikation neu erzeugen (schreibt andy-core/openapi.yaml)
 ./mvnw verify -Popenapi
 
-# Docker-Image lokal bauen (Jib) -> luna-core:<version> und luna-core:latest
+# Docker-Image lokal bauen (Jib) -> andy-core:<version> und andy-core:latest
 ./mvnw package jib:dockerBuild
 ```
 
@@ -828,9 +828,9 @@ Vor jedem Commit müssen Build, Tests und Linter (sofern vorhanden) grün sein.
 - Commit-Messages **immer** nach [Conventional Commits](https://www.conventionalcommits.org/):
   `<type>(<optional scope>): <description>`, Beschreibung im Imperativ, Englisch, kleingeschrieben.
   - Typen: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
-  - Scopes: Name des Backends (z. B. `luna-core`), `frontend`, `api`, `ui`, `e2e` (bei Bedarf erweitern)
+  - Scopes: Name des Backends (z. B. `andy-core`), `frontend`, `api`, `ui`, `e2e` (bei Bedarf erweitern)
   - Breaking Changes mit `!` nach dem Typ/Scope und/oder `BREAKING CHANGE:` im Footer kennzeichnen.
-  - Beispiele: `feat(frontend): add login page`, `fix(luna-core): handle empty response`, `docs: update AGENTS.md`
+  - Beispiele: `feat(frontend): add login page`, `fix(andy-core): handle empty response`, `docs: update AGENTS.md`
 - Ein Commit = eine logische Änderung.
 - Keine History von fremden Branches umschreiben; kein Force-Push ohne ausdrückliche Freigabe.
 - Pull Requests nur auf ausdrücklichen Wunsch erstellen.

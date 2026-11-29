@@ -50,7 +50,7 @@ describe('project filter and mark of the lists', () => {
 
     // then
     expect(optionNames(filter)).toEqual(['Alle Projekte', 'Move', 'Taxes', 'Relaunch']);
-    expect(fakes.lunaTask.GET).toHaveBeenLastCalledWith('/tasks', {
+    expect(fakes.andyTask.GET).toHaveBeenLastCalledWith('/tasks', {
       params: { query: { page: 0, size: 20, status: 'OPEN', project: 'move' } },
     });
     expect(await screen.findByText('Move', { selector: '.project-tag span' })).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe('project filter and mark of the lists', () => {
     await userEvent.selectOptions(filter, 'Alle Projekte');
 
     // then
-    expect(fakes.lunaTask.GET).toHaveBeenLastCalledWith('/tasks', {
+    expect(fakes.andyTask.GET).toHaveBeenLastCalledWith('/tasks', {
       params: { query: { page: 0, size: 20, status: 'OPEN' } },
     });
   });
@@ -86,7 +86,7 @@ describe('project filter and mark of the lists', () => {
     await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Projekt' }), 'Move');
 
     // then
-    expect(fakes.lunaNote.GET).toHaveBeenLastCalledWith('/notes', {
+    expect(fakes.andyNote.GET).toHaveBeenLastCalledWith('/notes', {
       params: { query: { page: 0, size: 20, status: 'ACTIVE', project: 'move' } },
     });
   });
@@ -116,7 +116,7 @@ describe('project filter and mark of the lists', () => {
 
     // then
     expect(await screen.findByText('Move', { selector: '.project-tag span' })).toBeInTheDocument();
-    expect(alerts.lunaAlert.GET).toHaveBeenLastCalledWith('/alerts', {
+    expect(alerts.andyAlert.GET).toHaveBeenLastCalledWith('/alerts', {
       params: { query: expect.objectContaining({ project: 'move' }) as unknown },
     });
   });
@@ -150,7 +150,7 @@ describe('project filter and mark of the lists', () => {
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Projekt' }), 'Taxes');
 
     // then
-    expect(fakes.lunaAppointment.GET).toHaveBeenLastCalledWith('/appointments/range', {
+    expect(fakes.andyAppointment.GET).toHaveBeenLastCalledWith('/appointments/range', {
       params: { query: expect.objectContaining({ project: 'taxes' }) as unknown },
     });
   });
@@ -170,7 +170,7 @@ describe('project choice of the details', () => {
 
     // then
     expect(optionNames(select)).toEqual(['Kein Projekt', 'Move']);
-    expect(fakes.lunaTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
+    expect(fakes.andyTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
       params: { path: { id: 'task-1' } },
       body: expect.objectContaining({ projectId: 'move', version: 3 }) as unknown,
     });
@@ -197,7 +197,7 @@ describe('project choice of the details', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
     // then
-    expect(fakes.lunaTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
+    expect(fakes.andyTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
       params: { path: { id: 'task-1' } },
       body: expect.not.objectContaining({ projectId: expect.anything() as unknown }) as unknown,
     });
@@ -226,7 +226,7 @@ describe('project choice of the details', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
     // then
-    expect(notes.lunaNote.PUT).toHaveBeenCalledWith('/notes/{id}', {
+    expect(notes.andyNote.PUT).toHaveBeenCalledWith('/notes/{id}', {
       params: { path: { id: 'note-1' } },
       body: expect.objectContaining({ projectId: 'move' }) as unknown,
     });
@@ -242,7 +242,7 @@ describe('project choice of the details', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
     // then
-    expect(appointments.lunaAppointment.PUT).toHaveBeenCalledWith('/appointments/{id}', {
+    expect(appointments.andyAppointment.PUT).toHaveBeenCalledWith('/appointments/{id}', {
       params: { path: { id: 'appointment-1' } },
       body: expect.objectContaining({ projectId: 'move' }) as unknown,
     });
@@ -259,13 +259,13 @@ describe('project choice of the details', () => {
     await userEvent.selectOptions(select, 'Move');
 
     // then
-    expect(fakes.lunaAlert.PUT).toHaveBeenCalledWith('/alerts/{id}/project', {
+    expect(fakes.andyAlert.PUT).toHaveBeenCalledWith('/alerts/{id}/project', {
       params: { path: { id: 'alert-1' } },
       body: { projectId: 'move' },
     });
 
     // given
-    fakes.lunaAlert.PUT.mockRejectedValueOnce(new Error('offline'));
+    fakes.andyAlert.PUT.mockRejectedValueOnce(new Error('offline'));
 
     // when
     await userEvent.selectOptions(select, 'Kein Projekt');
@@ -290,7 +290,7 @@ describe('project choice of the quick input', () => {
 
     // then
     expect(optionNames(select)).toEqual(['Kein Projekt', 'Move']);
-    expect(fakes.lunaCore.POST).toHaveBeenCalledWith('/inbound-events/manual', {
+    expect(fakes.andyCore.POST).toHaveBeenCalledWith('/inbound-events/manual', {
       body: { text: 'Order boxes', area: 'PERSONAL', projectId: 'move' },
     });
     expect(select).toHaveValue('');

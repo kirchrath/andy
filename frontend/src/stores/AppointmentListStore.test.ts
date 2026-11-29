@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AppointmentListDto, AppointmentListItemDto } from '../api';
-import { fakeLunaAppointmentClient, fakePushConnector } from '../test';
+import { fakeAndyAppointmentClient, fakePushConnector } from '../test';
 import { LifeAreaStore } from './LifeAreaStore';
 import { AppointmentListStore } from './AppointmentListStore';
 
-type ListResponse = Awaited<ReturnType<ReturnType<typeof fakeLunaAppointmentClient>['GET']>>;
+type ListResponse = Awaited<ReturnType<ReturnType<typeof fakeAndyAppointmentClient>['GET']>>;
 
 function item(id: string, status: AppointmentListItemDto['status'] = 'SCHEDULED'): AppointmentListItemDto {
   return {
@@ -33,13 +33,13 @@ function failedResponse(status: number): ListResponse {
 }
 
 function createStore(
-  lunaAppointment = fakeLunaAppointmentClient(),
+  andyAppointment = fakeAndyAppointmentClient(),
   push = fakePushConnector(),
   lifeAreaStore = new LifeAreaStore(),
 ) {
   return {
-    store: new AppointmentListStore(lunaAppointment.client, push.connect, lifeAreaStore),
-    lunaAppointment,
+    store: new AppointmentListStore(andyAppointment.client, push.connect, lifeAreaStore),
+    andyAppointment,
     push,
     lifeAreaStore,
   };
@@ -58,14 +58,14 @@ function deferred() {
 describe('AppointmentListStore', () => {
   it('that loading initially should result into the first page of active appointments', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
-    lunaAppointment.GET.mockResolvedValueOnce(listResponse(items(20), 45));
+    const { store, andyAppointment } = createStore();
+    andyAppointment.GET.mockResolvedValueOnce(listResponse(items(20), 45));
 
     // when
     await store.loadInitial();
 
     // then
-    expect(lunaAppointment.GET).toHaveBeenCalledWith('/appointments', {
+    expect(andyAppointment.GET).toHaveBeenCalledWith('/appointments', {
       params: { query: { page: 0, size: 20, period: 'UPCOMING' } },
     });
     expect(store.filter).toBe('UPCOMING');
@@ -77,16 +77,16 @@ describe('AppointmentListStore', () => {
 
   it('that loading more should result into the next page without appointments already shown', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
-    lunaAppointment.GET.mockResolvedValueOnce(listResponse(items(20), 41));
+    const { store, andyAppointment } = createStore();
+    andyAppointment.GET.mockResolvedValueOnce(listResponse(items(20), 41));
     await store.loadInitial();
-    lunaAppointment.GET.mockResolvedValueOnce(listResponse([item('appointment-19'), ...items(20, 'later')], 41));
+    andyAppointment.GET.mockResolvedValueOnce(listResponse([item('appointment-19'), ...items(20, 'later')], 41));
 
     // when
     await store.loadMore();
 
     // then
-    expect(lunaAppointment.GET).toHaveBeenLastCalledWith('/appointments', {
+    expect(andyAppointment.GET).toHaveBeenLastCalledWith('/appointments', {
       params: { query: { page: 1, size: 20, period: 'UPCOMING' } },
     });
     expect(store.items).toHaveLength(40);
@@ -94,31 +94,31 @@ describe('AppointmentListStore', () => {
 
   it('that refreshing should result into reloading all visible appointments up to the largest page', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
-    lunaAppointment.GET.mockResolvedValueOnce(listResponse(items(120), 120));
+    const { store, andyAppointment } = createStore();
+    andyAppointment.GET.mockResolvedValueOnce(listResponse(items(120), 120));
     await store.loadInitial();
 
     // when
     await store.refresh();
 
     // then
-    expect(lunaAppointment.GET).toHaveBeenLastCalledWith('/appointments', {
+    expect(andyAppointment.GET).toHaveBeenLastCalledWith('/appointments', {
       params: { query: { page: 0, size: 100, period: 'UPCOMING' } },
     });
   });
 
   it('that showing past appointments should result into a list of the past period', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
-    lunaAppointment.GET.mockResolvedValueOnce(listResponse(items(3), 3));
+    const { store, andyAppointment } = createStore();
+    andyAppointment.GET.mockResolvedValueOnce(listResponse(items(3), 3));
     await store.loadInitial();
-    lunaAppointment.GET.mockResolvedValueOnce(listResponse([item('past')], 1));
+    andyAppointment.GET.mockResolvedValueOnce(listResponse([item('past')], 1));
 
     // when
     await store.changeFilter('PAST');
 
     // then
-    expect(lunaAppointment.GET).toHaveBeenLastCalledWith('/appointments', {
+    expect(andyAppointment.GET).toHaveBeenLastCalledWith('/appointments', {
       params: { query: { page: 0, size: 20, period: 'PAST' } },
     });
     expect(store.filter).toBe('PAST');
@@ -127,21 +127,21 @@ describe('AppointmentListStore', () => {
 
   it('that choosing the current filter again should result into no request', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
 
     // when
     await store.changeFilter('UPCOMING');
 
     // then
-    expect(lunaAppointment.GET).not.toHaveBeenCalled();
+    expect(andyAppointment.GET).not.toHaveBeenCalled();
   });
 
   it('that an outdated response should result into the list of the latest request', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
     const first = deferred();
     const second = deferred();
-    lunaAppointment.GET.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    andyAppointment.GET.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     const firstLoad = store.loadInitial();
     const secondLoad = store.changeFilter('PAST');
 
@@ -158,9 +158,9 @@ describe('AppointmentListStore', () => {
 
   it('that an outdated failure should result into no load error', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
     const first = deferred();
-    lunaAppointment.GET.mockReturnValueOnce(first.promise).mockResolvedValueOnce(listResponse([item('past')], 1));
+    andyAppointment.GET.mockReturnValueOnce(first.promise).mockResolvedValueOnce(listResponse([item('past')], 1));
     const firstLoad = store.loadInitial();
     await store.changeFilter('PAST');
 
@@ -175,8 +175,8 @@ describe('AppointmentListStore', () => {
 
   it('that a failed response should result into a load error', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
-    lunaAppointment.GET.mockResolvedValueOnce(failedResponse(500));
+    const { store, andyAppointment } = createStore();
+    andyAppointment.GET.mockResolvedValueOnce(failedResponse(500));
 
     // when
     await store.loadInitial();
@@ -188,8 +188,8 @@ describe('AppointmentListStore', () => {
 
   it('that an unreachable backend should result into a load error that a later load clears', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
-    lunaAppointment.GET.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyAppointment } = createStore();
+    andyAppointment.GET.mockRejectedValueOnce(new Error('network down'));
     await store.loadInitial();
     const errorBefore = store.loadError;
 
@@ -203,19 +203,19 @@ describe('AppointmentListStore', () => {
 
   it('that a push signal should result into a refreshed list', () => {
     // given
-    const { store, lunaAppointment, push } = createStore();
+    const { store, andyAppointment, push } = createStore();
     store.connect();
 
     // when
     push.handlers[0]?.onSignal({ id: 'appointment-1' });
 
     // then
-    expect(lunaAppointment.GET).toHaveBeenCalledTimes(1);
+    expect(andyAppointment.GET).toHaveBeenCalledTimes(1);
   });
 
   it('that connecting twice should result into one connection without reload', () => {
     // given
-    const { store, lunaAppointment, push } = createStore();
+    const { store, andyAppointment, push } = createStore();
 
     // when
     store.connect();
@@ -225,12 +225,12 @@ describe('AppointmentListStore', () => {
     // then
     expect(push.connect).toHaveBeenCalledTimes(1);
     expect(store.connection).toBe('connected');
-    expect(lunaAppointment.GET).not.toHaveBeenCalled();
+    expect(andyAppointment.GET).not.toHaveBeenCalled();
   });
 
   it('that an interrupted connection should result into a disconnected state and a reload after reconnecting', () => {
     // given
-    const { store, lunaAppointment, push } = createStore();
+    const { store, andyAppointment, push } = createStore();
     store.connect();
     push.handlers[0]?.onConnected();
 
@@ -242,7 +242,7 @@ describe('AppointmentListStore', () => {
     // then
     expect(stateWhileInterrupted).toBe('disconnected');
     expect(store.connection).toBe('connected');
-    expect(lunaAppointment.GET).toHaveBeenCalledTimes(1);
+    expect(andyAppointment.GET).toHaveBeenCalledTimes(1);
   });
 
   it('that disconnecting should result into a closed connection and an idle state', async () => {
@@ -261,22 +261,22 @@ describe('AppointmentListStore', () => {
 
   it('that a chosen life area should result into requests of this area only', async () => {
     // given
-    const { store, lunaAppointment, lifeAreaStore } = createStore();
+    const { store, andyAppointment, lifeAreaStore } = createStore();
     lifeAreaStore.changeFilter('WORK');
 
     // when
     await store.loadInitial();
 
     // then
-    expect(lunaAppointment.GET).toHaveBeenCalledWith('/appointments', {
+    expect(andyAppointment.GET).toHaveBeenCalledWith('/appointments', {
       params: { query: { page: 0, size: 20, period: 'UPCOMING', area: ['WORK'] } },
     });
   });
 
   it('that another life area while the list is shown should result into reloading it for this area', async () => {
     // given
-    const { store, lunaAppointment, lifeAreaStore } = createStore();
-    lunaAppointment.GET.mockResolvedValueOnce(listResponse(items(3), 3));
+    const { store, andyAppointment, lifeAreaStore } = createStore();
+    andyAppointment.GET.mockResolvedValueOnce(listResponse(items(3), 3));
     await store.loadInitial();
     store.connect();
 
@@ -285,29 +285,29 @@ describe('AppointmentListStore', () => {
 
     // then
     await vi.waitFor(() => {
-      expect(lunaAppointment.GET).toHaveBeenLastCalledWith('/appointments', {
+      expect(andyAppointment.GET).toHaveBeenLastCalledWith('/appointments', {
         params: { query: { page: 0, size: 20, period: 'UPCOMING', area: ['WORK'] } },
       });
     });
-    expect(lunaAppointment.GET).toHaveBeenCalledTimes(2);
+    expect(andyAppointment.GET).toHaveBeenCalledTimes(2);
   });
 
   it('that another life area while the list is not shown should result into no request', () => {
     // given
-    const { lunaAppointment, lifeAreaStore } = createStore();
+    const { andyAppointment, lifeAreaStore } = createStore();
 
     // when
     lifeAreaStore.changeFilter('WORK');
 
     // then
-    expect(lunaAppointment.GET).not.toHaveBeenCalled();
+    expect(andyAppointment.GET).not.toHaveBeenCalled();
   });
 
   it('that choosing a project should result into a reload limited to this project', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
     await store.loadInitial();
-    lunaAppointment.GET.mockClear();
+    andyAppointment.GET.mockClear();
 
     // when
     await store.changeProject('project-1');
@@ -315,24 +315,24 @@ describe('AppointmentListStore', () => {
 
     // then
     expect(store.project).toBe('project-1');
-    expect(lunaAppointment.GET).toHaveBeenCalledTimes(1);
-    expect(lunaAppointment.GET).toHaveBeenCalledWith('/appointments', {
+    expect(andyAppointment.GET).toHaveBeenCalledTimes(1);
+    expect(andyAppointment.GET).toHaveBeenCalledWith('/appointments', {
       params: { query: expect.objectContaining({ project: 'project-1' }) as unknown },
     });
   });
 
   it('that removing the project should result into a reload for all projects', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
     await store.changeProject('project-1');
-    lunaAppointment.GET.mockClear();
+    andyAppointment.GET.mockClear();
 
     // when
     await store.changeProject(null);
 
     // then
     expect(store.project).toBeNull();
-    expect(lunaAppointment.GET).toHaveBeenCalledWith('/appointments', {
+    expect(andyAppointment.GET).toHaveBeenCalledWith('/appointments', {
       params: { query: expect.not.objectContaining({ project: expect.anything() as unknown }) as unknown },
     });
   });

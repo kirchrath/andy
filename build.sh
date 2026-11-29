@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds the Luna projects and their Docker images (linux/amd64, see README.md, step 9).
+# Builds the Andy projects and their Docker images (linux/amd64, see README.md, step 9).
 #
 #   ./build.sh                          all projects with tests
-#   ./build.sh luna-core frontend       only the given projects
+#   ./build.sh andy-core frontend       only the given projects
 #   ./build.sh --skip-tests [project…]  images only, e.g. on the server after git pull
 #
 # Backends need Java 25 (and Docker for Testcontainers), the frontend tests need Node 24; the frontend image itself
@@ -11,7 +11,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-BACKENDS=(luna-core luna-task luna-alert luna-note luna-appointment luna-project luna-mail)
+BACKENDS=(andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail)
 FRONTEND=frontend
 PROJECTS=("${BACKENDS[@]}" "$FRONTEND")
 
@@ -64,7 +64,7 @@ build_frontend() {
   if [[ "$skip_tests" == false ]]; then
     (cd "$FRONTEND" && npm ci && npm run lint && npm run coverage)
   fi
-  docker build --platform linux/amd64 -t "luna-frontend:$version" "$FRONTEND"
+  docker build --platform linux/amd64 -t "andy-frontend:$version" "$FRONTEND"
 }
 
 built=()
@@ -79,4 +79,4 @@ for project in "${selected[@]}"; do
 done
 
 echo "==> Built: ${built[*]}"
-docker images --format '{{.Repository}}:{{.Tag}}' | grep -E "^($(IFS='|'; echo "${built[*]/#$FRONTEND/luna-frontend}")):" | sort
+docker images --format '{{.Repository}}:{{.Tag}}' | grep -E "^($(IFS='|'; echo "${built[*]/#$FRONTEND/andy-frontend}")):" | sort

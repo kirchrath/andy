@@ -2,8 +2,8 @@ import { makeAutoObservable, reaction } from 'mobx';
 
 import type {
   AppointmentListItemDto,
-  LunaAppointmentClient,
-  LunaAppointmentPushConnector,
+  AndyAppointmentClient,
+  AndyAppointmentPushConnector,
   PushConnection,
 } from '../api';
 import type { ConnectionState } from './InboundEventStore';
@@ -26,8 +26,8 @@ export class AppointmentMonthStore {
   private _loadError = false;
   private _connection: ConnectionState = 'idle';
 
-  private readonly client: LunaAppointmentClient;
-  private readonly connectPush: LunaAppointmentPushConnector;
+  private readonly client: AndyAppointmentClient;
+  private readonly connectPush: AndyAppointmentPushConnector;
   private readonly lifeAreaStore: LifeAreaStore;
   private pushConnection: PushConnection | null = null;
   private wasConnected = false;
@@ -35,8 +35,8 @@ export class AppointmentMonthStore {
   private latestRequest = 0;
 
   constructor(
-    client: LunaAppointmentClient,
-    connectPush: LunaAppointmentPushConnector,
+    client: AndyAppointmentClient,
+    connectPush: AndyAppointmentPushConnector,
     lifeAreaStore: LifeAreaStore,
     today: Date = new Date(),
   ) {

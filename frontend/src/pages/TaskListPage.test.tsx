@@ -59,14 +59,14 @@ describe('TaskListPage', () => {
 
   it('that opening the tasks should result into the open tasks with due dates and priorities', async () => {
     // when
-    const { lunaTask } = await renderPage();
+    const { andyTask } = await renderPage();
 
     // then
     expect(screen.getByRole('heading', { level: 1, name: 'Aufgaben' })).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Privat' })).not.toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Offen' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('21 offen')).toBeInTheDocument();
-    expect(lunaTask.GET).toHaveBeenCalledWith('/tasks', { params: { query: { page: 0, size: 20, status: 'OPEN' } } });
+    expect(andyTask.GET).toHaveBeenCalledWith('/tasks', { params: { query: { page: 0, size: 20, status: 'OPEN' } } });
     expect(within(entry('Pay the electricity bill')).getByText('überfällig · 24.11.').closest('.task-due')).toHaveClass(
       'is-overdue',
     );
@@ -79,21 +79,21 @@ describe('TaskListPage', () => {
 
   it('that ticking a task should result into completing it', async () => {
     // given
-    const { lunaTask } = await renderPage();
+    const { andyTask } = await renderPage();
     vi.useRealTimers();
 
     // when
     await userEvent.click(screen.getByRole('checkbox', { name: 'Pay the electricity bill erledigen' }));
 
     // then
-    expect(lunaTask.POST).toHaveBeenCalledWith('/tasks/{id}/complete', { params: { path: { id: 'overdue' } } });
+    expect(andyTask.POST).toHaveBeenCalledWith('/tasks/{id}/complete', { params: { path: { id: 'overdue' } } });
   });
 
   it('that choosing done tasks should result into the done tasks crossed out', async () => {
     // given
-    const { lunaTask } = await renderPage();
+    const { andyTask } = await renderPage();
     vi.useRealTimers();
-    lunaTask.GET.mockResolvedValueOnce({
+    andyTask.GET.mockResolvedValueOnce({
       data: {
         totalPages: 1,
         totalCount: 1,
@@ -118,7 +118,7 @@ describe('TaskListPage', () => {
 
     // then
     const done = await screen.findByText('Renew the passport');
-    expect(lunaTask.GET).toHaveBeenLastCalledWith('/tasks', {
+    expect(andyTask.GET).toHaveBeenLastCalledWith('/tasks', {
       params: { query: { page: 0, size: 20, status: 'DONE' } },
     });
     expect(done.closest('li')).toHaveClass('is-done');
@@ -131,14 +131,14 @@ describe('TaskListPage', () => {
 
   it('that loading more should result into the next page', async () => {
     // given
-    const { lunaTask } = await renderPage();
+    const { andyTask } = await renderPage();
     vi.useRealTimers();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Mehr laden' }));
 
     // then
-    expect(lunaTask.GET).toHaveBeenLastCalledWith('/tasks', {
+    expect(andyTask.GET).toHaveBeenLastCalledWith('/tasks', {
       params: { query: { page: 0, size: 20, status: 'OPEN' } },
     });
   });
@@ -159,7 +159,7 @@ describe('TaskListPage', () => {
   it('that a failed load should result into an error with retry', async () => {
     // given
     const fakes = fakeRootStore();
-    fakes.lunaTask.GET.mockRejectedValueOnce(new Error('network down'));
+    fakes.andyTask.GET.mockRejectedValueOnce(new Error('network down'));
     await renderApp('/tasks', { rootStore: fakes.rootStore });
     vi.useRealTimers();
 
@@ -169,15 +169,15 @@ describe('TaskListPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
 
     // then
-    expect(fakes.lunaTask.GET).toHaveBeenCalledTimes(2);
+    expect(fakes.andyTask.GET).toHaveBeenCalledTimes(2);
     expect(message).not.toBeInTheDocument();
   });
 
   it('that a failed status change should result into an error', async () => {
     // given
-    const { lunaTask } = await renderPage();
+    const { andyTask } = await renderPage();
     vi.useRealTimers();
-    lunaTask.POST.mockRejectedValueOnce(new Error('network down'));
+    andyTask.POST.mockRejectedValueOnce(new Error('network down'));
 
     // when
     await userEvent.click(screen.getByRole('checkbox', { name: 'Plant the balcony erledigen' }));
@@ -198,7 +198,7 @@ describe('TaskListPage', () => {
     });
 
     // then
-    expect(screen.getByText('Live-Aktualisierung unterbrochen – Luna verbindet sich neu.')).toBeInTheDocument();
+    expect(screen.getByText('Live-Aktualisierung unterbrochen – Andy verbindet sich neu.')).toBeInTheDocument();
 
     // when
     unmount();

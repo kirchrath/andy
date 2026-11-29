@@ -1,0 +1,52 @@
+# andy-note backend.
+#
+# Build the image first (in andy-note/): ./mvnw package jib:dockerBuild
+# Deploy together with the other stack files:
+#   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml \
+#     -c swarm/andy-task.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml \
+#     -c swarm/andy-mail.yml -c swarm/frontend.yml andy
+#
+# Required variables: ANDY_NOTE_VERSION (see README.md).
+# Messages of ${VAR:?message} must not contain '-': Docker reads it as default value operator.
+
+services:
+  andy-note:
+    image: andy-note:${ANDY_NOTE_VERSION:?set ANDY_NOTE_VERSION to the version of the andy note image}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+    volumes:
+      # Root certificate of step-ca to verify the Kafka certificate.
+      - step-ca-data:/step:ro
+      - /etc/localtime:/etc/localtime:ro
+    secrets:
+      # Read by Spring via configtree: the file name is the property name.
+      - source: andy_db_password
+        target: spring.datasource.password
+      - source: kafka_andy_note_password
+        target: app.kafka.password
+    networks:
+      - andy
+    deploy:
+      labels:
+        traefik.enable: "true"
+        traefik.http.routers.andy-note.rule: Host(`andy.internal`) && PathPrefix(`/api/andy-note`)
+        traefik.http.routers.andy-note.entrypoints: websecure
+        traefik.http.routers.andy-note.tls.certresolver: stepca
+        traefik.http.routers.andy-note.middlewares: andy-note-strip-prefix
+        traefik.http.middlewares.andy-note-strip-prefix.stripprefix.prefixes: /api/andy-note
+        traefik.http.services.andy-note.loadbalancer.server.port: "7084"
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true
+
+volumes:
+  step-ca-data:
+
+secrets:
+  andy_db_password:
+    external: true
+  kafka_andy_note_password:
+    external: true

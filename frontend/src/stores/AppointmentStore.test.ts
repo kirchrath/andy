@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AppointmentDto } from '../api';
-import { fakeLunaAppointmentClient, APPOINTMENT } from '../test';
+import { fakeAndyAppointmentClient, APPOINTMENT } from '../test';
 import { AppointmentStore } from './AppointmentStore';
 
-type AppointmentResponse = Awaited<ReturnType<ReturnType<typeof fakeLunaAppointmentClient>['PUT']>>;
+type AppointmentResponse = Awaited<ReturnType<ReturnType<typeof fakeAndyAppointmentClient>['PUT']>>;
 
 const CHANGES = { title: 'Dentist', start: '2026-12-02T09:00:00Z', allDay: false } as const;
 
@@ -20,12 +20,12 @@ function withVersion(version: number): AppointmentDto {
   return { ...APPOINTMENT, audit: { ...APPOINTMENT.audit, version } };
 }
 
-function createStore(lunaAppointment = fakeLunaAppointmentClient()) {
-  return { store: new AppointmentStore(lunaAppointment.client), lunaAppointment };
+function createStore(andyAppointment = fakeAndyAppointmentClient()) {
+  return { store: new AppointmentStore(andyAppointment.client), andyAppointment };
 }
 
-async function loadedStore(lunaAppointment = fakeLunaAppointmentClient()) {
-  const created = createStore(lunaAppointment);
+async function loadedStore(andyAppointment = fakeAndyAppointmentClient()) {
+  const created = createStore(andyAppointment);
   await created.store.load('appointment-1');
   return created;
 }
@@ -33,7 +33,7 @@ async function loadedStore(lunaAppointment = fakeLunaAppointmentClient()) {
 describe('AppointmentStore', () => {
   it('that loading a appointment should result into the loaded appointment', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
 
     // when
     const loading = store.load('appointment-1');
@@ -42,7 +42,7 @@ describe('AppointmentStore', () => {
 
     // then
     expect(stateWhileLoading).toBe('loading');
-    expect(lunaAppointment.GET).toHaveBeenCalledWith('/appointments/{id}', {
+    expect(andyAppointment.GET).toHaveBeenCalledWith('/appointments/{id}', {
       params: { path: { id: 'appointment-1' } },
     });
     expect(store.id).toBe('appointment-1');
@@ -52,7 +52,7 @@ describe('AppointmentStore', () => {
 
   it('that loading an unknown appointment should result into not found', async () => {
     // given
-    const { store } = createStore(fakeLunaAppointmentClient(undefined, null));
+    const { store } = createStore(fakeAndyAppointmentClient(undefined, null));
 
     // when
     await store.load('unknown');
@@ -64,8 +64,8 @@ describe('AppointmentStore', () => {
 
   it('that a server error while loading should result into a failed load', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
-    lunaAppointment.GET.mockResolvedValueOnce(failedResponse(500));
+    const { store, andyAppointment } = createStore();
+    andyAppointment.GET.mockResolvedValueOnce(failedResponse(500));
 
     // when
     await store.load('appointment-1');
@@ -76,8 +76,8 @@ describe('AppointmentStore', () => {
 
   it('that an unreachable backend while loading should result into a failed load', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
-    lunaAppointment.GET.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyAppointment } = createStore();
+    andyAppointment.GET.mockRejectedValueOnce(new Error('network down'));
 
     // when
     await store.load('appointment-1');
@@ -88,9 +88,9 @@ describe('AppointmentStore', () => {
 
   it('that loading another appointment should result into no appointment of the previous one meanwhile', async () => {
     // given
-    const { store, lunaAppointment } = await loadedStore();
+    const { store, andyAppointment } = await loadedStore();
     let resolveSecond: (response: AppointmentResponse) => void = () => undefined;
-    lunaAppointment.GET.mockReturnValueOnce(new Promise((resolve) => (resolveSecond = resolve)));
+    andyAppointment.GET.mockReturnValueOnce(new Promise((resolve) => (resolveSecond = resolve)));
 
     // when
     const loading = store.load('appointment-2');
@@ -105,10 +105,10 @@ describe('AppointmentStore', () => {
 
   it('that a late answer for a previous appointment should result into the latest appointment only', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
     let resolveFirst: (response: AppointmentResponse) => void = () => undefined;
     let rejectOther: (error: Error) => void = () => undefined;
-    lunaAppointment.GET.mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
+    andyAppointment.GET.mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
       .mockReturnValueOnce(new Promise((_, reject) => (rejectOther = reject)))
       .mockResolvedValueOnce(appointmentResponse(withVersion(9)));
     const first = store.load('appointment-1');
@@ -128,30 +128,30 @@ describe('AppointmentStore', () => {
 
   it('that reloading should result into loading the current appointment again', async () => {
     // given
-    const { store, lunaAppointment } = await loadedStore();
+    const { store, andyAppointment } = await loadedStore();
 
     // when
     await store.reload();
 
     // then
-    expect(lunaAppointment.GET).toHaveBeenCalledTimes(2);
+    expect(andyAppointment.GET).toHaveBeenCalledTimes(2);
   });
 
   it('that reloading without appointment should result into no request', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
 
     // when
     await store.reload();
 
     // then
-    expect(lunaAppointment.GET).not.toHaveBeenCalled();
+    expect(andyAppointment.GET).not.toHaveBeenCalled();
   });
 
   it('that saving changes should result into an update with the loaded version', async () => {
     // given
-    const { store, lunaAppointment } = await loadedStore();
-    lunaAppointment.PUT.mockResolvedValueOnce(appointmentResponse(withVersion(4)));
+    const { store, andyAppointment } = await loadedStore();
+    andyAppointment.PUT.mockResolvedValueOnce(appointmentResponse(withVersion(4)));
 
     // when
     const saving = store.save(CHANGES);
@@ -161,7 +161,7 @@ describe('AppointmentStore', () => {
     // then
     expect(savingWhileRunning).toBe(true);
     expect(saved).toBe(true);
-    expect(lunaAppointment.PUT).toHaveBeenCalledWith('/appointments/{id}', {
+    expect(andyAppointment.PUT).toHaveBeenCalledWith('/appointments/{id}', {
       params: { path: { id: 'appointment-1' } },
       body: { ...CHANGES, version: 1 },
     });
@@ -176,8 +176,8 @@ describe('AppointmentStore', () => {
     [500, 'failed'],
   ] as const)('that a status %i while saving should result into the save error %s', async (status, error) => {
     // given
-    const { store, lunaAppointment } = await loadedStore();
-    lunaAppointment.PUT.mockResolvedValueOnce(failedResponse(status));
+    const { store, andyAppointment } = await loadedStore();
+    andyAppointment.PUT.mockResolvedValueOnce(failedResponse(status));
 
     // when
     const saved = await store.save(CHANGES);
@@ -190,8 +190,8 @@ describe('AppointmentStore', () => {
 
   it('that an unreachable backend while saving should result into a failed save', async () => {
     // given
-    const { store, lunaAppointment } = await loadedStore();
-    lunaAppointment.PUT.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyAppointment } = await loadedStore();
+    andyAppointment.PUT.mockRejectedValueOnce(new Error('network down'));
 
     // when
     const saved = await store.save(CHANGES);
@@ -203,24 +203,24 @@ describe('AppointmentStore', () => {
 
   it('that saving without loaded appointment should result into no request', async () => {
     // given
-    const { store, lunaAppointment } = createStore(fakeLunaAppointmentClient(undefined, null));
+    const { store, andyAppointment } = createStore(fakeAndyAppointmentClient(undefined, null));
     await store.load('unknown');
 
     // when
     const saved = await store.save(CHANGES);
-    const savedWithoutId = await createStore(lunaAppointment).store.save(CHANGES);
+    const savedWithoutId = await createStore(andyAppointment).store.save(CHANGES);
 
     // then
     expect(saved).toBe(false);
     expect(savedWithoutId).toBe(false);
-    expect(lunaAppointment.PUT).not.toHaveBeenCalled();
+    expect(andyAppointment.PUT).not.toHaveBeenCalled();
   });
 
   it('that cancelling should result into the cancelled appointment', async () => {
     // given
-    const { store, lunaAppointment } = await loadedStore();
+    const { store, andyAppointment } = await loadedStore();
     const cancelled: AppointmentDto = { ...withVersion(4), data: { ...APPOINTMENT.data, status: 'CANCELLED' } };
-    lunaAppointment.POST.mockResolvedValueOnce(appointmentResponse(cancelled));
+    andyAppointment.POST.mockResolvedValueOnce(appointmentResponse(cancelled));
 
     // when
     const cancelling = store.cancel();
@@ -229,7 +229,7 @@ describe('AppointmentStore', () => {
 
     // then
     expect(changingWhileRunning).toBe(true);
-    expect(lunaAppointment.POST).toHaveBeenCalledWith('/appointments/{id}/cancel', {
+    expect(andyAppointment.POST).toHaveBeenCalledWith('/appointments/{id}/cancel', {
       params: { path: { id: 'appointment-1' } },
     });
     expect(store.appointment?.data.status).toBe('CANCELLED');
@@ -238,13 +238,13 @@ describe('AppointmentStore', () => {
 
   it('that restoring should result into a request to restore', async () => {
     // given
-    const { store, lunaAppointment } = await loadedStore();
+    const { store, andyAppointment } = await loadedStore();
 
     // when
     await store.restore();
 
     // then
-    expect(lunaAppointment.POST).toHaveBeenCalledWith('/appointments/{id}/restore', {
+    expect(andyAppointment.POST).toHaveBeenCalledWith('/appointments/{id}/restore', {
       params: { path: { id: 'appointment-1' } },
     });
     expect(store.statusError).toBe(false);
@@ -252,8 +252,8 @@ describe('AppointmentStore', () => {
 
   it('that a rejected status change should result into a status error', async () => {
     // given
-    const { store, lunaAppointment } = await loadedStore();
-    lunaAppointment.POST.mockResolvedValueOnce(failedResponse(404));
+    const { store, andyAppointment } = await loadedStore();
+    andyAppointment.POST.mockResolvedValueOnce(failedResponse(404));
 
     // when
     await store.cancel();
@@ -265,8 +265,8 @@ describe('AppointmentStore', () => {
 
   it('that an unreachable backend while changing the status should result into a status error', async () => {
     // given
-    const { store, lunaAppointment } = await loadedStore();
-    lunaAppointment.POST.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyAppointment } = await loadedStore();
+    andyAppointment.POST.mockRejectedValueOnce(new Error('network down'));
 
     // when
     await store.restore();
@@ -278,12 +278,12 @@ describe('AppointmentStore', () => {
 
   it('that changing the status without appointment should result into no request', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
 
     // when
     await store.cancel();
 
     // then
-    expect(lunaAppointment.POST).not.toHaveBeenCalled();
+    expect(andyAppointment.POST).not.toHaveBeenCalled();
   });
 });

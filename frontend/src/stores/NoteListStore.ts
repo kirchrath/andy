@@ -1,11 +1,11 @@
 import { makeAutoObservable, reaction } from 'mobx';
 
-import type { LunaNoteClient, LunaNotePushConnector, NoteListItemDto, NoteStatusDto, PushConnection } from '../api';
+import type { AndyNoteClient, AndyNotePushConnector, NoteListItemDto, NoteStatusDto, PushConnection } from '../api';
 import type { ConnectionState } from './InboundEventStore';
 import type { LifeAreaStore } from './LifeAreaStore';
 
 export const NOTE_PAGE_SIZE = 20;
-/** Largest page luna-note returns; a refresh of more visible entries is limited to it. */
+/** Largest page andy-note returns; a refresh of more visible entries is limited to it. */
 export const NOTE_MAX_PAGE_SIZE = 100;
 const LIST_PATH = '/notes';
 
@@ -25,15 +25,15 @@ export class NoteListStore {
   private _loadError = false;
   private _connection: ConnectionState = 'idle';
 
-  private readonly client: LunaNoteClient;
-  private readonly connectPush: LunaNotePushConnector;
+  private readonly client: AndyNoteClient;
+  private readonly connectPush: AndyNotePushConnector;
   private readonly lifeAreaStore: LifeAreaStore;
   private pushConnection: PushConnection | null = null;
   private wasConnected = false;
   /** Only the response of the latest request is shown, e.g. after switching the filter quickly. */
   private latestRequest = 0;
 
-  constructor(client: LunaNoteClient, connectPush: LunaNotePushConnector, lifeAreaStore: LifeAreaStore) {
+  constructor(client: AndyNoteClient, connectPush: AndyNotePushConnector, lifeAreaStore: LifeAreaStore) {
     this.client = client;
     this.connectPush = connectPush;
     this.lifeAreaStore = lifeAreaStore;

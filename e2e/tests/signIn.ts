@@ -2,9 +2,9 @@ import { expect, type Page } from '@playwright/test';
 
 import { TEST_USER } from '../environment/settings.ts';
 
-export const KEYCLOAK_LOGIN = /\/auth\/realms\/luna\/protocol\/openid-connect\/auth/;
+export const KEYCLOAK_LOGIN = /\/auth\/realms\/andy\/protocol\/openid-connect\/auth/;
 
-/** Opens a page of Luna, signs in at Keycloak and waits until Luna shows the requested page again. */
+/** Opens a page of Andy, signs in at Keycloak and waits until Andy shows the requested page again. */
 export async function signIn(page: Page, path = '/'): Promise<void> {
   await page.goto(path);
   await page.waitForURL(KEYCLOAK_LOGIN);

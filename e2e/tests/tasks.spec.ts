@@ -18,7 +18,7 @@ test('that an input should result into a task that can be edited and completed',
   await submitInput(page, `Pay the electricity bill ${marker}`);
 
   // then
-  // The task appears through the push signal of luna-task; the list is never polled.
+  // The task appears through the push signal of andy-task; the list is never polled.
   const task = page.getByRole('listitem').filter({ hasText: marker });
   await expect(task).toBeVisible();
   await expect(task.getByText('ohne Fälligkeit')).toBeVisible();

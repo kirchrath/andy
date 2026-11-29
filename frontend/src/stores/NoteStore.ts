@@ -1,6 +1,6 @@
 import { makeAutoObservable } from 'mobx';
 
-import type { LunaNoteClient, NoteDto, NoteUpdateDto } from '../api';
+import type { AndyNoteClient, NoteDto, NoteUpdateDto } from '../api';
 import type { LoadState } from './TaskStore';
 
 const NOTE_PATH = '/notes/{id}';
@@ -26,9 +26,9 @@ export class NoteStore {
   private _statusChanging = false;
   private _statusError = false;
 
-  private readonly client: LunaNoteClient;
+  private readonly client: AndyNoteClient;
 
-  constructor(client: LunaNoteClient) {
+  constructor(client: AndyNoteClient) {
     this.client = client;
     makeAutoObservable<NoteStore, 'client'>(this, { client: false });
   }

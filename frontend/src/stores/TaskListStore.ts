@@ -1,11 +1,11 @@
 import { makeAutoObservable, reaction } from 'mobx';
 
-import type { LunaTaskClient, LunaTaskPushConnector, PushConnection, TaskListItemDto, TaskStatusDto } from '../api';
+import type { AndyTaskClient, AndyTaskPushConnector, PushConnection, TaskListItemDto, TaskStatusDto } from '../api';
 import type { ConnectionState } from './InboundEventStore';
 import type { LifeAreaStore } from './LifeAreaStore';
 
 export const TASK_PAGE_SIZE = 20;
-/** Largest page luna-task returns; a refresh of more visible entries is limited to it. */
+/** Largest page andy-task returns; a refresh of more visible entries is limited to it. */
 export const TASK_MAX_PAGE_SIZE = 100;
 const LIST_PATH = '/tasks';
 const COMPLETE_PATH = '/tasks/{id}/complete';
@@ -29,15 +29,15 @@ export class TaskListStore {
   private _pendingIds: string[] = [];
   private _connection: ConnectionState = 'idle';
 
-  private readonly client: LunaTaskClient;
-  private readonly connectPush: LunaTaskPushConnector;
+  private readonly client: AndyTaskClient;
+  private readonly connectPush: AndyTaskPushConnector;
   private readonly lifeAreaStore: LifeAreaStore;
   private pushConnection: PushConnection | null = null;
   private wasConnected = false;
   /** Only the response of the latest request is shown, e.g. after switching the filter quickly. */
   private latestRequest = 0;
 
-  constructor(client: LunaTaskClient, connectPush: LunaTaskPushConnector, lifeAreaStore: LifeAreaStore) {
+  constructor(client: AndyTaskClient, connectPush: AndyTaskPushConnector, lifeAreaStore: LifeAreaStore) {
     this.client = client;
     this.connectPush = connectPush;
     this.lifeAreaStore = lifeAreaStore;

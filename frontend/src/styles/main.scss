@@ -1,30 +1,30 @@
 // Layout as planned in frontend/docs: header on top, collapsible navigation on the left, content beside it.
 // Calm grey surface as in the wireframes; the strong petrol colour is reserved for highlights (Bulma $link).
-$luna-primary: #4a5260;
-$luna-highlight: #1f7a8c;
+$andy-primary: #4a5260;
+$andy-highlight: #1f7a8c;
 // Overdue tasks: an orange that complements the petrol highlight.
-$luna-overdue: #d9822b;
-$luna-font-body:
+$andy-overdue: #d9822b;
+$andy-font-body:
   'Inter Variable',
   system-ui,
   -apple-system,
   'Segoe UI',
   sans-serif;
-$luna-font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
+$andy-font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
 $header-height: 52px;
 $sidebar-width: 256px;
 $rail-width: 64px;
 $mobile: 768px;
 
 @use 'bulma/sass' with (
-  $primary: $luna-primary,
-  $link: $luna-highlight,
-  $family-primary: $luna-font-body
+  $primary: $andy-primary,
+  $link: $andy-highlight,
+  $family-primary: $andy-font-body
 );
 
 .title,
 .brand {
-  font-family: $luna-font-display;
+  font-family: $andy-font-display;
 }
 
 html {
@@ -479,7 +479,7 @@ html {
   font-variant-numeric: tabular-nums;
 
   &.is-overdue {
-    color: $luna-overdue;
+    color: $andy-overdue;
     font-weight: 600;
   }
 }
@@ -582,8 +582,8 @@ html {
   min-width: 5.5rem;
 
   &.is-critical {
-    background-color: rgba($luna-overdue, 0.15);
-    color: $luna-overdue;
+    background-color: rgba($andy-overdue, 0.15);
+    color: $andy-overdue;
   }
 }
 
@@ -635,7 +635,7 @@ html {
 
 .appointment-day-title {
   margin-bottom: 0.5rem;
-  font-family: $luna-font-display;
+  font-family: $andy-font-display;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--bulma-text-weak);
@@ -717,7 +717,7 @@ html {
 .month-title {
   min-width: 10rem;
   text-align: center;
-  font-family: $luna-font-display;
+  font-family: $andy-font-display;
   font-weight: 600;
 }
 
@@ -778,7 +778,7 @@ html {
   display: block;
   padding: 0.0625rem 0.375rem;
   border-radius: 4px;
-  background-color: rgba($luna-highlight, 0.12);
+  background-color: rgba($andy-highlight, 0.12);
   color: var(--bulma-text);
   font-size: 0.75rem;
   overflow: hidden;

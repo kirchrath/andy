@@ -2,14 +2,14 @@ import { makeAutoObservable } from 'mobx';
 
 import type {
   LifeAreaDto,
-  LunaProjectClient,
-  LunaProjectPushConnector,
+  AndyProjectClient,
+  AndyProjectPushConnector,
   ProjectListItemDto,
   PushConnection,
 } from '../api';
 
 const LIST_PATH = '/projects';
-/** Largest page luna-project returns; more projects than that are not offered for selection. */
+/** Largest page andy-project returns; more projects than that are not offered for selection. */
 const CATALOG_SIZE = 100;
 
 /**
@@ -20,11 +20,11 @@ const CATALOG_SIZE = 100;
 export class ProjectCatalogStore {
   private _projects: ProjectListItemDto[] = [];
 
-  private readonly client: LunaProjectClient;
-  private readonly connectPush: LunaProjectPushConnector;
+  private readonly client: AndyProjectClient;
+  private readonly connectPush: AndyProjectPushConnector;
   private pushConnection: PushConnection | null = null;
 
-  constructor(client: LunaProjectClient, connectPush: LunaProjectPushConnector) {
+  constructor(client: AndyProjectClient, connectPush: AndyProjectPushConnector) {
     this.client = client;
     this.connectPush = connectPush;
     makeAutoObservable<ProjectCatalogStore, 'client' | 'connectPush' | 'pushConnection'>(this, {

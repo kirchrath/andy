@@ -1,5 +1,5 @@
 #!/bin/bash
-# Creates or updates the SCRAM users and ACLs of all services listed in LUNA_KAFKA_SERVICES
+# Creates or updates the SCRAM users and ACLs of all services listed in ANDY_KAFKA_SERVICES
 # and creates the topics they may read if they do not exist yet.
 # Runs on every deploy that changes the kafka-init service and is idempotent.
 # Removed services or topics are not cleaned up automatically.
@@ -33,7 +33,7 @@ while IFS=: read -r service read_topics; do
   [[ -z "$service" ]] && continue
 
   password_file="/run/secrets/kafka_${service//-/_}_password"
-  topic_prefix="luna_${service#luna-}_"
+  topic_prefix="andy_${service#andy-}_"
   topic_prefix="${topic_prefix//-/_}"
 
   echo "Configuring ${service} (writes ${topic_prefix}*) ..."
@@ -55,6 +55,6 @@ while IFS=: read -r service read_topics; do
       --create --if-not-exists --topic "$topic" > /dev/null
     acl --allow-principal "User:${service}" --operation Read --operation Describe --topic "$topic"
   done
-done <<< "$LUNA_KAFKA_SERVICES"
+done <<< "$ANDY_KAFKA_SERVICES"
 
 echo "Kafka users and ACLs are up to date."

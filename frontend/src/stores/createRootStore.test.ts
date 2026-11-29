@@ -23,12 +23,12 @@ describe('createRootStore', () => {
 
     // when
     const rootStore = createRootStore(tokenSource, {
-      VITE_LUNA_CORE_URL: 'http://localhost:7081',
-      VITE_LUNA_TASK_URL: 'http://localhost:7082',
-      VITE_LUNA_ALERT_URL: 'http://localhost:7083',
-      VITE_LUNA_NOTE_URL: 'http://localhost:7084',
-      VITE_LUNA_APPOINTMENT_URL: 'http://localhost:7085',
-      VITE_LUNA_PROJECT_URL: 'http://localhost:7087',
+      VITE_ANDY_CORE_URL: 'http://localhost:7081',
+      VITE_ANDY_TASK_URL: 'http://localhost:7082',
+      VITE_ANDY_ALERT_URL: 'http://localhost:7083',
+      VITE_ANDY_NOTE_URL: 'http://localhost:7084',
+      VITE_ANDY_APPOINTMENT_URL: 'http://localhost:7085',
+      VITE_ANDY_PROJECT_URL: 'http://localhost:7087',
     } as ImportMetaEnv);
 
     // then

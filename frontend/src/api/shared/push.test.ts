@@ -64,24 +64,24 @@ describe('push', () => {
 
   it('that a path prefix should result into a websocket address on the origin of the app', () => {
     // given
-    const baseUrl = '/api/luna-core';
+    const baseUrl = '/api/andy-core';
 
     // when
     const url = pushUrl(baseUrl, 'token-123');
 
     // then
-    expect(url).toBe(`ws://${window.location.host}/api/luna-core/ws?access_token=token-123`);
+    expect(url).toBe(`ws://${window.location.host}/api/andy-core/ws?access_token=token-123`);
   });
 
   it('that an https address should result into a secure websocket address', () => {
     // given
-    const baseUrl = 'https://luna.internal/api/luna-core';
+    const baseUrl = 'https://andy.internal/api/andy-core';
 
     // when
     const url = pushUrl(baseUrl, 'token-123');
 
     // then
-    expect(url).toBe('wss://luna.internal/api/luna-core/ws?access_token=token-123');
+    expect(url).toBe('wss://andy.internal/api/andy-core/ws?access_token=token-123');
   });
 
   it('that connecting should result into an activated client that reads the current token before connecting', async () => {

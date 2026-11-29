@@ -5,15 +5,15 @@ import type {
   AlertListDto,
   AppointmentDto,
   AppointmentListDto,
-  LunaAlertClient,
-  LunaAppointmentClient,
-  LunaCoreClient,
-  LunaNoteClient,
-  LunaProjectClient,
+  AndyAlertClient,
+  AndyAppointmentClient,
+  AndyCoreClient,
+  AndyNoteClient,
+  AndyProjectClient,
   ProjectDto,
   ProjectListDto,
   ProjectListItemDto,
-  LunaTaskClient,
+  AndyTaskClient,
   InboundEventListDto,
   NoteDto,
   NoteListDto,
@@ -73,10 +73,10 @@ function respond<T>(data: T | undefined, status = 200) {
   return Promise.resolve({ data, error: undefined, response: new Response(null, { status }) });
 }
 
-export function fakeLunaCoreClient(list: InboundEventListDto = EMPTY_LIST) {
+export function fakeAndyCoreClient(list: InboundEventListDto = EMPTY_LIST) {
   const GET = vi.fn(() => respond(list));
   const POST = vi.fn(() => respond({ id: 'new-id' }, 202));
-  return { GET, POST, client: { GET, POST } as unknown as LunaCoreClient };
+  return { GET, POST, client: { GET, POST } as unknown as AndyCoreClient };
 }
 
 /** Answers list requests with the list and all other requests with the element (or 404 if it is null). */
@@ -88,14 +88,14 @@ function fakeElementClient<List, Element>(listPath: string, list: List, element:
   return { GET, POST, PUT, client: { GET, POST, PUT } };
 }
 
-export function fakeLunaTaskClient(list: TaskListDto = EMPTY_PAGE, task: TaskDto | null = TASK) {
+export function fakeAndyTaskClient(list: TaskListDto = EMPTY_PAGE, task: TaskDto | null = TASK) {
   const fake = fakeElementClient<TaskListDto, TaskDto>('/tasks', list, task);
-  return { ...fake, client: fake.client as unknown as LunaTaskClient };
+  return { ...fake, client: fake.client as unknown as AndyTaskClient };
 }
 
-export function fakeLunaAlertClient(list: AlertListDto = EMPTY_PAGE, alert: AlertDto | null = ALERT) {
+export function fakeAndyAlertClient(list: AlertListDto = EMPTY_PAGE, alert: AlertDto | null = ALERT) {
   const fake = fakeElementClient<AlertListDto, AlertDto>('/alerts', list, alert);
-  return { ...fake, client: fake.client as unknown as LunaAlertClient };
+  return { ...fake, client: fake.client as unknown as AndyAlertClient };
 }
 
 export const APPOINTMENT: AppointmentDto = {
@@ -115,7 +115,7 @@ export const APPOINTMENT: AppointmentDto = {
   audit: { createdDate: '2026-11-26T08:00:00Z', lastModifiedDate: '2026-11-26T08:00:00Z', version: 1 },
 };
 
-export function fakeLunaAppointmentClient(
+export function fakeAndyAppointmentClient(
   list: AppointmentListDto = EMPTY_PAGE,
   appointment: AppointmentDto | null = APPOINTMENT,
 ) {
@@ -123,12 +123,12 @@ export function fakeLunaAppointmentClient(
   const GET = vi.fn((path: string) =>
     path === '/appointments/range' ? respond<AppointmentListDto | AppointmentDto>(list) : fake.GET(path),
   );
-  return { ...fake, GET, client: { ...fake.client, GET } as unknown as LunaAppointmentClient };
+  return { ...fake, GET, client: { ...fake.client, GET } as unknown as AndyAppointmentClient };
 }
 
-export function fakeLunaNoteClient(list: NoteListDto = EMPTY_PAGE, note: NoteDto | null = NOTE) {
+export function fakeAndyNoteClient(list: NoteListDto = EMPTY_PAGE, note: NoteDto | null = NOTE) {
   const fake = fakeElementClient<NoteListDto, NoteDto>('/notes', list, note);
-  return { ...fake, client: fake.client as unknown as LunaNoteClient };
+  return { ...fake, client: fake.client as unknown as AndyNoteClient };
 }
 
 export const PROJECT_ITEM: ProjectListItemDto = {
@@ -145,9 +145,9 @@ export const PROJECT: ProjectDto = {
   audit: { createdDate: '2026-11-20T10:00:00Z', lastModifiedDate: '2026-11-21T10:00:00Z', version: 2 },
 };
 
-export function fakeLunaProjectClient(list: ProjectListDto = EMPTY_PAGE, project: ProjectDto | null = PROJECT) {
+export function fakeAndyProjectClient(list: ProjectListDto = EMPTY_PAGE, project: ProjectDto | null = PROJECT) {
   const fake = fakeElementClient<ProjectListDto, ProjectDto>('/projects', list, project);
-  return { ...fake, client: fake.client as unknown as LunaProjectClient };
+  return { ...fake, client: fake.client as unknown as AndyProjectClient };
 }
 
 export function fakePushConnector<Signal = { id: string }>() {
@@ -188,44 +188,44 @@ export function fakeRootStore(
     project,
   }: FakeRootStoreOptions = {},
 ) {
-  const lunaCore = fakeLunaCoreClient(list);
+  const andyCore = fakeAndyCoreClient(list);
   const push = fakePushConnector();
-  const lunaTask = fakeLunaTaskClient(taskList, task);
+  const andyTask = fakeAndyTaskClient(taskList, task);
   const taskPush = fakePushConnector();
-  const lunaAlert = fakeLunaAlertClient(alertList, alert);
+  const andyAlert = fakeAndyAlertClient(alertList, alert);
   const alertPush = fakePushConnector();
-  const lunaNote = fakeLunaNoteClient(noteList, note);
+  const andyNote = fakeAndyNoteClient(noteList, note);
   const notePush = fakePushConnector();
-  const lunaAppointment = fakeLunaAppointmentClient(appointmentList, appointment);
+  const andyAppointment = fakeAndyAppointmentClient(appointmentList, appointment);
   const appointmentPush = fakePushConnector();
-  const lunaProject = fakeLunaProjectClient(projectList, project);
+  const andyProject = fakeAndyProjectClient(projectList, project);
   const projectPush = fakePushConnector();
   return {
     rootStore: new RootStore({
-      lunaCoreClient: lunaCore.client,
-      connectLunaCorePush: push.connect,
-      lunaTaskClient: lunaTask.client,
-      connectLunaTaskPush: taskPush.connect,
-      lunaAlertClient: lunaAlert.client,
-      connectLunaAlertPush: alertPush.connect,
-      lunaNoteClient: lunaNote.client,
-      connectLunaNotePush: notePush.connect,
-      lunaAppointmentClient: lunaAppointment.client,
-      connectLunaAppointmentPush: appointmentPush.connect,
-      lunaProjectClient: lunaProject.client,
-      connectLunaProjectPush: projectPush.connect,
+      andyCoreClient: andyCore.client,
+      connectAndyCorePush: push.connect,
+      andyTaskClient: andyTask.client,
+      connectAndyTaskPush: taskPush.connect,
+      andyAlertClient: andyAlert.client,
+      connectAndyAlertPush: alertPush.connect,
+      andyNoteClient: andyNote.client,
+      connectAndyNotePush: notePush.connect,
+      andyAppointmentClient: andyAppointment.client,
+      connectAndyAppointmentPush: appointmentPush.connect,
+      andyProjectClient: andyProject.client,
+      connectAndyProjectPush: projectPush.connect,
     }),
-    lunaCore,
+    andyCore,
     push,
-    lunaTask,
+    andyTask,
     taskPush,
-    lunaAlert,
+    andyAlert,
     alertPush,
-    lunaNote,
+    andyNote,
     notePush,
-    lunaAppointment,
+    andyAppointment,
     appointmentPush,
-    lunaProject,
+    andyProject,
     projectPush,
   };
 }

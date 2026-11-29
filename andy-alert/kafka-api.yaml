@@ -1,0 +1,97 @@
+openapi: 3.1.0
+info:
+  title: Andy Alert Kafka API
+  description: Events published by andy-alert on Kafka. The key of each message is
+    the id of the event.
+  version: 0.0.1-SNAPSHOT
+components:
+  schemas:
+    AlertDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+        message:
+          type: string
+        severity:
+          $ref: "#/components/schemas/AlertSeverityDto"
+        affectedSystem:
+          type: string
+        status:
+          $ref: "#/components/schemas/AlertStatusDto"
+        acknowledgedDate:
+          type: string
+          format: date-time
+        resolvedDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/AlertSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+      required:
+      - area
+      - message
+      - severity
+      - source
+      - status
+      - title
+    AlertEventDto:
+      type: object
+      description: Published on topic andy_alert_alert. The key of each message is
+        the id of the event.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/AlertDataDto"
+      required:
+      - audit
+      - data
+      - id
+    AlertSeverityDto:
+      type: string
+      enum:
+      - INFO
+      - WARNING
+      - CRITICAL
+    AlertSourceDto:
+      type: string
+      enum:
+      - CORE
+    AlertStatusDto:
+      type: string
+      enum:
+      - OPEN
+      - ACKNOWLEDGED
+      - RESOLVED
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdDate
+      - lastModifiedDate
+      - version
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK

@@ -56,14 +56,14 @@ function entry(title: string): HTMLElement {
 describe('AlertListPage', () => {
   it('that opening the alerts should result into the active alerts with severity and status', async () => {
     // when
-    const { lunaAlert } = await renderPage();
+    const { andyAlert } = await renderPage();
 
     // then
     expect(screen.getByRole('heading', { level: 1, name: 'Warnungen' })).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Privat' })).not.toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Aktiv' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('21 aktiv')).toBeInTheDocument();
-    expect(lunaAlert.GET).toHaveBeenCalledWith('/alerts', {
+    expect(andyAlert.GET).toHaveBeenCalledWith('/alerts', {
       params: { query: { page: 0, size: 20, status: ['OPEN', 'ACKNOWLEDGED'] } },
     });
     expect(within(entry('NAS disk almost full')).getByText('Kritisch').closest('.tag')).toHaveClass('is-critical');
@@ -77,19 +77,19 @@ describe('AlertListPage', () => {
 
   it('that acknowledging an alert in the list should result into a request', async () => {
     // given
-    const { lunaAlert } = await renderPage();
+    const { andyAlert } = await renderPage();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'NAS disk almost full bestätigen' }));
 
     // then
-    expect(lunaAlert.POST).toHaveBeenCalledWith('/alerts/{id}/acknowledge', { params: { path: { id: 'critical' } } });
+    expect(andyAlert.POST).toHaveBeenCalledWith('/alerts/{id}/acknowledge', { params: { path: { id: 'critical' } } });
   });
 
   it('that a failed acknowledgement should result into an error', async () => {
     // given
-    const { lunaAlert } = await renderPage();
-    lunaAlert.POST.mockRejectedValueOnce(new Error('network down'));
+    const { andyAlert } = await renderPage();
+    andyAlert.POST.mockRejectedValueOnce(new Error('network down'));
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Backup done bestätigen' }));
@@ -102,26 +102,26 @@ describe('AlertListPage', () => {
 
   it('that choosing resolved alerts should result into a list filtered by that status', async () => {
     // given
-    const { lunaAlert } = await renderPage();
+    const { andyAlert } = await renderPage();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Behoben' }));
 
     // then
-    expect(lunaAlert.GET).toHaveBeenLastCalledWith('/alerts', {
+    expect(andyAlert.GET).toHaveBeenLastCalledWith('/alerts', {
       params: { query: { page: 0, size: 20, status: ['RESOLVED'] } },
     });
   });
 
   it('that loading more should result into the next page', async () => {
     // given
-    const { lunaAlert } = await renderPage();
+    const { andyAlert } = await renderPage();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Mehr laden' }));
 
     // then
-    expect(lunaAlert.GET).toHaveBeenCalledTimes(2);
+    expect(andyAlert.GET).toHaveBeenCalledTimes(2);
   });
 
   it('that no alerts should result into a hint for the filter', async () => {
@@ -138,7 +138,7 @@ describe('AlertListPage', () => {
   it('that a failed load should result into an error with retry', async () => {
     // given
     const fakes = fakeRootStore();
-    fakes.lunaAlert.GET.mockRejectedValueOnce(new Error('network down'));
+    fakes.andyAlert.GET.mockRejectedValueOnce(new Error('network down'));
     await renderApp('/alerts', { rootStore: fakes.rootStore });
     const message = await screen.findByText('Die Warnungen konnten nicht geladen werden.');
 
@@ -146,7 +146,7 @@ describe('AlertListPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
 
     // then
-    expect(fakes.lunaAlert.GET).toHaveBeenCalledTimes(2);
+    expect(fakes.andyAlert.GET).toHaveBeenCalledTimes(2);
     expect(message).not.toBeInTheDocument();
   });
 
@@ -160,7 +160,7 @@ describe('AlertListPage', () => {
     });
 
     // then
-    expect(screen.getByText('Live-Aktualisierung unterbrochen – Luna verbindet sich neu.')).toBeInTheDocument();
+    expect(screen.getByText('Live-Aktualisierung unterbrochen – Andy verbindet sich neu.')).toBeInTheDocument();
 
     // when
     unmount();

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { TaskDto } from '../api';
 import { fakeRootStore, renderApp, TASK } from '../test';
 
-type TaskResponse = Awaited<ReturnType<ReturnType<typeof fakeRootStore>['lunaTask']['PUT']>>;
+type TaskResponse = Awaited<ReturnType<ReturnType<typeof fakeRootStore>['andyTask']['PUT']>>;
 
 const DUE = new Date(2026, 10, 30, 10);
 
@@ -30,10 +30,10 @@ async function renderLoaded(task: TaskDto = LOADED) {
 describe('TaskDetailPage', () => {
   it('that opening a task should result into its data, status and origin', async () => {
     // when
-    const { lunaTask } = await renderLoaded();
+    const { andyTask } = await renderLoaded();
 
     // then
-    expect(lunaTask.GET).toHaveBeenCalledWith('/tasks/{id}', { params: { path: { id: 'task-1' } } });
+    expect(andyTask.GET).toHaveBeenCalledWith('/tasks/{id}', { params: { path: { id: 'task-1' } } });
     expect(screen.getByText('Aufgaben', { selector: '.task-back span' }).closest('a')).toHaveAttribute(
       'href',
       '/tasks',
@@ -54,12 +54,12 @@ describe('TaskDetailPage', () => {
 
   it('that saving changes should result into an update with the loaded version', async () => {
     // given
-    const { lunaTask } = await renderLoaded();
+    const { andyTask } = await renderLoaded();
     const saved: TaskDto = {
       data: { ...LOADED.data, title: 'Pay the gas bill', priority: 'LOW', edited: true },
       audit: { ...LOADED.audit, version: 4 },
     };
-    lunaTask.PUT.mockResolvedValueOnce(response(saved));
+    andyTask.PUT.mockResolvedValueOnce(response(saved));
 
     // when
     await userEvent.clear(screen.getByLabelText('Titel'));
@@ -68,7 +68,7 @@ describe('TaskDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
     // then
-    expect(lunaTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
+    expect(andyTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
       params: { path: { id: 'task-1' } },
       body: {
         title: 'Pay the gas bill',
@@ -86,7 +86,7 @@ describe('TaskDetailPage', () => {
 
   it('that removing description and due date should result into an update without them', async () => {
     // given
-    const { lunaTask } = await renderLoaded();
+    const { andyTask } = await renderLoaded();
 
     // when
     await userEvent.clear(screen.getByLabelText('Beschreibung'));
@@ -95,7 +95,7 @@ describe('TaskDetailPage', () => {
 
     // then
     expect(screen.getByLabelText('Uhrzeit (optional)')).toBeDisabled();
-    expect(lunaTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
+    expect(andyTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
       params: { path: { id: 'task-1' } },
       body: { title: 'Pay the electricity bill', priority: 'HIGH', version: 3 },
     });
@@ -103,7 +103,7 @@ describe('TaskDetailPage', () => {
 
   it('that changing the due date and time should result into the new local time', async () => {
     // given
-    const { lunaTask } = await renderLoaded();
+    const { andyTask } = await renderLoaded();
 
     // when
     await userEvent.clear(screen.getByLabelText('Fällig am'));
@@ -112,7 +112,7 @@ describe('TaskDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
     // then
-    expect(lunaTask.PUT).toHaveBeenCalledWith(
+    expect(andyTask.PUT).toHaveBeenCalledWith(
       '/tasks/{id}',
       expect.objectContaining({
         body: expect.objectContaining({ dueDate: new Date(2026, 11, 5).toISOString() }) as unknown,
@@ -122,7 +122,7 @@ describe('TaskDetailPage', () => {
 
   it('that a task without description and due date should result into empty fields and a time once a date is set', async () => {
     // given
-    const { lunaTask } = await renderLoaded({
+    const { andyTask } = await renderLoaded({
       ...TASK,
       data: {
         area: 'PERSONAL',
@@ -141,7 +141,7 @@ describe('TaskDetailPage', () => {
 
     // then
     expect(screen.getByLabelText('Beschreibung')).toHaveValue('');
-    expect(lunaTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
+    expect(andyTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
       params: { path: { id: 'task-1' } },
       body: {
         title: TASK.data.title,
@@ -154,7 +154,7 @@ describe('TaskDetailPage', () => {
 
   it('that saving without title should result into a hint and no update', async () => {
     // given
-    const { lunaTask } = await renderLoaded();
+    const { andyTask } = await renderLoaded();
 
     // when
     await userEvent.clear(screen.getByLabelText('Titel'));
@@ -163,7 +163,7 @@ describe('TaskDetailPage', () => {
     // then
     expect(screen.getByText('Bitte gib einen Titel ein.')).toBeInTheDocument();
     expect(screen.getByLabelText('Titel')).toHaveAttribute('aria-invalid', 'true');
-    expect(lunaTask.PUT).not.toHaveBeenCalled();
+    expect(andyTask.PUT).not.toHaveBeenCalled();
 
     // when
     await userEvent.type(screen.getByLabelText('Titel'), 'x');
@@ -193,12 +193,12 @@ describe('TaskDetailPage', () => {
 
   it('that a conflict should result into a hint that reloads the current version', async () => {
     // given
-    const { lunaTask } = await renderLoaded();
-    lunaTask.PUT.mockResolvedValueOnce(response(undefined, 409));
+    const { andyTask } = await renderLoaded();
+    andyTask.PUT.mockResolvedValueOnce(response(undefined, 409));
     await userEvent.type(screen.getByLabelText('Titel'), ' now');
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     await screen.findByText('Die Aufgabe wurde inzwischen geändert.');
-    lunaTask.GET.mockResolvedValueOnce(
+    andyTask.GET.mockResolvedValueOnce(
       response({
         ...LOADED,
         data: { ...LOADED.data, title: 'Changed elsewhere' },
@@ -216,12 +216,12 @@ describe('TaskDetailPage', () => {
   });
 
   it.each([
-    [400, 'Luna konnte die Änderungen nicht annehmen. Prüfe die Eingaben und versuche es erneut.'],
+    [400, 'Andy konnte die Änderungen nicht annehmen. Prüfe die Eingaben und versuche es erneut.'],
     [500, 'Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal.'],
   ])('that a status %i while saving should result into an error and kept input', async (status, message) => {
     // given
-    const { lunaTask } = await renderLoaded();
-    lunaTask.PUT.mockResolvedValueOnce(response(undefined, status));
+    const { andyTask } = await renderLoaded();
+    andyTask.PUT.mockResolvedValueOnce(response(undefined, status));
     await userEvent.type(screen.getByLabelText('Titel'), ' now');
 
     // when
@@ -234,18 +234,18 @@ describe('TaskDetailPage', () => {
 
   it('that completing should result into a done task that can be reopened', async () => {
     // given
-    const { lunaTask } = await renderLoaded();
+    const { andyTask } = await renderLoaded();
     const completed: TaskDto = {
       data: { ...LOADED.data, status: 'DONE', completedDate: '2026-11-26T14:00:00Z', edited: true },
       audit: { ...LOADED.audit, version: 4 },
     };
-    lunaTask.POST.mockResolvedValueOnce(response(completed));
+    andyTask.POST.mockResolvedValueOnce(response(completed));
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Erledigen' }));
 
     // then
-    expect(lunaTask.POST).toHaveBeenCalledWith('/tasks/{id}/complete', { params: { path: { id: 'task-1' } } });
+    expect(andyTask.POST).toHaveBeenCalledWith('/tasks/{id}/complete', { params: { path: { id: 'task-1' } } });
     expect(await screen.findByRole('button', { name: 'Wieder öffnen' })).toBeInTheDocument();
     expect(screen.getByText('Erledigt', { selector: '.tag' })).toBeInTheDocument();
     expect(screen.getByText(/Erledigt 26\.11\.2026/)).toBeInTheDocument();
@@ -254,13 +254,13 @@ describe('TaskDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Wieder öffnen' }));
 
     // then
-    expect(lunaTask.POST).toHaveBeenLastCalledWith('/tasks/{id}/reopen', { params: { path: { id: 'task-1' } } });
+    expect(andyTask.POST).toHaveBeenLastCalledWith('/tasks/{id}/reopen', { params: { path: { id: 'task-1' } } });
   });
 
   it('that a failed status change should result into an error', async () => {
     // given
-    const { lunaTask } = await renderLoaded();
-    lunaTask.POST.mockResolvedValueOnce(response(undefined, 500));
+    const { andyTask } = await renderLoaded();
+    andyTask.POST.mockResolvedValueOnce(response(undefined, 500));
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Erledigen' }));
@@ -282,7 +282,7 @@ describe('TaskDetailPage', () => {
   it('that a failed load should result into an error with retry', async () => {
     // given
     const fakes = fakeRootStore();
-    fakes.lunaTask.GET.mockRejectedValueOnce(new Error('network down'));
+    fakes.andyTask.GET.mockRejectedValueOnce(new Error('network down'));
     await renderApp('/tasks/task-1', { rootStore: fakes.rootStore });
     const alert = await screen.findByRole('alert');
     const message = within(alert).getByText('Die Aufgabe konnte nicht geladen werden.');
@@ -298,7 +298,7 @@ describe('TaskDetailPage', () => {
   it('that loading should result into a progress bar', async () => {
     // given
     const fakes = fakeRootStore();
-    fakes.lunaTask.GET.mockReturnValueOnce(new Promise(() => undefined));
+    fakes.andyTask.GET.mockReturnValueOnce(new Promise(() => undefined));
 
     // when
     await renderApp('/tasks/task-1', { rootStore: fakes.rootStore });

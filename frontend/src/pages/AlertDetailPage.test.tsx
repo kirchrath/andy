@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { AlertDto } from '../api';
 import { ALERT, fakeRootStore, renderApp } from '../test';
 
-type AlertResponse = Awaited<ReturnType<ReturnType<typeof fakeRootStore>['lunaAlert']['POST']>>;
+type AlertResponse = Awaited<ReturnType<ReturnType<typeof fakeRootStore>['andyAlert']['POST']>>;
 
 function response(alert: AlertDto | undefined, status = 200): AlertResponse {
   return { data: alert, error: undefined, response: new Response(null, { status }) };
@@ -25,10 +25,10 @@ async function renderLoaded(alert: AlertDto = ALERT) {
 describe('AlertDetailPage', () => {
   it('that opening an open alert should result into its message, severity and the actions for open alerts', async () => {
     // when
-    const { lunaAlert } = await renderLoaded();
+    const { andyAlert } = await renderLoaded();
 
     // then
-    expect(lunaAlert.GET).toHaveBeenCalledWith('/alerts/{id}', { params: { path: { id: 'alert-1' } } });
+    expect(andyAlert.GET).toHaveBeenCalledWith('/alerts/{id}', { params: { path: { id: 'alert-1' } } });
     expect(screen.getByText('Warnungen', { selector: '.element-back span' }).closest('a')).toHaveAttribute(
       'href',
       '/alerts',
@@ -46,8 +46,8 @@ describe('AlertDetailPage', () => {
 
   it('that acknowledging should result into an acknowledged alert that can be resolved or reopened', async () => {
     // given
-    const { lunaAlert } = await renderLoaded();
-    lunaAlert.POST.mockResolvedValueOnce(
+    const { andyAlert } = await renderLoaded();
+    andyAlert.POST.mockResolvedValueOnce(
       response(withStatus('ACKNOWLEDGED', { acknowledgedDate: '2026-11-26T16:10:00Z' })),
     );
 
@@ -55,7 +55,7 @@ describe('AlertDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
 
     // then
-    expect(lunaAlert.POST).toHaveBeenCalledWith('/alerts/{id}/acknowledge', { params: { path: { id: 'alert-1' } } });
+    expect(andyAlert.POST).toHaveBeenCalledWith('/alerts/{id}/acknowledge', { params: { path: { id: 'alert-1' } } });
     expect(await screen.findByRole('button', { name: 'Wieder öffnen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Als behoben' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Bestätigen' })).toBeNull();
@@ -68,7 +68,7 @@ describe('AlertDetailPage', () => {
       acknowledgedDate: '2026-11-26T16:10:00Z',
       resolvedDate: '2026-11-26T16:20:00Z',
     });
-    const { lunaAlert } = await renderLoaded(resolved);
+    const { andyAlert } = await renderLoaded(resolved);
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Wieder öffnen' }));
@@ -76,18 +76,18 @@ describe('AlertDetailPage', () => {
     // then
     expect(screen.queryByRole('button', { name: 'Als behoben' })).toBeNull();
     expect(screen.getByText(/Behoben 26\.11\.2026/)).toBeInTheDocument();
-    expect(lunaAlert.POST).toHaveBeenCalledWith('/alerts/{id}/reopen', { params: { path: { id: 'alert-1' } } });
+    expect(andyAlert.POST).toHaveBeenCalledWith('/alerts/{id}/reopen', { params: { path: { id: 'alert-1' } } });
   });
 
   it('that resolving should result into a request to resolve', async () => {
     // given
-    const { lunaAlert } = await renderLoaded();
+    const { andyAlert } = await renderLoaded();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Als behoben' }));
 
     // then
-    expect(lunaAlert.POST).toHaveBeenCalledWith('/alerts/{id}/resolve', { params: { path: { id: 'alert-1' } } });
+    expect(andyAlert.POST).toHaveBeenCalledWith('/alerts/{id}/resolve', { params: { path: { id: 'alert-1' } } });
   });
 
   it('that an alert without affected system should result into no system section', async () => {
@@ -111,8 +111,8 @@ describe('AlertDetailPage', () => {
 
   it('that a failed status change should result into an error', async () => {
     // given
-    const { lunaAlert } = await renderLoaded();
-    lunaAlert.POST.mockResolvedValueOnce(response(undefined, 409));
+    const { andyAlert } = await renderLoaded();
+    andyAlert.POST.mockResolvedValueOnce(response(undefined, 409));
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
@@ -137,7 +137,7 @@ describe('AlertDetailPage', () => {
   it('that a failed load should result into an error with retry', async () => {
     // given
     const fakes = fakeRootStore();
-    fakes.lunaAlert.GET.mockRejectedValueOnce(new Error('network down'));
+    fakes.andyAlert.GET.mockRejectedValueOnce(new Error('network down'));
     await renderApp('/alerts/alert-1', { rootStore: fakes.rootStore });
     const alert = await screen.findByRole('alert');
     const message = within(alert).getByText('Die Warnung konnte nicht geladen werden.');
@@ -153,7 +153,7 @@ describe('AlertDetailPage', () => {
   it('that loading should result into a progress bar', async () => {
     // given
     const fakes = fakeRootStore();
-    fakes.lunaAlert.GET.mockReturnValueOnce(new Promise(() => undefined));
+    fakes.andyAlert.GET.mockReturnValueOnce(new Promise(() => undefined));
 
     // when
     await renderApp('/alerts/alert-1', { rootStore: fakes.rootStore });

@@ -18,7 +18,7 @@ test('that an alert input should result into an alert that can be acknowledged a
   await submitInput(page, `The NAS disk is almost full ${marker}`);
 
   // then
-  // The alert appears through the push signal of luna-alert; the list is never polled.
+  // The alert appears through the push signal of andy-alert; the list is never polled.
   const alert = page.getByRole('listitem').filter({ hasText: marker });
   await expect(alert).toBeVisible();
   await expect(alert.getByText('Kritisch')).toBeVisible();

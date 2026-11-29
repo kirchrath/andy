@@ -1,6 +1,6 @@
 import { makeAutoObservable } from 'mobx';
 
-import type { AppointmentDto, AppointmentUpdateDto, LunaAppointmentClient } from '../api';
+import type { AppointmentDto, AppointmentUpdateDto, AndyAppointmentClient } from '../api';
 import type { LoadState } from './TaskStore';
 
 const APPOINTMENT_PATH = '/appointments/{id}';
@@ -26,9 +26,9 @@ export class AppointmentStore {
   private _statusChanging = false;
   private _statusError = false;
 
-  private readonly client: LunaAppointmentClient;
+  private readonly client: AndyAppointmentClient;
 
-  constructor(client: LunaAppointmentClient) {
+  constructor(client: AndyAppointmentClient) {
     this.client = client;
     makeAutoObservable<AppointmentStore, 'client'>(this, { client: false });
   }

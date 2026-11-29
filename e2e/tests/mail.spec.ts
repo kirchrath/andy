@@ -16,7 +16,7 @@ test('that a new email should result into an analyzed input with the email in th
   await sendMail(`Invoice ${marker}`, 'Please pay 42 EUR by Friday.');
 
   // then
-  // luna-mail fetches the email, luna-core shows it through its push signal; the list is never polled.
+  // andy-mail fetches the email, andy-core shows it through its push signal; the list is never polled.
   const input = list.getByRole('listitem').filter({ hasText: marker });
   await expect(input).toBeVisible({ timeout: 30_000 });
   await expect(input.getByText('Power company <billing@power.test>')).toBeVisible();
