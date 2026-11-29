@@ -15,5 +15,6 @@ public class MailScheduler {
     @Scheduled(initialDelayString = "${app.mail.poll-interval}", fixedDelayString = "${app.mail.poll-interval}")
     public void pollAccounts() {
         mailApplicationService.findAccountNames().forEach(mailApplicationService::poll);
+        mailApplicationService.findDirectoryNames().forEach(mailApplicationService::pollDirectory);
     }
 }

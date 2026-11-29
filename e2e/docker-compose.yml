@@ -200,6 +200,12 @@ services:
       APP_MAIL_ACCOUNTS_E2E_USERNAME: andy@andy.test
       APP_MAIL_ACCOUNTS_E2E_PASSWORD: andy-e2e
       APP_MAIL_ACCOUNTS_E2E_AREA: WORK
+      APP_MAIL_DIRECTORIES_OUTLOOK_PATH: /inbox/outlook
+      APP_MAIL_DIRECTORIES_OUTLOOK_AREA: PERSONAL
+      APP_MAIL_DIRECTORIES_OUTLOOK_STABLE_AFTER: 1s
+    volumes:
+      # The tests write the emails of the Outlook plugin as text files into this directory.
+      - ./inbox:/inbox/outlook
 
   frontend:
     image: andy-frontend:e2e

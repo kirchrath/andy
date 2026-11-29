@@ -6,7 +6,7 @@
 #   ./setup.sh --no-build       do not build the images (they have to exist in the versions of the pom.xml files)
 #
 # What it does: initializes the swarm, creates all secrets (generated passwords are shown once at the end), asks for
-# the AI providers and the mail accounts, builds the images, deploys the stack in the right order (step-ca first,
+# the AI providers, the mail accounts and the Outlook directory, builds the images, deploys the stack in the right order (step-ca first,
 # then the Kafka certificate, then everything), exports the root certificate of step-ca and offers to create the
 # Andy account in Keycloak. Non-secret answers are kept in .andy-setup.env (not checked in), secrets only in Docker.
 set -euo pipefail
@@ -112,7 +112,8 @@ save_config() {
   {
     echo "# Answers of setup.sh (no secrets). Delete lines or run ./setup.sh --reconfigure to change them."
     for variable in ANDY_KAFKA_HOST ANDY_AI_PERSONAL_TYPE ANDY_AI_PERSONAL_MODEL ANDY_AI_PERSONAL_BASE_URL \
-      ANDY_AI_WORK_TYPE ANDY_AI_WORK_MODEL ANDY_AI_WORK_BASE_URL ANDY_KAFKA_CERT_CA; do
+      ANDY_AI_WORK_TYPE ANDY_AI_WORK_MODEL ANDY_AI_WORK_BASE_URL ANDY_KAFKA_CERT_CA ANDY_OUTLOOK_DIR \
+      ANDY_OUTLOOK_AREA; do
       printf '%s=%q\n' "$variable" "${!variable:-}"
     done
   } > "$CONFIG_FILE"
@@ -256,6 +257,13 @@ log "Konfiguration"
 ask ANDY_KAFKA_HOST "Adresse, die Kafka externen Clients mitteilt" "$DOMAIN:7094"
 ask_ai_provider PERSONAL Privat
 ask_ai_provider WORK Beruflich
+ask ANDY_OUTLOOK_DIR "Verzeichnis, in das das Outlook-Plugin E-Mails schreibt (absolut)" "$HOME/andy-inbox/outlook"
+[[ "$ANDY_OUTLOOK_DIR" == /* ]] || fail "Das Outlook-Verzeichnis muss ein absoluter Pfad sein: $ANDY_OUTLOOK_DIR"
+ask ANDY_OUTLOOK_AREA "Lebensbereich der Outlook-E-Mails (PERSONAL oder WORK)" WORK
+[[ "$ANDY_OUTLOOK_AREA" == PERSONAL || "$ANDY_OUTLOOK_AREA" == WORK ]] ||
+  fail "Der Lebensbereich muss PERSONAL oder WORK sein: $ANDY_OUTLOOK_AREA"
+mkdir -p "$ANDY_OUTLOOK_DIR"
+export ANDY_OUTLOOK_DIR ANDY_OUTLOOK_AREA
 save_config
 echo "  gespeichert in $CONFIG_FILE"
 
