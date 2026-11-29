@@ -132,6 +132,42 @@ class ClusterDomainServiceTest {
     }
 
     @Test
+    void thatAnotherFailureOfAFailedClusterShouldResultIntoAWriteWithMoreFailures() {
+        // given
+        var cluster = Cluster.builder().name("partner").enabled(true).status(ClusterStatus.FAILED).failures(1)
+                .lastError("down").lastPolledDate(NOW.minusSeconds(1)).build();
+        when(repository.findByName("partner")).thenReturn(Optional.of(cluster));
+        when(repository.save(any(Cluster.class))).thenAnswer(call -> call.getArgument(0));
+        when(client.poll("partner", properties.clusters().get("partner"))).thenThrow(new IllegalStateException("down"));
+
+        // when
+        service.poll("partner");
+
+        // then
+        var saved = ArgumentCaptor.forClass(Cluster.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().failures()).isEqualTo(2);
+    }
+
+    @Test
+    void thatAnErrorTextWithoutFailuresShouldResultIntoAWriteThatClearsIt() {
+        // given
+        var cluster = Cluster.builder().name("partner").enabled(true).status(ClusterStatus.OK).failures(0)
+                .lastError("old").lastPolledDate(NOW.minusSeconds(1)).build();
+        when(repository.findByName("partner")).thenReturn(Optional.of(cluster));
+        when(repository.save(any(Cluster.class))).thenAnswer(call -> call.getArgument(0));
+        when(client.poll("partner", properties.clusters().get("partner"))).thenReturn(List.of());
+
+        // when
+        service.poll("partner");
+
+        // then
+        var saved = ArgumentCaptor.forClass(Cluster.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().lastError()).isNull();
+    }
+
+    @Test
     void thatPollingWithoutMessagesShouldResultIntoNoAlertButACommit() {
         // given
         stored(true);
