@@ -1,39 +1,38 @@
 # luna-project
 
-Element-Service für **Notizen** (Port 7087, Produktion unter `/api/luna-project`).
-Konventionen, Tech-Stack und Betrieb stehen in [AGENTS.md](../AGENTS.md).
+Service für **Projekte** (Port 7087, Produktion unter `/api/luna-project`).
+Konventionen, Tech-Stack und Betrieb stehen in [AGENTS.md](../AGENTS.md#projekte).
 
 ## Zweck
 
-`luna-project` verarbeitet die Notizen (Zusammenfassungen), die `luna-core` aus Eingaben erzeugt:
+Ein Projekt sammelt Aufgaben, Termine, Notizen und Warnungen zu einem Thema (Umzug, Steuererklärung, Website-Relaunch).
+Jedes Projekt gehört zu genau einem Lebensbereich; Projekte haben keine Unterprojekte und werden **nie gelöscht**.
 
 ```
-luna_core_project ──► CoreProjectProjection ──► Project ──► luna_project_project (Kafka)
-                   (nur neuere Versionen)      └──► /topic/projects (STOMP-Signal)
+REST (manuell anlegen, bearbeiten, Status) ──► Project ──► luna_project_project (Kafka) + /topic/projects (STOMP)
+luna_core_project (Vorschläge der KI) ───────►
 ```
 
-1. Ein `ProjectEventDto` von `luna-core` (Topic `luna_core_project`) wird gelesen; die **Projection**
-   `CoreProjectProjection(id, coreProjectId, version)` lässt nur neuere Versionen durch.
-2. Beim ersten Event entsteht eine aktive **Notiz** `Project(source = CORE, sourceId = coreProjectId, …)`. Neuere
-   Versionen übernehmen Titel und Zusammenfassung – **nur solange die Notiz nicht vom Benutzer bearbeitet** wurde
-   (`edited`; Bearbeiten, Archivieren und Wiederherstellen setzen es).
-3. Nach jedem Anlegen und jeder Änderung wird **nach dem Commit** der vollständige Stand als `ProjectEventDto` auf
-   `luna_project_project` veröffentlicht und ein Signal `ProjectChangedDto` an `/topic/projects` gesendet.
+## Projekt
 
-Fehler werden über `luna_project_project_retry` wiederholt (Standard 10-mal, 10 s) und landen danach in `luna_project_dlt`;
-nicht lesbare Events direkt im DLT. Die Core-DTOs werden aus `src/main/resources/kafka-api/luna-core.yaml` generiert.
-
-## Notiz
-
-| Feld | Typ | Herkunft |
+| Feld | Typ | Hinweis |
 |---|---|---|
-| `title` | Text (Pflicht, max. 500) | Core-Event / Benutzer |
-| `summary` | Text (Pflicht, max. 10.000) | Core-Event / Benutzer |
-| `status` | `ACTIVE`, `ARCHIVED` | neu immer `ACTIVE` |
-| `archivedDate` | Zeitpunkt | beim Archivieren |
-| `source`, `sourceId` | `CORE` + ID der Core-Notiz | Core-Event |
-| `area` | `PERSONAL`, `WORK` (Lebensbereich) | Core-Event, danach **unveränderlich** (kein Update-Endpunkt ändert ihn, neuere Core-Versionen auch nicht) |
-| `edited` | ja/nein | `true` nach jeder Änderung durch den Benutzer |
+| `name` | Text (Pflicht, max. 200) | je Bereich eindeutig, ohne Beachtung der Schreibweise (`name_key`); abgelehnte Projekte zählen nicht |
+| `description` | Text (optional, max. 2000) | |
+| `status` | `PROPOSED`, `ACTIVE`, `ARCHIVED`, `REJECTED` | manuell angelegt: sofort `ACTIVE` |
+| `area` | `PERSONAL`, `WORK` | nach dem Anlegen **unveränderlich** |
+
+Übergänge: `PROPOSED → ACTIVE` (bestätigen) oder `REJECTED` (ablehnen), `ACTIVE → ARCHIVED`, `ARCHIVED → ACTIVE`
+(wieder aktivieren). Umbenennen geht nur bei `PROPOSED` und `ACTIVE`. Derselbe Status noch einmal ändert nichts, jeder andere
+unzulässige Übergang antwortet mit `409`.
+
+## Vorschläge der KI
+
+`luna-core` veröffentlicht neue Projekte als `ProjectProposalEventDto` auf `luna_core_project`. Die ID des Vorschlags
+wird die ID des Projekts (die Elemente der Eingabe tragen sie schon). Ein Vorschlag, dessen Name im Bereich schon vergeben ist,
+wird als `REJECTED` gespeichert, damit die Element-Services die Zuordnung verwerfen. Fehler werden über
+`luna_project_project_retry` wiederholt (Standard 10-mal, 10 s) und landen danach in `luna_project_dlt`.
+Die Core-DTOs werden aus `src/main/resources/kafka-api/luna-core.yaml` generiert.
 
 ## REST-API
 
@@ -42,15 +41,16 @@ Spezifikation: [openapi.yaml](openapi.yaml). Veröffentlichte Events: [kafka-api
 | Methode und Pfad | Zweck |
 |---|---|
 | `GET /projects?status=&area=&page=&size=` | Liste, optional nach Status und Lebensbereich gefiltert; neueste zuerst |
+| `POST /projects` | manuell anlegen (`name`, `description`, `area`), sofort aktiv; `201` mit `ResourceReferenceDto`, `409` bei doppeltem Namen |
 | `GET /projects/{id}` | Details (`404`, wenn unbekannt) |
-| `PUT /projects/{id}` | Titel und Zusammenfassung ändern; mit `version` (`409` bei Konflikt) |
-| `POST /projects/{id}/archive` | Archivieren (bereits archiviert: unverändert) |
-| `POST /projects/{id}/restore` | Wiederherstellen (bereits aktiv: unverändert) |
+| `PUT /projects/{id}` | Name und Beschreibung ändern; mit `version` (`409` bei Konflikt oder doppeltem Namen) |
+| `POST /projects/{id}/archive` / `reactivate` / `confirm` / `reject` | Statuswechsel |
 
-Optionale Felder fehlen in den Antworten, wenn sie leer sind.
+Jede Änderung wird nach dem Commit als `ProjectEventDto` auf `luna_project_project` veröffentlicht (Key = ID) und als Signal
+`ProjectChangedDto` an `/topic/projects` gesendet.
 
-**Frontend:** Bereich „Notizen“ (`/projects`, Details unter `/projects/:id`), siehe
-[frontend/docs](../frontend/docs/README.md#warnungen-und-notizen-schritt-7b).
+**Frontend:** Bereich „Projekte“ (`/projects`, `/projects/new`, `/projects/:id`), siehe
+[frontend/docs](../frontend/docs/README.md#projekte-schritt-11).
 
 ## Betrieb
 
@@ -64,11 +64,6 @@ Optionale Felder fehlen in den Antworten, wenn sie leer sind.
 ```bash
 cd luna-project
 ./mvnw verify               # bauen, testen, Coverage prüfen
-./mvnw verify -Popenapi     # openapi.yaml und kafka-api.yaml neu erzeugen
+./mvnw verify -Popenapi     # openapi.yaml, kafka-api.yaml und die Kopien bei den Konsumenten neu erzeugen
 ./mvnw package jib:dockerBuild
 ```
-
-## Offen (_TODO_)
-
-- Events werden nach dem Commit direkt gesendet: Ist Kafka in diesem Moment nicht erreichbar, geht das Event verloren
-  (kein Outbox-Muster). Gilt ebenso für `luna-alert` und `luna-task`.

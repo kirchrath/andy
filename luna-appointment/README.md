@@ -39,6 +39,7 @@ Fehler werden über `luna_appointment_appointment_retry` wiederholt (Standard 10
 | `cancelledDate` | Zeitpunkt | beim Absagen |
 | `source`, `sourceId` | `CORE` + ID des Core-Termins | Core-Event |
 | `area` | `PERSONAL`, `WORK` (Lebensbereich) | Core-Event, danach **unveränderlich** (kein Update-Endpunkt ändert ihn, neuere Core-Versionen auch nicht) |
+| `projectId` | Projekt aus `luna-project` (optional, nur aus dem Bereich des Elements) | Core-Event, Eingabe oder Benutzer (zählt als Bearbeitung); neuere Core-Versionen überschreiben es nur bei unbearbeiteten Elementen |
 | `edited` | ja/nein | `true` nach jeder Änderung durch den Benutzer |
 
 **Ganztägige Termine** beginnen um 00:00 Ortszeit; `end` ist der letzte Tag (ebenfalls 00:00).
@@ -65,13 +66,17 @@ Optionale Felder fehlen in den Antworten, wenn sie leer sind.
 **Frontend:** Bereich „Termine“ (`/calendar`, Details unter `/calendar/:id`), siehe
 [frontend/docs](../frontend/docs/README.md#termine-schritt-7c).
 
+**Projekte:** Die Listen filtern zusätzlich per `?project=<id>`. Der Service hält eine Kopie der Projekte von
+`luna-project` (`project_projection`: ID, Bereich, Status; Topic `luna_project_project`). Eine Änderung per `PUT` mit `projectId` (ohne `projectId` entfällt das Projekt) lehnt ein unbekanntes, fremdes oder nicht aktives Projekt mit `400` ab; das bereits gesetzte bleibt erlaubt.
+Wird ein Projekt abgelehnt, verliert jedes Element es (ohne `edited`; archivierte Projekte bleiben) und der Stand wird neu veröffentlicht. Ein Core-Event, das ein bereits abgelehntes Projekt nennt, setzt kein Projekt.
+
 ## Betrieb
 
 - **Stack:** [`swarm/luna-appointment.yml`](../swarm/luna-appointment.yml), Image
   `luna-appointment:${LUNA_APPOINTMENT_VERSION}`.
 - **Secrets:** `luna_db_password` (`spring.datasource.password`), `kafka_luna_appointment_password`
   (`app.kafka.password`).
-- **Kafka:** Benutzer `luna-appointment`; liest `luna_core_appointment`, `luna_appointment_appointment_retry` und
+- **Kafka:** Benutzer `luna-appointment`; liest `luna_core_appointment`, `luna_project_project` (Kopie der Projekte), `luna_appointment_project_retry`, `luna_appointment_appointment_retry` und
   `luna_appointment_dlt`, schreibt `luna_appointment_*`.
 
 ## Entwicklung
