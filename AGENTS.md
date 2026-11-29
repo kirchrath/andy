@@ -103,6 +103,20 @@ Noch offen (bitte hier eintragen, sobald entschieden):
       - **Frontend:** Navigationspunkt „Projekte“ (Liste, Details, Vorschläge bestätigen/umbenennen/ablehnen),
         Formular „Neues Projekt“, Projektfeld in Schnelleingabe und Details, Filter und Projektmarke in allen Listen; Wireframes in
         [frontend/docs](frontend/docs/README.md) vor der Umsetzung, E2E-Tests.
+  12. **Aufgaben mit Fälligkeit in „Termine“** (Entscheidung steht, Umsetzung noch nicht beauftragt): Die Termine-Ansicht
+      (Liste und Monat) zeigt Aufgaben mit Fälligkeit zusätzlich an, klar als Aufgabe markiert und mit Link zur Aufgabe.
+      Es entstehen keine neuen Daten und kein neues Element; `andy-appointment` bleibt unverändert, das Frontend liest
+      beide Services. Offen vor der Umsetzung: Wireframe, Verhalten bei erledigten Aufgaben, Filter (Bereich, Projekt).
+  13. _TODO_ **Ideen für später** (jeweils vor der Umsetzung klären und planen):
+      - 13a **Wissensdatenbank:** alles, was im System ist, wird einer Wissensdatenbank für eine KI bereitgestellt
+        (Bereichsgrenzen beachten: Daten eines Bereichs gehen nur an den KI-Anbieter desselben Bereichs).
+      - 13b **Externer Kafka als Eingangskanal:** alle Topics, die auf `dlt` enden, werden als Quelle gelesen.
+      - 13c **Link in der Schnelleingabe:** besteht die Eingabe nur aus einem Link, wird die Seite gelesen und ihr Inhalt
+        analysiert.
+      - 13d **Tags:** alle Elemente können Tags haben; `andy-core` ermittelt sie per KI (höchstens 5), im jeweiligen
+        Element-Service sind sie erweiterbar.
+      - 13e **Graph:** ein System, das alle Daten als Graph darstellt; Beziehungen entstehen über Projekte, Daten
+        (Datum) und Tags.
 
   Keiner dieser Schritte ist ohne ausdrücklichen Auftrag umzusetzen.
 
