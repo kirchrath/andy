@@ -341,7 +341,8 @@ if ask_yes_no "Andy-Konto in Keycloak anlegen?" "$default_create"; then
 fi
 
 log "Zusammenfassung"
-server_ip="$(hostname -I 2> /dev/null | awk '{print $1}')"
+# Neither command exists everywhere (macOS has no "hostname -I"); a failure here must not end the script (set -e).
+server_ip="$( (hostname -I 2> /dev/null || ipconfig getifaddr en0 2> /dev/null || true) | awk '{print $1}')"
 echo "  Andy:            https://$DOMAIN/"
 echo "  Keycloak-Admin:  https://$DOMAIN/auth/admin  (Benutzer: admin)"
 echo "  Root-Zertifikat: $ROOT_CERT_FILE (auf jedem Gerät installieren)"
