@@ -10,7 +10,6 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import de.kirchrath.luna.core.data.entity.LifeArea;
 import de.kirchrath.luna.core.dto.LifeAreaDto;
-import de.kirchrath.luna.core.dto.mail.EmailEventDataDto;
 
 class LifeAreaConverterTest {
 
@@ -30,8 +29,9 @@ class LifeAreaConverterTest {
     }
 
     @ParameterizedTest
-    @EnumSource(EmailEventDataDto.AreaEnum.class)
-    void thatConvertingTheAreaOfAnEmailShouldResultIntoTheEntityAreaWithTheSameName(EmailEventDataDto.AreaEnum area) {
+    @EnumSource(de.kirchrath.luna.core.dto.mail.LifeAreaDto.class)
+    void thatConvertingTheAreaOfAnEmailShouldResultIntoTheEntityAreaWithTheSameName(
+            de.kirchrath.luna.core.dto.mail.LifeAreaDto area) {
         // given
         var expected = LifeArea.valueOf(area.name());
 

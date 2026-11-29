@@ -195,7 +195,7 @@
                             <generateModelTests>false</generateModelTests>
                             <generateModelDocumentation>false</generateModelDocumentation>
                             <generateSupportingFiles>false</generateSupportingFiles>
-                            <modelsToGenerate>AlertEventDto,AlertEventDataDto,AuditDto</modelsToGenerate>
+                            <modelsToGenerate>AlertEventDto,AlertEventDataDto,AlertSeverityDto,LifeAreaDto,AuditDto</modelsToGenerate>
                             <configOptions>
                                 <useSpringBoot3>true</useSpringBoot3>
                                 <openApiNullable>false</openApiNullable>

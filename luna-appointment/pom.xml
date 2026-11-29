@@ -195,7 +195,7 @@
                             <generateModelTests>false</generateModelTests>
                             <generateModelDocumentation>false</generateModelDocumentation>
                             <generateSupportingFiles>false</generateSupportingFiles>
-                            <modelsToGenerate>AppointmentEventDto,AppointmentEventDataDto,AuditDto</modelsToGenerate>
+                            <modelsToGenerate>AppointmentEventDto,AppointmentEventDataDto,LifeAreaDto,AuditDto</modelsToGenerate>
                             <configOptions>
                                 <useSpringBoot3>true</useSpringBoot3>
                                 <openApiNullable>false</openApiNullable>

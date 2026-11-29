@@ -32,5 +32,5 @@ public interface AppointmentMapper {
 
     LifeArea toEntity(LifeAreaDto area);
 
-    LifeArea toEntity(de.kirchrath.luna.appointment.dto.core.AppointmentEventDto.AreaEnum area);
+    LifeArea toEntity(de.kirchrath.luna.appointment.dto.core.LifeAreaDto area);
 }

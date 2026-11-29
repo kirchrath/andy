@@ -8,5 +8,5 @@ export type AppointmentListDto = Schemas['AppointmentListDto'];
 export type AppointmentListItemDto = Schemas['AppointmentListItemDto'];
 export type AppointmentUpdateDto = Schemas['AppointmentUpdateDto'];
 export type AppointmentChangedDto = Schemas['AppointmentChangedDto'];
-export type AppointmentStatusDto = AppointmentDataDto['status'];
-export type AppointmentPeriodDto = 'UPCOMING' | 'PAST' | 'ALL';
+export type AppointmentStatusDto = Schemas['AppointmentStatusDto'];
+export type AppointmentPeriodDto = Schemas['AppointmentPeriodDto'];

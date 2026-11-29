@@ -8,4 +8,4 @@ export type NoteListDto = Schemas['NoteListDto'];
 export type NoteListItemDto = Schemas['NoteListItemDto'];
 export type NoteUpdateDto = Schemas['NoteUpdateDto'];
 export type NoteChangedDto = Schemas['NoteChangedDto'];
-export type NoteStatusDto = NoteDataDto['status'];
+export type NoteStatusDto = Schemas['NoteStatusDto'];

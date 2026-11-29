@@ -16,11 +16,7 @@ components:
           type: string
           minLength: 1
         severity:
-          type: string
-          enum:
-          - INFO
-          - WARNING
-          - CRITICAL
+          $ref: "#/components/schemas/AlertSeverityDto"
         affectedSystem:
           type: string
       required:
@@ -38,10 +34,7 @@ components:
         audit:
           $ref: "#/components/schemas/AuditDto"
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         data:
           $ref: "#/components/schemas/AlertEventDataDto"
       required:
@@ -49,6 +42,12 @@ components:
       - audit
       - data
       - id
+    AlertSeverityDto:
+      type: string
+      enum:
+      - INFO
+      - WARNING
+      - CRITICAL
     AppointmentEventDataDto:
       type: object
       properties:
@@ -82,10 +81,7 @@ components:
         audit:
           $ref: "#/components/schemas/AuditDto"
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         data:
           $ref: "#/components/schemas/AppointmentEventDataDto"
       required:
@@ -143,10 +139,7 @@ components:
         audit:
           $ref: "#/components/schemas/AuditDto"
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         data:
           $ref: "#/components/schemas/ContractEventDataDto"
       required:
@@ -209,10 +202,7 @@ components:
         audit:
           $ref: "#/components/schemas/AuditDto"
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         data:
           $ref: "#/components/schemas/InvoiceEventDataDto"
       required:
@@ -220,6 +210,11 @@ components:
       - audit
       - data
       - id
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
     NoteEventDataDto:
       type: object
       properties:
@@ -243,10 +238,7 @@ components:
         audit:
           $ref: "#/components/schemas/AuditDto"
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         data:
           $ref: "#/components/schemas/NoteEventDataDto"
       required:
@@ -266,11 +258,7 @@ components:
           type: string
           format: date-time
         priority:
-          type: string
-          enum:
-          - LOW
-          - NORMAL
-          - HIGH
+          $ref: "#/components/schemas/TaskPriorityDto"
       required:
       - priority
       - title
@@ -285,10 +273,7 @@ components:
         audit:
           $ref: "#/components/schemas/AuditDto"
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         data:
           $ref: "#/components/schemas/TaskEventDataDto"
       required:
@@ -296,3 +281,9 @@ components:
       - audit
       - data
       - id
+    TaskPriorityDto:
+      type: string
+      enum:
+      - LOW
+      - NORMAL
+      - HIGH

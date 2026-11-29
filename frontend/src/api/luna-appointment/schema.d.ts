@@ -109,22 +109,23 @@ export interface components {
             allDay: boolean;
             location?: string;
             description?: string;
-            /** @enum {string} */
-            status: "SCHEDULED" | "CANCELLED";
+            status: components["schemas"]["AppointmentStatusDto"];
             /** Format: date-time */
             cancelledDate?: string;
-            /** @enum {string} */
-            source: "CORE";
+            source: components["schemas"]["AppointmentSourceDto"];
             /** Format: uuid */
             sourceId?: string;
-            /** @enum {string} */
-            area: "PERSONAL" | "WORK";
+            area: components["schemas"]["LifeAreaDto"];
             edited: boolean;
         };
         AppointmentDto: {
             data: components["schemas"]["AppointmentDataDto"];
             audit: components["schemas"]["AuditDto"];
         };
+        /** @enum {string} */
+        AppointmentSourceDto: "CORE";
+        /** @enum {string} */
+        AppointmentStatusDto: "SCHEDULED" | "CANCELLED";
         AuditDto: {
             /** Format: date-time */
             createdDate: string;
@@ -133,6 +134,10 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @enum {string} */
+        LifeAreaDto: "PERSONAL" | "WORK";
+        /** @enum {string} */
+        AppointmentPeriodDto: "UPCOMING" | "PAST" | "ALL";
         AppointmentListDto: {
             items: components["schemas"]["AppointmentListItemDto"][];
             /** Format: int32 */
@@ -143,8 +148,7 @@ export interface components {
         AppointmentListItemDto: {
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            area: "PERSONAL" | "WORK";
+            area: components["schemas"]["LifeAreaDto"];
             title: string;
             /** Format: date-time */
             start: string;
@@ -152,8 +156,7 @@ export interface components {
             end?: string;
             allDay: boolean;
             location?: string;
-            /** @enum {string} */
-            status: "SCHEDULED" | "CANCELLED";
+            status: components["schemas"]["AppointmentStatusDto"];
             edited: boolean;
         };
         AppointmentChangedDto: {
@@ -336,8 +339,8 @@ export interface operations {
             query?: {
                 page?: number;
                 size?: number;
-                period?: "UPCOMING" | "PAST" | "ALL";
-                area?: ("PERSONAL" | "WORK")[];
+                period?: components["schemas"]["AppointmentPeriodDto"];
+                area?: components["schemas"]["LifeAreaDto"][];
             };
             header?: never;
             path?: never;
@@ -375,7 +378,7 @@ export interface operations {
             query: {
                 from: string;
                 to: string;
-                area?: ("PERSONAL" | "WORK")[];
+                area?: components["schemas"]["LifeAreaDto"][];
             };
             header?: never;
             path?: never;

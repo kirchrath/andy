@@ -8,5 +8,5 @@ export type TaskListDto = Schemas['TaskListDto'];
 export type TaskListItemDto = Schemas['TaskListItemDto'];
 export type TaskUpdateDto = Schemas['TaskUpdateDto'];
 export type TaskChangedDto = Schemas['TaskChangedDto'];
-export type TaskStatusDto = TaskDataDto['status'];
-export type TaskPriorityDto = TaskDataDto['priority'];
+export type TaskStatusDto = Schemas['TaskStatusDto'];
+export type TaskPriorityDto = Schemas['TaskPriorityDto'];

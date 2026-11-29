@@ -42,10 +42,7 @@ components:
         address:
           type: string
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         messageId:
           type: string
         from:
@@ -95,3 +92,8 @@ components:
       - audit
       - data
       - id
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK

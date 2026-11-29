@@ -72,13 +72,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        TaskPriorityDto: "LOW" | "NORMAL" | "HIGH";
         TaskUpdateDto: {
             title: string;
             description?: string;
             /** Format: date-time */
             dueDate?: string;
-            /** @enum {string} */
-            priority: "LOW" | "NORMAL" | "HIGH";
+            priority: components["schemas"]["TaskPriorityDto"];
             /** Format: int64 */
             version: number;
         };
@@ -90,29 +91,31 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @enum {string} */
+        LifeAreaDto: "PERSONAL" | "WORK";
         TaskDataDto: {
             title: string;
             description?: string;
             /** Format: date-time */
             dueDate?: string;
-            /** @enum {string} */
-            priority: "LOW" | "NORMAL" | "HIGH";
-            /** @enum {string} */
-            status: "OPEN" | "DONE";
+            priority: components["schemas"]["TaskPriorityDto"];
+            status: components["schemas"]["TaskStatusDto"];
             /** Format: date-time */
             completedDate?: string;
-            /** @enum {string} */
-            source: "CORE";
+            source: components["schemas"]["TaskSourceDto"];
             /** Format: uuid */
             sourceId?: string;
-            /** @enum {string} */
-            area: "PERSONAL" | "WORK";
+            area: components["schemas"]["LifeAreaDto"];
             edited: boolean;
         };
         TaskDto: {
             data: components["schemas"]["TaskDataDto"];
             audit: components["schemas"]["AuditDto"];
         };
+        /** @enum {string} */
+        TaskSourceDto: "CORE";
+        /** @enum {string} */
+        TaskStatusDto: "OPEN" | "DONE";
         TaskListDto: {
             items: components["schemas"]["TaskListItemDto"][];
             /** Format: int32 */
@@ -123,15 +126,12 @@ export interface components {
         TaskListItemDto: {
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            area: "PERSONAL" | "WORK";
+            area: components["schemas"]["LifeAreaDto"];
             title: string;
             /** Format: date-time */
             dueDate?: string;
-            /** @enum {string} */
-            priority: "LOW" | "NORMAL" | "HIGH";
-            /** @enum {string} */
-            status: "OPEN" | "DONE";
+            priority: components["schemas"]["TaskPriorityDto"];
+            status: components["schemas"]["TaskStatusDto"];
             edited: boolean;
         };
         TaskChangedDto: {
@@ -314,8 +314,8 @@ export interface operations {
             query?: {
                 page?: number;
                 size?: number;
-                status?: "OPEN" | "DONE";
-                area?: ("PERSONAL" | "WORK")[];
+                status?: components["schemas"]["TaskStatusDto"];
+                area?: components["schemas"]["LifeAreaDto"][];
             };
             header?: never;
             path?: never;

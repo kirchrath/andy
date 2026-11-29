@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 
 import de.kirchrath.luna.core.data.entity.LifeArea;
 import de.kirchrath.luna.core.dto.LifeAreaDto;
-import de.kirchrath.luna.core.dto.mail.EmailEventDataDto;
 
 @Component
 public class LifeAreaConverter {
@@ -30,7 +29,7 @@ public class LifeAreaConverter {
                 : areas.stream().map(lifeAreaMapper::toEntity).collect(Collectors.toUnmodifiableSet());
     }
 
-    public LifeArea toEntity(EmailEventDataDto.AreaEnum area) {
+    public LifeArea toEntity(de.kirchrath.luna.core.dto.mail.LifeAreaDto area) {
         return lifeAreaMapper.toEntity(area);
     }
 }

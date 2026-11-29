@@ -233,6 +233,11 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
   (Operation-IDs, Schemas, Response-Codes, `requiredMode`) – sie ist der Vertrag für den Frontend-Wrapper.
   **Keine Beschreibungstexte:** kein `description` in `@Schema`, `@Parameter` und `@Tag`, kein `summary` in
   `@Operation`, kein `description` in `@ApiResponse` (springdoc setzt dort den Standardtext des Status-Codes).
+  **Enums sind eigene, wiederverwendbare Typen:** jeder `*Dto`-Enum trägt `@Schema(enumAsRef = true)` und erscheint in
+  `openapi.yaml` und `kafka-api.yaml` nur als `$ref` auf `components/schemas`, nie eingebettet (auch nicht in
+  Query-Parametern). Konsumenten von Kafka-Events nehmen die Enums in `modelsToGenerate` auf (Package `dto.<erzeuger>`,
+  z. B. `de.kirchrath.luna.core.dto.mail.LifeAreaDto`; beim Mapping vollqualifiziert, da der eigene Enum gleich heißt);
+  im Frontend zeigen die Typ-Aliase auf `Schemas['<Enum>Dto']`.
   **Optionale Felder** fehlen in REST-Antworten, statt `null` zu sein (`spring.jackson.default-property-inclusion:
   non_null`), so wie die Spec sie beschreibt; sonst wird im Frontend z. B. aus `dueDate: null` der 01.01.1970.
   Umgesetzt in allen Backends; Controller-Tests prüfen das mit `content().string(not(containsString(":null")))`

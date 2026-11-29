@@ -127,10 +127,7 @@ paths:
         in: query
         required: false
         schema:
-          type: string
-          enum:
-          - OPEN
-          - DONE
+          $ref: "#/components/schemas/TaskStatusDto"
       - name: area
         in: query
         required: false
@@ -138,10 +135,7 @@ paths:
           type: array
           default: []
           items:
-            type: string
-            enum:
-            - PERSONAL
-            - WORK
+            $ref: "#/components/schemas/LifeAreaDto"
       responses:
         "200":
           description: OK
@@ -155,6 +149,12 @@ paths:
           description: Unauthorized
 components:
   schemas:
+    TaskPriorityDto:
+      type: string
+      enum:
+      - LOW
+      - NORMAL
+      - HIGH
     TaskUpdateDto:
       type: object
       properties:
@@ -170,11 +170,7 @@ components:
           type: string
           format: date-time
         priority:
-          type: string
-          enum:
-          - LOW
-          - NORMAL
-          - HIGH
+          $ref: "#/components/schemas/TaskPriorityDto"
         version:
           type: integer
           format: int64
@@ -198,6 +194,11 @@ components:
       - createdDate
       - lastModifiedDate
       - version
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
     TaskDataDto:
       type: object
       properties:
@@ -209,31 +210,19 @@ components:
           type: string
           format: date-time
         priority:
-          type: string
-          enum:
-          - LOW
-          - NORMAL
-          - HIGH
+          $ref: "#/components/schemas/TaskPriorityDto"
         status:
-          type: string
-          enum:
-          - OPEN
-          - DONE
+          $ref: "#/components/schemas/TaskStatusDto"
         completedDate:
           type: string
           format: date-time
         source:
-          type: string
-          enum:
-          - CORE
+          $ref: "#/components/schemas/TaskSourceDto"
         sourceId:
           type: string
           format: uuid
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         edited:
           type: boolean
       required:
@@ -253,6 +242,15 @@ components:
       required:
       - audit
       - data
+    TaskSourceDto:
+      type: string
+      enum:
+      - CORE
+    TaskStatusDto:
+      type: string
+      enum:
+      - OPEN
+      - DONE
     TaskListDto:
       type: object
       properties:
@@ -277,26 +275,16 @@ components:
           type: string
           format: uuid
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         title:
           type: string
         dueDate:
           type: string
           format: date-time
         priority:
-          type: string
-          enum:
-          - LOW
-          - NORMAL
-          - HIGH
+          $ref: "#/components/schemas/TaskPriorityDto"
         status:
-          type: string
-          enum:
-          - OPEN
-          - DONE
+          $ref: "#/components/schemas/TaskStatusDto"
         edited:
           type: boolean
       required:

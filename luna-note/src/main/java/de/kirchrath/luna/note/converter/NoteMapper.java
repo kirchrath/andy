@@ -37,5 +37,5 @@ public interface NoteMapper {
 
     LifeArea toEntity(LifeAreaDto area);
 
-    LifeArea toEntity(de.kirchrath.luna.note.dto.core.NoteEventDto.AreaEnum area);
+    LifeArea toEntity(de.kirchrath.luna.note.dto.core.LifeAreaDto area);
 }

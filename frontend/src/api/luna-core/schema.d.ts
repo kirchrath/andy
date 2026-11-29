@@ -40,12 +40,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        LifeAreaDto: "PERSONAL" | "WORK";
+        /** @enum {string} */
+        LunaElementTypeDto: "TASK" | "ALERT" | "APPOINTMENT" | "INVOICE" | "CONTRACT" | "NOTE";
         ManualInputDataDto: {
             text: string;
-            /** @enum {string} */
-            area: "PERSONAL" | "WORK";
-            /** @enum {string} */
-            typeHint?: "TASK" | "ALERT" | "APPOINTMENT" | "INVOICE" | "CONTRACT" | "NOTE";
+            area: components["schemas"]["LifeAreaDto"];
+            typeHint?: components["schemas"]["LunaElementTypeDto"];
         };
         ResourceReferenceDto: {
             /** Format: uuid */
@@ -54,8 +56,7 @@ export interface components {
         ElementReferenceDto: {
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            type: "TASK" | "ALERT" | "APPOINTMENT" | "INVOICE" | "CONTRACT" | "NOTE";
+            type: components["schemas"]["LunaElementTypeDto"];
         };
         InboundEventListDto: {
             items: components["schemas"]["InboundEventListItemDto"][];
@@ -67,21 +68,21 @@ export interface components {
         InboundEventListItemDto: {
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            source: "MANUAL" | "MAIL";
-            /** @enum {string} */
-            area: "PERSONAL" | "WORK";
+            source: components["schemas"]["InboundEventSourceDto"];
+            area: components["schemas"]["LifeAreaDto"];
             text?: string;
-            /** @enum {string} */
-            typeHint?: "TASK" | "ALERT" | "APPOINTMENT" | "INVOICE" | "CONTRACT" | "NOTE";
+            typeHint?: components["schemas"]["LunaElementTypeDto"];
             subject?: string;
             from?: string;
-            /** @enum {string} */
-            status: "RECEIVED" | "ANALYZED" | "FAILED";
+            status: components["schemas"]["InboundEventStatusDto"];
             /** Format: date-time */
             createdDate: string;
             elements: components["schemas"]["ElementReferenceDto"][];
         };
+        /** @enum {string} */
+        InboundEventSourceDto: "MANUAL" | "MAIL";
+        /** @enum {string} */
+        InboundEventStatusDto: "RECEIVED" | "ANALYZED" | "FAILED";
         InboundEventChangedDto: {
             /** Format: uuid */
             id: string;
@@ -138,7 +139,7 @@ export interface operations {
             query?: {
                 page?: number;
                 size?: number;
-                area?: ("PERSONAL" | "WORK")[];
+                area?: components["schemas"]["LifeAreaDto"][];
             };
             header?: never;
             path?: never;

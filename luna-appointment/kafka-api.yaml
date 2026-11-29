@@ -24,25 +24,17 @@ components:
         description:
           type: string
         status:
-          type: string
-          enum:
-          - SCHEDULED
-          - CANCELLED
+          $ref: "#/components/schemas/AppointmentStatusDto"
         cancelledDate:
           type: string
           format: date-time
         source:
-          type: string
-          enum:
-          - CORE
+          $ref: "#/components/schemas/AppointmentSourceDto"
         sourceId:
           type: string
           format: uuid
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         edited:
           type: boolean
       required:
@@ -69,6 +61,15 @@ components:
       - audit
       - data
       - id
+    AppointmentSourceDto:
+      type: string
+      enum:
+      - CORE
+    AppointmentStatusDto:
+      type: string
+      enum:
+      - SCHEDULED
+      - CANCELLED
     AuditDto:
       type: object
       properties:
@@ -85,3 +86,8 @@ components:
       - createdDate
       - lastModifiedDate
       - version
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK

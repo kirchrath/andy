@@ -16,7 +16,6 @@ import de.kirchrath.luna.task.dto.TaskEventDto;
 import de.kirchrath.luna.task.dto.TaskListItemDto;
 import de.kirchrath.luna.task.dto.TaskPriorityDto;
 import de.kirchrath.luna.task.dto.TaskStatusDto;
-import de.kirchrath.luna.task.dto.core.TaskEventDataDto;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface TaskMapper {
@@ -39,9 +38,9 @@ public interface TaskMapper {
 
     TaskPriority toEntity(TaskPriorityDto priority);
 
-    TaskPriority toEntity(TaskEventDataDto.PriorityEnum priority);
+    TaskPriority toEntity(de.kirchrath.luna.task.dto.core.TaskPriorityDto priority);
 
     LifeArea toEntity(LifeAreaDto area);
 
-    LifeArea toEntity(de.kirchrath.luna.task.dto.core.TaskEventDto.AreaEnum area);
+    LifeArea toEntity(de.kirchrath.luna.task.dto.core.LifeAreaDto area);
 }
