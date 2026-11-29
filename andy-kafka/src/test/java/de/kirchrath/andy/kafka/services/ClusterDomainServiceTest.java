@@ -7,6 +7,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
@@ -257,7 +258,7 @@ class ClusterDomainServiceTest {
         // then
         assertThat(disabled.enabled()).isFalse();
         assertThat(enabled.enabled()).isTrue();
-        verify(client).close("partner");
+        verifyNoInteractions(client);
     }
 
     @Test
