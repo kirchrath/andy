@@ -1,6 +1,6 @@
 # outlook-plugin
 
-Chrome-Erweiterung (Manifest V3) für **Outlook im Web** (`outlook.office.com`, `outlook.office365.com`): Der Button
+Chrome-Erweiterung (Manifest V3) für **Outlook im Web** (`outlook.office.com`, `outlook.office365.com`, `outlook.cloud.microsoft`): Der Button
 **„An Andy“** unten rechts schreibt die geöffnete E-Mail als Textdatei in ein Verzeichnis dieses Rechners. `andy-mail`
 nimmt sie dort ab ([Format und Ablauf](../andy-mail/README.md#verzeichnis-outlook-plugin)).
 
