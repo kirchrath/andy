@@ -33,7 +33,10 @@ import de.kirchrath.luna.note.data.entity.LifeArea;
 import de.kirchrath.luna.note.data.entity.NoteSource;
 import de.kirchrath.luna.note.data.entity.NoteStatus;
 import de.kirchrath.luna.note.data.repository.CoreNoteProjectionRepository;
+import de.kirchrath.luna.note.data.entity.ProjectProjection;
+import de.kirchrath.luna.note.data.entity.ProjectStatus;
 import de.kirchrath.luna.note.data.repository.NoteRepository;
+import de.kirchrath.luna.note.data.repository.ProjectProjectionRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -56,6 +59,9 @@ class CoreNoteEventIntegrationTest {
     private CoreNoteProjectionRepository projectionRepository;
 
     @Autowired
+    private ProjectProjectionRepository projectProjectionRepository;
+
+    @Autowired
     private JsonMapper jsonMapper;
 
     private KafkaTemplate<UUID, String> coreProducer;
@@ -65,6 +71,7 @@ class CoreNoteEventIntegrationTest {
     void setUp() {
         noteRepository.deleteAll();
         projectionRepository.deleteAll();
+        projectProjectionRepository.deleteAll();
         var bootstrapServers = String.join(",", kafkaConnectionDetails.getBootstrapServers());
         coreProducer = new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(
                 KafkaTestUtils.producerProps(bootstrapServers), new UUIDSerializer(), new StringSerializer()));
@@ -171,6 +178,53 @@ class CoreNoteEventIntegrationTest {
     }
 
     @Test
+    void thatACoreNoteWithAProjectShouldResultIntoANoteWithThatProjectUnlessItWasRejected() {
+        // given
+        var projectId = UUID.randomUUID();
+        var rejectedId = UUID.randomUUID();
+        projectProjectionRepository.save(new ProjectProjection(null, rejectedId, 1, LifeArea.WORK, ProjectStatus.REJECTED));
+        projectProjectionRepository.save(new ProjectProjection(null, projectId, 1, LifeArea.WORK, ProjectStatus.ACTIVE));
+        var withProject = UUID.randomUUID();
+        var withRejected = UUID.randomUUID();
+
+        // when
+        sendCoreNote(withProject, 0, "Owners meeting", "Roof", projectId);
+        sendCoreNote(withRejected, 0, "Pumpkin soup", "Recipe", rejectedId);
+
+        // then
+        await().atMost(TIMEOUT).until(
+                () -> noteRepository.findBySourceAndSourceId(NoteSource.CORE, withRejected).isPresent());
+        assertThat(noteRepository.findBySourceAndSourceId(NoteSource.CORE, withProject).orElseThrow().projectId())
+                .isEqualTo(projectId);
+        assertThat(noteRepository.findBySourceAndSourceId(NoteSource.CORE, withRejected).orElseThrow().projectId())
+                .isNull();
+    }
+
+    @Test
+    void thatANewerVersionOfACoreNoteShouldResultIntoTheProjectOfThatVersionUnlessTheNoteWasEdited() {
+        // given
+        var projectId = UUID.randomUUID();
+        var coreNoteId = UUID.randomUUID();
+        var editedId = UUID.randomUUID();
+        sendCoreNote(coreNoteId, 0, "Owners meeting", "Roof");
+        sendCoreNote(editedId, 0, "Pumpkin soup", "Recipe");
+        awaitRecords(NOTE_TOPIC, 2);
+        var edited = noteRepository.findBySourceAndSourceId(NoteSource.CORE, editedId).orElseThrow();
+        noteRepository.save(edited.toBuilder().edited(true).build());
+
+        // when
+        sendCoreNote(coreNoteId, 1, "Owners meeting", "Roof", projectId);
+        sendCoreNote(editedId, 1, "Pumpkin soup", "Recipe", projectId);
+
+        // then
+        await().atMost(TIMEOUT).until(
+                () -> projectionRepository.findByCoreNoteId(editedId).orElseThrow().version() == 1L);
+        assertThat(noteRepository.findBySourceAndSourceId(NoteSource.CORE, coreNoteId).orElseThrow().projectId())
+                .isEqualTo(projectId);
+        assertThat(noteRepository.findBySourceAndSourceId(NoteSource.CORE, editedId).orElseThrow().projectId()).isNull();
+    }
+
+    @Test
     void thatAnUnreadableCoreNoteShouldResultIntoTheDeadLetterTopicAfterTheRetries() {
         // given
         var coreNoteId = UUID.randomUUID();
@@ -200,10 +254,14 @@ class CoreNoteEventIntegrationTest {
     }
 
     private void sendCoreNote(UUID coreNoteId, long version, String title, String summary) {
+        sendCoreNote(coreNoteId, version, title, summary, null);
+    }
+
+    private void sendCoreNote(UUID coreNoteId, long version, String title, String summary, UUID projectId) {
         var data = new java.util.LinkedHashMap<String, Object>();
         data.put("title", title);
         data.put("summary", summary);
-        var event = Map.of(
+        var event = new java.util.LinkedHashMap<String, Object>(Map.of(
                 "type", "NOTE",
                 "id", coreNoteId,
                 "area", "WORK",
@@ -211,7 +269,10 @@ class CoreNoteEventIntegrationTest {
                         "createdDate", "2026-11-26T10:00:00+01:00",
                         "lastModifiedDate", "2026-11-26T10:00:00+01:00",
                         "version", version),
-                "data", data);
+                "data", data));
+        if (projectId != null) {
+            event.put("projectId", projectId);
+        }
         coreProducer.send(CORE_NOTE_TOPIC, coreNoteId, jsonMapper.writeValueAsString(event)).join();
     }
 
@@ -220,11 +281,15 @@ class CoreNoteEventIntegrationTest {
     }
 
     private List<String> awaitRecords(String topic) {
+        return awaitRecords(topic, 1);
+    }
+
+    private List<String> awaitRecords(String topic, int count) {
         var values = new ArrayList<String>();
         await().atMost(TIMEOUT).until(() -> {
             KafkaTestUtils.getRecords(consumer, Duration.ofMillis(200)).records(topic)
                     .forEach(record -> values.add(record.value()));
-            return !values.isEmpty();
+            return values.size() >= count;
         });
         return values;
     }

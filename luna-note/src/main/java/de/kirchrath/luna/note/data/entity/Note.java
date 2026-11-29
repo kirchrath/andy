@@ -17,6 +17,7 @@ public record Note(
         NoteSource source,
         UUID sourceId,
         LifeArea area,
+        UUID projectId,
         String title,
         String summary,
         NoteStatus status,

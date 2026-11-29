@@ -37,6 +37,7 @@ public class NoteController {
 
     private static final String ID = "/{id}";
     private static final String AREA = "area";
+    private static final String PROJECT = "project";
 
     private final NoteApplicationService noteApplicationService;
 
@@ -60,8 +61,9 @@ public class NoteController {
     public NoteListDto listNotes(
             @RequestParam(required = false) NoteStatusDto status,
             @RequestParam(name = AREA, required = false, defaultValue = "") List<LifeAreaDto> areas,
+            @RequestParam(name = PROJECT, required = false) UUID project,
             @Parameter(hidden = true) Pageable pageable) {
-        return noteApplicationService.listNotes(status, areas, pageable);
+        return noteApplicationService.listNotes(status, areas, project, pageable);
     }
 
     @GetMapping(path = ID, produces = MediaType.APPLICATION_JSON_VALUE)

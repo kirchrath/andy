@@ -1,9 +1,11 @@
 package de.kirchrath.luna.note.services;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -11,15 +13,19 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.kirchrath.luna.note.converter.NoteConverter;
+import de.kirchrath.luna.note.data.entity.LifeArea;
 import de.kirchrath.luna.note.data.entity.Note;
 import de.kirchrath.luna.note.data.entity.NoteStatus;
+import de.kirchrath.luna.note.data.entity.ProjectStatus;
 import de.kirchrath.luna.note.data.repository.NoteRepository;
+import de.kirchrath.luna.note.data.repository.ProjectProjectionRepository;
 import de.kirchrath.luna.note.dto.LifeAreaDto;
 import de.kirchrath.luna.note.dto.NoteDto;
 import de.kirchrath.luna.note.dto.NoteListDto;
 import de.kirchrath.luna.note.dto.NoteStatusDto;
 import de.kirchrath.luna.note.dto.NoteUpdateDto;
 import de.kirchrath.luna.note.exception.NoteNotFoundException;
+import de.kirchrath.luna.note.exception.ProjectNotAllowedException;
 import de.kirchrath.luna.note.exception.NoteVersionConflictException;
 
 @Service
@@ -30,30 +36,43 @@ public class NoteDomainService {
     private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc(Note::createdDate));
 
     private final NoteRepository noteRepository;
+    private final ProjectProjectionRepository projectProjectionRepository;
     private final NoteConverter noteConverter;
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
 
     public NoteDomainService(
             NoteRepository noteRepository,
+            ProjectProjectionRepository projectProjectionRepository,
             NoteConverter noteConverter,
             TimeProvider timeProvider,
             ApplicationEventPublisher eventPublisher) {
         this.noteRepository = noteRepository;
+        this.projectProjectionRepository = projectProjectionRepository;
         this.noteConverter = noteConverter;
         this.timeProvider = timeProvider;
         this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
-    public NoteListDto listNotes(NoteStatusDto status, List<LifeAreaDto> areas, Pageable pageable) {
+    public NoteListDto listNotes(NoteStatusDto status, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
         var pageRequest = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER);
         var lifeAreas = noteConverter.toAreas(areas);
-        var notes = status == null
-                ? noteRepository.findByAreaIn(lifeAreas, pageRequest)
-                : noteRepository.findByStatusAndAreaIn(noteConverter.toEntity(status), lifeAreas, pageRequest);
+        var notes = findNotes(status, lifeAreas, project, pageRequest);
         return new NoteListDto(
                 notes.map(noteConverter::toListItemDto).getContent(), notes.getTotalPages(), notes.getTotalElements());
+    }
+
+    private Page<Note> findNotes(NoteStatusDto status, Set<LifeArea> areas, UUID project, Pageable pageable) {
+        if (project == null) {
+            return status == null
+                    ? noteRepository.findByAreaIn(areas, pageable)
+                    : noteRepository.findByStatusAndAreaIn(noteConverter.toEntity(status), areas, pageable);
+        }
+        return status == null
+                ? noteRepository.findByAreaInAndProjectId(areas, project, pageable)
+                : noteRepository.findByStatusAndAreaInAndProjectId(
+                        noteConverter.toEntity(status), areas, project, pageable);
     }
 
     @Transactional(readOnly = true)
@@ -66,6 +85,7 @@ public class NoteDomainService {
         if (!note.version().equals(update.version())) {
             throw new NoteVersionConflictException(id, update.version(), note.version());
         }
+        checkProject(note, update.projectId());
         return save(noteConverter.applyUpdate(note, update));
     }
 
@@ -83,6 +103,16 @@ public class NoteDomainService {
             return noteConverter.toDto(note);
         }
         return save(note.toBuilder().status(NoteStatus.ACTIVE).archivedDate(null).edited(true).build());
+    }
+
+    /** A project the note has already is always fine; a new one must be active and of the area of the note. */
+    private void checkProject(Note note, UUID projectId) {
+        if (projectId == null || projectId.equals(note.projectId())) {
+            return;
+        }
+        projectProjectionRepository.findByProjectId(projectId)
+                .filter(project -> project.area() == note.area() && project.status() == ProjectStatus.ACTIVE)
+                .orElseThrow(() -> new ProjectNotAllowedException(projectId));
     }
 
     private Note findNote(UUID id) {
