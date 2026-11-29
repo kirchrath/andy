@@ -137,7 +137,9 @@ ask_ai_provider() {
 }
 
 ensure_api_key_secret() {
-  local area=$1 label=$2 name="andy_core_ai_${1,,}_api_key" key
+  local area=$1 label=$2 name key
+  # tr instead of ${area,,}: the bash 3.2 of macOS does not know it
+  name="andy_core_ai_$(printf '%s' "$area" | tr '[:upper:]' '[:lower:]')_api_key"
   if secret_exists "$name"; then
     [[ "$reconfigure" == true ]] &&
       echo "  Hinweis: Das Secret $name ist unveränderlich und im Einsatz; zum Ändern den Stack entfernen (docker stack rm $STACK), das Secret löschen und ./setup.sh erneut ausführen."
