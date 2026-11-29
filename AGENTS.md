@@ -79,6 +79,29 @@ Noch offen (bitte hier eintragen, sobald entschieden):
       - _TODO_ Priorisierung/Benachrichtigungen je Bereich: zurückgestellt, bis es ein Konzept für Benachrichtigungen
         gibt (Kanal: Browser-Push, E-Mail, Handy-App?).
       - _TODO_ weitere Bereiche (z. B. Familie, Hochprivat, Beruflich-Vertraulich, Beruflich-Privat).
+  11. **Projekte** (geplant, noch nicht beauftragt; Entscheidungen im Gespräch festgelegt, Umsetzung als **ein PR**):
+      - **Projekt:** einfacher Sammler mit Name, optionaler Beschreibung, Status (`VORGESCHLAGEN`, `AKTIV`,
+        `ARCHIVIERT`, `ABGELEHNT`) und genau einem Lebensbereich; keine Unterprojekte, **nie löschen** (nur
+        archivieren/ablehnen). Name nur innerhalb eines Bereichs eindeutig (ohne Beachtung der Schreibweise);
+        Umbenennen nur solange nicht archiviert; archivierte Projekte lassen sich wieder aktivieren. _Vorschlag, noch
+        zu bestätigen._
+      - **Zuordnung:** ein Element hat höchstens ein Projekt aus **seinem eigenen Bereich**. Bestimmt wird es (1) bei
+        der Schnelleingabe (optionales Feld, Vorrang), (2) durch die KI und (3) am Element; die Änderung zählt als
+        Bearbeitung (`edited`; bei Warnungen eigener Endpunkt) und wird von neueren Analyse-Ergebnissen nicht
+        überschrieben. Das Projekt lässt sich auch wieder entfernen (_Vorschlag, noch zu bestätigen_).
+      - **Neuer Service `luna-project` (Port 7087):** Projekte per REST (anlegen, bearbeiten, archivieren, Vorschläge
+        bestätigen/ablehnen), veröffentlicht jede Änderung auf `luna_project_project`, liest Vorschläge von
+        `luna_core_project` (Status `VORGESCHLAGEN`).
+      - **luna-core:** hält eine Kopie der Projekte; die KI bekommt die aktiven und vorgeschlagenen Projekte des
+        Bereichs der Eingabe (Name, Beschreibung) und wählt keins oder eins oder **schlägt ein neues vor**; Projektnamen
+        gehen nur an den KI-Anbieter desselben Bereichs. Die Eingabe bekommt ein optionales `projectId`; Element-Events
+        tragen es neben `area`.
+      - **Element-Services:** speichern `projectId`, filtern Listen per `?project=` und halten eine kleine Kopie der
+        Projekte (ID, Bereich, Status), um ein unbekanntes oder fremdes Projekt mit `400` abzulehnen; wird ein
+        Vorschlag abgelehnt, entfernen sie die Zuordnung (archivierte Projekte behalten sie).
+      - **Frontend:** Navigationspunkt „Projekte“ (Liste, Details, Vorschläge bestätigen/umbenennen/ablehnen),
+        Projektfeld in Schnelleingabe und Details, Filter und Projektmarke in allen Listen; Wireframes in
+        [frontend/docs](frontend/docs/README.md) vor der Umsetzung, E2E-Tests.
 
   Keiner dieser Schritte ist ohne ausdrücklichen Auftrag umzusetzen.
 
@@ -86,8 +109,6 @@ Betrieb: siehe Abschnitt [Betrieb](#betrieb) (Heimnetz, Docker Stack).
 
 Weitere offene Punkte (_TODO_, nicht ohne Auftrag umsetzen):
 
-- **Projekte:** Elemente (Aufgaben, Termine, Notizen usw.) sollen einem Projekt zugeordnet werden können. Alles
-  Weitere (Bedeutung, Pflege, Zuordnung, Anzeige) wird später besprochen.
 - **Firefox meldet „Nicht sicher“** für `https://luna.internal`, obwohl das Root-Zertifikat importiert ist und die
   Kette mit `openssl s_client` als `0 (ok)` geprüft wird. Ursache noch unklar.
 
