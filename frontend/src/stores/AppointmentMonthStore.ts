@@ -21,6 +21,7 @@ export class AppointmentMonthStore {
   private _month: Date;
   private _selectedDay: Date | null = null;
   private _items: AppointmentListItemDto[] = [];
+  private _project: string | null = null;
   private _loading = false;
   private _loadError = false;
   private _connection: ConnectionState = 'idle';
@@ -89,6 +90,15 @@ export class AppointmentMonthStore {
     this._items = items;
   }
 
+  /** The project the list is limited to, or null for all projects. */
+  get project(): string | null {
+    return this._project;
+  }
+
+  private set project(project: string | null) {
+    this._project = project;
+  }
+
   get loading(): boolean {
     return this._loading;
   }
@@ -131,6 +141,14 @@ export class AppointmentMonthStore {
     this.selectedDay = day;
   }
 
+  async changeProject(project: string | null): Promise<void> {
+    if (project === this.project) {
+      return;
+    }
+    this.project = project;
+    await this.load();
+  }
+
   async load(): Promise<void> {
     const request = ++this.latestRequest;
     const from = this.month;
@@ -138,7 +156,14 @@ export class AppointmentMonthStore {
     this.loading = true;
     try {
       const { data } = await this.client.GET(RANGE_PATH, {
-        params: { query: { from: from.toISOString(), to: to.toISOString(), ...this.lifeAreaStore.query } },
+        params: {
+          query: {
+            from: from.toISOString(),
+            to: to.toISOString(),
+            ...this.lifeAreaStore.query,
+            ...(this.project === null ? {} : { project: this.project }),
+          },
+        },
       });
       if (request !== this.latestRequest) {
         return;

@@ -1,6 +1,7 @@
 import {
   Activity,
   Calendar,
+  FolderKanban,
   ShoppingCart,
   SquareCheck,
   SquarePen,
@@ -12,6 +13,7 @@ import {
 
 export const PATHS = {
   quickInput: '/',
+  projects: '/projects',
   tasks: '/tasks',
   notes: '/notes',
   calendar: '/calendar',
@@ -32,6 +34,8 @@ export interface AreaDefinition {
 
 /** Detail pages of the elements: `<area>/:id`. */
 export const ID_PARAMETER = 'id';
+export const PROJECT_PATH = `${PATHS.projects}/:${ID_PARAMETER}`;
+export const NEW_PROJECT_PATH = `${PATHS.projects}/new`;
 export const TASK_PATH = `${PATHS.tasks}/:${ID_PARAMETER}`;
 export const NOTE_PATH = `${PATHS.notes}/:${ID_PARAMETER}`;
 export const ALERT_PATH = `${PATHS.alerts}/:${ID_PARAMETER}`;
@@ -39,6 +43,10 @@ export const APPOINTMENT_PATH = `${PATHS.calendar}/:${ID_PARAMETER}`;
 
 function detailPath(area: string, id: string): string {
   return `${area}/${encodeURIComponent(id)}`;
+}
+
+export function projectPath(id: string): string {
+  return detailPath(PATHS.projects, id);
 }
 
 export function taskPath(id: string): string {
@@ -60,6 +68,7 @@ export function alertPath(id: string): string {
 export const QUICK_INPUT_ICON = SquarePen;
 
 export const AREAS: readonly AreaDefinition[] = [
+  { area: 'projects', icon: FolderKanban, available: true },
   { area: 'tasks', icon: SquareCheck, available: true },
   { area: 'notes', icon: StickyNote, available: true },
   { area: 'calendar', icon: Calendar, available: true },

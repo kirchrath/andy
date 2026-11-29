@@ -147,12 +147,17 @@ export class InboundEventStore {
   }
 
   /** Returns whether the input was accepted. */
-  async submit(text: string, typeHint: LunaElementTypeDto | undefined): Promise<boolean> {
+  async submit(text: string, typeHint: LunaElementTypeDto | undefined, projectId?: string): Promise<boolean> {
     this.submitting = true;
     this.submitError = null;
     try {
       const { response } = await this.client.POST(MANUAL_PATH, {
-        body: { text, area: this.lifeAreaStore.inputArea, ...(typeHint === undefined ? {} : { typeHint }) },
+        body: {
+          text,
+          area: this.lifeAreaStore.inputArea,
+          ...(typeHint === undefined ? {} : { typeHint }),
+          ...(projectId === undefined ? {} : { projectId }),
+        },
       });
       if (!response.ok) {
         this.submitError = response.status === HTTP_BAD_REQUEST ? 'invalid' : 'failed';

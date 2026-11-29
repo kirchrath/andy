@@ -45,7 +45,13 @@ export class ProjectElementsStore {
     makeAutoObservable<
       ProjectElementsStore,
       'taskClient' | 'appointmentClient' | 'noteClient' | 'alertClient' | 'latestProject'
-    >(this, { taskClient: false, appointmentClient: false, noteClient: false, alertClient: false, latestProject: false });
+    >(this, {
+      taskClient: false,
+      appointmentClient: false,
+      noteClient: false,
+      alertClient: false,
+      latestProject: false,
+    });
   }
 
   get groups(): Record<ProjectElementKind, ProjectElementGroup> {

@@ -175,7 +175,18 @@ interface FakeRootStoreOptions {
 
 export function fakeRootStore(
   list?: InboundEventListDto,
-  { taskList, task, alertList, alert, noteList, note, appointmentList, appointment, projectList, project }: FakeRootStoreOptions = {},
+  {
+    taskList,
+    task,
+    alertList,
+    alert,
+    noteList,
+    note,
+    appointmentList,
+    appointment,
+    projectList,
+    project,
+  }: FakeRootStoreOptions = {},
 ) {
   const lunaCore = fakeLunaCoreClient(list);
   const push = fakePushConnector();

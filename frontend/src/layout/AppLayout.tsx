@@ -1,5 +1,5 @@
 import { CircleUser, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import { Link, Outlet } from 'react-router';
@@ -7,6 +7,7 @@ import { Link, Outlet } from 'react-router';
 import { changeLanguage, LANGUAGES, type Language } from '../i18n';
 import { AREAS, PATHS, QUICK_INPUT_ICON } from '../navigation';
 import { readPreference, STORAGE_KEYS, writePreference } from '../services';
+import { useStores } from '../stores';
 import { AppShell, LanguageSwitch, Logo, UserMenu } from '../ui';
 import { LifeAreaSwitch } from './LifeAreaSwitch';
 import { LifeAreaVisibility } from './LifeAreaVisibility';
@@ -17,10 +18,19 @@ const COLLAPSED = 'true';
 export function AppLayout() {
   const { t, i18n } = useTranslation();
   const auth = useAuth();
+  const { projectCatalogStore } = useStores();
   const profile = auth.user?.profile;
   const userName = profile?.given_name ?? profile?.preferred_username ?? '';
   const [collapsed, setCollapsed] = useState(() => readPreference(STORAGE_KEYS.navigationCollapsed) === COLLAPSED);
   const QuickInputIcon = QUICK_INPUT_ICON;
+
+  // The project names for selections and marks are needed on every page.
+  useEffect(() => {
+    projectCatalogStore.start();
+    return () => {
+      void projectCatalogStore.stop();
+    };
+  }, [projectCatalogStore]);
 
   const brand = (
     <Link to={PATHS.quickInput} className="brand">

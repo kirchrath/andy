@@ -8,12 +8,14 @@ import { ALL_LIFE_AREAS, useStores } from '../stores';
 import { ChipGroup } from '../ui';
 import { AUTOMATIC, AUTOMATIC_ICON, ELEMENT_TYPE_ICONS, ELEMENT_TYPE_ORDER, type TypeChoice } from './elementTypes';
 import { InboundEventList } from './InboundEventList';
+import { ProjectSelect } from './ProjectSelect';
 
 export const MAX_TEXT_LENGTH = 10_000;
 const CHIP_ICON_SIZE = 16;
 const ENTER = 'Enter';
 const TEXT_ID = 'quick-input-text';
 const TEXT_HELP_ID = 'quick-input-text-help';
+const PROJECT_ID = 'quick-input-project';
 
 export const QuickInputPage = observer(function QuickInputPage() {
   const { t, i18n } = useTranslation();
@@ -21,6 +23,7 @@ export const QuickInputPage = observer(function QuickInputPage() {
   const [text, setText] = useState('');
   const [typeChoice, setTypeChoice] = useState<TypeChoice>(AUTOMATIC);
   const [textMissing, setTextMissing] = useState(false);
+  const [projectId, setProjectId] = useState<string | undefined>(undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -38,10 +41,11 @@ export const QuickInputPage = observer(function QuickInputPage() {
       setTextMissing(true);
       return;
     }
-    const accepted = await store.submit(trimmed, typeChoice === AUTOMATIC ? undefined : typeChoice);
+    const accepted = await store.submit(trimmed, typeChoice === AUTOMATIC ? undefined : typeChoice, projectId);
     if (accepted) {
       setText('');
       setTypeChoice(AUTOMATIC);
+      setProjectId(undefined);
     }
   };
 
@@ -119,6 +123,7 @@ export const QuickInputPage = observer(function QuickInputPage() {
               value={lifeAreaStore.inputArea}
               onChange={(area) => {
                 lifeAreaStore.changeInputArea(area);
+                setProjectId(undefined);
               }}
             />
           ) : (
@@ -127,6 +132,14 @@ export const QuickInputPage = observer(function QuickInputPage() {
             </p>
           )}
         </div>
+        <ProjectSelect
+          id={PROJECT_ID}
+          label={t('quickInput.projectLabel')}
+          area={lifeAreaStore.inputArea}
+          value={projectId}
+          onChange={setProjectId}
+          help={t('quickInput.projectHelp')}
+        />
         <div className="field">
           <span className="label">{t('quickInput.typeLabel')}</span>
           <ChipGroup

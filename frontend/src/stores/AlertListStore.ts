@@ -29,6 +29,7 @@ export class AlertListStore {
   private _items: AlertListItemDto[] = [];
   private _totalCount = 0;
   private _filter: AlertFilter = 'ACTIVE';
+  private _project: string | null = null;
   private _loading = false;
   private _loadError = false;
   private _actionError = false;
@@ -93,6 +94,15 @@ export class AlertListStore {
     this._filter = filter;
   }
 
+  /** The project the list is limited to, or null for all projects. */
+  get project(): string | null {
+    return this._project;
+  }
+
+  private set project(project: string | null) {
+    this._project = project;
+  }
+
   get loading(): boolean {
     return this._loading;
   }
@@ -152,6 +162,14 @@ export class AlertListStore {
   /** Reloads all visible entries, e.g. after a push signal. */
   async refresh(): Promise<void> {
     await this.load(0, Math.min(Math.max(this.items.length, ALERT_PAGE_SIZE), ALERT_MAX_PAGE_SIZE), 'replace');
+  }
+
+  async changeProject(project: string | null): Promise<void> {
+    if (project === this.project) {
+      return;
+    }
+    this.project = project;
+    await this.reload();
   }
 
   async changeFilter(filter: AlertFilter): Promise<void> {
@@ -218,7 +236,11 @@ export class AlertListStore {
     const request = ++this.latestRequest;
     const statuses = ALERT_FILTER_STATUSES[this.filter];
     const area = this.lifeAreaStore.query;
-    const query = statuses.length === 0 ? { page, size, ...area } : { page, size, status: statuses, ...area };
+    const project = this.project === null ? {} : { project: this.project };
+    const query =
+      statuses.length === 0
+        ? { page, size, ...area, ...project }
+        : { page, size, status: statuses, ...area, ...project };
     this.loading = true;
     try {
       const { data } = await this.client.GET(LIST_PATH, { params: { query } });

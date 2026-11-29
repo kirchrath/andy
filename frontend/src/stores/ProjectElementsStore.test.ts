@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  fakeLunaAlertClient,
-  fakeLunaAppointmentClient,
-  fakeLunaNoteClient,
-  fakeLunaTaskClient,
-} from '../test';
+import { fakeLunaAlertClient, fakeLunaAppointmentClient, fakeLunaNoteClient, fakeLunaTaskClient } from '../test';
 import { ProjectElementsStore } from './ProjectElementsStore';
 
 function page(title: string, total: number) {
@@ -50,7 +45,11 @@ describe('ProjectElementsStore', () => {
   it('that a failing service while loading should result into a load error', async () => {
     // given
     const { store, note } = createStore();
-    note.GET.mockResolvedValueOnce({ data: undefined, error: undefined, response: new Response(null, { status: 500 }) });
+    note.GET.mockResolvedValueOnce({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 500 }),
+    });
 
     // when
     await store.load('project-1');
@@ -88,5 +87,21 @@ describe('ProjectElementsStore', () => {
     // then
     expect(store.loadError).toBe(false);
     expect(store.groups.tasks.totalCount).toBe(12);
+  });
+
+  it('that a failure for a previous project should result into no error for the latest project', async () => {
+    // given
+    const { store, task } = createStore();
+    let rejectFirst: (reason: Error) => void = () => undefined;
+    task.GET.mockReturnValueOnce(new Promise((_, reject) => (rejectFirst = reject)) as never);
+
+    // when
+    const first = store.load('first');
+    await store.load('second');
+    rejectFirst(new Error('late'));
+    await first;
+
+    // then
+    expect(store.loadError).toBe(false);
   });
 });

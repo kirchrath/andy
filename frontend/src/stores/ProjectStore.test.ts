@@ -240,7 +240,9 @@ describe('ProjectStore', () => {
     await store.reactivate();
 
     // then
-    expect(lunaProject.POST).toHaveBeenCalledWith('/projects/{id}/reactivate', { params: { path: { id: 'project-1' } } });
+    expect(lunaProject.POST).toHaveBeenCalledWith('/projects/{id}/reactivate', {
+      params: { path: { id: 'project-1' } },
+    });
     expect(store.statusError).toBe(false);
   });
 
@@ -284,7 +286,11 @@ describe('ProjectStore', () => {
   it('that creating a project should result into its id and a request with the new data', async () => {
     // given
     const { store, lunaProject } = createStore();
-    lunaProject.POST.mockResolvedValueOnce({ data: { id: 'new-id' }, error: undefined, response: new Response() } as never);
+    lunaProject.POST.mockResolvedValueOnce({
+      data: { id: 'new-id' },
+      error: undefined,
+      response: new Response(),
+    } as never);
     const project = { name: 'Move', description: 'Flat', area: 'PERSONAL' } as const;
 
     // when
@@ -300,7 +306,7 @@ describe('ProjectStore', () => {
   it('that creating a project with a taken name or invalid data should result into a save error', async () => {
     // given
     const { store, lunaProject } = createStore();
-    lunaProject.POST.mockResolvedValueOnce(failedResponse(409) as never).mockResolvedValueOnce(failedResponse(400) as never);
+    lunaProject.POST.mockResolvedValueOnce(failedResponse(409)).mockResolvedValueOnce(failedResponse(400));
     const project = { name: 'Move', area: 'PERSONAL' } as const;
 
     // when

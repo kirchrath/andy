@@ -10,6 +10,8 @@ import { useStores } from '../stores';
 import { formatDay, formatTime, fromDateInput, toDateInput } from './appointmentDates';
 import { formatDateTime } from './taskDates';
 import { LifeAreaDetail } from './LifeArea';
+import { ProjectOrigin } from './ProjectTag';
+import { ProjectSelect } from './ProjectSelect';
 
 export const MAX_APPOINTMENT_TITLE_LENGTH = 500;
 export const MAX_LOCATION_LENGTH = 500;
@@ -153,6 +155,7 @@ const AppointmentDetail = observer(function AppointmentDetail({ appointment }: {
           <span>{t(`appointmentDetail.source.${data.source}`)}</span>
         </p>
         <LifeAreaDetail area={data.area} />
+        <ProjectOrigin projectId={data.projectId} />
         <p className="is-size-7 has-text-grey">
           {t(data.edited ? 'appointmentDetail.editedHint' : 'appointmentDetail.uneditedHint')}
         </p>
@@ -187,6 +190,7 @@ const AppointmentForm = observer(function AppointmentForm({ appointment }: { app
   const [endTime, setEndTime] = useState(initial.end.time);
   const [location, setLocation] = useState(initial.location);
   const [description, setDescription] = useState(initial.description);
+  const [projectId, setProjectId] = useState(appointment.data.projectId);
   const [titleMissing, setTitleMissing] = useState(false);
   const [timesInvalid, setTimesInvalid] = useState(false);
 
@@ -199,6 +203,7 @@ const AppointmentForm = observer(function AppointmentForm({ appointment }: { app
     setEndTime(initial.end.time);
     setLocation(initial.location);
     setDescription(initial.description);
+    setProjectId(appointment.data.projectId);
     setTitleMissing(false);
     setTimesInvalid(false);
   };
@@ -223,6 +228,7 @@ const AppointmentForm = observer(function AppointmentForm({ appointment }: { app
       ...(end === undefined ? {} : { end }),
       ...(trimmedLocation === '' ? {} : { location: trimmedLocation }),
       ...(trimmedDescription === '' ? {} : { description: trimmedDescription }),
+      ...(projectId === undefined ? {} : { projectId }),
     });
   };
 
@@ -371,6 +377,14 @@ const AppointmentForm = observer(function AppointmentForm({ appointment }: { app
           />
         </div>
       </div>
+      <ProjectSelect
+        id="appointment-project"
+        label={t('projects.fieldLabel')}
+        area={data.area}
+        value={projectId}
+        onChange={setProjectId}
+        help={t('projects.editHint')}
+      />
       {store.saveError === 'invalid' && (
         <p className="notification is-danger is-light" role="alert">
           {t('appointmentDetail.invalid')}

@@ -30,7 +30,11 @@ function failedResponse(status: number): ListResponse {
   return { data: undefined, error: undefined, response: new Response(null, { status }) };
 }
 
-function createStore(lunaProject = fakeLunaProjectClient(), push = fakePushConnector(), lifeAreaStore = new LifeAreaStore()) {
+function createStore(
+  lunaProject = fakeLunaProjectClient(),
+  push = fakePushConnector(),
+  lifeAreaStore = new LifeAreaStore(),
+) {
   return {
     store: new ProjectListStore(lunaProject.client, push.connect, lifeAreaStore),
     lunaProject,
@@ -59,7 +63,9 @@ describe('ProjectListStore', () => {
     await store.loadInitial();
 
     // then
-    expect(lunaProject.GET).toHaveBeenCalledWith('/projects', { params: { query: { page: 0, size: 20, status: 'ACTIVE' } } });
+    expect(lunaProject.GET).toHaveBeenCalledWith('/projects', {
+      params: { query: { page: 0, size: 20, status: 'ACTIVE' } },
+    });
     expect(store.filter).toBe('ACTIVE');
     expect(store.items).toHaveLength(20);
     expect(store.totalCount).toBe(45);
@@ -300,7 +306,7 @@ describe('ProjectListStore', () => {
     const { store, lunaProject } = createStore();
     lunaProject.GET.mockResolvedValue(listResponse(items(2), 2));
     await store.loadInitial();
-    lunaProject.POST.mockResolvedValueOnce({ data: PROJECT, error: undefined, response: new Response() } as never);
+    lunaProject.POST.mockResolvedValueOnce({ data: PROJECT, error: undefined, response: new Response() });
 
     // when
     await store.confirm('project-0');
@@ -333,7 +339,7 @@ describe('ProjectListStore', () => {
     const { store, lunaProject } = createStore();
     lunaProject.POST.mockResolvedValueOnce(failedResponse(409) as never);
     await store.confirm('project-0');
-    lunaProject.POST.mockResolvedValueOnce({ data: PROJECT, error: undefined, response: new Response() } as never);
+    lunaProject.POST.mockResolvedValueOnce({ data: PROJECT, error: undefined, response: new Response() });
 
     // when
     await store.confirm('project-0');

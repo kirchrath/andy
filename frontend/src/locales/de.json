@@ -17,7 +17,8 @@
     "shopping": "Einkauf & Haushalt",
     "finance": "Finanzen & Verträge",
     "monitoring": "Monitoring",
-    "alerts": "Warnungen"
+    "alerts": "Warnungen",
+    "projects": "Projekte"
   },
   "language": {
     "label": "Sprache",
@@ -54,7 +55,9 @@
     "source": {
       "MAIL": "E-Mail"
     },
-    "areaFromFilter": "Wird unter „{{area}}“ gespeichert – umstellen über den Lebensbereich oben."
+    "areaFromFilter": "Wird unter „{{area}}“ gespeichert – umstellen über den Lebensbereich oben.",
+    "projectLabel": "Projekt (optional)",
+    "projectHelp": "Ohne Auswahl ordnet Luna zu oder schlägt ein Projekt vor."
   },
   "tasks": {
     "title": "Aufgaben",
@@ -360,5 +363,106 @@
     "detail": "Bereich: {{area}}",
     "deviceLabel": "Bereiche auf diesem Gerät",
     "lastVisible": "Mindestens ein Bereich bleibt sichtbar."
+  },
+  "projects": {
+    "title": "Projekte",
+    "lead": "Sammler für Aufgaben, Termine, Notizen und Warnungen zu einem Thema.",
+    "filterLabel": "Projekt",
+    "all": "Alle Projekte",
+    "none": "Kein Projekt",
+    "fieldLabel": "Projekt (optional)",
+    "editHint": "Eine Änderung zählt als Bearbeitung.",
+    "alertHint": "Die Zuordnung wird sofort gespeichert.",
+    "saveFailed": "Das Projekt konnte nicht gespeichert werden. Versuche es gleich noch einmal.",
+    "origin": "Projekt: {{name}}",
+    "statusFilterLabel": "Projekte anzeigen",
+    "filter": {
+      "ACTIVE": "Aktiv",
+      "PROPOSED": "Vorgeschlagen",
+      "ARCHIVED": "Archiviert",
+      "REJECTED": "Abgelehnt",
+      "ALL": "Alle"
+    },
+    "count": {
+      "ACTIVE": "{{count}} aktiv",
+      "PROPOSED": "{{count}} vorgeschlagen",
+      "ARCHIVED": "{{count}} archiviert",
+      "REJECTED": "{{count}} abgelehnt",
+      "ALL": "{{count}} insgesamt"
+    },
+    "empty": {
+      "ACTIVE": "Keine aktiven Projekte. Lege eines an oder warte auf Vorschläge von Luna.",
+      "PROPOSED": "Keine Vorschläge.",
+      "ARCHIVED": "Keine archivierten Projekte.",
+      "REJECTED": "Keine abgelehnten Projekte.",
+      "ALL": "Noch keine Projekte."
+    },
+    "status": {
+      "PROPOSED": "Vorschlag",
+      "ACTIVE": "Aktiv",
+      "ARCHIVED": "Archiviert",
+      "REJECTED": "Abgelehnt"
+    },
+    "suggestions": "{{count}} Vorschläge von Luna warten auf deine Entscheidung.",
+    "suggestionsShow": "Anzeigen",
+    "new": "Neues Projekt",
+    "confirm": "Bestätigen",
+    "reject": "Ablehnen",
+    "loadMore": "Mehr laden",
+    "loadError": "Die Projekte konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "liveInterrupted": "Live-Aktualisierung unterbrochen – Luna verbindet sich neu.",
+    "actionFailed": "Die Aktion ist fehlgeschlagen. Versuche es gleich noch einmal."
+  },
+  "projectDetail": {
+    "back": "Projekte",
+    "formLabel": "Projekt bearbeiten",
+    "nameLabel": "Name",
+    "nameMissing": "Bitte gib einen Namen ein.",
+    "descriptionLabel": "Beschreibung (optional)",
+    "save": "Speichern",
+    "discard": "Verwerfen",
+    "archive": "Archivieren",
+    "reactivate": "Wieder aktivieren",
+    "confirm": "Bestätigen",
+    "reject": "Ablehnen",
+    "statusFailed": "Der Status konnte nicht geändert werden. Versuche es gleich noch einmal.",
+    "conflict": "Das Projekt wurde inzwischen geändert oder der Name ist schon vergeben.",
+    "conflictText": "Deine Eingaben sind nicht gespeichert.",
+    "reload": "Neu laden",
+    "invalid": "Luna konnte die Änderungen nicht annehmen. Prüfe die Eingaben und versuche es erneut.",
+    "saveFailed": "Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal.",
+    "notFound": "Projekt nicht gefunden",
+    "notFoundText": "Dieses Projekt gibt es nicht (mehr).",
+    "loadError": "Das Projekt konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "suggestionHint": "Dieses Projekt hat Luna vorgeschlagen. Du kannst es vor dem Bestätigen umbenennen.",
+    "archivedHint": "Archivierte Projekte lassen sich nicht umbenennen. Die Zuordnungen bleiben erhalten.",
+    "created": "Angelegt {{date}}",
+    "modified": "Geändert {{date}}",
+    "elements": "Elemente des Projekts",
+    "elementsEmpty": "Noch keine Elemente in diesem Projekt.",
+    "elementsError": "Die Elemente konnten nicht geladen werden.",
+    "group": {
+      "tasks": "Aufgaben",
+      "appointments": "Termine",
+      "notes": "Notizen",
+      "alerts": "Warnungen"
+    },
+    "more": "… und {{count}} weitere"
+  },
+  "projectNew": {
+    "title": "Neues Projekt",
+    "lead": "Das Projekt ist sofort aktiv und lässt sich Eingaben und Elementen zuordnen.",
+    "formLabel": "Neues Projekt",
+    "nameLabel": "Name",
+    "nameMissing": "Bitte gib einen Namen ein.",
+    "nameTaken": "Dieses Projekt gibt es in diesem Bereich schon.",
+    "descriptionLabel": "Beschreibung (optional)",
+    "areaHelp": "Der Bereich lässt sich später nicht mehr ändern.",
+    "create": "Anlegen",
+    "cancel": "Abbrechen",
+    "invalid": "Luna konnte das Projekt nicht annehmen. Prüfe die Eingaben und versuche es erneut.",
+    "failed": "Anlegen fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal."
   }
 }

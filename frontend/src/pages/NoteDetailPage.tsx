@@ -10,6 +10,8 @@ import { useStores } from '../stores';
 import { RelativeTime } from '../ui';
 import { formatDateTime } from './taskDates';
 import { LifeAreaDetail } from './LifeArea';
+import { ProjectOrigin } from './ProjectTag';
+import { ProjectSelect } from './ProjectSelect';
 
 export const MAX_NOTE_TITLE_LENGTH = 500;
 export const MAX_SUMMARY_LENGTH = 10_000;
@@ -129,6 +131,7 @@ const NoteDetail = observer(function NoteDetail({ note }: { note: NoteDto }) {
           <span>{t(`noteDetail.source.${data.source}`)}</span>
         </p>
         <LifeAreaDetail area={data.area} />
+        <ProjectOrigin projectId={data.projectId} />
         <p className="is-size-7 has-text-grey">
           {t(data.edited ? 'noteDetail.editedHint' : 'noteDetail.uneditedHint')}
         </p>
@@ -149,11 +152,13 @@ const NoteForm = observer(function NoteForm({ note }: { note: NoteDto }) {
   const [title, setTitle] = useState(note.data.title);
   const [summary, setSummary] = useState(note.data.summary);
   const [titleMissing, setTitleMissing] = useState(false);
+  const [projectId, setProjectId] = useState(note.data.projectId);
   const [summaryMissing, setSummaryMissing] = useState(false);
 
   const discard = () => {
     setTitle(note.data.title);
     setSummary(note.data.summary);
+    setProjectId(note.data.projectId);
     setTitleMissing(false);
     setSummaryMissing(false);
   };
@@ -167,7 +172,11 @@ const NoteForm = observer(function NoteForm({ note }: { note: NoteDto }) {
     if (trimmedTitle === '' || trimmedSummary === '') {
       return;
     }
-    await store.save({ title: trimmedTitle, summary: trimmedSummary });
+    await store.save({
+      title: trimmedTitle,
+      summary: trimmedSummary,
+      ...(projectId === undefined ? {} : { projectId }),
+    });
   };
 
   return (
@@ -226,6 +235,14 @@ const NoteForm = observer(function NoteForm({ note }: { note: NoteDto }) {
           </p>
         )}
       </div>
+      <ProjectSelect
+        id="note-project"
+        label={t('projects.fieldLabel')}
+        area={note.data.area}
+        value={projectId}
+        onChange={setProjectId}
+        help={t('projects.editHint')}
+      />
       {store.saveError === 'invalid' && (
         <p className="notification is-danger is-light" role="alert">
           {t('noteDetail.invalid')}

@@ -20,6 +20,7 @@ export class NoteListStore {
   private _items: NoteListItemDto[] = [];
   private _totalCount = 0;
   private _filter: NoteFilter = 'ACTIVE';
+  private _project: string | null = null;
   private _loading = false;
   private _loadError = false;
   private _connection: ConnectionState = 'idle';
@@ -82,6 +83,15 @@ export class NoteListStore {
     this._filter = filter;
   }
 
+  /** The project the list is limited to, or null for all projects. */
+  get project(): string | null {
+    return this._project;
+  }
+
+  private set project(project: string | null) {
+    this._project = project;
+  }
+
   get loading(): boolean {
     return this._loading;
   }
@@ -121,6 +131,14 @@ export class NoteListStore {
   /** Reloads all visible entries, e.g. after a push signal. */
   async refresh(): Promise<void> {
     await this.load(0, Math.min(Math.max(this.items.length, NOTE_PAGE_SIZE), NOTE_MAX_PAGE_SIZE), 'replace');
+  }
+
+  async changeProject(project: string | null): Promise<void> {
+    if (project === this.project) {
+      return;
+    }
+    this.project = project;
+    await this.reload();
   }
 
   async changeFilter(filter: NoteFilter): Promise<void> {
@@ -167,7 +185,11 @@ export class NoteListStore {
   private async load(page: number, size: number, mode: 'replace' | 'append'): Promise<void> {
     const request = ++this.latestRequest;
     const area = this.lifeAreaStore.query;
-    const query = this.filter === ALL_NOTES ? { page, size, ...area } : { page, size, status: this.filter, ...area };
+    const project = this.project === null ? {} : { project: this.project };
+    const query =
+      this.filter === ALL_NOTES
+        ? { page, size, ...area, ...project }
+        : { page, size, status: this.filter, ...area, ...project };
     this.loading = true;
     try {
       const { data } = await this.client.GET(LIST_PATH, { params: { query } });

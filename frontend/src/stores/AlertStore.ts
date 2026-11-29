@@ -7,6 +7,7 @@ const ALERT_PATH = '/alerts/{id}';
 const ACKNOWLEDGE_PATH = '/alerts/{id}/acknowledge';
 const RESOLVE_PATH = '/alerts/{id}/resolve';
 const REOPEN_PATH = '/alerts/{id}/reopen';
+const PROJECT_PATH = '/alerts/{id}/project';
 const HTTP_NOT_FOUND = 404;
 
 /**
@@ -19,6 +20,7 @@ export class AlertStore {
   private _loadState: LoadState = 'idle';
   private _statusChanging = false;
   private _statusError = false;
+  private _projectError = false;
 
   private readonly client: LunaAlertClient;
 
@@ -67,6 +69,14 @@ export class AlertStore {
     this._statusError = statusError;
   }
 
+  get projectError(): boolean {
+    return this._projectError;
+  }
+
+  private set projectError(projectError: boolean) {
+    this._projectError = projectError;
+  }
+
   async load(id: string): Promise<void> {
     if (id !== this.id) {
       this.alert = null;
@@ -97,6 +107,30 @@ export class AlertStore {
   async reload(): Promise<void> {
     if (this.id !== null) {
       await this.load(this.id);
+    }
+  }
+
+  /** Sets or (without project) removes the project of the alert; returns whether it was saved. */
+  async changeProject(projectId: string | undefined): Promise<boolean> {
+    const { id } = this;
+    if (id === null) {
+      return false;
+    }
+    this.projectError = false;
+    try {
+      const { data } = await this.client.PUT(PROJECT_PATH, {
+        params: { path: { id } },
+        body: projectId === undefined ? {} : { projectId },
+      });
+      if (data === undefined) {
+        this.projectError = true;
+        return false;
+      }
+      this.alert = data;
+      return true;
+    } catch {
+      this.projectError = true;
+      return false;
     }
   }
 

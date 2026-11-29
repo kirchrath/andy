@@ -23,6 +23,7 @@ export class AppointmentListStore {
   private _items: AppointmentListItemDto[] = [];
   private _totalCount = 0;
   private _filter: AppointmentPeriodDto = 'UPCOMING';
+  private _project: string | null = null;
   private _loading = false;
   private _loadError = false;
   private _connection: ConnectionState = 'idle';
@@ -85,6 +86,15 @@ export class AppointmentListStore {
     this._filter = filter;
   }
 
+  /** The project the list is limited to, or null for all projects. */
+  get project(): string | null {
+    return this._project;
+  }
+
+  private set project(project: string | null) {
+    this._project = project;
+  }
+
   get loading(): boolean {
     return this._loading;
   }
@@ -130,6 +140,14 @@ export class AppointmentListStore {
     );
   }
 
+  async changeProject(project: string | null): Promise<void> {
+    if (project === this.project) {
+      return;
+    }
+    this.project = project;
+    await this.reload();
+  }
+
   async changeFilter(filter: AppointmentPeriodDto): Promise<void> {
     if (filter === this.filter) {
       return;
@@ -173,7 +191,8 @@ export class AppointmentListStore {
 
   private async load(page: number, size: number, mode: 'replace' | 'append'): Promise<void> {
     const request = ++this.latestRequest;
-    const query = { page, size, period: this.filter, ...this.lifeAreaStore.query };
+    const project = this.project === null ? {} : { project: this.project };
+    const query = { page, size, period: this.filter, ...this.lifeAreaStore.query, ...project };
     this.loading = true;
     try {
       const { data } = await this.client.GET(LIST_PATH, { params: { query } });

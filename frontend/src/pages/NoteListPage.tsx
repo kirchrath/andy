@@ -9,6 +9,8 @@ import { notePath } from '../navigation';
 import { ALL_NOTES, useStores, type NoteFilter } from '../stores';
 import { RelativeTime, SegmentedControl } from '../ui';
 import { LifeAreaIcon } from './LifeArea';
+import { ProjectFilter } from './ProjectFilter';
+import { ProjectTag } from './ProjectTag';
 
 const ICON_SIZE = 20;
 const CHEVRON_SIZE = 18;
@@ -37,6 +39,7 @@ export const NoteListPage = observer(function NoteListPage() {
           value={store.filter}
           onChange={(filter) => void store.changeFilter(filter)}
         />
+        <ProjectFilter value={store.project} onChange={(project) => void store.changeProject(project)} />
         <span className="is-size-7 has-text-grey">{t(`notes.count.${store.filter}`, { count: store.totalCount })}</span>
       </div>
       <section className="box element-list" aria-label={t('notes.title')}>
@@ -89,6 +92,7 @@ const NoteListEntry = observer(function NoteListEntry({ item }: { item: NoteList
             <LifeAreaIcon area={item.area} />
             <RelativeTime dateTime={item.createdDate} locale={i18n.language} />
             {item.edited && <span>· {t('notes.edited')}</span>}
+            <ProjectTag projectId={item.projectId} />
           </span>
         </span>
         <ChevronRight className="has-text-grey" size={CHEVRON_SIZE} aria-hidden="true" />

@@ -17,7 +17,8 @@
     "shopping": "Shopping & household",
     "finance": "Finances & contracts",
     "monitoring": "Monitoring",
-    "alerts": "Alerts"
+    "alerts": "Alerts",
+    "projects": "Projects"
   },
   "language": {
     "label": "Language",
@@ -54,7 +55,9 @@
     "source": {
       "MAIL": "Email"
     },
-    "areaFromFilter": "Saved under “{{area}}” – change it with the life area at the top."
+    "areaFromFilter": "Saved under “{{area}}” – change it with the life area at the top.",
+    "projectLabel": "Project (optional)",
+    "projectHelp": "Without a choice Luna assigns one or proposes a project."
   },
   "tasks": {
     "title": "Tasks",
@@ -360,5 +363,106 @@
     "detail": "Area: {{area}}",
     "deviceLabel": "Areas on this device",
     "lastVisible": "At least one area stays visible."
+  },
+  "projects": {
+    "title": "Projects",
+    "lead": "Bundles tasks, appointments, notes and alerts about one topic.",
+    "filterLabel": "Project",
+    "all": "All projects",
+    "none": "No project",
+    "fieldLabel": "Project (optional)",
+    "editHint": "A change counts as an edit.",
+    "alertHint": "The assignment is saved at once.",
+    "saveFailed": "The project could not be saved. Try again in a moment.",
+    "origin": "Project: {{name}}",
+    "statusFilterLabel": "Show projects",
+    "filter": {
+      "ACTIVE": "Active",
+      "PROPOSED": "Proposed",
+      "ARCHIVED": "Archived",
+      "REJECTED": "Rejected",
+      "ALL": "All"
+    },
+    "count": {
+      "ACTIVE": "{{count}} active",
+      "PROPOSED": "{{count}} proposed",
+      "ARCHIVED": "{{count}} archived",
+      "REJECTED": "{{count}} rejected",
+      "ALL": "{{count}} in total"
+    },
+    "empty": {
+      "ACTIVE": "No active projects. Create one or wait for proposals from Luna.",
+      "PROPOSED": "No proposals.",
+      "ARCHIVED": "No archived projects.",
+      "REJECTED": "No rejected projects.",
+      "ALL": "No projects yet."
+    },
+    "status": {
+      "PROPOSED": "Proposal",
+      "ACTIVE": "Active",
+      "ARCHIVED": "Archived",
+      "REJECTED": "Rejected"
+    },
+    "suggestions": "{{count}} proposals from Luna are waiting for your decision.",
+    "suggestionsShow": "Show",
+    "new": "New project",
+    "confirm": "Confirm",
+    "reject": "Reject",
+    "loadMore": "Load more",
+    "loadError": "The projects could not be loaded.",
+    "retry": "Try again",
+    "liveInterrupted": "Live updates interrupted – Luna is reconnecting.",
+    "actionFailed": "The action failed. Try again in a moment."
+  },
+  "projectDetail": {
+    "back": "Projects",
+    "formLabel": "Edit project",
+    "nameLabel": "Name",
+    "nameMissing": "Please enter a name.",
+    "descriptionLabel": "Description (optional)",
+    "save": "Save",
+    "discard": "Discard",
+    "archive": "Archive",
+    "reactivate": "Reactivate",
+    "confirm": "Confirm",
+    "reject": "Reject",
+    "statusFailed": "The status could not be changed. Try again in a moment.",
+    "conflict": "The project was changed in the meantime or the name is taken.",
+    "conflictText": "Your changes are not saved.",
+    "reload": "Reload",
+    "invalid": "Luna could not accept the changes. Check your input and try again.",
+    "saveFailed": "Saving failed. Your input is kept – try again in a moment.",
+    "notFound": "Project not found",
+    "notFoundText": "This project does not exist (any more).",
+    "loadError": "The project could not be loaded.",
+    "retry": "Try again",
+    "suggestionHint": "Luna proposed this project. You can rename it before confirming.",
+    "archivedHint": "Archived projects cannot be renamed. Their assignments are kept.",
+    "created": "Created {{date}}",
+    "modified": "Changed {{date}}",
+    "elements": "Elements of the project",
+    "elementsEmpty": "No elements in this project yet.",
+    "elementsError": "The elements could not be loaded.",
+    "group": {
+      "tasks": "Tasks",
+      "appointments": "Appointments",
+      "notes": "Notes",
+      "alerts": "Alerts"
+    },
+    "more": "… and {{count}} more"
+  },
+  "projectNew": {
+    "title": "New project",
+    "lead": "The project is active at once and can be assigned to inputs and elements.",
+    "formLabel": "New project",
+    "nameLabel": "Name",
+    "nameMissing": "Please enter a name.",
+    "nameTaken": "This project already exists in this area.",
+    "descriptionLabel": "Description (optional)",
+    "areaHelp": "The area cannot be changed later.",
+    "create": "Create",
+    "cancel": "Cancel",
+    "invalid": "Luna could not accept the project. Check your input and try again.",
+    "failed": "Creating failed. Your input is kept – try again in a moment."
   }
 }
