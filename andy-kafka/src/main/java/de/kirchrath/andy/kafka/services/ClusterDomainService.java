@@ -1,6 +1,8 @@
 package de.kirchrath.andy.kafka.services;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,8 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @Transactional
 public class ClusterDomainService {
+
+    private static final Duration POLLED_DATE_REFRESH = Duration.ofSeconds(30);
 
     private final SourceProperties sourceProperties;
     private final ClusterRepository clusterRepository;
@@ -69,7 +73,8 @@ public class ClusterDomainService {
      */
     public void poll(String name) {
         var configured = configured(name);
-        var cluster = cluster(name);
+        var stored = cluster(name);
+        var cluster = stored;
         if (!cluster.enabled()) {
             clusterClient.close(name);
             return;
@@ -90,7 +95,23 @@ public class ClusterDomainService {
                     .lastError(rootMessage(exception))
                     .build();
         }
-        clusterRepository.save(cluster.toBuilder().lastPolledDate(timeProvider.now()).build());
+        saveIfChanged(stored, cluster);
+    }
+
+    /**
+     * The state is written when it changed or now and then for the time of the last poll, not at every poll: this
+     * keeps the row free for the switch of the frontend (both change it with an optimistic lock).
+     */
+    private void saveIfChanged(Cluster stored, Cluster polled) {
+        var now = timeProvider.now();
+        var unchanged = stored.status() == polled.status()
+                && stored.failures() == polled.failures()
+                && Objects.equals(stored.lastError(), polled.lastError());
+        var recent = stored.lastPolledDate() != null
+                && stored.lastPolledDate().plus(POLLED_DATE_REFRESH).isAfter(now);
+        if (!unchanged || !recent) {
+            clusterRepository.save(polled.toBuilder().lastPolledDate(now).build());
+        }
     }
 
     private SourceProperties.Cluster configured(String name) {

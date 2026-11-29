@@ -80,6 +80,58 @@ class ClusterDomainServiceTest {
     }
 
     @Test
+    void thatAnUnchangedAndRecentlyPolledClusterShouldResultIntoNoWrite() {
+        // given
+        var cluster = Cluster.builder().name("partner").enabled(true).status(ClusterStatus.OK)
+                .lastPolledDate(NOW.minusSeconds(5)).build();
+        when(repository.findByName("partner")).thenReturn(Optional.of(cluster));
+        when(client.poll("partner", properties.clusters().get("partner"))).thenReturn(List.of());
+
+        // when
+        service.poll("partner");
+
+        // then
+        verify(repository, never()).save(any(Cluster.class));
+    }
+
+    @Test
+    void thatAnUnchangedButOldPolledClusterShouldResultIntoANewPolledDate() {
+        // given
+        var cluster = Cluster.builder().name("partner").enabled(true).status(ClusterStatus.OK)
+                .lastPolledDate(NOW.minusSeconds(60)).build();
+        when(repository.findByName("partner")).thenReturn(Optional.of(cluster));
+        when(repository.save(any(Cluster.class))).thenAnswer(call -> call.getArgument(0));
+        when(client.poll("partner", properties.clusters().get("partner"))).thenReturn(List.of());
+
+        // when
+        service.poll("partner");
+
+        // then
+        var saved = ArgumentCaptor.forClass(Cluster.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().lastPolledDate()).isEqualTo(NOW);
+    }
+
+    @Test
+    void thatAChangedErrorShouldResultIntoAWriteEvenIfPolledRecently() {
+        // given
+        var cluster = Cluster.builder().name("partner").enabled(true).status(ClusterStatus.FAILED).failures(1)
+                .lastError("down").lastPolledDate(NOW.minusSeconds(1)).build();
+        when(repository.findByName("partner")).thenReturn(Optional.of(cluster));
+        when(repository.save(any(Cluster.class))).thenAnswer(call -> call.getArgument(0));
+        when(client.poll("partner", properties.clusters().get("partner"))).thenReturn(List.of());
+
+        // when
+        service.poll("partner");
+
+        // then
+        var saved = ArgumentCaptor.forClass(Cluster.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().status()).isEqualTo(ClusterStatus.OK);
+        assertThat(saved.getValue().lastError()).isNull();
+    }
+
+    @Test
     void thatPollingWithoutMessagesShouldResultIntoNoAlertButACommit() {
         // given
         stored(true);
