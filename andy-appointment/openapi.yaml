@@ -265,6 +265,8 @@ components:
         projectId:
           type: string
           format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
       required:
@@ -310,11 +312,27 @@ components:
       - createdDate
       - lastModifiedDate
       - version
+    ElementOriginDto:
+      type: object
+      properties:
+        source:
+          $ref: "#/components/schemas/OriginSourceDto"
+        from:
+          type: string
+        subject:
+          type: string
+      required:
+      - source
     LifeAreaDto:
       type: string
       enum:
       - PERSONAL
       - WORK
+    OriginSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
     AppointmentPeriodDto:
       type: string
       enum:

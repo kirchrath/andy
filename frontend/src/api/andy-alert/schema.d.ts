@@ -124,6 +124,7 @@ export interface components {
             area: components["schemas"]["LifeAreaDto"];
             /** Format: uuid */
             projectId?: string;
+            origin?: components["schemas"]["ElementOriginDto"];
         };
         AlertDto: {
             data: components["schemas"]["AlertDataDto"];
@@ -143,8 +144,15 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        ElementOriginDto: {
+            source: components["schemas"]["OriginSourceDto"];
+            from?: string;
+            subject?: string;
+        };
         /** @enum {string} */
         LifeAreaDto: "PERSONAL" | "WORK";
+        /** @enum {string} */
+        OriginSourceDto: "MANUAL" | "MAIL";
         AlertListDto: {
             items: components["schemas"]["AlertListItemDto"][];
             /** Format: int32 */

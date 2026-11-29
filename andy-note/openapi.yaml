@@ -192,6 +192,17 @@ components:
       - createdDate
       - lastModifiedDate
       - version
+    ElementOriginDto:
+      type: object
+      properties:
+        source:
+          $ref: "#/components/schemas/OriginSourceDto"
+        from:
+          type: string
+        subject:
+          type: string
+      required:
+      - source
     LifeAreaDto:
       type: string
       enum:
@@ -219,6 +230,8 @@ components:
         projectId:
           type: string
           format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
       required:
@@ -247,6 +260,11 @@ components:
       enum:
       - ACTIVE
       - ARCHIVED
+    OriginSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
     NoteListDto:
       type: object
       properties:

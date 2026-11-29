@@ -45,7 +45,7 @@ describe('TaskDetailPage', () => {
     expect(screen.getByLabelText('Fällig am')).toHaveValue('2026-11-30');
     expect(screen.getByLabelText('Uhrzeit (optional)')).toHaveValue('10:00');
     expect(screen.getByRole('button', { name: 'Hoch' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Aus der Schnelleingabe erkannt')).toBeInTheDocument();
+    expect(screen.getByText('Von Andy aus einer Eingabe erkannt')).toBeInTheDocument();
     expect(screen.getByText('Bereich: Privat')).toBeInTheDocument();
     expect(
       screen.getByText('Neue Analyse-Ergebnisse aktualisieren diese Aufgabe, bis du sie bearbeitest.'),
@@ -305,5 +305,25 @@ describe('TaskDetailPage', () => {
 
     // then
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('that a task from an email should result into the source with sender and subject', async () => {
+    // given
+    const task = {
+      ...TASK,
+      data: {
+        ...TASK.data,
+        origin: { source: 'MAIL', from: 'Power company <billing@power.test>', subject: 'Invoice 4711' },
+      },
+    } as const;
+    const fakes = fakeRootStore(undefined, { task });
+
+    // when
+    await renderApp('/tasks/task-1', { rootStore: fakes.rootStore });
+
+    // then
+    expect(await screen.findByText('Aus einer E-Mail erkannt')).toBeInTheDocument();
+    expect(screen.getByText('Von: Power company <billing@power.test>')).toBeInTheDocument();
+    expect(screen.getByText('Betreff: Invoice 4711')).toBeInTheDocument();
   });
 });

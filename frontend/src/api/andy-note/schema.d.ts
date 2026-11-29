@@ -88,6 +88,11 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        ElementOriginDto: {
+            source: components["schemas"]["OriginSourceDto"];
+            from?: string;
+            subject?: string;
+        };
         /** @enum {string} */
         LifeAreaDto: "PERSONAL" | "WORK";
         NoteDataDto: {
@@ -102,6 +107,7 @@ export interface components {
             area: components["schemas"]["LifeAreaDto"];
             /** Format: uuid */
             projectId?: string;
+            origin?: components["schemas"]["ElementOriginDto"];
             edited: boolean;
         };
         NoteDto: {
@@ -112,6 +118,8 @@ export interface components {
         NoteSourceDto: "CORE";
         /** @enum {string} */
         NoteStatusDto: "ACTIVE" | "ARCHIVED";
+        /** @enum {string} */
+        OriginSourceDto: "MANUAL" | "MAIL";
         NoteListDto: {
             items: components["schemas"]["NoteListItemDto"][];
             /** Format: int32 */
