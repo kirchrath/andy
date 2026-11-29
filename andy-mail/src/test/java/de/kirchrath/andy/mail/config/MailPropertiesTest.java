@@ -2,6 +2,8 @@ package de.kirchrath.andy.mail.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -36,6 +38,46 @@ class MailPropertiesTest {
             // then
             assertThat(context).hasFailed();
             assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("accounts[private].area");
+        });
+    }
+
+    @Test
+    void thatADirectoryShouldResultIntoItsPathAreaAndDefaultStableTime() {
+        // when
+        contextRunner.withPropertyValues(
+                "app.mail.accounts.private.area=PERSONAL",
+                "app.mail.directories.outlook.path=/inbox/outlook",
+                "app.mail.directories.outlook.area=WORK").run(context -> {
+            // then
+            var directory = context.getBean(MailProperties.class).directories().get("outlook");
+            assertThat(directory.path()).hasToString("/inbox/outlook");
+            assertThat(directory.area()).isEqualTo(LifeArea.WORK);
+            assertThat(directory.stableAfter()).isEqualTo(Duration.ofSeconds(5));
+        });
+    }
+
+    @Test
+    void thatADirectoryWithoutAnAreaShouldResultIntoAFailedStart() {
+        // when
+        contextRunner.withPropertyValues(
+                "app.mail.accounts.private.area=PERSONAL",
+                "app.mail.directories.outlook.path=/inbox/outlook").run(context -> {
+            // then
+            assertThat(context).hasFailed();
+            assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("directories[outlook].area");
+        });
+    }
+
+    @Test
+    void thatADirectoryWithTheNameOfAnAccountShouldResultIntoAFailedStart() {
+        // when
+        contextRunner.withPropertyValues(
+                "app.mail.accounts.private.area=PERSONAL",
+                "app.mail.directories.private.path=/inbox/outlook",
+                "app.mail.directories.private.area=WORK").run(context -> {
+            // then
+            assertThat(context).hasFailed();
+            assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("account and a directory");
         });
     }
 

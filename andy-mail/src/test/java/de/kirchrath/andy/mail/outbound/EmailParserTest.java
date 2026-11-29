@@ -42,7 +42,7 @@ class EmailParserTest {
     private final EmailParser emailParser = new EmailParser(
             new HtmlTextConverter(),
             timeProvider,
-            new MailProperties(Duration.ofMinutes(1), MAX_TEXT_LENGTH, Map.of(), null, Map.of()));
+            new MailProperties(Duration.ofMinutes(1), MAX_TEXT_LENGTH, Map.of(), null, Map.of(), null));
 
     @Test
     void thatParsingAPlainTextEmailShouldResultIntoItsHeaderAndText() throws Exception {

@@ -156,6 +156,10 @@ export ANDY_PROJECT_VERSION=0.0.1-SNAPSHOT
 # andy-mail: Version des lokal gebauten Images und aktuelle Version des Secrets mail_accounts_v<n>. Pflicht.
 export ANDY_MAIL_VERSION=0.0.1-SNAPSHOT
 export ANDY_MAIL_ACCOUNTS_VERSION=1
+# andy-mail: Verzeichnis dieses Rechners (absolut), in das das Outlook-Plugin E-Mails schreibt (siehe outlook-plugin/),
+# und der Lebensbereich dieser E-Mails (PERSONAL oder WORK, Standard WORK). Das Verzeichnis muss existieren.
+export ANDY_OUTLOOK_DIR=$HOME/andy-inbox/outlook
+# export ANDY_OUTLOOK_AREA=WORK
 
 # Frontend: Version des lokal gebauten Images (siehe frontend/package.json). Pflicht.
 export ANDY_FRONTEND_VERSION=0.0.1

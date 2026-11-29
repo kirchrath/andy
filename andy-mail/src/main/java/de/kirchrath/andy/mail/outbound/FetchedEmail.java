@@ -14,4 +14,9 @@ public record FetchedEmail(
         String text,
         boolean textTruncated,
         List<FetchedAttachment> attachments) {
+
+    public FetchedEmail withUid(long newUid) {
+        return new FetchedEmail(newUid, messageId, sender, recipients, subject, sentDate, receivedDate, text,
+                textTruncated, attachments);
+    }
 }

@@ -7,7 +7,8 @@
 #     -c swarm/andy-task.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml \
 #     -c swarm/andy-mail.yml -c swarm/frontend.yml andy
 #
-# Required variables: ANDY_MAIL_VERSION and ANDY_MAIL_ACCOUNTS_VERSION (see README.md).
+# Required variables: ANDY_MAIL_VERSION, ANDY_MAIL_ACCOUNTS_VERSION and ANDY_OUTLOOK_DIR, the directory of this
+# machine into which the Outlook plugin writes emails (see README.md); ANDY_OUTLOOK_AREA (PERSONAL or WORK, default WORK).
 # Messages of ${VAR:?message} must not contain '-': Docker reads it as default value operator.
 
 services:
@@ -15,7 +16,11 @@ services:
     image: andy-mail:${ANDY_MAIL_VERSION:?set ANDY_MAIL_VERSION to the version of the andy mail image}
     environment:
       - SPRING_PROFILES_ACTIVE=prod
+      - APP_MAIL_DIRECTORIES_OUTLOOK_PATH=/inbox/outlook
+      - APP_MAIL_DIRECTORIES_OUTLOOK_AREA=${ANDY_OUTLOOK_AREA:-WORK}
     volumes:
+      # Emails that the Outlook plugin writes as text files; they are deleted after they were taken over.
+      - ${ANDY_OUTLOOK_DIR:?set ANDY_OUTLOOK_DIR to the directory of the Outlook plugin}:/inbox/outlook
       # Root certificate of step-ca to verify the Kafka certificate.
       - step-ca-data:/step:ro
       - /etc/localtime:/etc/localtime:ro

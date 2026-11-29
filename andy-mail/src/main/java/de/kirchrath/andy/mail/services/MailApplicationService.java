@@ -20,4 +20,12 @@ public class MailApplicationService {
     public void poll(String accountName) {
         mailDomainService.poll(accountName);
     }
+
+    public List<String> findDirectoryNames() {
+        return mailDomainService.findDirectoryNames();
+    }
+
+    public void pollDirectory(String name) {
+        mailDomainService.pollDirectory(name);
+    }
 }

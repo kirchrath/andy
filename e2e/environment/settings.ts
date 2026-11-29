@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url';
+
 /** Test values of the end-to-end environment (docker-compose.yml); none of them is a secret. */
 export const BASE_URL = 'http://localhost:7180';
 export const REALM = 'andy';
@@ -15,3 +17,6 @@ export const ANDY_MAIL_IMAGE = 'andy-mail:e2e';
 /** SMTP port of the test mail server (GreenMail), published for the tests; andy-mail reads its mailbox via IMAP. */
 export const SMTP_PORT = 7125;
 export const MAIL_ADDRESS = 'andy@andy.test';
+
+/** Directory that andy-mail reads Outlook emails from (mounted into its container); the tests write files here. */
+export const OUTLOOK_INBOX = fileURLToPath(new URL('../inbox/', import.meta.url));

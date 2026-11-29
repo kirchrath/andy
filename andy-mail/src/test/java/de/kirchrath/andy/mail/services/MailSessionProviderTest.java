@@ -15,7 +15,7 @@ class MailSessionProviderTest {
     void thatCreatingASessionShouldResultIntoASessionWithTheConfiguredProperties() {
         // given
         var mailProperties = new MailProperties(
-                Duration.ofMinutes(1), 100, Map.of("mail.imaps.timeout", "30000"), null, null);
+                Duration.ofMinutes(1), 100, Map.of("mail.imaps.timeout", "30000"), null, null, null);
         var provider = new MailSessionProvider(mailProperties);
 
         // when
@@ -24,5 +24,6 @@ class MailSessionProviderTest {
         // then
         assertThat(session.getProperty("mail.imaps.timeout")).isEqualTo("30000");
         assertThat(mailProperties.accounts()).isEmpty();
+        assertThat(mailProperties.directories()).isEmpty();
     }
 }

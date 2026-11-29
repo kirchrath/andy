@@ -77,12 +77,72 @@ app:
 3. Bei Google-Workspace-Konten muss der Admin App-Passwörter erlauben; mit dem Advanced-Protection-Programm gibt es
    keine App-Passwörter.
 
-Outlook.com bzw. Microsoft 365 erlauben kein IMAP mit Passwort mehr (nur OAuth mit App-Registrierung) und sind daher
-noch nicht angebunden (siehe AGENTS.md, Schritt 8).
+Outlook.com bzw. Microsoft 365 erlauben kein IMAP mit Passwort mehr (nur OAuth mit App-Registrierung); sie kommen
+über das Verzeichnis (nächster Abschnitt) und das [Outlook-Plugin](../outlook-plugin/README.md) an.
+
+## Verzeichnis (Outlook-Plugin)
+
+Neben IMAP nimmt `andy-mail` E-Mails ab, die als Textdateien in einem Verzeichnis liegen. Das Chrome-Plugin
+schreibt sie dort hinein; jede andere Quelle kann dasselbe Format nutzen. Verzeichnisse stehen unter
+`app.mail.directories.<name>` (der Name darf kein Konto sein) mit `path`, `area` (Pflicht wie bei Konten) und
+optional `stable-after` (Standard `5s`: Dateien, die jünger sind, werden noch geschrieben und warten).
+
+```yaml
+app:
+  mail:
+    directories:
+      outlook:
+        path: /inbox/outlook
+        area: WORK
+```
+
+Im Stack ist das Verzeichnis `outlook` immer eingerichtet: `ANDY_OUTLOOK_DIR` (Verzeichnis des Rechners, `setup.sh`
+fragt danach) wird nach `/inbox/outlook` eingebunden, `ANDY_OUTLOOK_AREA` (Standard `WORK`) ist der Lebensbereich.
+
+Je Abruf (wie bei den Konten jede Minute) wird jede `*.txt`-Datei, die sich seit `stable-after` nicht geändert hat,
+der Reihe nach gelesen und als `Email` gespeichert (Konto = Name des Verzeichnisses), nach dem Commit auf
+`andy_mail_email` veröffentlicht und dann **gelöscht**. Andere Dateien (z. B. `*.crswap` des Browsers) bleiben
+unberührt.
+
+- **Doppelte:** Die ID der E-Mail ist fest aus Name und `Message-Id` abgeleitet, ohne `Message-Id` aus dem ganzen
+  Dateiinhalt. Dieselbe E-Mail zweimal abzulegen ergibt eine E-Mail; die zweite Datei wird nur gelöscht.
+- **Kaputte Dateien** (Fehler im Kopf, unlesbares Datum) bleiben liegen und werden mit Warnung geloggt; die anderen
+  Dateien werden trotzdem abgenommen. Nach dem Korrigieren der Datei wird sie beim nächsten Abruf übernommen.
+- **Verzeichnis nicht lesbar:** Das steht wie bei Konten am Postfach (`status = FAILED`, `lastError`).
+
+### Dateiformat
+
+UTF-8; Kopfzeilen `Name: Wert` (Namen ohne Beachtung der Groß-/Kleinschreibung), eine Leerzeile, dann der Text.
+
+```text
+Message-Id: <abc123@outlook.example>
+From: Max Muster <max@example.com>
+To: Andy <andy@example.com>
+To: kollegin@example.com
+Subject: Rechnung 4711
+Date: 2026-11-28T09:30:00+01:00
+Attachment: rechnung.pdf
+
+Bitte bis Freitag überweisen.
+```
+
+| Kopfzeile | Bedeutung |
+|---|---|
+| `Message-Id` | optional; macht die ID fest (siehe Doppelte) |
+| `From` | optional; „Name <adresse>“ oder Adresse |
+| `To` | optional, **je Empfänger eine Zeile** (Namen können Kommas enthalten) |
+| `Subject` | optional |
+| `Date` | optional; ISO-8601 **mit Offset**; fehlt es, ist `sentDate` leer und `receivedDate` der Zeitpunkt der Abnahme |
+| `Attachment` | optional, je Anhang eine Zeile mit dem Namen (ohne Inhalt, Typ `application/octet-stream`) |
+
+Unbekannte Kopfzeilen werden ignoriert. Der Text wird auf `app.mail.max-text-length` gekürzt. Eine Zeile im Kopf ohne
+Doppelpunkt macht die Datei kaputt.
 
 ## Betrieb
 
 - **Stack:** [`swarm/andy-mail.yml`](../swarm/andy-mail.yml), Image `andy-mail:${ANDY_MAIL_VERSION}`.
+- **Verzeichnis:** `ANDY_OUTLOOK_DIR` wird nach `/inbox/outlook` eingebunden (siehe Abschnitt Verzeichnis); der Container
+  braucht Schreibrechte, um abgenommene Dateien zu löschen.
 - **Secrets:** `andy_db_password` (`spring.datasource.password`), `kafka_andy_mail_password` (`app.kafka.password`),
   `mail_accounts_v<n>` (Konten).
 - **Kafka:** Benutzer `andy-mail`; schreibt `andy_mail_*`, liest nichts.

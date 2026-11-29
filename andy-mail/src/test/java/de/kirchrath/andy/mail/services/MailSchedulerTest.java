@@ -11,10 +11,11 @@ import org.junit.jupiter.api.Test;
 class MailSchedulerTest {
 
     @Test
-    void thatPollingShouldResultIntoOnePollPerAccount() {
+    void thatPollingShouldResultIntoOnePollPerAccountAndDirectory() {
         // given
         var applicationService = mock(MailApplicationService.class);
         when(applicationService.findAccountNames()).thenReturn(List.of("private", "work"));
+        when(applicationService.findDirectoryNames()).thenReturn(List.of("outlook"));
         var scheduler = new MailScheduler(applicationService);
 
         // when
@@ -23,5 +24,6 @@ class MailSchedulerTest {
         // then
         verify(applicationService).poll("private");
         verify(applicationService).poll("work");
+        verify(applicationService).pollDirectory("outlook");
     }
 }

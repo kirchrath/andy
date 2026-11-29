@@ -66,10 +66,12 @@ Noch offen (bitte hier eintragen, sobald entschieden):
        Services je Anbieter); Konten mit App-Passwort im Secret `mail_accounts_v<n>`, Host/Port je Konto (Standard
        Gmail); Abruf jede Minute, nur neue E-Mails im Posteingang (kein Nachholen); Kopf, Text und Anhangsnamen;
        `andy-core` liest `andy_mail_email`, „Letzte Eingaben“ zeigt alle Quellen (`GET /inbound-events`).
-     - _TODO_ **Outlook (Microsoft-365-Arbeitskonto):** zurückgestellt. IMAP mit Passwort geht nicht mehr, OAuth braucht
-       eine App-Registrierung, die nur die IT anlegen kann; Weiterleiten ist gesperrt. Optionen: IT registriert eine
-       App (Microsoft Graph, `Mail.Read` delegiert, Gerätecode-Anmeldung) oder Chrome-Erweiterung „An Andy senden“, die
-       nur liest, was Outlook im Web anzeigt (nie dessen Anmeldung nutzen).
+     - 8b **Outlook (Microsoft-365-Arbeitskonto)** (erledigt): IMAP mit Passwort geht nicht mehr und OAuth braucht eine
+       App-Registrierung der IT. Stattdessen schreibt das Chrome-Plugin [outlook-plugin](outlook-plugin/README.md)
+       („An Andy“ im geöffneten Outlook im Web, liest nur die Anzeige, nutzt nie die Anmeldung) die E-Mail als
+       Textdatei in ein Verzeichnis dieses Rechners; `andy-mail` nimmt sie dort ab (Verzeichnis-Adapter, Format in
+       [andy-mail/README.md](andy-mail/README.md#verzeichnis-outlook-plugin)), veröffentlicht sie wie jede E-Mail und
+       löscht die Datei.
   9. **Zurückgestellt bis zum Schluss:** `andy-invoice` und `andy-contract` nach demselben Muster
      (Namen, Felder und Endpunkte je Service vor der Umsetzung klären).
   10. **Lebensbereiche** (siehe [Lebensbereiche](#lebensbereiche)):
