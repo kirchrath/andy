@@ -22,6 +22,11 @@ http:
       entryPoints: [web]
       middlewares: [luna-appointment-strip-prefix]
       service: luna-appointment
+    luna-project:
+      rule: PathPrefix(`/api/luna-project`)
+      entryPoints: [web]
+      middlewares: [luna-project-strip-prefix]
+      service: luna-project
     luna-mail:
       rule: PathPrefix(`/api/luna-mail`)
       entryPoints: [web]
@@ -53,6 +58,9 @@ http:
     luna-appointment-strip-prefix:
       stripPrefix:
         prefixes: [/api/luna-appointment]
+    luna-project-strip-prefix:
+      stripPrefix:
+        prefixes: [/api/luna-project]
     luna-mail-strip-prefix:
       stripPrefix:
         prefixes: [/api/luna-mail]
@@ -72,6 +80,9 @@ http:
     luna-appointment:
       loadBalancer:
         servers: [{ url: http://luna-appointment:7085 }]
+    luna-project:
+      loadBalancer:
+        servers: [{ url: http://luna-project:7087 }]
     luna-mail:
       loadBalancer:
         servers: [{ url: http://luna-mail:7086 }]

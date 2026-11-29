@@ -11,6 +11,7 @@ import {
   LUNA_APPOINTMENT_IMAGE,
   LUNA_MAIL_IMAGE,
   LUNA_NOTE_IMAGE,
+  LUNA_PROJECT_IMAGE,
   LUNA_TASK_IMAGE,
   REALM,
   TEST_USER,
@@ -24,6 +25,7 @@ const BACKENDS = [
   { dir: fileURLToPath(new URL('../../luna-alert', import.meta.url)), image: LUNA_ALERT_IMAGE },
   { dir: fileURLToPath(new URL('../../luna-note', import.meta.url)), image: LUNA_NOTE_IMAGE },
   { dir: fileURLToPath(new URL('../../luna-appointment', import.meta.url)), image: LUNA_APPOINTMENT_IMAGE },
+  { dir: fileURLToPath(new URL('../../luna-project', import.meta.url)), image: LUNA_PROJECT_IMAGE },
   { dir: fileURLToPath(new URL('../../luna-mail', import.meta.url)), image: LUNA_MAIL_IMAGE },
 ];
 const READY_TIMEOUT_MS = 5 * 60 * 1000;
@@ -78,6 +80,7 @@ export async function waitUntilReady(): Promise<void> {
     () => isReady(`${BASE_URL}/api/luna-alert/actuator/health`, '"UP"'),
     () => isReady(`${BASE_URL}/api/luna-note/actuator/health`, '"UP"'),
     () => isReady(`${BASE_URL}/api/luna-appointment/actuator/health`, '"UP"'),
+    () => isReady(`${BASE_URL}/api/luna-project/actuator/health`, '"UP"'),
     () => isReady(`${BASE_URL}/api/luna-mail/actuator/health`, '"UP"'),
     () => isReady(`${BASE_URL}/`),
   ];

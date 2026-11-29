@@ -4,7 +4,7 @@
 # The accounts come from the secret mail_accounts_v<n> (see luna-mail/README.md).
 # Deploy together with the other stack files:
 #   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/luna-core.yml \
-#     -c swarm/luna-task.yml -c swarm/luna-alert.yml -c swarm/luna-note.yml -c swarm/luna-appointment.yml \
+#     -c swarm/luna-task.yml -c swarm/luna-alert.yml -c swarm/luna-note.yml -c swarm/luna-appointment.yml -c swarm/luna-project.yml \
 #     -c swarm/luna-mail.yml -c swarm/frontend.yml luna
 #
 # Required variables: LUNA_MAIL_VERSION and LUNA_MAIL_ACCOUNTS_VERSION (see README.md).

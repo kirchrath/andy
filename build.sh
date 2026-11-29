@@ -11,7 +11,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-BACKENDS=(luna-core luna-task luna-alert luna-note luna-appointment luna-mail)
+BACKENDS=(luna-core luna-task luna-alert luna-note luna-appointment luna-project luna-mail)
 FRONTEND=frontend
 PROJECTS=("${BACKENDS[@]}" "$FRONTEND")
 
