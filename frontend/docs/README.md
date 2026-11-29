@@ -210,9 +210,9 @@ Visuelle Planung der Seiten für `luna-task`.
 - **Technik:** `LifeAreaStore` (MobX) hält Filter, ausgeblendete Bereiche und den Bereich neuer Eingaben; die Listen-Stores hängen `area` an ihre
   Anfragen und laden per `reaction` neu, solange sie verbunden (sichtbar) sind.
 
-## Projekte (Schritt 11, geplant)
+## Projekte (Schritt 11)
 
-Wireframes zum Plan in [AGENTS.md](../../AGENTS.md) (Schritt 11); noch nicht umgesetzt. Die Kopfzeile zeigt bereits den
+Wireframes zum Plan in [AGENTS.md](../../AGENTS.md) (Schritt 11), umgesetzt wie gezeigt. Die Kopfzeile zeigt bereits den
 Umschalter der Lebensbereiche.
 
 | Ansicht | Datei |

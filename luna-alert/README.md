@@ -34,6 +34,7 @@ nicht lesbare Events direkt im DLT. Die Core-DTOs werden aus `src/main/resources
 | `acknowledgedDate`, `resolvedDate` | Zeitpunkt | beim Bestätigen bzw. Beheben |
 | `source`, `sourceId` | `CORE` + ID des Core-Alerts | Core-Event |
 | `area` | `PERSONAL`, `WORK` (Lebensbereich) | Core-Event, danach **unveränderlich** (kein Update-Endpunkt ändert ihn, neuere Core-Versionen auch nicht) |
+| `projectId` | Projekt aus `luna-project` (optional, nur aus dem Bereich des Elements) | Core-Event; danach nur durch den Benutzer (`PUT /alerts/{id}/project`), neuere Core-Versionen ändern es nie |
 
 Für die Sortierung nach Schwere speichert der Service zusätzlich `severity_rank` (`CRITICAL` 0, `WARNING` 1,
 `INFO` 2), weil die Schwere selbst als Text gespeichert ist.
@@ -55,11 +56,15 @@ Optionale Felder fehlen in den Antworten, wenn sie leer sind.
 **Frontend:** Bereich „Warnungen“ (`/alerts`, Details unter `/alerts/:id`), siehe
 [frontend/docs](../frontend/docs/README.md#warnungen-und-notizen-schritt-7b).
 
+**Projekte:** Die Listen filtern zusätzlich per `?project=<id>`. Der Service hält eine Kopie der Projekte von
+`luna-project` (`project_projection`: ID, Bereich, Status; Topic `luna_project_project`). `PUT /alerts/{id}/project` (`{projectId}`; ohne `projectId` wird das Projekt entfernt) lehnt ein unbekanntes, fremdes oder nicht aktives Projekt mit `400` ab.
+Wird ein Projekt abgelehnt, verliert jedes Element es (ohne `edited`; archivierte Projekte bleiben) und der Stand wird neu veröffentlicht. Ein Core-Event, das ein bereits abgelehntes Projekt nennt, setzt kein Projekt.
+
 ## Betrieb
 
 - **Stack:** [`swarm/luna-alert.yml`](../swarm/luna-alert.yml), Image `luna-alert:${LUNA_ALERT_VERSION}`.
 - **Secrets:** `luna_db_password` (`spring.datasource.password`), `kafka_luna_alert_password` (`app.kafka.password`).
-- **Kafka:** Benutzer `luna-alert`; liest `luna_core_alert`, `luna_alert_alert_retry` und `luna_alert_dlt`,
+- **Kafka:** Benutzer `luna-alert`; liest `luna_core_alert`, `luna_project_project` (Kopie der Projekte), `luna_alert_project_retry`, `luna_alert_alert_retry` und `luna_alert_dlt`,
   schreibt `luna_alert_*`.
 
 ## Entwicklung

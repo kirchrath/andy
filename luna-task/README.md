@@ -47,6 +47,7 @@ Die Java-Typen der Core-Events werden beim Build aus `src/main/resources/kafka-a
 | `completedDate` | Zeitpunkt | beim Erledigen |
 | `source`, `sourceId` | `CORE` + ID der Core-Aufgabe | Core-Event |
 | `area` | `PERSONAL`, `WORK` (Lebensbereich) | Core-Event, danach **unveränderlich** (kein Update-Endpunkt ändert ihn, neuere Core-Versionen auch nicht) |
+| `projectId` | Projekt aus `luna-project` (optional, nur aus dem Bereich des Elements) | Core-Event, Eingabe oder Benutzer (zählt als Bearbeitung); neuere Core-Versionen überschreiben es nur bei unbearbeiteten Elementen |
 | `edited` | ja/nein | `true` nach jeder Änderung durch den Benutzer |
 
 ## REST-API
@@ -80,13 +81,17 @@ sind (`spring.jackson.default-property-inclusion: non_null`).
 
 Datenbank-Schema `luna_task`; Kafka-Benutzer und Consumer-Gruppe `luna-task`.
 
+**Projekte:** Die Listen filtern zusätzlich per `?project=<id>`. Der Service hält eine Kopie der Projekte von
+`luna-project` (`project_projection`: ID, Bereich, Status; Topic `luna_project_project`). Eine Änderung per `PUT` mit `projectId` (ohne `projectId` entfällt das Projekt) lehnt ein unbekanntes, fremdes oder nicht aktives Projekt mit `400` ab; das bereits gesetzte bleibt erlaubt.
+Wird ein Projekt abgelehnt, verliert jedes Element es (ohne `edited`; archivierte Projekte bleiben) und der Stand wird neu veröffentlicht. Ein Core-Event, das ein bereits abgelehntes Projekt nennt, setzt kein Projekt.
+
 ## Betrieb
 
 - **Stack:** [`swarm/luna-task.yml`](../swarm/luna-task.yml), Image `luna-task:${LUNA_TASK_VERSION}`
   (`./mvnw package jib:dockerBuild`), Traefik leitet `/api/luna-task` (ohne Präfix) an Port 7082 weiter.
   Schritte siehe [README](../README.md).
 - **Secrets:** `luna_db_password` (`spring.datasource.password`) und `kafka_luna_task_password` (`app.kafka.password`).
-- **Kafka:** Benutzer `luna-task`; liest `luna_core_task`, `luna_task_task_retry` und `luna_task_dlt`, schreibt
+- **Kafka:** Benutzer `luna-task`; liest `luna_core_task`, `luna_project_project` (Kopie der Projekte), `luna_task_project_retry`, `luna_task_task_retry` und `luna_task_dlt`, schreibt
   `luna_task_*`. `kafka-init` legt die lesbaren Topics an, falls sie fehlen. Fehlen Rechte oder Topics beim Start,
   versucht der Consumer es alle 10 s erneut (`spring.kafka.listener.auth-exception-retry-interval`).
 

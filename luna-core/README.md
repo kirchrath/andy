@@ -252,6 +252,20 @@ mit PostgreSQL und Kafka per Testcontainers (ohne TLS/SASL), gemocktes `ChatMode
   steht bewusst nicht in den `…EventDataDto`, da diese auch das Antwortschema der KI sind.
 - Der Bereich ist danach **unveränderlich**. Bestand vor Einführung der Bereiche gehört zu `WORK` (Migration `V5`).
 
+### Projekte (Schritt 11)
+
+- **Kopie der Projekte:** `luna-core` liest `luna_project_project` (Retry `luna_core_project_retry`, DLT `luna_core_dlt`) in
+  `project_projection` (ID, Bereich, Name, Beschreibung, Status; nur neuere Versionen). Eigene Vorschläge tragen die Version
+  `-1`, bis `luna-project` sie meldet.
+- **Zuordnung (`ProjectAssigner`):** Hat die Eingabe ein gültiges `projectId` (aktiv, gleicher Bereich), gilt es; ein unbekanntes
+  wird erst bei der Klassifizierung geprüft, ein bekanntes falsches oder nicht aktives lehnt `POST /inbound-events/manual` mit
+  `400` ab. Sonst fragt `ProjectDecisionClient` die KI **des Bereichs** (Prompt `prompts/project.st`) nach einem der aktiven
+  oder vorgeschlagenen Projekte des Bereichs oder einem neuen Namen. Eine Entscheidung gilt für alle Elemente der Eingabe.
+- **Vorschlag:** ein neues Projekt trägt `luna-core` sofort in die Kopie ein (Status `PROPOSED`) und veröffentlicht
+  `ProjectProposalEventDto` auf `luna_core_project` – **vor** den Element-Events. Gibt es den Namen im Bereich schon (ohne Beachtung
+  der Schreibweise, abgelehnte ausgenommen), wird dieses Projekt genommen.
+- **Element-Events** tragen `projectId` neben `area`.
+
 ### E-Mails als Quelle (Schritt 8)
 
 - **Eingang:** `MailEmailEventHandler` liest `EmailEventDto` von `luna-mail` (Topic `luna_mail_email`) und legt eine

@@ -28,8 +28,8 @@ solange sie nicht ausdrücklich beauftragt sind.
 Bisher existieren die Dokumentation, die Infrastruktur (`swarm/`), `luna-core` (manuelle Eingabe, Analyse per
 Spring AI, Veröffentlichung der Elemente auf Kafka, Liste der letzten Eingaben mit Push-Signal), die Element-Services
 `luna-task`, `luna-alert`, `luna-note` und `luna-appointment` (Verarbeitung der Core-Events, REST-Endpunkte),
-`luna-mail` (E-Mail als zweite Quelle), das
-Frontend (Layout, Anmeldung, Schnelleingabe, Aufgaben, Notizen, Warnungen, Termine; weitere Bereiche als Platzhalter) und die E2E-Tests (`e2e/`).
+`luna-mail` (E-Mail als zweite Quelle), `luna-project` (Projekte), das
+Frontend (Layout, Anmeldung, Schnelleingabe, Projekte, Aufgaben, Notizen, Warnungen, Termine; weitere Bereiche als Platzhalter) und die E2E-Tests (`e2e/`).
 
 Noch offen (bitte hier eintragen, sobald entschieden):
 
@@ -79,16 +79,15 @@ Noch offen (bitte hier eintragen, sobald entschieden):
       - _TODO_ Priorisierung/Benachrichtigungen je Bereich: zurückgestellt, bis es ein Konzept für Benachrichtigungen
         gibt (Kanal: Browser-Push, E-Mail, Handy-App?).
       - _TODO_ weitere Bereiche (z. B. Familie, Hochprivat, Beruflich-Vertraulich, Beruflich-Privat).
-  11. **Projekte** (geplant, noch nicht beauftragt; Entscheidungen im Gespräch festgelegt, Umsetzung als **ein PR**):
+  11. **Projekte** (erledigt, siehe [Projekte](#projekte); Entscheidungen im Gespräch festgelegt, Umsetzung als **ein PR**):
       - **Projekt:** einfacher Sammler mit Name, optionaler Beschreibung, Status (`VORGESCHLAGEN`, `AKTIV`,
         `ARCHIVIERT`, `ABGELEHNT`) und genau einem Lebensbereich; keine Unterprojekte, **nie löschen** (nur
         archivieren/ablehnen). Name nur innerhalb eines Bereichs eindeutig (ohne Beachtung der Schreibweise);
-        Umbenennen nur solange nicht archiviert; archivierte Projekte lassen sich wieder aktivieren. _Vorschlag, noch
-        zu bestätigen._
+        Umbenennen nur solange nicht archiviert; archivierte Projekte lassen sich wieder aktivieren.
       - **Zuordnung:** ein Element hat höchstens ein Projekt aus **seinem eigenen Bereich**. Bestimmt wird es (1) bei
         der Schnelleingabe (optionales Feld, Vorrang), (2) durch die KI und (3) am Element; die Änderung zählt als
         Bearbeitung (`edited`; bei Warnungen eigener Endpunkt) und wird von neueren Analyse-Ergebnissen nicht
-        überschrieben. Das Projekt lässt sich auch wieder entfernen (_Vorschlag, noch zu bestätigen_).
+        überschrieben. Das Projekt lässt sich auch wieder entfernen.
       - **Neuer Service `luna-project` (Port 7087):** Projekte per REST (**manuell anlegen** – sofort `AKTIV`, mit Name,
         optionaler Beschreibung und Bereich –, bearbeiten, archivieren, Vorschläge bestätigen/ablehnen), veröffentlicht jede Änderung auf `luna_project_project`, liest Vorschläge von
         `luna_core_project` (Status `VORGESCHLAGEN`).
@@ -123,6 +122,7 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
 | `luna-alert` | **Warnungen:** verarbeitet die Alert-Events von `luna-core` (`luna_core_alert`); Status offen/bestätigt/behoben, Inhalte nicht bearbeitbar; veröffentlicht jede Änderung auf `luna_alert_alert`. | [luna-alert/README.md](luna-alert/README.md) |
 | `luna-note` | **Notizen:** verarbeitet die Notiz-Events von `luna-core` (`luna_core_note`); bearbeiten, archivieren, wiederherstellen; veröffentlicht jede Änderung auf `luna_note_note`. | [luna-note/README.md](luna-note/README.md) |
 | `luna-appointment` | **Termine:** verarbeitet die Termin-Events von `luna-core` (`luna_core_appointment`); bearbeiten, absagen, wiederherstellen; Listen nach Zeitraum und Monat; veröffentlicht jede Änderung auf `luna_appointment_appointment`. | [luna-appointment/README.md](luna-appointment/README.md) |
+| `luna-project` | **Projekte:** Sammler je Lebensbereich (Status vorgeschlagen/aktiv/archiviert/abgelehnt); legt Projekte manuell an, bestätigt oder lehnt Vorschläge der KI ab und veröffentlicht jede Änderung auf `luna_project_project`; liest Vorschläge von `luna_core_project`. | [luna-project/README.md](luna-project/README.md) |
 | `luna-mail` | **Quelle E-Mail:** holt neue E-Mails der konfigurierten IMAP-Konten (TLS, nur lesend) und veröffentlicht sie auf `luna_mail_email`; keine REST-Endpunkte. | [luna-mail/README.md](luna-mail/README.md) |
 
 ## Grundprinzipien
@@ -241,6 +241,19 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
   Element-Services in `data`. Alle List-Endpunkte filtern optional nach einem oder mehreren Bereichen
   (`?area=A&area=B`; Repository-Methoden mit `…AreaIn(Collection<LifeArea>)`; ohne Filter alle Werte). Bestand vor der
   Einführung: `WORK`. `luna-core` analysiert jede Eingabe nur mit dem KI-Anbieter ihres Bereichs (`AreaChatClients`).
+- **Projekte:** <a id="projekte"></a> `luna-project` verwaltet `Project(name, nameKey, description, status, area)` mit Status
+  `PROPOSED`, `ACTIVE`, `ARCHIVED`, `REJECTED`; nie gelöscht, Name je Bereich eindeutig (ohne Beachtung der Schreibweise,
+  abgelehnte zählen nicht). Ein Element hat höchstens ein Projekt **seines Bereichs** (`projectId` in Event und `data`).
+  Gesetzt wird es bei der Schnelleingabe (`ManualInputDataDto.projectId`, Vorrang), durch die KI (`ProjectAssigner` in
+  `luna-core`, eine Entscheidung je Eingabe; Projektnamen gehen nur an den KI-Anbieter des Bereichs) oder am Element
+  (`PUT` mit `projectId`, zählt als Bearbeitung; bei Warnungen `PUT /alerts/{id}/project`). Neuere Core-Versionen
+  überschreiben ein Projekt nur bei unbearbeiteten Elementen (Warnungen: nie). Schlägt die KI ein neues Projekt vor, trägt
+  `luna-core` es sofort in seine Kopie ein und veröffentlicht `ProjectProposalEventDto` auf `luna_core_project`
+  (die ID gilt auch in `luna-project`); gibt es den Namen schon, wird das bestehende Projekt genommen, sonst speichert
+  `luna-project` den Vorschlag als `REJECTED`. `luna-core` und alle Element-Services halten eine Kopie der Projekte
+  (`ProjectProjection`, Version aus dem Event); Element-Services lehnen ein unbekanntes, fremdes oder nicht aktives
+  Projekt bei Änderungen mit `400` ab (das bereits gesetzte bleibt erlaubt) und entfernen ein abgelehntes Projekt
+  von ihren Elementen (ohne `edited`; archivierte bleiben). Die Listen filtern per `?project=`.
 - **Quell-Services** (z. B. `luna-mail`): liefern Rohdaten an `luna-core` (`luna_<quelle>_<inhalt>`); `luna-core`
   speichert sie als `InboundEvent` mit `source` und `source_id` (ID des Quell-Events, doppelte werden ignoriert) und
   analysiert sie wie manuelle Eingaben. Die Analyse-Eingabe je Quelle baut `InboundEventReader`.
@@ -546,7 +559,7 @@ void thatCreatingATaskShouldResultIntoAPersistedTask() {
     Push-DTOs nimmt der springdoc-`OpenApiCustomizer` des Backends (`config/OpenApiConfig`) als Schemas in die
     OpenAPI-Definition auf, damit auch ihre Typen generiert werden.
   - Basis-URL je Backend in `.env.development`/`.env.production`/`.env.e2e` (`VITE_LUNA_CORE_URL`,
-    `VITE_LUNA_TASK_URL`, `VITE_LUNA_ALERT_URL`, `VITE_LUNA_NOTE_URL`, `VITE_LUNA_APPOINTMENT_URL`).
+    `VITE_LUNA_TASK_URL`, `VITE_LUNA_ALERT_URL`, `VITE_LUNA_NOTE_URL`, `VITE_LUNA_APPOINTMENT_URL`, `VITE_LUNA_PROJECT_URL`).
   - Generierter Code wird **eingecheckt** und nie von Hand geändert (auch nicht von Prettier: `schema.d.ts` steht in
     `.prettierignore`). Bei API-Änderungen: Backend anpassen,
     Spec erzeugen, Wrapper neu generieren und im selben Commit mit einchecken.
@@ -577,7 +590,7 @@ void thatCreatingATaskShouldResultIntoAPersistedTask() {
     bewusste Ausnahme von der Regel „keine `.env`-Dateien committen“; Secrets gehören nie hinein.
   - Router und Stores entstehen erst nach der Anmeldung (`App`), damit der Router die wiederhergestellte Adresse liest.
   - In Tests ersetzt `fakeAuth()` (`src/test`) den `AuthContext`; `react-oidc-context` wird nicht gemockt.
-- **Routen** sind englisch (`/`, `/tasks`, `/notes`, `/calendar`, `/shopping`, `/finance`, `/monitoring`, `/alerts`;
+- **Routen** sind englisch (`/`, `/projects`, `/tasks`, `/notes`, `/calendar`, `/shopping`, `/finance`, `/monitoring`, `/alerts`;
   Details unter `/<bereich>/:id`) und stehen in
   `src/navigation.ts`.
 - **Sprache:** Start auf Deutsch; die Wahl im DE/EN-Umschalter wird im `localStorage` gemerkt.
@@ -590,7 +603,7 @@ void thatCreatingATaskShouldResultIntoAPersistedTask() {
   `@playwright/test` exakt gepinnt, ESLint/Prettier, Testnamen und given/when/then wie überall).
 - Getestet wird gegen eine **eigene Test-Umgebung** (`e2e/docker-compose.yml`, Projekt `luna-e2e`,
   `http://localhost:7180`): Traefik mit demselben Routing wie im Stack (ohne TLS), Frontend-Image (`MODE=e2e`,
-  `frontend/.env.e2e`), die Images von `luna-core`, `luna-task`, `luna-alert`, `luna-note`, `luna-appointment` und `luna-mail`, Keycloak mit Realm-Import, PostgreSQL, Kafka ohne TLS, ein
+  `frontend/.env.e2e`), die Images von `luna-core`, `luna-task`, `luna-alert`, `luna-note`, `luna-appointment`, `luna-project` und `luna-mail`, Keycloak mit Realm-Import, PostgreSQL, Kafka ohne TLS, ein
   Test-Mailserver (**GreenMail**, Tests senden per SMTP, `luna-mail` liest per IMAP) und ein
   **OpenAI-kompatibler KI-Stub** mit festen Antworten (deterministisch).
 - `npm test` baut die Images, startet die Umgebung, bereitet Keycloak vor (Weiterleitung auf Port 7180 und
@@ -615,7 +628,8 @@ Ports für Backends werden **ab 7080 fortlaufend** vergeben (7080 ist durch Keyc
 | `luna-note` | 7084 | `/api/luna-note` |
 | `luna-appointment` | 7085 | `/api/luna-appointment` |
 | `luna-mail` | 7086 | `/api/luna-mail` |
-| _nächstes Backend_ | 7087 | `/api/<backend-name>` |
+| `luna-project` | 7087 | `/api/luna-project` |
+| _nächstes Backend_ | 7088 | `/api/<backend-name>` |
 
 ## Betrieb
 
@@ -639,8 +653,8 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
   `swarm/infrastructure.yml` (Traefik, step-ca, PostgreSQL, Keycloak), `swarm/kafka.yml` (Kafka und `kafka-init`),
   `swarm/luna-core.yml` (Backend `luna-core`), `swarm/luna-task.yml`, `swarm/luna-alert.yml`, `swarm/luna-note.yml`,
   `swarm/luna-appointment.yml`
-  (Element-Services), `swarm/luna-mail.yml` (E-Mail-Abruf), `swarm/frontend.yml` (Frontend), weitere Backends je eine Datei `swarm/<backend>.yml`.
-  Deploy gemeinsam: `docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/luna-core.yml -c swarm/luna-task.yml -c swarm/luna-alert.yml -c swarm/luna-note.yml -c swarm/luna-appointment.yml -c swarm/luna-mail.yml -c swarm/frontend.yml [-c …] luna`
+  (Element-Services), `swarm/luna-project.yml` (Projekte), `swarm/luna-mail.yml` (E-Mail-Abruf), `swarm/frontend.yml` (Frontend), weitere Backends je eine Datei `swarm/<backend>.yml`.
+  Deploy gemeinsam: `docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/luna-core.yml -c swarm/luna-task.yml -c swarm/luna-alert.yml -c swarm/luna-note.yml -c swarm/luna-appointment.yml -c swarm/luna-project.yml -c swarm/luna-mail.yml -c swarm/frontend.yml [-c …] luna`
   (Pflichtvariablen siehe README).
   Kafka steht in einer eigenen Datei, weil sein Zertifikat erst erzeugt werden kann, wenn step-ca läuft.
 - **Image-Versionen** sind **exakt gepinnt** (aktuell Traefik `v3.7.19`, step-ca `0.30.2`, PostgreSQL `18.7`,
@@ -724,6 +738,7 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ├── luna-alert/      # Warnungen: verarbeitet Alert-Events von luna-core, Port 7083
 ├── luna-note/       # Notizen: verarbeitet Notiz-Events von luna-core, Port 7084
 ├── luna-appointment/ # Termine: verarbeitet Termin-Events von luna-core, Port 7085
+├── luna-project/    # Projekte: REST, Vorschläge von luna-core, Port 7087
 ├── luna-mail/       # Quelle E-Mail: holt neue E-Mails per IMAP, Port 7086
 ├── <backend-name>/  # Weitere Backends nach demselben Muster
 ├── e2e/             # E2E-Tests (Playwright) mit eigener Test-Umgebung (Docker Compose)
