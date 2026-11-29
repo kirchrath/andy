@@ -9,8 +9,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param alert          alerts of andy-alert (published)
  * @param project       projects of andy-project (consumed)
  * @param projectRetry  retry topic for failed projects of andy-project
+ * @param kafkaAlert      messages of foreign dead letter topics of andy-kafka (consumed)
+ * @param kafkaAlertRetry retry topic for failed messages of andy-kafka
  */
 @ConfigurationProperties("app.kafka.topics")
 public record TopicProperties(String coreAlert, String coreAlertRetry, String dlt, String alert,
-        String project, String projectRetry) {
+        String project, String projectRetry, String kafkaAlert, String kafkaAlertRetry) {
 }

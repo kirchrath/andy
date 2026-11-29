@@ -20,6 +20,14 @@ andy_core_alert ──► CoreAlertProjection ──► Alert ──► andy_ale
 3. Nach jedem Anlegen und jeder Änderung wird **nach dem Commit** der vollständige Stand als `AlertEventDto` auf
    `andy_alert_alert` veröffentlicht und ein Signal `AlertChangedDto` an `/topic/alerts` gesendet.
 
+**Zweite Quelle: Kafka.** `andy-kafka` liest die Dead-Letter-Topics fremder Kafka-Cluster und veröffentlicht jede
+Nachricht auf `andy_kafka_alert` (Kafka-API: `src/main/resources/kafka-api/andy-kafka.yaml`). `andy-alert` liest das
+Topic **direkt, ohne `andy-core`**, und legt je Nachricht einen offenen **Alert** `Alert(source = KAFKA, sourceId =
+Event-ID, …)` an: Titel = Topic, Meldung = `Exception-Klasse: Fehlertext`, `Topic: <Ursprungstopic>` und der (ggf.
+gekürzte) Inhalt, betroffenes System = Cluster, Schwere `WARNING`, Herkunft `KAFKA` (`from` = Cluster, `subject` =
+Topic), Bereich vom Cluster. Die Event-ID ist aus Cluster, Topic, Partition und Offset fest: eine Nachricht, die noch einmal
+ankommt, ändert nichts. Fehler gehen über `andy_alert_kafka_retry` in den DLT.
+
 Fehler werden über `andy_alert_alert_retry` wiederholt (Standard 10-mal, 10 s) und landen danach in `andy_alert_dlt`;
 nicht lesbare Events direkt im DLT. Die Core-DTOs werden aus `src/main/resources/kafka-api/andy-core.yaml` generiert.
 
@@ -32,10 +40,10 @@ nicht lesbare Events direkt im DLT. Die Core-DTOs werden aus `src/main/resources
 | `affectedSystem` | Text (optional) | Core-Event |
 | `status` | `OPEN`, `ACKNOWLEDGED`, `RESOLVED` | neu immer `OPEN` |
 | `acknowledgedDate`, `resolvedDate` | Zeitpunkt | beim Bestätigen bzw. Beheben |
-| `source`, `sourceId` | `CORE` + ID des Core-Alerts | Core-Event |
+| `source`, `sourceId` | `CORE` + ID des Core-Alerts, oder `KAFKA` + ID des Kafka-Events | Core-Event bzw. Event von `andy-kafka` |
 | `area` | `PERSONAL`, `WORK` (Lebensbereich) | Core-Event, danach **unveränderlich** (kein Update-Endpunkt ändert ihn, neuere Core-Versionen auch nicht) |
 | `projectId` | Projekt aus `andy-project` (optional, nur aus dem Bereich des Elements) | Core-Event; danach nur durch den Benutzer (`PUT /alerts/{id}/project`), neuere Core-Versionen ändern es nie |
-| `origin` | `source` (`MANUAL`, `MAIL`), bei E-Mails `from` und `subject` | Core-Event (`origin`), danach **unveränderlich**; fehlt bei Elementen aus der Zeit davor |
+| `origin` | `source` (`MANUAL`, `MAIL`, `KAFKA`), bei E-Mails `from` und `subject`, bei Kafka Cluster (`from`) und Topic (`subject`) | Core-Event (`origin`), danach **unveränderlich**; fehlt bei Elementen aus der Zeit davor |
 
 Für die Sortierung nach Schwere speichert der Service zusätzlich `severity_rank` (`CRITICAL` 0, `WARNING` 1,
 `INFO` 2), weil die Schwere selbst als Text gespeichert ist.
@@ -65,7 +73,7 @@ Wird ein Projekt abgelehnt, verliert jedes Element es (ohne `edited`; archiviert
 
 - **Stack:** [`swarm/andy-alert.yml`](../swarm/andy-alert.yml), Image `andy-alert:${ANDY_ALERT_VERSION}`.
 - **Secrets:** `andy_db_password` (`spring.datasource.password`), `kafka_andy_alert_password` (`app.kafka.password`).
-- **Kafka:** Benutzer `andy-alert`; liest `andy_core_alert`, `andy_project_project` (Kopie der Projekte), `andy_alert_project_retry`, `andy_alert_alert_retry` und `andy_alert_dlt`,
+- **Kafka:** Benutzer `andy-alert`; liest `andy_core_alert`, `andy_kafka_alert`, `andy_project_project` (Kopie der Projekte), `andy_alert_project_retry`, `andy_alert_alert_retry`, `andy_alert_kafka_retry` und `andy_alert_dlt`,
   schreibt `andy_alert_*`.
 
 ## Entwicklung

@@ -2,11 +2,11 @@
 # Sets up Andy in the Docker Swarm of this machine, for the first start and for every later one (idempotent).
 #
 #   ./setup.sh                  set up or update the stack; asks only for what is missing
-#   ./setup.sh --reconfigure    ask for all settings again (AI providers, host, mail accounts), current values as default
+#   ./setup.sh --reconfigure    ask for all settings again (AI providers, host, mail accounts, Kafka clusters), current values as default
 #   ./setup.sh --no-build       do not build the images (they have to exist in the versions of the pom.xml files)
 #
 # What it does: initializes the swarm, creates all secrets (generated passwords are shown once at the end), asks for
-# the AI providers, the mail accounts and the Outlook directory, builds the images, deploys the stack in the right order (step-ca first,
+# the AI providers, the mail accounts, the foreign Kafka clusters and the Outlook directory, builds the images, deploys the stack in the right order (step-ca first,
 # then the Kafka certificate, then everything), exports the root certificate of step-ca and offers to create the
 # Andy account in Keycloak. Non-secret answers are kept in .andy-setup.env (not checked in), secrets only in Docker.
 set -euo pipefail
@@ -19,9 +19,9 @@ ROOT_CERT_FILE=andy-root-ca.crt
 DOMAIN=andy.internal
 KEYCLOAK_LOCAL_URL=http://localhost:7080/auth
 KEYCLOAK_REALM=andy
-KAFKA_SERVICES=(core task alert note appointment project mail)
-STACK_FILES=(infrastructure kafka andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail frontend)
-BACKENDS=(andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail)
+KAFKA_SERVICES=(core task alert note appointment project mail kafka)
+STACK_FILES=(infrastructure kafka andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka frontend)
+BACKENDS=(andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka)
 READY_TIMEOUT_SECONDS=600
 
 reconfigure=false
@@ -232,6 +232,43 @@ restart_outdated_services() {
   done
 }
 
+# Builds kafka-sources.yml from the answers and stores it as the secret kafka_sources_v<n>. No cluster is fine: the
+# service then reads nothing.
+create_kafka_sources_secret() {
+  local version=$1 yaml='app:
+  sources:
+    clusters:' name servers area topic_pattern username password count=0
+  echo "Fremde Kafka-Cluster für andy-kafka (Warnungen aus deren dlt-Topics; leerer Name beendet die Eingabe):"
+  while true; do
+    read -r -p "  Name des Clusters (z. B. partner): " name
+    [[ -z "$name" ]] && break
+    [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "  Nur Buchstaben, Ziffern, - und _ erlaubt."; continue; }
+    read -r -p "  Bootstrap-Server (host:port, mehrere mit Komma): " servers
+    [[ -n "$servers" ]] || { echo "  Die Adresse fehlt."; continue; }
+    read -r -p "  Lebensbereich (PERSONAL oder WORK): " area
+    [[ "$area" =~ ^(PERSONAL|WORK)$ ]] || { echo "  Der Lebensbereich muss PERSONAL oder WORK sein."; continue; }
+    read -r -p "  Topic-Muster (Regex, leer = alle Topics, die auf dlt enden): " topic_pattern
+    read -r -p "  Benutzer (SASL/PLAIN über TLS, leer = ohne Anmeldung): " username
+    yaml+=$'\n'"      ${name}:"
+    yaml+=$'\n'"        bootstrap-servers: \"$(json_escape "$servers")\""
+    yaml+=$'\n'"        area: ${area}"
+    [[ -n "$topic_pattern" ]] && yaml+=$'\n'"        topic-pattern: \"$(json_escape "$topic_pattern")\""
+    if [[ -n "$username" ]]; then
+      password="$(ask_secret "  Passwort")"
+      yaml+=$'\n'"        properties:"
+      yaml+=$'\n'"          security.protocol: SASL_SSL"
+      yaml+=$'\n'"          sasl.mechanism: PLAIN"
+      yaml+=$'\n'"          sasl.jaas.config: \"org.apache.kafka.common.security.plain.PlainLoginModule required username=\\\"$(json_escape "$username")\\\" password=\\\"$(json_escape "$password")\\\";\""
+    fi
+    count=$((count + 1))
+  done
+  [[ "$count" -gt 0 ]] || yaml='app:
+  sources:
+    clusters: {}'
+  printf '%s\n' "$yaml" | docker secret create "kafka_sources_v${version}" - > /dev/null
+  echo "  created secret kafka_sources_v${version}"
+}
+
 create_keycloak_user() {
   local admin_password=$1 username email first_name last_name password token existing
   echo "Andy-Konto in Keycloak (Realm '$KEYCLOAK_REALM'):"
@@ -307,6 +344,16 @@ elif [[ "$reconfigure" == true ]] && ask_yes_no "Neue Version der E-Mail-Konten 
   create_mail_accounts_secret "$mail_version"
 fi
 export ANDY_MAIL_ACCOUNTS_VERSION="$mail_version"
+
+sources_version="$(latest_secret_version kafka_sources)"
+if [[ "$sources_version" -eq 0 ]]; then
+  create_kafka_sources_secret 1
+  sources_version=1
+elif [[ "$reconfigure" == true ]] && ask_yes_no "Neue Version der fremden Kafka-Cluster anlegen (aktuell v$sources_version)?" n; then
+  sources_version=$((sources_version + 1))
+  create_kafka_sources_secret "$sources_version"
+fi
+export ANDY_KAFKA_SOURCES_VERSION="$sources_version"
 
 log "Versionen"
 for backend in "${BACKENDS[@]}"; do

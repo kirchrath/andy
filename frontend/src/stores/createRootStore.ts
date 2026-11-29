@@ -5,6 +5,7 @@ import {
   createAndyAppointmentPushConnector,
   createAndyCoreClient,
   createAndyCorePushConnector,
+  createAndyKafkaClient,
   createAndyNoteClient,
   createAndyNotePushConnector,
   createAndyProjectClient,
@@ -29,5 +30,6 @@ export function createRootStore(tokenSource: TokenSource, env: ImportMetaEnv = i
     connectAndyAppointmentPush: createAndyAppointmentPushConnector(env.VITE_ANDY_APPOINTMENT_URL, tokenSource),
     andyProjectClient: createAndyProjectClient(env.VITE_ANDY_PROJECT_URL, tokenSource),
     connectAndyProjectPush: createAndyProjectPushConnector(env.VITE_ANDY_PROJECT_URL, tokenSource),
+    andyKafkaClient: createAndyKafkaClient(env.VITE_ANDY_KAFKA_URL, tokenSource),
   });
 }

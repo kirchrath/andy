@@ -44,6 +44,8 @@ public interface AlertMapper {
 
     LifeArea toEntity(de.kirchrath.andy.alert.dto.core.LifeAreaDto area);
 
+    LifeArea toEntity(de.kirchrath.andy.alert.dto.kafka.LifeAreaDto area);
+
     @Mapping(target = "source", source = "originSource")
     @Mapping(target = "from", source = "originFrom")
     @Mapping(target = "subject", source = "originSubject")

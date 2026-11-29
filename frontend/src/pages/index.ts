@@ -8,6 +8,7 @@ export * from './ElementOrigin';
 export * from './elementTypes';
 export * from './InboundEventList';
 export * from './InboundEventText';
+export * from './KafkaSourcesPage';
 export * from './LifeArea';
 export * from './NoteDetailPage';
 export * from './NoteListPage';

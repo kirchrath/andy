@@ -261,6 +261,19 @@ Umschalter der Lebensbereiche.
 - **Smartphone:** Liste und Schnelleingabe wie gezeigt; die Details folgen dem Muster der anderen Detailseiten
   (eine Spalte, Elemente untereinander).
 
+## Kafka-Quellen
+
+- **Route:** `/kafka` (Navigation „Kafka-Quellen“, letzter Punkt). Kein eigenes Wireframe: die Seite nutzt die Liste der
+  Projekte (Box mit Einträgen).
+- **Liste:** je eingerichtetem Cluster (aus `andy-kafka`) Name, Server, Topic-Muster, Bereichs-Symbol, Zustand
+  („In Ordnung“ / „Fehler“ mit Anzahl und letzter Fehlermeldung, nur wenn eingeschaltet) und „Zuletzt gelesen“. Die
+  Zugangsdaten gibt es im Frontend nicht. Der Bereichsfilter und ausgeblendete Bereiche gelten auch hier.
+- **Schalter** je Cluster („An“/„Aus“, `role="switch"`): `PUT /clusters/{name}/enabled`; abgeschaltete Cluster sind
+  ausgegraut. Nach dem Einschalten geht es dort weiter, wo der Cluster aufgehört hat.
+- **Aktualisierung:** `andy-kafka` hat keinen Push; die Seite lädt beim Öffnen, alle 10 Sekunden und über den Button
+  „Aktualisieren“ neu.
+- **Herkunft von Warnungen aus Kafka:** „Aus einem Kafka-Topic angelegt“ mit Cluster und Topic.
+
 ## Offen (_TODO_)
 
 - Monitoring als ein Eintrag oder später mit Unterpunkten (Heimnetz & Server, Smart Home & Energie,

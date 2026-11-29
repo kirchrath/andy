@@ -18,6 +18,7 @@
     "finance": "Finances & contracts",
     "monitoring": "Monitoring",
     "alerts": "Alerts",
+    "kafka": "Kafka sources",
     "projects": "Projects"
   },
   "language": {
@@ -456,7 +457,30 @@
     "invalid": "Andy could not accept the project. Check your input and try again.",
     "failed": "Creating failed. Your input is kept – try again in a moment."
   },
+  "kafkaSources": {
+    "title": "Kafka sources",
+    "lead": "Foreign Kafka clusters whose dlt topics Andy turns into alerts. Clusters that are switched off are not read and continue where they stopped when switched on.",
+    "refresh": "Refresh",
+    "empty": "No Kafka clusters are set up.",
+    "servers": "Servers: {{servers}}",
+    "pattern": "Topics: {{pattern}}",
+    "enabledLabel": "Read {{name}}",
+    "status": {
+      "OK": "OK",
+      "FAILED": "Failed"
+    },
+    "on": "On",
+    "off": "Off",
+    "lastPolled": "Last read",
+    "failures": "{{count}} failures in a row",
+    "loadError": "The Kafka sources could not be loaded.",
+    "retry": "Try again",
+    "actionFailed": "The switch could not be changed. Try again in a moment."
+  },
   "elementOrigin": {
+    "KAFKA": "Created from a Kafka topic",
+    "cluster": "Cluster: {{cluster}}",
+    "topic": "Topic: {{topic}}",
     "MANUAL": "Recognised from the quick input",
     "MAIL": "Recognised from an email",
     "unknown": "Recognised by Andy from an input",
