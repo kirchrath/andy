@@ -18,7 +18,7 @@ test('that an appointment input should result into an appointment that can be ed
   await submitInput(page, `Dentist tomorrow at ten ${marker}`);
 
   // then
-  // The appointment appears through the push signal of luna-appointment; the list is never polled.
+  // The appointment appears through the push signal of andy-appointment; the list is never polled.
   const appointment = page.getByRole('listitem').filter({ hasText: marker });
   await expect(appointment).toBeVisible();
   await expect(appointment.getByText('Practice at the market')).toBeVisible();

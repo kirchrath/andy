@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { ProjectDto, ProjectDataDto } from '../api';
 import { fakeRootStore, PROJECT, renderApp } from '../test';
 
-type ProjectResponse = Awaited<ReturnType<ReturnType<typeof fakeRootStore>['lunaProject']['PUT']>>;
+type ProjectResponse = Awaited<ReturnType<ReturnType<typeof fakeRootStore>['andyProject']['PUT']>>;
 
 function response(project: ProjectDto | undefined, status = 200): ProjectResponse {
   return { data: project, error: undefined, response: new Response(null, { status }) };
@@ -43,7 +43,7 @@ describe('ProjectDetailPage', () => {
     await screen.findByRole('heading', { level: 1, name: 'Move' });
 
     // then
-    expect(fakes.lunaProject.GET).toHaveBeenCalledWith('/projects/{id}', { params: { path: { id: 'project-1' } } });
+    expect(fakes.andyProject.GET).toHaveBeenCalledWith('/projects/{id}', { params: { path: { id: 'project-1' } } });
     expect(screen.getByLabelText('Name')).toHaveValue('Move');
     expect(screen.getByLabelText('Beschreibung (optional)')).toHaveValue('Flat in Cologne');
     expect(screen.getByText('Bereich: Privat')).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe('ProjectDetailPage', () => {
   it('that failing elements should result into an error hint', async () => {
     // given
     const fakes = fakeRootStore(undefined, { project: PROJECT });
-    fakes.lunaTask.GET.mockRejectedValueOnce(new Error('offline'));
+    fakes.andyTask.GET.mockRejectedValueOnce(new Error('offline'));
 
     // when
     await renderApp('/projects/project-1', { rootStore: fakes.rootStore });
@@ -75,8 +75,8 @@ describe('ProjectDetailPage', () => {
 
   it('that saving changes should result into an update with the loaded version', async () => {
     // given
-    const { lunaProject } = await renderLoaded();
-    lunaProject.PUT.mockResolvedValueOnce(
+    const { andyProject } = await renderLoaded();
+    andyProject.PUT.mockResolvedValueOnce(
       response({ data: { ...PROJECT.data, name: 'Move 2026' }, audit: { ...PROJECT.audit, version: 3 } }),
     );
 
@@ -87,7 +87,7 @@ describe('ProjectDetailPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
     // then
-    expect(lunaProject.PUT).toHaveBeenCalledWith('/projects/{id}', {
+    expect(andyProject.PUT).toHaveBeenCalledWith('/projects/{id}', {
       params: { path: { id: 'project-1' } },
       body: { name: 'Move 2026', version: 2 },
     });
@@ -96,7 +96,7 @@ describe('ProjectDetailPage', () => {
 
   it('that saving without a name should result into a hint and no update', async () => {
     // given
-    const { lunaProject } = await renderLoaded();
+    const { andyProject } = await renderLoaded();
 
     // when
     await userEvent.clear(screen.getByLabelText('Name'));
@@ -104,7 +104,7 @@ describe('ProjectDetailPage', () => {
 
     // then
     expect(screen.getByText('Bitte gib einen Namen ein.')).toBeInTheDocument();
-    expect(lunaProject.PUT).not.toHaveBeenCalled();
+    expect(andyProject.PUT).not.toHaveBeenCalled();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Verwerfen' }));
@@ -116,8 +116,8 @@ describe('ProjectDetailPage', () => {
 
   it('that a conflict should result into a hint that reloads the current version', async () => {
     // given
-    const { lunaProject } = await renderLoaded();
-    lunaProject.PUT.mockResolvedValueOnce(response(undefined, 409));
+    const { andyProject } = await renderLoaded();
+    andyProject.PUT.mockResolvedValueOnce(response(undefined, 409));
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
     const hint = await screen.findByText('Das Projekt wurde inzwischen geändert oder der Name ist schon vergeben.');
 
@@ -130,11 +130,11 @@ describe('ProjectDetailPage', () => {
 
   it('that invalid and failing saves should result into error messages', async () => {
     // given
-    const { lunaProject } = await renderLoaded();
-    lunaProject.PUT.mockResolvedValueOnce(response(undefined, 400));
+    const { andyProject } = await renderLoaded();
+    andyProject.PUT.mockResolvedValueOnce(response(undefined, 400));
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
-    expect(await screen.findByText(/Luna konnte die Änderungen nicht annehmen/)).toBeInTheDocument();
-    lunaProject.PUT.mockResolvedValueOnce(response(undefined, 500));
+    expect(await screen.findByText(/Andy konnte die Änderungen nicht annehmen/)).toBeInTheDocument();
+    andyProject.PUT.mockResolvedValueOnce(response(undefined, 500));
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
@@ -145,18 +145,18 @@ describe('ProjectDetailPage', () => {
 
   it('that archiving and reactivating should result into requests to the matching endpoints', async () => {
     // given
-    const { lunaProject } = await renderLoaded();
-    lunaProject.POST.mockResolvedValueOnce(response(withStatus('ARCHIVED')));
+    const { andyProject } = await renderLoaded();
+    andyProject.POST.mockResolvedValueOnce(response(withStatus('ARCHIVED')));
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Archivieren' }));
 
     // then
-    expect(lunaProject.POST).toHaveBeenCalledWith('/projects/{id}/archive', {
+    expect(andyProject.POST).toHaveBeenCalledWith('/projects/{id}/archive', {
       params: { path: { id: 'project-1' } },
     });
     await userEvent.click(await screen.findByRole('button', { name: 'Wieder aktivieren' }));
-    expect(lunaProject.POST).toHaveBeenCalledWith('/projects/{id}/reactivate', {
+    expect(andyProject.POST).toHaveBeenCalledWith('/projects/{id}/reactivate', {
       params: { path: { id: 'project-1' } },
     });
   });
@@ -173,16 +173,16 @@ describe('ProjectDetailPage', () => {
 
   it('that a proposal should result into a form to confirm or reject it', async () => {
     // given
-    const { lunaProject } = await renderLoaded(withStatus('PROPOSED'));
-    lunaProject.POST.mockResolvedValueOnce(response(withStatus('ACTIVE')));
+    const { andyProject } = await renderLoaded(withStatus('PROPOSED'));
+    andyProject.POST.mockResolvedValueOnce(response(withStatus('ACTIVE')));
 
-    expect(screen.getByText(/Dieses Projekt hat Luna vorgeschlagen/)).toBeInTheDocument();
+    expect(screen.getByText(/Dieses Projekt hat Andy vorgeschlagen/)).toBeInTheDocument();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Bestätigen' }));
 
     // then
-    expect(lunaProject.POST).toHaveBeenCalledWith('/projects/{id}/confirm', {
+    expect(andyProject.POST).toHaveBeenCalledWith('/projects/{id}/confirm', {
       params: { path: { id: 'project-1' } },
     });
     expect(await screen.findByRole('button', { name: 'Archivieren' })).toBeInTheDocument();
@@ -190,14 +190,14 @@ describe('ProjectDetailPage', () => {
 
   it('that rejecting a proposal and a rejected project should result into no further actions', async () => {
     // given
-    const { lunaProject } = await renderLoaded(withStatus('PROPOSED'));
-    lunaProject.POST.mockResolvedValueOnce(response(withStatus('REJECTED')));
+    const { andyProject } = await renderLoaded(withStatus('PROPOSED'));
+    andyProject.POST.mockResolvedValueOnce(response(withStatus('REJECTED')));
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Ablehnen' }));
 
     // then
-    expect(lunaProject.POST).toHaveBeenCalledWith('/projects/{id}/reject', {
+    expect(andyProject.POST).toHaveBeenCalledWith('/projects/{id}/reject', {
       params: { path: { id: 'project-1' } },
     });
     const buttons = await screen.findByText('Abgelehnt', { selector: '.tag' });
@@ -208,8 +208,8 @@ describe('ProjectDetailPage', () => {
 
   it('that a failed status change should result into an error', async () => {
     // given
-    const { lunaProject } = await renderLoaded();
-    lunaProject.POST.mockResolvedValueOnce(response(undefined, 409));
+    const { andyProject } = await renderLoaded();
+    andyProject.POST.mockResolvedValueOnce(response(undefined, 409));
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Archivieren' }));
@@ -232,7 +232,7 @@ describe('ProjectDetailPage', () => {
   it('that a failed load should result into an error with retry', async () => {
     // given
     const fakes = fakeRootStore(undefined, { project: PROJECT });
-    fakes.lunaProject.GET.mockRejectedValueOnce(new Error('offline'));
+    fakes.andyProject.GET.mockRejectedValueOnce(new Error('offline'));
     await renderApp('/projects/project-1', { rootStore: fakes.rootStore });
     const message = await screen.findByText('Das Projekt konnte nicht geladen werden.');
 
@@ -247,7 +247,7 @@ describe('ProjectDetailPage', () => {
   it('that loading should result into a progress bar', async () => {
     // given
     const fakes = fakeRootStore(undefined, { project: PROJECT });
-    fakes.lunaProject.GET.mockReturnValueOnce(new Promise(() => undefined) as never);
+    fakes.andyProject.GET.mockReturnValueOnce(new Promise(() => undefined) as never);
 
     // when
     await renderApp('/projects/project-1', { rootStore: fakes.rootStore });

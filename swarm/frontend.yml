@@ -1,32 +1,32 @@
-# Luna frontend (nginx with the static build).
+# Andy frontend (nginx with the static build).
 #
-# Build the image first: docker build --platform linux/amd64 -t luna-frontend:<version> frontend
+# Build the image first: docker build --platform linux/amd64 -t andy-frontend:<version> frontend
 # Deploy together with the other stack files:
-#   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/luna-core.yml \
-#     -c swarm/luna-task.yml -c swarm/luna-alert.yml -c swarm/luna-note.yml -c swarm/luna-appointment.yml -c swarm/luna-project.yml \
-#     -c swarm/luna-mail.yml -c swarm/frontend.yml luna
+#   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml \
+#     -c swarm/andy-task.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml \
+#     -c swarm/andy-mail.yml -c swarm/frontend.yml andy
 #
-# Required variable: LUNA_FRONTEND_VERSION (see README.md).
+# Required variable: ANDY_FRONTEND_VERSION (see README.md).
 
 services:
   frontend:
-    image: luna-frontend:${LUNA_FRONTEND_VERSION:?set LUNA_FRONTEND_VERSION to the version of the frontend image}
+    image: andy-frontend:${ANDY_FRONTEND_VERSION:?set ANDY_FRONTEND_VERSION to the version of the frontend image}
     volumes:
       - /etc/localtime:/etc/localtime:ro
     networks:
-      - luna
+      - andy
     deploy:
       labels:
         traefik.enable: "true"
-        # Every request to luna.internal that no other rule (/api/…, /auth) claims goes to the frontend;
+        # Every request to andy.internal that no other rule (/api/…, /auth) claims goes to the frontend;
         # Traefik prefers longer rules, so this router has the lowest priority.
-        traefik.http.routers.frontend.rule: Host(`luna.internal`)
+        traefik.http.routers.frontend.rule: Host(`andy.internal`)
         traefik.http.routers.frontend.entrypoints: websecure
         traefik.http.routers.frontend.tls.certresolver: stepca
         traefik.http.services.frontend.loadbalancer.server.port: "8080"
 
 networks:
-  luna:
-    name: luna
+  andy:
+    name: andy
     driver: overlay
     attachable: true

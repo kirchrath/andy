@@ -1,8 +1,8 @@
 import { makeAutoObservable, reaction } from 'mobx';
 
 import type {
-  LunaProjectClient,
-  LunaProjectPushConnector,
+  AndyProjectClient,
+  AndyProjectPushConnector,
   ProjectListItemDto,
   ProjectStatusDto,
   PushConnection,
@@ -11,7 +11,7 @@ import type { ConnectionState } from './InboundEventStore';
 import type { LifeAreaStore } from './LifeAreaStore';
 
 export const PROJECT_PAGE_SIZE = 20;
-/** Largest page luna-project returns; a refresh of more visible entries is limited to it. */
+/** Largest page andy-project returns; a refresh of more visible entries is limited to it. */
 export const PROJECT_MAX_PAGE_SIZE = 100;
 const LIST_PATH = '/projects';
 const CONFIRM_PATH = '/projects/{id}/confirm';
@@ -33,15 +33,15 @@ export class ProjectListStore {
   private _actionError = false;
   private _connection: ConnectionState = 'idle';
 
-  private readonly client: LunaProjectClient;
-  private readonly connectPush: LunaProjectPushConnector;
+  private readonly client: AndyProjectClient;
+  private readonly connectPush: AndyProjectPushConnector;
   private readonly lifeAreaStore: LifeAreaStore;
   private pushConnection: PushConnection | null = null;
   private wasConnected = false;
   /** Only the response of the latest request is shown, e.g. after switching the filter quickly. */
   private latestRequest = 0;
 
-  constructor(client: LunaProjectClient, connectPush: LunaProjectPushConnector, lifeAreaStore: LifeAreaStore) {
+  constructor(client: AndyProjectClient, connectPush: AndyProjectPushConnector, lifeAreaStore: LifeAreaStore) {
     this.client = client;
     this.connectPush = connectPush;
     this.lifeAreaStore = lifeAreaStore;

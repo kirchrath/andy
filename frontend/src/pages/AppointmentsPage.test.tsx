@@ -87,14 +87,14 @@ describe('AppointmentsPage', () => {
 
   it('that opening the appointments should result into the upcoming appointments grouped by day', async () => {
     // when
-    const { lunaAppointment } = await renderPage();
+    const { andyAppointment } = await renderPage();
 
     // then
     expect(screen.getByRole('heading', { level: 1, name: 'Termine' })).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Privat' })).not.toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Kommend' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Liste' })).toHaveAttribute('aria-pressed', 'true');
-    expect(lunaAppointment.GET).toHaveBeenCalledWith('/appointments', {
+    expect(andyAppointment.GET).toHaveBeenCalledWith('/appointments', {
       params: { query: { page: 0, size: 20, period: 'UPCOMING' } },
     });
     const today = day(/^Heute, /);
@@ -126,13 +126,13 @@ describe('AppointmentsPage', () => {
 
   it('that choosing past appointments should result into the latest day first', async () => {
     // given
-    const { lunaAppointment } = await renderPage();
+    const { andyAppointment } = await renderPage();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Vergangen' }));
 
     // then
-    expect(lunaAppointment.GET).toHaveBeenLastCalledWith('/appointments', {
+    expect(andyAppointment.GET).toHaveBeenLastCalledWith('/appointments', {
       params: { query: { page: 0, size: 20, period: 'PAST' } },
     });
     await waitFor(() => {
@@ -143,16 +143,16 @@ describe('AppointmentsPage', () => {
 
   it('that loading more should result into the next page', async () => {
     // given
-    const { lunaAppointment } = await renderPage();
+    const { andyAppointment } = await renderPage();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Mehr laden' }));
 
     // then
-    expect(lunaAppointment.GET).toHaveBeenLastCalledWith('/appointments', {
+    expect(andyAppointment.GET).toHaveBeenLastCalledWith('/appointments', {
       params: { query: { page: 0, size: 20, period: 'UPCOMING' } },
     });
-    expect(lunaAppointment.GET).toHaveBeenCalledTimes(2);
+    expect(andyAppointment.GET).toHaveBeenCalledTimes(2);
   });
 
   it('that no appointments should result into a hint for the period', async () => {
@@ -166,7 +166,7 @@ describe('AppointmentsPage', () => {
   it('that a failed load should result into an error with retry', async () => {
     // given
     const fakes = fakeRootStore();
-    fakes.lunaAppointment.GET.mockRejectedValueOnce(new Error('network down'));
+    fakes.andyAppointment.GET.mockRejectedValueOnce(new Error('network down'));
     await renderApp('/calendar', { rootStore: fakes.rootStore });
     const message = await screen.findByText('Die Termine konnten nicht geladen werden.');
 
@@ -174,7 +174,7 @@ describe('AppointmentsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
 
     // then
-    expect(fakes.lunaAppointment.GET).toHaveBeenCalledTimes(2);
+    expect(fakes.andyAppointment.GET).toHaveBeenCalledTimes(2);
     expect(message).not.toBeInTheDocument();
   });
 
@@ -188,7 +188,7 @@ describe('AppointmentsPage', () => {
     });
 
     // then
-    expect(screen.getByText('Live-Aktualisierung unterbrochen – Luna verbindet sich neu.')).toBeInTheDocument();
+    expect(screen.getByText('Live-Aktualisierung unterbrochen – Andy verbindet sich neu.')).toBeInTheDocument();
 
     // when
     unmount();
@@ -201,7 +201,7 @@ describe('AppointmentsPage', () => {
 
   it('that switching to the month should result into a remembered month view of the current month', async () => {
     // given
-    const { lunaAppointment } = await renderPage();
+    const { andyAppointment } = await renderPage();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Monat' }));
@@ -209,7 +209,7 @@ describe('AppointmentsPage', () => {
     // then
     expect(readPreference(STORAGE_KEYS.appointmentView)).toBe('month');
     const grid = await screen.findByRole('grid', { name: 'November 2026' });
-    expect(lunaAppointment.GET).toHaveBeenLastCalledWith('/appointments/range', {
+    expect(andyAppointment.GET).toHaveBeenLastCalledWith('/appointments/range', {
       params: { query: { from: new Date(2026, 10, 1).toISOString(), to: new Date(2026, 11, 1).toISOString() } },
     });
     expect(
@@ -277,7 +277,7 @@ describe('AppointmentsPage', () => {
     // given
     writePreference(STORAGE_KEYS.appointmentView, 'month');
     const fakes = fakeRootStore();
-    fakes.lunaAppointment.GET.mockRejectedValueOnce(new Error('network down'));
+    fakes.andyAppointment.GET.mockRejectedValueOnce(new Error('network down'));
     await renderApp('/calendar', { rootStore: fakes.rootStore });
     await screen.findByText('Die Termine konnten nicht geladen werden.');
     act(() => {
@@ -288,8 +288,8 @@ describe('AppointmentsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
 
     // then
-    expect(fakes.lunaAppointment.GET).toHaveBeenCalledTimes(2);
-    expect(screen.getByText('Live-Aktualisierung unterbrochen – Luna verbindet sich neu.')).toBeInTheDocument();
+    expect(fakes.andyAppointment.GET).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Live-Aktualisierung unterbrochen – Andy verbindet sich neu.')).toBeInTheDocument();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Liste' }));

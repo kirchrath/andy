@@ -1,0 +1,28 @@
+spring:
+  config:
+    import: optional:configtree:/run/secrets/
+  datasource:
+    url: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_core
+    username: andy
+  kafka:
+    bootstrap-servers: kafka:9094
+    ssl:
+      trust-store-location: file:/step/certs/root_ca.crt
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://andy.internal/auth/realms/andy
+          jwk-set-uri: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
+
+app:
+  cors:
+    # Traefik forwards the WebSocket handshake with X-Forwarded-Proto wss, so the own origin never matches the computed
+    # URL; it is therefore allowed explicitly.
+    allowed-origins: https://andy.internal
+  ai:
+    # One provider per life area. Type, base URL and model come from the environment (APP_AI_PROVIDERS_<AREA>_TYPE,
+    # _BASE_URL, _MODEL), the API key from the secret andy_core_ai_<area>_api_key.
+    areas:
+      PERSONAL: personal
+      WORK: work

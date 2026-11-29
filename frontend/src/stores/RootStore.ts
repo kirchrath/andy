@@ -1,16 +1,16 @@
 import type {
-  LunaAlertClient,
-  LunaAlertPushConnector,
-  LunaAppointmentClient,
-  LunaAppointmentPushConnector,
-  LunaCoreClient,
-  LunaCorePushConnector,
-  LunaNoteClient,
-  LunaNotePushConnector,
-  LunaProjectClient,
-  LunaProjectPushConnector,
-  LunaTaskClient,
-  LunaTaskPushConnector,
+  AndyAlertClient,
+  AndyAlertPushConnector,
+  AndyAppointmentClient,
+  AndyAppointmentPushConnector,
+  AndyCoreClient,
+  AndyCorePushConnector,
+  AndyNoteClient,
+  AndyNotePushConnector,
+  AndyProjectClient,
+  AndyProjectPushConnector,
+  AndyTaskClient,
+  AndyTaskPushConnector,
 } from '../api';
 import { AlertListStore } from './AlertListStore';
 import { AlertStore } from './AlertStore';
@@ -29,18 +29,18 @@ import { TaskListStore } from './TaskListStore';
 import { TaskStore } from './TaskStore';
 
 export interface RootStoreDependencies {
-  lunaCoreClient: LunaCoreClient;
-  connectLunaCorePush: LunaCorePushConnector;
-  lunaTaskClient: LunaTaskClient;
-  connectLunaTaskPush: LunaTaskPushConnector;
-  lunaAlertClient: LunaAlertClient;
-  connectLunaAlertPush: LunaAlertPushConnector;
-  lunaNoteClient: LunaNoteClient;
-  connectLunaNotePush: LunaNotePushConnector;
-  lunaAppointmentClient: LunaAppointmentClient;
-  connectLunaAppointmentPush: LunaAppointmentPushConnector;
-  lunaProjectClient: LunaProjectClient;
-  connectLunaProjectPush: LunaProjectPushConnector;
+  andyCoreClient: AndyCoreClient;
+  connectAndyCorePush: AndyCorePushConnector;
+  andyTaskClient: AndyTaskClient;
+  connectAndyTaskPush: AndyTaskPushConnector;
+  andyAlertClient: AndyAlertClient;
+  connectAndyAlertPush: AndyAlertPushConnector;
+  andyNoteClient: AndyNoteClient;
+  connectAndyNotePush: AndyNotePushConnector;
+  andyAppointmentClient: AndyAppointmentClient;
+  connectAndyAppointmentPush: AndyAppointmentPushConnector;
+  andyProjectClient: AndyProjectClient;
+  connectAndyProjectPush: AndyProjectPushConnector;
 }
 
 /**
@@ -65,46 +65,46 @@ export class RootStore {
   readonly projectElementsStore: ProjectElementsStore;
 
   constructor({
-    lunaCoreClient,
-    connectLunaCorePush,
-    lunaTaskClient,
-    connectLunaTaskPush,
-    lunaAlertClient,
-    connectLunaAlertPush,
-    lunaNoteClient,
-    connectLunaNotePush,
-    lunaAppointmentClient,
-    connectLunaAppointmentPush,
-    lunaProjectClient,
-    connectLunaProjectPush,
+    andyCoreClient,
+    connectAndyCorePush,
+    andyTaskClient,
+    connectAndyTaskPush,
+    andyAlertClient,
+    connectAndyAlertPush,
+    andyNoteClient,
+    connectAndyNotePush,
+    andyAppointmentClient,
+    connectAndyAppointmentPush,
+    andyProjectClient,
+    connectAndyProjectPush,
   }: RootStoreDependencies) {
     this.lifeAreaStore = new LifeAreaStore();
-    this.inboundEventStore = new InboundEventStore(lunaCoreClient, connectLunaCorePush, this.lifeAreaStore);
-    this.taskListStore = new TaskListStore(lunaTaskClient, connectLunaTaskPush, this.lifeAreaStore);
-    this.taskStore = new TaskStore(lunaTaskClient);
-    this.alertListStore = new AlertListStore(lunaAlertClient, connectLunaAlertPush, this.lifeAreaStore);
-    this.alertStore = new AlertStore(lunaAlertClient);
-    this.noteListStore = new NoteListStore(lunaNoteClient, connectLunaNotePush, this.lifeAreaStore);
-    this.noteStore = new NoteStore(lunaNoteClient);
+    this.inboundEventStore = new InboundEventStore(andyCoreClient, connectAndyCorePush, this.lifeAreaStore);
+    this.taskListStore = new TaskListStore(andyTaskClient, connectAndyTaskPush, this.lifeAreaStore);
+    this.taskStore = new TaskStore(andyTaskClient);
+    this.alertListStore = new AlertListStore(andyAlertClient, connectAndyAlertPush, this.lifeAreaStore);
+    this.alertStore = new AlertStore(andyAlertClient);
+    this.noteListStore = new NoteListStore(andyNoteClient, connectAndyNotePush, this.lifeAreaStore);
+    this.noteStore = new NoteStore(andyNoteClient);
     this.appointmentListStore = new AppointmentListStore(
-      lunaAppointmentClient,
-      connectLunaAppointmentPush,
+      andyAppointmentClient,
+      connectAndyAppointmentPush,
       this.lifeAreaStore,
     );
     this.appointmentMonthStore = new AppointmentMonthStore(
-      lunaAppointmentClient,
-      connectLunaAppointmentPush,
+      andyAppointmentClient,
+      connectAndyAppointmentPush,
       this.lifeAreaStore,
     );
-    this.appointmentStore = new AppointmentStore(lunaAppointmentClient);
-    this.projectCatalogStore = new ProjectCatalogStore(lunaProjectClient, connectLunaProjectPush);
-    this.projectListStore = new ProjectListStore(lunaProjectClient, connectLunaProjectPush, this.lifeAreaStore);
-    this.projectStore = new ProjectStore(lunaProjectClient);
+    this.appointmentStore = new AppointmentStore(andyAppointmentClient);
+    this.projectCatalogStore = new ProjectCatalogStore(andyProjectClient, connectAndyProjectPush);
+    this.projectListStore = new ProjectListStore(andyProjectClient, connectAndyProjectPush, this.lifeAreaStore);
+    this.projectStore = new ProjectStore(andyProjectClient);
     this.projectElementsStore = new ProjectElementsStore(
-      lunaTaskClient,
-      lunaAppointmentClient,
-      lunaNoteClient,
-      lunaAlertClient,
+      andyTaskClient,
+      andyAppointmentClient,
+      andyNoteClient,
+      andyAlertClient,
     );
   }
 }

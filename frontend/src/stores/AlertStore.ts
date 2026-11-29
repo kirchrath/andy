@@ -1,6 +1,6 @@
 import { makeAutoObservable } from 'mobx';
 
-import type { AlertDto, LunaAlertClient } from '../api';
+import type { AlertDto, AndyAlertClient } from '../api';
 import type { LoadState } from './TaskStore';
 
 const ALERT_PATH = '/alerts/{id}';
@@ -22,9 +22,9 @@ export class AlertStore {
   private _statusError = false;
   private _projectError = false;
 
-  private readonly client: LunaAlertClient;
+  private readonly client: AndyAlertClient;
 
-  constructor(client: LunaAlertClient) {
+  constructor(client: AndyAlertClient) {
     this.client = client;
     makeAutoObservable<AlertStore, 'client'>(this, { client: false });
   }

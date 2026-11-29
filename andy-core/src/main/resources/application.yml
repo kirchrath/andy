@@ -1,0 +1,121 @@
+spring:
+  application:
+    name: andy-core
+    version: @project.version@
+  profiles:
+    default: local
+  datasource:
+    url:
+    username:
+    password:
+  flyway:
+    schemas: andy_core
+    default-schema: andy_core
+  ai:
+    model:
+      # The chat models are built per life area from app.ai (see AiConfig), not by Spring AI's auto-configuration.
+      chat: none
+      decision: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+  kafka:
+    bootstrap-servers:
+    security:
+      protocol: SASL_SSL
+    ssl:
+      trust-store-type: PEM
+      trust-store-location:
+    properties:
+      "[sasl.mechanism]": SCRAM-SHA-512
+      "[sasl.jaas.config]": org.apache.kafka.common.security.scram.ScramLoginModule required username="${spring.application.name}" password="${app.kafka.password}";
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        "[spring.deserializer.key.delegate.class]": org.apache.kafka.common.serialization.UUIDDeserializer
+        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        "[spring.json.value.default.type]": de.kirchrath.andy.core.dto.mail.EmailEventDto
+        "[spring.json.use.type.headers]": false
+    listener:
+      # A missing topic or ACL (e.g. while kafka-init is still running) must not stop the consumer for good.
+      auth-exception-retry-interval: 10s
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.UUIDSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        "[spring.json.add.type.headers]": false
+  jackson:
+    # Optional fields are left out instead of sent as null, as the OpenAPI specification describes them.
+    default-property-inclusion: non_null
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri:
+          jwk-set-uri:
+
+server:
+  port: 7081
+  # Traefik terminates TLS and calls the service via http; its X-Forwarded-* headers give the original https URL,
+  # without them every POST/PUT and the WebSocket handshake from https://andy.internal counts as foreign origin (403).
+  forward-headers-strategy: framework
+
+app:
+  ai:
+    # AI providers by name, each with type (ollama, anthropic or openai), base-url (optional), model and api-key (not
+    # for ollama); set by the profile.
+    providers:
+    # The provider of each life area (PERSONAL, WORK): every input is analyzed by the provider of its area only.
+    areas:
+  cors:
+    allowed-origins:
+  websocket:
+    endpoint: /ws
+    broker-prefix: /topic
+    topics:
+      inbound-events: ${app.websocket.broker-prefix}/inbound-events
+  kafka:
+    password:
+    topics:
+      task: andy_core_task
+      alert: andy_core_alert
+      appointment: andy_core_appointment
+      invoice: andy_core_invoice
+      contract: andy_core_contract
+      note: andy_core_note
+      mail-email: andy_mail_email
+      mail-email-retry: andy_core_email_retry
+      project: andy_project_project
+      project-retry: andy_core_project_retry
+      project-proposal: andy_core_project
+      dlt: andy_core_dlt
+    retry:
+      retries: 10
+      delay: 10s
+    # Java types of the events of the consumed topics, set per listener.
+    value-types:
+      project: de.kirchrath.andy.core.dto.project.ProjectEventDto
+  prompts:
+    classification: classpath:prompts/classification.st
+    task: classpath:prompts/qualification/task.st
+    alert: classpath:prompts/qualification/alert.st
+    appointment: classpath:prompts/qualification/appointment.st
+    invoice: classpath:prompts/qualification/invoice.st
+    contract: classpath:prompts/qualification/contract.st
+    note: classpath:prompts/qualification/note.st
+    project: classpath:prompts/project.st
+  classification:
+    interval: 30s
+    batch-size: 10
+    max-attempts: 3

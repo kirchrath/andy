@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { TaskDto } from '../api';
-import { fakeLunaTaskClient, TASK } from '../test';
+import { fakeAndyTaskClient, TASK } from '../test';
 import { TaskStore } from './TaskStore';
 
-type TaskResponse = Awaited<ReturnType<ReturnType<typeof fakeLunaTaskClient>['PUT']>>;
+type TaskResponse = Awaited<ReturnType<ReturnType<typeof fakeAndyTaskClient>['PUT']>>;
 
 const CHANGES = { title: 'Pay the gas bill', priority: 'LOW' } as const;
 
@@ -20,12 +20,12 @@ function withVersion(version: number): TaskDto {
   return { ...TASK, audit: { ...TASK.audit, version } };
 }
 
-function createStore(lunaTask = fakeLunaTaskClient()) {
-  return { store: new TaskStore(lunaTask.client), lunaTask };
+function createStore(andyTask = fakeAndyTaskClient()) {
+  return { store: new TaskStore(andyTask.client), andyTask };
 }
 
-async function loadedStore(lunaTask = fakeLunaTaskClient()) {
-  const created = createStore(lunaTask);
+async function loadedStore(andyTask = fakeAndyTaskClient()) {
+  const created = createStore(andyTask);
   await created.store.load('task-1');
   return created;
 }
@@ -33,7 +33,7 @@ async function loadedStore(lunaTask = fakeLunaTaskClient()) {
 describe('TaskStore', () => {
   it('that loading a task should result into the loaded task', async () => {
     // given
-    const { store, lunaTask } = createStore();
+    const { store, andyTask } = createStore();
 
     // when
     const loading = store.load('task-1');
@@ -42,7 +42,7 @@ describe('TaskStore', () => {
 
     // then
     expect(stateWhileLoading).toBe('loading');
-    expect(lunaTask.GET).toHaveBeenCalledWith('/tasks/{id}', { params: { path: { id: 'task-1' } } });
+    expect(andyTask.GET).toHaveBeenCalledWith('/tasks/{id}', { params: { path: { id: 'task-1' } } });
     expect(store.id).toBe('task-1');
     expect(store.task).toEqual(TASK);
     expect(store.loadState).toBe('loaded');
@@ -50,7 +50,7 @@ describe('TaskStore', () => {
 
   it('that loading an unknown task should result into not found', async () => {
     // given
-    const { store } = createStore(fakeLunaTaskClient(undefined, null));
+    const { store } = createStore(fakeAndyTaskClient(undefined, null));
 
     // when
     await store.load('unknown');
@@ -62,8 +62,8 @@ describe('TaskStore', () => {
 
   it('that a server error while loading should result into a failed load', async () => {
     // given
-    const { store, lunaTask } = createStore();
-    lunaTask.GET.mockResolvedValueOnce(failedResponse(500));
+    const { store, andyTask } = createStore();
+    andyTask.GET.mockResolvedValueOnce(failedResponse(500));
 
     // when
     await store.load('task-1');
@@ -74,8 +74,8 @@ describe('TaskStore', () => {
 
   it('that an unreachable backend while loading should result into a failed load', async () => {
     // given
-    const { store, lunaTask } = createStore();
-    lunaTask.GET.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyTask } = createStore();
+    andyTask.GET.mockRejectedValueOnce(new Error('network down'));
 
     // when
     await store.load('task-1');
@@ -86,9 +86,9 @@ describe('TaskStore', () => {
 
   it('that loading another task should result into no task of the previous one meanwhile', async () => {
     // given
-    const { store, lunaTask } = await loadedStore();
+    const { store, andyTask } = await loadedStore();
     let resolveSecond: (response: TaskResponse) => void = () => undefined;
-    lunaTask.GET.mockReturnValueOnce(new Promise((resolve) => (resolveSecond = resolve)));
+    andyTask.GET.mockReturnValueOnce(new Promise((resolve) => (resolveSecond = resolve)));
 
     // when
     const loading = store.load('task-2');
@@ -103,10 +103,10 @@ describe('TaskStore', () => {
 
   it('that a late answer for a previous task should result into the latest task only', async () => {
     // given
-    const { store, lunaTask } = createStore();
+    const { store, andyTask } = createStore();
     let resolveFirst: (response: TaskResponse) => void = () => undefined;
     let rejectOther: (error: Error) => void = () => undefined;
-    lunaTask.GET.mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
+    andyTask.GET.mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
       .mockReturnValueOnce(new Promise((_, reject) => (rejectOther = reject)))
       .mockResolvedValueOnce(taskResponse(withVersion(9)));
     const first = store.load('task-1');
@@ -126,30 +126,30 @@ describe('TaskStore', () => {
 
   it('that reloading should result into loading the current task again', async () => {
     // given
-    const { store, lunaTask } = await loadedStore();
+    const { store, andyTask } = await loadedStore();
 
     // when
     await store.reload();
 
     // then
-    expect(lunaTask.GET).toHaveBeenCalledTimes(2);
+    expect(andyTask.GET).toHaveBeenCalledTimes(2);
   });
 
   it('that reloading without task should result into no request', async () => {
     // given
-    const { store, lunaTask } = createStore();
+    const { store, andyTask } = createStore();
 
     // when
     await store.reload();
 
     // then
-    expect(lunaTask.GET).not.toHaveBeenCalled();
+    expect(andyTask.GET).not.toHaveBeenCalled();
   });
 
   it('that saving changes should result into an update with the loaded version', async () => {
     // given
-    const { store, lunaTask } = await loadedStore();
-    lunaTask.PUT.mockResolvedValueOnce(taskResponse(withVersion(4)));
+    const { store, andyTask } = await loadedStore();
+    andyTask.PUT.mockResolvedValueOnce(taskResponse(withVersion(4)));
 
     // when
     const saving = store.save(CHANGES);
@@ -159,7 +159,7 @@ describe('TaskStore', () => {
     // then
     expect(savingWhileRunning).toBe(true);
     expect(saved).toBe(true);
-    expect(lunaTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
+    expect(andyTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
       params: { path: { id: 'task-1' } },
       body: { ...CHANGES, version: 3 },
     });
@@ -174,8 +174,8 @@ describe('TaskStore', () => {
     [500, 'failed'],
   ] as const)('that a status %i while saving should result into the save error %s', async (status, error) => {
     // given
-    const { store, lunaTask } = await loadedStore();
-    lunaTask.PUT.mockResolvedValueOnce(failedResponse(status));
+    const { store, andyTask } = await loadedStore();
+    andyTask.PUT.mockResolvedValueOnce(failedResponse(status));
 
     // when
     const saved = await store.save(CHANGES);
@@ -188,8 +188,8 @@ describe('TaskStore', () => {
 
   it('that an unreachable backend while saving should result into a failed save', async () => {
     // given
-    const { store, lunaTask } = await loadedStore();
-    lunaTask.PUT.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyTask } = await loadedStore();
+    andyTask.PUT.mockRejectedValueOnce(new Error('network down'));
 
     // when
     const saved = await store.save(CHANGES);
@@ -201,24 +201,24 @@ describe('TaskStore', () => {
 
   it('that saving without loaded task should result into no request', async () => {
     // given
-    const { store, lunaTask } = createStore(fakeLunaTaskClient(undefined, null));
+    const { store, andyTask } = createStore(fakeAndyTaskClient(undefined, null));
     await store.load('unknown');
 
     // when
     const saved = await store.save(CHANGES);
-    const savedWithoutId = await createStore(lunaTask).store.save(CHANGES);
+    const savedWithoutId = await createStore(andyTask).store.save(CHANGES);
 
     // then
     expect(saved).toBe(false);
     expect(savedWithoutId).toBe(false);
-    expect(lunaTask.PUT).not.toHaveBeenCalled();
+    expect(andyTask.PUT).not.toHaveBeenCalled();
   });
 
   it('that completing should result into the completed task', async () => {
     // given
-    const { store, lunaTask } = await loadedStore();
+    const { store, andyTask } = await loadedStore();
     const completed: TaskDto = { ...withVersion(4), data: { ...TASK.data, status: 'DONE' } };
-    lunaTask.POST.mockResolvedValueOnce(taskResponse(completed));
+    andyTask.POST.mockResolvedValueOnce(taskResponse(completed));
 
     // when
     const completing = store.complete();
@@ -227,27 +227,27 @@ describe('TaskStore', () => {
 
     // then
     expect(changingWhileRunning).toBe(true);
-    expect(lunaTask.POST).toHaveBeenCalledWith('/tasks/{id}/complete', { params: { path: { id: 'task-1' } } });
+    expect(andyTask.POST).toHaveBeenCalledWith('/tasks/{id}/complete', { params: { path: { id: 'task-1' } } });
     expect(store.task?.data.status).toBe('DONE');
     expect(store.statusChanging).toBe(false);
   });
 
   it('that reopening should result into a request to reopen', async () => {
     // given
-    const { store, lunaTask } = await loadedStore();
+    const { store, andyTask } = await loadedStore();
 
     // when
     await store.reopen();
 
     // then
-    expect(lunaTask.POST).toHaveBeenCalledWith('/tasks/{id}/reopen', { params: { path: { id: 'task-1' } } });
+    expect(andyTask.POST).toHaveBeenCalledWith('/tasks/{id}/reopen', { params: { path: { id: 'task-1' } } });
     expect(store.statusError).toBe(false);
   });
 
   it('that a rejected status change should result into a status error', async () => {
     // given
-    const { store, lunaTask } = await loadedStore();
-    lunaTask.POST.mockResolvedValueOnce(failedResponse(404));
+    const { store, andyTask } = await loadedStore();
+    andyTask.POST.mockResolvedValueOnce(failedResponse(404));
 
     // when
     await store.complete();
@@ -259,8 +259,8 @@ describe('TaskStore', () => {
 
   it('that an unreachable backend while changing the status should result into a status error', async () => {
     // given
-    const { store, lunaTask } = await loadedStore();
-    lunaTask.POST.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyTask } = await loadedStore();
+    andyTask.POST.mockRejectedValueOnce(new Error('network down'));
 
     // when
     await store.reopen();
@@ -272,12 +272,12 @@ describe('TaskStore', () => {
 
   it('that changing the status without task should result into no request', async () => {
     // given
-    const { store, lunaTask } = createStore();
+    const { store, andyTask } = createStore();
 
     // when
     await store.complete();
 
     // then
-    expect(lunaTask.POST).not.toHaveBeenCalled();
+    expect(andyTask.POST).not.toHaveBeenCalled();
   });
 });

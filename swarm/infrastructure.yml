@@ -1,7 +1,7 @@
-# Infrastructure services of Luna (Traefik, step-ca, PostgreSQL, Keycloak).
+# Infrastructure services of Andy (Traefik, step-ca, PostgreSQL, Keycloak).
 #
-# Deploy (together with the other stack files in the same stack "luna"):
-#   LUNA_KAFKA_CERT_VERSION=<n> docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml luna
+# Deploy (together with the other stack files in the same stack "andy"):
+#   ANDY_KAFKA_CERT_VERSION=<n> docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml andy
 #
 # Prerequisites (external Docker secrets, hosts entry etc.): see README.md.
 # All services use the time zone of the host (/etc/localtime).
@@ -12,7 +12,7 @@ services:
     command:
       - --providers.swarm=true
       - --providers.swarm.exposedByDefault=false
-      - --providers.swarm.network=luna
+      - --providers.swarm.network=andy
       - --entrypoints.web.address=:80
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
@@ -35,11 +35,11 @@ services:
       - traefik-data:/data
       - step-ca-data:/step:ro
     networks:
-      luna:
+      andy:
         # Containers in the stack (step-ca for the ACME challenge, backends for Keycloak)
-        # reach luna.internal directly at Traefik through this alias.
+        # reach andy.internal directly at Traefik through this alias.
         aliases:
-          - luna.internal
+          - andy.internal
     deploy:
       placement:
         constraints:
@@ -48,7 +48,7 @@ services:
   step-ca:
     image: smallstep/step-ca:0.30.2
     environment:
-      DOCKER_STEPCA_INIT_NAME: Luna CA
+      DOCKER_STEPCA_INIT_NAME: Andy CA
       DOCKER_STEPCA_INIT_DNS_NAMES: step-ca,localhost
       DOCKER_STEPCA_INIT_ACME: "true"
       DOCKER_STEPCA_INIT_PASSWORD_FILE: /run/secrets/step_ca_password
@@ -62,7 +62,7 @@ services:
     secrets:
       - step_ca_password
     networks:
-      - luna
+      - andy
 
   postgres:
     image: postgres:18.7
@@ -81,9 +81,9 @@ services:
     secrets:
       - postgres_password
       - keycloak_db_password
-      - luna_db_password
+      - andy_db_password
     networks:
-      - luna
+      - andy
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
@@ -103,33 +103,33 @@ services:
       KC_HTTP_RELATIVE_PATH: /auth
       KC_PROXY_HEADERS: xforwarded
       # Public URL of Keycloak (issuer of the tokens).
-      # Must match where the frontend expects Keycloak: https://luna.internal/auth for the stack (also on a laptop);
-      # LUNA_KEYCLOAK_URL=http://localhost:7080/auth only for the Vite dev server (npm run dev).
-      KC_HOSTNAME: ${LUNA_KEYCLOAK_URL:-https://luna.internal/auth}
+      # Must match where the frontend expects Keycloak: https://andy.internal/auth for the stack (also on a laptop);
+      # ANDY_KEYCLOAK_URL=http://localhost:7080/auth only for the Vite dev server (npm run dev).
+      KC_HOSTNAME: ${ANDY_KEYCLOAK_URL:-https://andy.internal/auth}
     ports:
       - "7080:8080"
     volumes:
       - /etc/localtime:/etc/localtime:ro
     configs:
       # Imported on startup only if the realm does not exist yet; later changes are not applied (see README).
-      - source: keycloak_luna_realm
-        target: /opt/keycloak/data/import/luna-realm.json
+      - source: keycloak_andy_realm
+        target: /opt/keycloak/data/import/andy-realm.json
     secrets:
       - keycloak_db_password
       - keycloak_admin_password
     networks:
-      - luna
+      - andy
     deploy:
       labels:
         traefik.enable: "true"
-        traefik.http.routers.keycloak.rule: Host(`luna.internal`) && PathPrefix(`/auth`)
+        traefik.http.routers.keycloak.rule: Host(`andy.internal`) && PathPrefix(`/auth`)
         traefik.http.routers.keycloak.entrypoints: websecure
         traefik.http.routers.keycloak.tls.certresolver: stepca
         traefik.http.services.keycloak.loadbalancer.server.port: "8080"
 
 networks:
-  luna:
-    name: luna
+  andy:
+    name: andy
     driver: overlay
     attachable: true
 
@@ -141,8 +141,8 @@ volumes:
 configs:
   postgres_init:
     file: ./postgres/create-databases.sh
-  keycloak_luna_realm:
-    file: ./keycloak/luna-realm.json
+  keycloak_andy_realm:
+    file: ./keycloak/andy-realm.json
 
 secrets:
   step_ca_password:
@@ -151,7 +151,7 @@ secrets:
     external: true
   keycloak_db_password:
     external: true
-  luna_db_password:
+  andy_db_password:
     external: true
   keycloak_admin_password:
     external: true

@@ -10,7 +10,7 @@ function renderShell(collapsed = false) {
   const result = render(
     <MemoryRouter>
       <AppShell
-        brand={<span>Luna</span>}
+        brand={<span>Andy</span>}
         headerEnd={<span>end</span>}
         navigationLabel="Main navigation"
         groups={[{ items: [{ to: '/', label: 'Home', icon: <span /> }] }]}

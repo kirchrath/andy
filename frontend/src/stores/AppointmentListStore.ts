@@ -3,15 +3,15 @@ import { makeAutoObservable, reaction } from 'mobx';
 import type {
   AppointmentListItemDto,
   AppointmentPeriodDto,
-  LunaAppointmentClient,
-  LunaAppointmentPushConnector,
+  AndyAppointmentClient,
+  AndyAppointmentPushConnector,
   PushConnection,
 } from '../api';
 import type { ConnectionState } from './InboundEventStore';
 import type { LifeAreaStore } from './LifeAreaStore';
 
 export const APPOINTMENT_PAGE_SIZE = 20;
-/** Largest page luna-appointment returns; a refresh of more visible entries is limited to it. */
+/** Largest page andy-appointment returns; a refresh of more visible entries is limited to it. */
 export const APPOINTMENT_MAX_PAGE_SIZE = 100;
 const LIST_PATH = '/appointments';
 
@@ -28,15 +28,15 @@ export class AppointmentListStore {
   private _loadError = false;
   private _connection: ConnectionState = 'idle';
 
-  private readonly client: LunaAppointmentClient;
-  private readonly connectPush: LunaAppointmentPushConnector;
+  private readonly client: AndyAppointmentClient;
+  private readonly connectPush: AndyAppointmentPushConnector;
   private readonly lifeAreaStore: LifeAreaStore;
   private pushConnection: PushConnection | null = null;
   private wasConnected = false;
   /** Only the response of the latest request is shown, e.g. after switching the filter quickly. */
   private latestRequest = 0;
 
-  constructor(client: LunaAppointmentClient, connectPush: LunaAppointmentPushConnector, lifeAreaStore: LifeAreaStore) {
+  constructor(client: AndyAppointmentClient, connectPush: AndyAppointmentPushConnector, lifeAreaStore: LifeAreaStore) {
     this.client = client;
     this.connectPush = connectPush;
     this.lifeAreaStore = lifeAreaStore;

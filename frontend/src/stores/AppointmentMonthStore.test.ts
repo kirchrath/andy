@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AppointmentListDto, AppointmentListItemDto } from '../api';
-import { fakeLunaAppointmentClient, fakePushConnector } from '../test';
+import { fakeAndyAppointmentClient, fakePushConnector } from '../test';
 import { LifeAreaStore } from './LifeAreaStore';
 import { AppointmentMonthStore } from './AppointmentMonthStore';
 
-type RangeResponse = Awaited<ReturnType<ReturnType<typeof fakeLunaAppointmentClient>['GET']>>;
+type RangeResponse = Awaited<ReturnType<ReturnType<typeof fakeAndyAppointmentClient>['GET']>>;
 
 const TODAY = new Date(2026, 10, 26, 15, 30);
 
@@ -31,13 +31,13 @@ function failedResponse(status: number): RangeResponse {
 }
 
 function createStore(
-  lunaAppointment = fakeLunaAppointmentClient(),
+  andyAppointment = fakeAndyAppointmentClient(),
   push = fakePushConnector(),
   lifeAreaStore = new LifeAreaStore(),
 ) {
   return {
-    store: new AppointmentMonthStore(lunaAppointment.client, push.connect, lifeAreaStore, TODAY),
-    lunaAppointment,
+    store: new AppointmentMonthStore(andyAppointment.client, push.connect, lifeAreaStore, TODAY),
+    andyAppointment,
     push,
     lifeAreaStore,
   };
@@ -56,8 +56,8 @@ function deferred() {
 describe('AppointmentMonthStore', () => {
   it('that loading should result into the appointments of the current month', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
-    lunaAppointment.GET.mockResolvedValueOnce(rangeResponse([item('a')]));
+    const { store, andyAppointment } = createStore();
+    andyAppointment.GET.mockResolvedValueOnce(rangeResponse([item('a')]));
 
     // when
     const loading = store.load();
@@ -66,7 +66,7 @@ describe('AppointmentMonthStore', () => {
 
     // then
     expect(loadingWhileRunning).toBe(true);
-    expect(lunaAppointment.GET).toHaveBeenCalledWith('/appointments/range', {
+    expect(andyAppointment.GET).toHaveBeenCalledWith('/appointments/range', {
       params: {
         query: { from: new Date(2026, 10, 1).toISOString(), to: new Date(2026, 11, 1).toISOString() },
       },
@@ -79,11 +79,11 @@ describe('AppointmentMonthStore', () => {
 
   it('that creating the store without a day should result into the month of today', () => {
     // given
-    const lunaAppointment = fakeLunaAppointmentClient();
+    const andyAppointment = fakeAndyAppointmentClient();
     const now = new Date();
 
     // when
-    const store = new AppointmentMonthStore(lunaAppointment.client, fakePushConnector().connect, new LifeAreaStore());
+    const store = new AppointmentMonthStore(andyAppointment.client, fakePushConnector().connect, new LifeAreaStore());
 
     // then
     expect(store.month).toEqual(new Date(now.getFullYear(), now.getMonth(), 1));
@@ -92,7 +92,7 @@ describe('AppointmentMonthStore', () => {
 
   it('that going to the next and previous month should result into loading those months without selection', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
     store.selectDay(new Date(2026, 10, 3));
 
     // when
@@ -106,7 +106,7 @@ describe('AppointmentMonthStore', () => {
     expect(afterNext).toEqual(new Date(2026, 11, 1));
     expect(selectionAfterNext).toBeNull();
     expect(store.month).toEqual(new Date(2026, 9, 1));
-    expect(lunaAppointment.GET).toHaveBeenCalledTimes(3);
+    expect(andyAppointment.GET).toHaveBeenCalledTimes(3);
   });
 
   it('that showing today should result into the month of today with today selected', async () => {
@@ -136,8 +136,8 @@ describe('AppointmentMonthStore', () => {
 
   it('that a failed response should result into a load error', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
-    lunaAppointment.GET.mockResolvedValueOnce(failedResponse(500));
+    const { store, andyAppointment } = createStore();
+    andyAppointment.GET.mockResolvedValueOnce(failedResponse(500));
 
     // when
     await store.load();
@@ -150,8 +150,8 @@ describe('AppointmentMonthStore', () => {
 
   it('that an unreachable backend should result into a load error', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
-    lunaAppointment.GET.mockRejectedValueOnce(new Error('network down'));
+    const { store, andyAppointment } = createStore();
+    andyAppointment.GET.mockRejectedValueOnce(new Error('network down'));
 
     // when
     await store.load();
@@ -163,10 +163,10 @@ describe('AppointmentMonthStore', () => {
 
   it('that an outdated response should result into the appointments of the latest month', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
     const first = deferred();
     const second = deferred();
-    lunaAppointment.GET.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    andyAppointment.GET.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     const firstLoad = store.load();
     const secondLoad = store.nextMonth();
 
@@ -183,9 +183,9 @@ describe('AppointmentMonthStore', () => {
 
   it('that an outdated failure should result into no load error', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
     const first = deferred();
-    lunaAppointment.GET.mockReturnValueOnce(first.promise).mockResolvedValueOnce(rangeResponse([item('december')]));
+    andyAppointment.GET.mockReturnValueOnce(first.promise).mockResolvedValueOnce(rangeResponse([item('december')]));
     const firstLoad = store.load();
     await store.nextMonth();
 
@@ -200,19 +200,19 @@ describe('AppointmentMonthStore', () => {
 
   it('that a push signal should result into a reloaded month', () => {
     // given
-    const { store, lunaAppointment, push } = createStore();
+    const { store, andyAppointment, push } = createStore();
     store.connect();
 
     // when
     push.handlers[0]?.onSignal({ id: 'appointment-1' });
 
     // then
-    expect(lunaAppointment.GET).toHaveBeenCalledTimes(1);
+    expect(andyAppointment.GET).toHaveBeenCalledTimes(1);
   });
 
   it('that an interrupted connection should result into a disconnected state and a reload after reconnecting', () => {
     // given
-    const { store, lunaAppointment, push } = createStore();
+    const { store, andyAppointment, push } = createStore();
     store.connect();
     store.connect();
     push.handlers[0]?.onConnected();
@@ -226,7 +226,7 @@ describe('AppointmentMonthStore', () => {
     expect(push.connect).toHaveBeenCalledTimes(1);
     expect(stateWhileInterrupted).toBe('disconnected');
     expect(store.connection).toBe('connected');
-    expect(lunaAppointment.GET).toHaveBeenCalledTimes(1);
+    expect(andyAppointment.GET).toHaveBeenCalledTimes(1);
   });
 
   it('that disconnecting should result into a closed connection and an idle state', async () => {
@@ -245,14 +245,14 @@ describe('AppointmentMonthStore', () => {
 
   it('that a chosen life area should result into requests of this area only', async () => {
     // given
-    const { store, lunaAppointment, lifeAreaStore } = createStore();
+    const { store, andyAppointment, lifeAreaStore } = createStore();
     lifeAreaStore.changeFilter('WORK');
 
     // when
     await store.load();
 
     // then
-    expect(lunaAppointment.GET).toHaveBeenCalledWith('/appointments/range', {
+    expect(andyAppointment.GET).toHaveBeenCalledWith('/appointments/range', {
       params: {
         query: { from: new Date(2026, 10, 1).toISOString(), to: new Date(2026, 11, 1).toISOString(), area: ['WORK'] },
       },
@@ -261,8 +261,8 @@ describe('AppointmentMonthStore', () => {
 
   it('that another life area while the list is shown should result into reloading it for this area', async () => {
     // given
-    const { store, lunaAppointment, lifeAreaStore } = createStore();
-    lunaAppointment.GET.mockResolvedValueOnce(rangeResponse([item('a')]));
+    const { store, andyAppointment, lifeAreaStore } = createStore();
+    andyAppointment.GET.mockResolvedValueOnce(rangeResponse([item('a')]));
     await store.load();
     store.connect();
 
@@ -271,31 +271,31 @@ describe('AppointmentMonthStore', () => {
 
     // then
     await vi.waitFor(() => {
-      expect(lunaAppointment.GET).toHaveBeenLastCalledWith('/appointments/range', {
+      expect(andyAppointment.GET).toHaveBeenLastCalledWith('/appointments/range', {
         params: {
           query: { from: new Date(2026, 10, 1).toISOString(), to: new Date(2026, 11, 1).toISOString(), area: ['WORK'] },
         },
       });
     });
-    expect(lunaAppointment.GET).toHaveBeenCalledTimes(2);
+    expect(andyAppointment.GET).toHaveBeenCalledTimes(2);
   });
 
   it('that another life area while the list is not shown should result into no request', () => {
     // given
-    const { lunaAppointment, lifeAreaStore } = createStore();
+    const { andyAppointment, lifeAreaStore } = createStore();
 
     // when
     lifeAreaStore.changeFilter('WORK');
 
     // then
-    expect(lunaAppointment.GET).not.toHaveBeenCalled();
+    expect(andyAppointment.GET).not.toHaveBeenCalled();
   });
 
   it('that choosing a project should result into the month limited to this project', async () => {
     // given
-    const { store, lunaAppointment } = createStore();
+    const { store, andyAppointment } = createStore();
     await store.load();
-    lunaAppointment.GET.mockClear();
+    andyAppointment.GET.mockClear();
 
     // when
     await store.changeProject('project-1');
@@ -304,11 +304,11 @@ describe('AppointmentMonthStore', () => {
 
     // then
     expect(store.project).toBeNull();
-    expect(lunaAppointment.GET).toHaveBeenCalledTimes(2);
-    expect(lunaAppointment.GET).toHaveBeenNthCalledWith(1, '/appointments/range', {
+    expect(andyAppointment.GET).toHaveBeenCalledTimes(2);
+    expect(andyAppointment.GET).toHaveBeenNthCalledWith(1, '/appointments/range', {
       params: { query: expect.objectContaining({ project: 'project-1' }) as unknown },
     });
-    expect(lunaAppointment.GET).toHaveBeenNthCalledWith(2, '/appointments/range', {
+    expect(andyAppointment.GET).toHaveBeenNthCalledWith(2, '/appointments/range', {
       params: { query: expect.not.objectContaining({ project: expect.anything() as unknown }) as unknown },
     });
   });

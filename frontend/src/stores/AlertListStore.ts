@@ -1,11 +1,11 @@
 import { makeAutoObservable, reaction } from 'mobx';
 
-import type { AlertListItemDto, AlertStatusDto, LunaAlertClient, LunaAlertPushConnector, PushConnection } from '../api';
+import type { AlertListItemDto, AlertStatusDto, AndyAlertClient, AndyAlertPushConnector, PushConnection } from '../api';
 import type { ConnectionState } from './InboundEventStore';
 import type { LifeAreaStore } from './LifeAreaStore';
 
 export const ALERT_PAGE_SIZE = 20;
-/** Largest page luna-alert returns; a refresh of more visible entries is limited to it. */
+/** Largest page andy-alert returns; a refresh of more visible entries is limited to it. */
 export const ALERT_MAX_PAGE_SIZE = 100;
 const LIST_PATH = '/alerts';
 const ACKNOWLEDGE_PATH = '/alerts/{id}/acknowledge';
@@ -36,15 +36,15 @@ export class AlertListStore {
   private _pendingIds: string[] = [];
   private _connection: ConnectionState = 'idle';
 
-  private readonly client: LunaAlertClient;
-  private readonly connectPush: LunaAlertPushConnector;
+  private readonly client: AndyAlertClient;
+  private readonly connectPush: AndyAlertPushConnector;
   private readonly lifeAreaStore: LifeAreaStore;
   private pushConnection: PushConnection | null = null;
   private wasConnected = false;
   /** Only the response of the latest request is shown, e.g. after switching the filter quickly. */
   private latestRequest = 0;
 
-  constructor(client: LunaAlertClient, connectPush: LunaAlertPushConnector, lifeAreaStore: LifeAreaStore) {
+  constructor(client: AndyAlertClient, connectPush: AndyAlertPushConnector, lifeAreaStore: LifeAreaStore) {
     this.client = client;
     this.connectPush = connectPush;
     this.lifeAreaStore = lifeAreaStore;

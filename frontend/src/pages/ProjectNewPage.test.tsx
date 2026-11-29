@@ -25,8 +25,8 @@ async function renderPage() {
 describe('ProjectNewPage', () => {
   it('that creating a project should result into a request and its detail page', async () => {
     // given
-    const { lunaProject, router } = await renderPage();
-    lunaProject.POST.mockResolvedValueOnce(created('new-project'));
+    const { andyProject, router } = await renderPage();
+    andyProject.POST.mockResolvedValueOnce(created('new-project'));
 
     // when
     await userEvent.type(screen.getByLabelText('Name'), ' Move ');
@@ -35,7 +35,7 @@ describe('ProjectNewPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
 
     // then
-    expect(lunaProject.POST).toHaveBeenCalledWith('/projects', {
+    expect(andyProject.POST).toHaveBeenCalledWith('/projects', {
       body: { name: 'Move', area: 'WORK', description: 'Flat in Cologne' },
     });
     expect(router.state.location.pathname).toBe('/projects/new-project');
@@ -43,8 +43,8 @@ describe('ProjectNewPage', () => {
 
   it('that an area is preselected and a project without description should result into a request without it', async () => {
     // given
-    const { lunaProject } = await renderPage();
-    lunaProject.POST.mockResolvedValueOnce(created('p'));
+    const { andyProject } = await renderPage();
+    andyProject.POST.mockResolvedValueOnce(created('p'));
     expect(areaChip('Privat')).toHaveAttribute('aria-pressed', 'true');
 
     // when
@@ -52,19 +52,19 @@ describe('ProjectNewPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
 
     // then
-    expect(lunaProject.POST).toHaveBeenCalledWith('/projects', { body: { name: 'Taxes', area: 'PERSONAL' } });
+    expect(andyProject.POST).toHaveBeenCalledWith('/projects', { body: { name: 'Taxes', area: 'PERSONAL' } });
   });
 
   it('that no name should result into a hint and no request', async () => {
     // given
-    const { lunaProject } = await renderPage();
+    const { andyProject } = await renderPage();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
 
     // then
     expect(screen.getByText('Bitte gib einen Namen ein.')).toBeInTheDocument();
-    expect(lunaProject.POST).not.toHaveBeenCalled();
+    expect(andyProject.POST).not.toHaveBeenCalled();
 
     // when
     await userEvent.type(screen.getByLabelText('Name'), 'a');
@@ -75,8 +75,8 @@ describe('ProjectNewPage', () => {
 
   it('that a taken name should result into a hint at the field', async () => {
     // given
-    const { lunaProject } = await renderPage();
-    lunaProject.POST.mockResolvedValueOnce(failed(409));
+    const { andyProject } = await renderPage();
+    andyProject.POST.mockResolvedValueOnce(failed(409));
 
     // when
     await userEvent.type(screen.getByLabelText('Name'), 'Move');
@@ -88,12 +88,12 @@ describe('ProjectNewPage', () => {
 
   it('that invalid and failing requests should result into error messages', async () => {
     // given
-    const { lunaProject } = await renderPage();
-    lunaProject.POST.mockResolvedValueOnce(failed(400));
+    const { andyProject } = await renderPage();
+    andyProject.POST.mockResolvedValueOnce(failed(400));
     await userEvent.type(screen.getByLabelText('Name'), 'Move');
     await userEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
-    expect(await screen.findByText(/Luna konnte das Projekt nicht annehmen/)).toBeInTheDocument();
-    lunaProject.POST.mockResolvedValueOnce(failed(500));
+    expect(await screen.findByText(/Andy konnte das Projekt nicht annehmen/)).toBeInTheDocument();
+    andyProject.POST.mockResolvedValueOnce(failed(500));
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Anlegen' }));

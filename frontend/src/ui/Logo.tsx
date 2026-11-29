@@ -16,11 +16,9 @@ export function Logo({ size = 24 }: LogoProps) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <circle className="logo-surface" cx="12" cy="12" r="9" />
-      <circle cx="9" cy="9" r="2.2" />
-      <circle cx="15" cy="14" r="2.8" />
-      <circle cx="8.6" cy="15.6" r="1.2" />
-      <circle cx="15.6" cy="7.6" r="0.9" />
+      <rect className="logo-surface" x="3" y="3" width="18" height="18" rx="4" />
+      <path d="M7 18l5-12 5 12" />
+      <path d="M9.2 13.6l2 2 3.6-3.8" />
     </svg>
   );
 }

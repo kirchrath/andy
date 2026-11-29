@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { createSignInState, createUserManager, onSigninCallback } from './oidcConfig';
 
 const ENV = {
-  VITE_OIDC_AUTHORITY: 'http://localhost:7080/auth/realms/luna',
-  VITE_OIDC_CLIENT_ID: 'luna-frontend',
+  VITE_OIDC_AUTHORITY: 'http://localhost:7080/auth/realms/andy',
+  VITE_OIDC_CLIENT_ID: 'andy-frontend',
 } as ImportMetaEnv;
 
 describe('oidcConfig', () => {
@@ -17,8 +17,8 @@ describe('oidcConfig', () => {
     const { settings } = createUserManager(ENV);
 
     // then
-    expect(settings.authority).toBe('http://localhost:7080/auth/realms/luna');
-    expect(settings.client_id).toBe('luna-frontend');
+    expect(settings.authority).toBe('http://localhost:7080/auth/realms/andy');
+    expect(settings.client_id).toBe('andy-frontend');
     expect(settings.redirect_uri).toBe(`${origin}/`);
     expect(settings.post_logout_redirect_uri).toBe(`${origin}/`);
     expect(settings.userStore).toBeInstanceOf(WebStorageStateStore);

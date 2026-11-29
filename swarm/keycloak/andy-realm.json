@@ -1,0 +1,31 @@
+{
+  "realm": "andy",
+  "displayName": "Andy",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "rememberMe": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["de", "en"],
+  "defaultLocale": "de",
+  "clients": [
+    {
+      "clientId": "andy-frontend",
+      "name": "Andy Frontend",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "redirectUris": ["https://andy.internal/*", "http://localhost:5173/*"],
+      "webOrigins": ["https://andy.internal", "http://localhost:5173"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://andy.internal/*##http://localhost:5173/*"
+      }
+    }
+  ]
+}

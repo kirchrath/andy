@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Luna"
+    "name": "Andy"
   },
   "navigation": {
     "label": "Main navigation",
@@ -30,11 +30,11 @@
   },
   "quickInput": {
     "title": "What's on your mind?",
-    "lead": "Write it down the way it comes to you. Luna works out what it becomes: a task, an appointment, an invoice …",
+    "lead": "Write it down the way it comes to you. Andy works out what it becomes: a task, an appointment, an invoice …",
     "textLabel": "Input",
     "textHelp": "Free text, at most 10,000 characters.",
     "textMissing": "Please enter some text.",
-    "invalid": "Luna could not accept the input. Check the text and try again.",
+    "invalid": "Andy could not accept the input. Check the text and try again.",
     "typeLabel": "What should it become?",
     "automatic": "Automatic",
     "shortcut": "Ctrl + Enter",
@@ -45,7 +45,7 @@
     "loadMore": "Load more",
     "loadError": "The list could not be loaded.",
     "retry": "Try again",
-    "liveInterrupted": "Live updates interrupted – Luna is reconnecting.",
+    "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
     "status": {
       "RECEIVED": "Analysing",
       "ANALYZED": "Analysed",
@@ -57,7 +57,7 @@
     },
     "areaFromFilter": "Saved under “{{area}}” – change it with the life area at the top.",
     "projectLabel": "Project (optional)",
-    "projectHelp": "Without a choice Luna assigns one or proposes a project."
+    "projectHelp": "Without a choice Andy assigns one or proposes a project."
   },
   "tasks": {
     "title": "Tasks",
@@ -88,7 +88,7 @@
     "loadError": "The tasks could not be loaded.",
     "retry": "Try again",
     "actionFailed": "The task could not be changed. Please try again in a moment.",
-    "liveInterrupted": "Live updates interrupted – Luna is reconnecting.",
+    "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
     "priority": {
       "LOW": "Low",
       "NORMAL": "Normal",
@@ -118,7 +118,7 @@
     "conflict": "The task has been changed in the meantime.",
     "conflictText": "Your changes have not been saved.",
     "reload": "Reload",
-    "invalid": "Luna could not accept the changes. Check your input and try again.",
+    "invalid": "Andy could not accept the changes. Check your input and try again.",
     "saveFailed": "Saving failed. Your input is kept – please try again in a moment.",
     "notFound": "Task not found",
     "notFoundText": "This task does not exist (any more).",
@@ -157,7 +157,7 @@
     "loadMore": "Load more",
     "loadError": "The notes could not be loaded.",
     "retry": "Try again",
-    "liveInterrupted": "Live updates interrupted – Luna is reconnecting.",
+    "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
     "status": {
       "ACTIVE": "Active",
       "ARCHIVED": "Archived"
@@ -178,7 +178,7 @@
     "conflict": "The note has been changed in the meantime.",
     "conflictText": "Your changes have not been saved.",
     "reload": "Reload",
-    "invalid": "Luna could not accept the changes. Check your input and try again.",
+    "invalid": "Andy could not accept the changes. Check your input and try again.",
     "saveFailed": "Saving failed. Your input is kept – please try again in a moment.",
     "notFound": "Note not found",
     "notFoundText": "This note does not exist (any more).",
@@ -225,7 +225,7 @@
     "loadError": "The alerts could not be loaded.",
     "retry": "Try again",
     "actionFailed": "The alert could not be changed. Please try again in a moment.",
-    "liveInterrupted": "Live updates interrupted – Luna is reconnecting.",
+    "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
     "severity": {
       "INFO": "Info",
       "WARNING": "Warning",
@@ -265,7 +265,7 @@
   "auth": {
     "signingIn": "Signing in …",
     "errorTitle": "Sign-in failed",
-    "errorText": "Luna could not sign you in with Keycloak. Check that Keycloak is reachable and try again.",
+    "errorText": "Andy could not sign you in with Keycloak. Check that Keycloak is reachable and try again.",
     "retry": "Try again",
     "logout": "Sign out"
   },
@@ -312,7 +312,7 @@
     "nextMonth": "Next month",
     "todayButton": "Today",
     "noAppointmentsOnDay": "There are no appointments on this day.",
-    "liveInterrupted": "Live updates interrupted – Luna is reconnecting.",
+    "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
     "loadError": "The appointments could not be loaded.",
     "retry": "Try again"
   },
@@ -338,7 +338,7 @@
     "conflict": "The appointment has changed in the meantime.",
     "conflictText": "Your changes have not been saved.",
     "reload": "Reload",
-    "invalid": "Luna could not accept the changes. Check your input and try again.",
+    "invalid": "Andy could not accept the changes. Check your input and try again.",
     "saveFailed": "Saving failed. Your input is kept – please try again in a moment.",
     "notFound": "Appointment not found",
     "notFoundText": "This appointment does not exist (anymore).",
@@ -391,7 +391,7 @@
       "ALL": "{{count}} in total"
     },
     "empty": {
-      "ACTIVE": "No active projects. Create one or wait for proposals from Luna.",
+      "ACTIVE": "No active projects. Create one or wait for proposals from Andy.",
       "PROPOSED": "No proposals.",
       "ARCHIVED": "No archived projects.",
       "REJECTED": "No rejected projects.",
@@ -403,7 +403,7 @@
       "ARCHIVED": "Archived",
       "REJECTED": "Rejected"
     },
-    "suggestions": "{{count}} proposals from Luna are waiting for your decision.",
+    "suggestions": "{{count}} proposals from Andy are waiting for your decision.",
     "suggestionsShow": "Show",
     "new": "New project",
     "confirm": "Confirm",
@@ -411,7 +411,7 @@
     "loadMore": "Load more",
     "loadError": "The projects could not be loaded.",
     "retry": "Try again",
-    "liveInterrupted": "Live updates interrupted – Luna is reconnecting.",
+    "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
     "actionFailed": "The action failed. Try again in a moment."
   },
   "projectDetail": {
@@ -430,13 +430,13 @@
     "conflict": "The project was changed in the meantime or the name is taken.",
     "conflictText": "Your changes are not saved.",
     "reload": "Reload",
-    "invalid": "Luna could not accept the changes. Check your input and try again.",
+    "invalid": "Andy could not accept the changes. Check your input and try again.",
     "saveFailed": "Saving failed. Your input is kept – try again in a moment.",
     "notFound": "Project not found",
     "notFoundText": "This project does not exist (any more).",
     "loadError": "The project could not be loaded.",
     "retry": "Try again",
-    "suggestionHint": "Luna proposed this project. You can rename it before confirming.",
+    "suggestionHint": "Andy proposed this project. You can rename it before confirming.",
     "archivedHint": "Archived projects cannot be renamed. Their assignments are kept.",
     "created": "Created {{date}}",
     "modified": "Changed {{date}}",
@@ -462,7 +462,7 @@
     "areaHelp": "The area cannot be changed later.",
     "create": "Create",
     "cancel": "Cancel",
-    "invalid": "Luna could not accept the project. Check your input and try again.",
+    "invalid": "Andy could not accept the project. Check your input and try again.",
     "failed": "Creating failed. Your input is kept – try again in a moment."
   }
 }

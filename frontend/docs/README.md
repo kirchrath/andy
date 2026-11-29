@@ -12,7 +12,7 @@ Verhalten, nicht das endgültige Aussehen: Farben, Schriften und Icons sind dort
 | Smartphone, Navigation geschlossen | [mobile-closed.svg](mobile-closed.svg) |
 | Smartphone, Navigation als Overlay geöffnet | [mobile-open.svg](mobile-open.svg) |
 | Platzhalter für Bereiche, die es noch nicht gibt | [placeholder.svg](placeholder.svg) |
-| Logo: Vollmond mit angedeuteten Kratern | [logo.svg](logo.svg) |
+| Logo: A mit Haken im Quadrat | [logo.svg](logo.svg) |
 
 ![Desktop, Navigation ausgeklappt](desktop-expanded.svg)
 
@@ -20,7 +20,7 @@ Verhalten, nicht das endgültige Aussehen: Farben, Schriften und Icons sind dort
 
 ### Grundaufbau
 
-- **Kopfzeile** über die volle Breite: links „Luna“ mit Mond-Logo (führt zur Startseite), rechts der
+- **Kopfzeile** über die volle Breite: links „Andy“ mit Logo (führt zur Startseite), rechts der
   Sprachumschalter **DE/EN** und das **Benutzermenü** (Name aus Keycloak, „Abmelden“).
 - **Navigation links** unter der Kopfzeile, daneben der Inhalt (zentriert, max. ca. 720 px breit).
 
@@ -49,7 +49,7 @@ Verhalten, nicht das endgültige Aussehen: Farben, Schriften und Icons sind dort
 - **Rückmeldung (Variante B):** Unter dem Formular die Liste **„Letzte Eingaben“** mit Text, Zeitpunkt, Status
   (Wird analysiert / Analysiert / Fehlgeschlagen) und den daraus entstandenen Elementen. Eine neue Eingabe
   erscheint sofort oben mit „Wird analysiert“.
-  Voraussetzung ist ein **List-Endpunkt in `luna-core`** (Schritt 5).
+  Voraussetzung ist ein **List-Endpunkt in `andy-core`** (Schritt 5).
 
 ### Sprache
 
@@ -59,20 +59,20 @@ Verhalten, nicht das endgültige Aussehen: Farben, Schriften und Icons sind dort
 
 - Farben wie im Wireframe: Hintergrund **`#f3f4f6`**, Primärfarbe **`#4a5260`** (dunkles Grau); kräftige Farbe nur für
   Highlights: Petrol **`#1f7a8c`**. Schriften **Inter** und **Space Grotesk** (Überschriften).
-- Icons aus **lucide-react**; das Logo bleibt das eigene Mond-SVG.
+- Icons aus **lucide-react**; das Logo bleibt das eigene SVG.
 - Dunkler Modus automatisch nach Geräteeinstellung.
 - Routen: `/`, `/tasks`, `/calendar`, `/shopping`, `/finance`, `/monitoring`.
 - Navigation ausgeklappt 256 px; Einträge in 14 px, damit lange Namen neben „bald“ passen.
 
 ## Entschieden in Schritt 6c
 
-- Die Liste „Letzte Eingaben“ aktualisiert sich per **Push-Signal** von `luna-core` (STOMP über WebSocket, Topic
+- Die Liste „Letzte Eingaben“ aktualisiert sich per **Push-Signal** von `andy-core` (STOMP über WebSocket, Topic
   `/topic/inbound-events`, bis Schritt 8 `/topic/inbound-events/manual`); sie zeigt die 10 neuesten Eingaben, „Mehr laden“ lädt je 10 weitere nach.
 - Zeitangaben relativ („vor 12 Min.“), das genaue Datum mit Uhrzeit als Tooltip.
 
 ## Aufgaben (Schritt 7a-3)
 
-Visuelle Planung der Seiten für `luna-task`.
+Visuelle Planung der Seiten für `andy-task`.
 
 | Ansicht | Datei |
 |---|---|
@@ -93,7 +93,7 @@ Visuelle Planung der Seiten für `luna-task`.
   klickbar).
 - Sortierung wie im Backend: Fälligkeit aufsteigend, ohne Fälligkeit zuletzt.
 - Je 20 Einträge, **„Mehr laden“** lädt weitere.
-- Aktualisierung per **Push-Signal** von `luna-task` (`/topic/tasks`), z. B. wenn eine neue Aufgabe aus der
+- Aktualisierung per **Push-Signal** von `andy-task` (`/topic/tasks`), z. B. wenn eine neue Aufgabe aus der
   Schnelleingabe entsteht.
 
 ### Details und Bearbeiten (`/tasks/:id`)
@@ -118,8 +118,8 @@ Visuelle Planung der Seiten für `luna-task`.
 
 ### Technik
 
-- Eigener API-Wrapper `src/api/luna-task/` aus `luna-task/openapi.yaml`, Basis-URL `VITE_LUNA_TASK_URL`
-  (lokal `http://localhost:7082`, sonst `/api/luna-task`).
+- Eigener API-Wrapper `src/api/andy-task/` aus `andy-task/openapi.yaml`, Basis-URL `VITE_ANDY_TASK_URL`
+  (lokal `http://localhost:7082`, sonst `/api/andy-task`).
 - Stores `TaskListStore` und `TaskStore` (Details/Bearbeiten) im `RootStore`.
 - E2E: Schnelleingabe → Aufgabe erscheint per Push in der Liste → bearbeiten → erledigen.
 
@@ -157,7 +157,7 @@ Visuelle Planung der Seiten für `luna-task`.
 
 - **Route:** `/calendar` (Navigation „Termine“), Details unter `/calendar/:id`.
 - **Zwei Ansichten:** Liste (Standard) und Monat; Umschalter rechts in der Werkzeugleiste, die Wahl wird im
-  `localStorage` gemerkt (`luna.appointments.view`).
+  `localStorage` gemerkt (`andy.appointments.view`).
 - **Liste:** Umschalter Kommend (Standard) / Vergangen / Alle; nach Tagen gruppiert mit Überschrift („Heute, …“,
   „Morgen, …“, sonst Wochentag und Datum). Je Termin Zeit (`10:00–11:00`, nur Beginn, „ganztägig“), Titel, Ort.
   Kommend früheste zuerst, Vergangen späteste zuerst; „Mehr laden“ wie in den anderen Listen.
@@ -194,16 +194,16 @@ Visuelle Planung der Seiten für `luna-task`.
   Code-Änderung in allen Services.
 - **Globaler Umschalter** in der Kopfzeile: „Alle Bereiche“ (Standard) / „Privat“ / „Beruflich“. Er gilt für alle
   Listen (Aufgaben, Notizen, Warnungen, Termine inkl. Monat, Letzte Eingaben); eine gerade sichtbare Liste lädt sofort
-  neu. Die Wahl wird im `localStorage` gemerkt (`luna.lifeArea.filter`). Auf dem Smartphone nur Icons, der Name steht
+  neu. Die Wahl wird im `localStorage` gemerkt (`andy.lifeArea.filter`). Auf dem Smartphone nur Icons, der Name steht
   im Tooltip und `aria-label`.
 - **Schnelleingabe:** Neue Eingaben gehören zum gewählten Bereich (Hinweis statt Auswahl). Bei „Alle Bereiche“
-  erscheinen Chips „Privat“ / „Beruflich“; vorausgewählt ist der zuletzt gewählte Bereich (`luna.lifeArea.input`,
+  erscheinen Chips „Privat“ / „Beruflich“; vorausgewählt ist der zuletzt gewählte Bereich (`andy.lifeArea.input`,
   beim ersten Mal „Privat“).
 - **Anzeige:** In Listen ein kleines Icon mit Tooltip, auf Detailseiten in der Karte „Herkunft“ „Bereich: …“.
 - **Unveränderlich:** Der Bereich wird bei der Eingabe festgelegt (bzw. am E-Mail-Konto) und lässt sich an Elementen
   nicht ändern; die Formulare haben kein Feld dafür.
 - **Bereiche je Gerät ausblenden:** Im Benutzermenü „Bereiche auf diesem Gerät“ mit Häkchen je Bereich; nur im Browser
-  gespeichert (`luna.lifeArea.hidden`), kein Zugriffsschutz. Ausgeblendete Bereiche erscheinen nirgends (Umschalter,
+  gespeichert (`andy.lifeArea.hidden`), kein Zugriffsschutz. Ausgeblendete Bereiche erscheinen nirgends (Umschalter,
   Listen, Letzte Eingaben, Monat, Schnelleingabe); mindestens einer bleibt sichtbar. Ist nur ein Bereich sichtbar,
   entfällt der Umschalter, und alles gehört zu diesem Bereich. Die Listen fragen dann die sichtbaren Bereiche ab
   (`?area=A&area=B`).
@@ -218,10 +218,10 @@ Umschalter der Lebensbereiche.
 | Ansicht | Datei |
 |---|---|
 | Projekte, Liste (Desktop / Smartphone) | [projects-desktop.svg](projects-desktop.svg), [projects-mobile.svg](projects-mobile.svg) |
-| Projekte, Vorschläge von Luna bestätigen oder ablehnen | [projects-suggestions-desktop.svg](projects-suggestions-desktop.svg) |
+| Projekte, Vorschläge von Andy bestätigen oder ablehnen | [projects-suggestions-desktop.svg](projects-suggestions-desktop.svg) |
 | Projekt manuell anlegen (Desktop / Smartphone) | [project-new-desktop.svg](project-new-desktop.svg), [project-new-mobile.svg](project-new-mobile.svg) |
 | Projekt, Details und Bearbeiten | [project-detail-desktop.svg](project-detail-desktop.svg) |
-| Projekt, Vorschlag von Luna (Details) | [project-suggestion-detail-desktop.svg](project-suggestion-detail-desktop.svg) |
+| Projekt, Vorschlag von Andy (Details) | [project-suggestion-detail-desktop.svg](project-suggestion-detail-desktop.svg) |
 | Schnelleingabe mit Projekt (Desktop / Smartphone) | [quick-input-project-desktop.svg](quick-input-project-desktop.svg), [quick-input-project-mobile.svg](quick-input-project-mobile.svg) |
 | Aufgaben, Projektfilter und Projektmarke | [tasks-projects-desktop.svg](tasks-projects-desktop.svg) |
 | Aufgabe, Projekt in den Details | [task-detail-project-desktop.svg](task-detail-project-desktop.svg) |
@@ -247,7 +247,7 @@ Umschalter der Lebensbereiche.
   Details; das Frontend lädt sie mit `?project=` aus den vier Element-Services.
 - **Schnelleingabe:** unter dem Lebensbereich ein optionales Feld „Projekt“ mit „Kein Projekt“ (Standard) und den
   **aktiven** Projekten des gewählten Bereichs; ein Wechsel des Bereichs setzt die Auswahl zurück. Ohne Auswahl
-  ordnet Luna zu oder schlägt ein Projekt vor.
+  ordnet Andy zu oder schlägt ein Projekt vor.
 - **Listen der Elemente:** neben dem Status-Umschalter ein Filter „Projekt“ (Standard „Alle Projekte“, nur Projekte der
   angezeigten Bereiche) und eine Marke mit dem Projektnamen je Element (bei Notizen, Warnungen und Terminen ebenso).
 - **Details der Elemente:** Feld „Projekt (optional)“ mit den aktiven Projekten des Bereichs des Elements, Hinweis, dass
@@ -259,4 +259,4 @@ Umschalter der Lebensbereiche.
 ## Offen (_TODO_)
 
 - Monitoring als ein Eintrag oder später mit Unterpunkten (Heimnetz & Server, Smart Home & Energie,
-  Gesundheit & Gewohnheiten, Luna selbst).
+  Gesundheit & Gewohnheiten, Andy selbst).

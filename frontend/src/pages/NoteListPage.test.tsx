@@ -48,14 +48,14 @@ function entry(title: string): HTMLElement {
 describe('NoteListPage', () => {
   it('that opening the notes should result into the active notes with summary', async () => {
     // when
-    const { lunaNote } = await renderPage();
+    const { andyNote } = await renderPage();
 
     // then
     expect(screen.getByRole('heading', { level: 1, name: 'Notizen' })).toBeInTheDocument();
     expect(screen.getAllByRole('img', { name: 'Privat' })).not.toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Aktiv' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('21 aktiv')).toBeInTheDocument();
-    expect(lunaNote.GET).toHaveBeenCalledWith('/notes', { params: { query: { page: 0, size: 20, status: 'ACTIVE' } } });
+    expect(andyNote.GET).toHaveBeenCalledWith('/notes', { params: { query: { page: 0, size: 20, status: 'ACTIVE' } } });
     expect(within(entry('Owners meeting')).getByText('Roof will be renovated in May')).toBeInTheDocument();
     expect(within(entry('Owners meeting')).getByText('· bearbeitet')).toBeInTheDocument();
     expect(within(entry('Owners meeting')).getByRole('link')).toHaveAttribute('href', '/notes/meeting');
@@ -65,24 +65,24 @@ describe('NoteListPage', () => {
 
   it('that choosing all notes should result into a list without status filter', async () => {
     // given
-    const { lunaNote } = await renderPage();
+    const { andyNote } = await renderPage();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Alle' }));
 
     // then
-    expect(lunaNote.GET).toHaveBeenLastCalledWith('/notes', { params: { query: { page: 0, size: 20 } } });
+    expect(andyNote.GET).toHaveBeenLastCalledWith('/notes', { params: { query: { page: 0, size: 20 } } });
   });
 
   it('that loading more should result into the next page', async () => {
     // given
-    const { lunaNote } = await renderPage();
+    const { andyNote } = await renderPage();
 
     // when
     await userEvent.click(screen.getByRole('button', { name: 'Mehr laden' }));
 
     // then
-    expect(lunaNote.GET).toHaveBeenCalledTimes(2);
+    expect(andyNote.GET).toHaveBeenCalledTimes(2);
   });
 
   it('that no notes should result into a hint for the filter', async () => {
@@ -101,7 +101,7 @@ describe('NoteListPage', () => {
   it('that a failed load should result into an error with retry', async () => {
     // given
     const fakes = fakeRootStore();
-    fakes.lunaNote.GET.mockRejectedValueOnce(new Error('network down'));
+    fakes.andyNote.GET.mockRejectedValueOnce(new Error('network down'));
     await renderApp('/notes', { rootStore: fakes.rootStore });
     const message = await screen.findByText('Die Notizen konnten nicht geladen werden.');
 
@@ -109,7 +109,7 @@ describe('NoteListPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
 
     // then
-    expect(fakes.lunaNote.GET).toHaveBeenCalledTimes(2);
+    expect(fakes.andyNote.GET).toHaveBeenCalledTimes(2);
     expect(message).not.toBeInTheDocument();
   });
 
@@ -123,7 +123,7 @@ describe('NoteListPage', () => {
     });
 
     // then
-    expect(screen.getByText('Live-Aktualisierung unterbrochen – Luna verbindet sich neu.')).toBeInTheDocument();
+    expect(screen.getByText('Live-Aktualisierung unterbrochen – Andy verbindet sich neu.')).toBeInTheDocument();
 
     // when
     unmount();

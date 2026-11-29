@@ -1,7 +1,7 @@
-# Luna E2E-Tests
+# Andy E2E-Tests
 
-Ende-zu-Ende-Tests mit Playwright gegen eine eigene Test-Umgebung (Docker Compose), die alle Teile von Luna so
-verbindet wie der Stack: Traefik, Frontend (nginx-Image), `luna-core`, `luna-task`, `luna-alert`, `luna-note`, `luna-appointment`, `luna-project` und `luna-mail` (Jib-Images), ein
+Ende-zu-Ende-Tests mit Playwright gegen eine eigene Test-Umgebung (Docker Compose), die alle Teile von Andy so
+verbindet wie der Stack: Traefik, Frontend (nginx-Image), `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project` und `andy-mail` (Jib-Images), ein
 Test-Mailserver (GreenMail), Keycloak, PostgreSQL
 und Kafka.
 Statt eines KI-Anbieters antwortet ein Stub mit festen Antworten (jede Eingabe wird zu einer Aufgabe).
@@ -26,7 +26,7 @@ npm run lint        # TypeScript, ESLint und Prettier
 
 | Variable                    | Wirkung                                                                                    |
 | --------------------------- | ------------------------------------------------------------------------------------------ |
-| `E2E_SKIP_BUILD=true`       | Images nicht neu bauen (sie müssen als `luna-frontend:e2e` und `<backend>:e2e` existieren) |
+| `E2E_SKIP_BUILD=true`       | Images nicht neu bauen (sie müssen als `andy-frontend:e2e` und `<backend>:e2e` existieren) |
 | `E2E_KEEP_ENVIRONMENT=true` | Umgebung nach `npm test` stehen lassen, z. B. zur Fehlersuche                              |
 | `E2E_CHROMIUM_EXECUTABLE`   | Pfad zu einem vorhandenen Chromium, falls `playwright install` nicht möglich ist           |
 
@@ -37,9 +37,9 @@ starten. Der HTML-Report liegt danach in `playwright-report/`.
 
 | Pfad                  | Inhalt                                                                                                                                                                                                                  |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker-compose.yml`  | Test-Umgebung (Projekt `luna-e2e`, erreichbar unter `http://localhost:7180`)                                                                                                                                            |
+| `docker-compose.yml`  | Test-Umgebung (Projekt `andy-e2e`, erreichbar unter `http://localhost:7180`)                                                                                                                                            |
 | `traefik/dynamic.yml` | Routing wie im Stack, ohne TLS: `/api/<backend>` (mit StripPrefix), `/auth`, Rest ans Frontend                                                                                                                          |
-| `ai-stub/stub.py`     | OpenAI-kompatibler Stub für `luna-core`                                                                                                                                                                                 |
+| `ai-stub/stub.py`     | OpenAI-kompatibler Stub für `andy-core`                                                                                                                                                                                 |
 | `environment/`        | Bauen, Starten, Warten und Vorbereiten von Keycloak (Weiterleitung auf Port 7180, Testbenutzer)                                                                                                                         |
 | `tests/`              | Szenarien: Anmelden/Abmelden, Schnelleingabe mit Push-Signal, Aufgaben, Notizen, Warnungen und Termine (Push, Bearbeiten, Statuswechsel, Monat), E-Mail (SMTP an GreenMail → „Letzte Eingaben“), Navigation und Sprache |
 
@@ -47,7 +47,7 @@ starten. Der HTML-Report liegt danach in `playwright-report/`.
 - Alle Backends laufen mit und müssen bereit sein (`/api/<backend>/actuator/health`).
 - Der KI-Stub macht aus jeder Eingabe eine Aufgabe, mit `[e2e-alert-…]`, `[e2e-note-…]` bzw.
   `[e2e-appointment-…]` eine Warnung, Notiz bzw. einen Termin (morgen 10:00 UTC); die Markierung landet im Titel, damit jeder Test sein eigenes Element findet.
-- Keycloak importiert den Realm aus `swarm/keycloak/luna-realm.json`; die zusätzliche Weiterleitung auf
+- Keycloak importiert den Realm aus `swarm/keycloak/andy-realm.json`; die zusätzliche Weiterleitung auf
   `http://localhost:7180/*` setzt nur die Test-Umgebung über die Admin-API, der Realm im Repo bleibt unverändert.
 - Alle Werte (Passwörter, Testbenutzer `e2e`) sind Testwerte ohne Bedeutung außerhalb dieser Umgebung.
 - Jeder Test läuft in Chromium als Desktop und als Smartphone (Pixel 7).

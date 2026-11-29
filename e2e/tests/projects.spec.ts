@@ -38,7 +38,7 @@ test('that a manually created project should result into a project that the inpu
   await openArea(page, isMobile, 'Aufgaben');
 
   // then
-  // The task appears through the push signal of luna-task; the manually chosen project wins over the AI.
+  // The task appears through the push signal of andy-task; the manually chosen project wins over the AI.
   const task = page.getByRole('listitem').filter({ hasText: marker });
   await expect(task).toBeVisible();
   await expect(task.getByText(projectName)).toBeVisible();

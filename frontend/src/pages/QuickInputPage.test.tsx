@@ -119,7 +119,7 @@ describe('QuickInputPage', () => {
 
   it('that submitting an input should result into a sent input and a reset form', async () => {
     // given
-    const { lunaCore } = await renderPage();
+    const { andyCore } = await renderPage();
     await userEvent.type(textField(), '  Pay the invoice  ');
     await userEvent.click(screen.getByRole('button', { name: 'Rechnung' }));
 
@@ -127,7 +127,7 @@ describe('QuickInputPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Absenden' }));
 
     // then
-    expect(lunaCore.POST).toHaveBeenCalledWith('/inbound-events/manual', {
+    expect(andyCore.POST).toHaveBeenCalledWith('/inbound-events/manual', {
       body: { text: 'Pay the invoice', area: 'PERSONAL', typeHint: 'INVOICE' },
     });
     await waitFor(() => {
@@ -138,7 +138,7 @@ describe('QuickInputPage', () => {
 
   it('that pressing ctrl and enter should result into a sent input without type hint', async () => {
     // given
-    const { lunaCore } = await renderPage();
+    const { andyCore } = await renderPage();
     await userEvent.type(textField(), 'Milk is empty');
 
     // when
@@ -146,7 +146,7 @@ describe('QuickInputPage', () => {
 
     // then
     await waitFor(() => {
-      expect(lunaCore.POST).toHaveBeenCalledWith('/inbound-events/manual', {
+      expect(andyCore.POST).toHaveBeenCalledWith('/inbound-events/manual', {
         body: { text: 'Milk is empty', area: 'PERSONAL' },
       });
     });
@@ -154,7 +154,7 @@ describe('QuickInputPage', () => {
 
   it('that pressing enter alone should result into a new line instead of sending', async () => {
     // given
-    const { lunaCore } = await renderPage();
+    const { andyCore } = await renderPage();
     await userEvent.type(textField(), 'First line');
 
     // when
@@ -162,12 +162,12 @@ describe('QuickInputPage', () => {
 
     // then
     expect(textField()).toHaveValue('First line\n');
-    expect(lunaCore.POST).not.toHaveBeenCalled();
+    expect(andyCore.POST).not.toHaveBeenCalled();
   });
 
   it('that submitting an empty text should result into a hint at the field without request', async () => {
     // given
-    const { lunaCore } = await renderPage();
+    const { andyCore } = await renderPage();
     await userEvent.type(textField(), '   ');
 
     // when
@@ -176,7 +176,7 @@ describe('QuickInputPage', () => {
     // then
     expect(screen.getByText('Bitte gib einen Text ein.')).toBeInTheDocument();
     expect(textField()).toHaveAttribute('aria-invalid', 'true');
-    expect(lunaCore.POST).not.toHaveBeenCalled();
+    expect(andyCore.POST).not.toHaveBeenCalled();
   });
 
   it('that typing after an empty submission should result into the regular help text', async () => {
@@ -194,8 +194,8 @@ describe('QuickInputPage', () => {
 
   it('that a rejected input should result into a hint at the field and a kept text', async () => {
     // given
-    const { lunaCore } = await renderPage();
-    lunaCore.POST.mockResolvedValueOnce({
+    const { andyCore } = await renderPage();
+    andyCore.POST.mockResolvedValueOnce({
       data: { id: '' },
       error: undefined,
       response: new Response(null, { status: 400 }),
@@ -207,15 +207,15 @@ describe('QuickInputPage', () => {
 
     // then
     expect(
-      await screen.findByText('Luna konnte die Eingabe nicht annehmen. Prüfe den Text und versuche es erneut.'),
+      await screen.findByText('Andy konnte die Eingabe nicht annehmen. Prüfe den Text und versuche es erneut.'),
     ).toBeInTheDocument();
     expect(textField()).toHaveValue('Something');
   });
 
   it('that a failed submission should result into an error message and a kept text', async () => {
     // given
-    const { lunaCore } = await renderPage();
-    lunaCore.POST.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    const { andyCore } = await renderPage();
+    andyCore.POST.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await userEvent.type(textField(), 'Something');
 
     // when
@@ -228,26 +228,26 @@ describe('QuickInputPage', () => {
 
   it('that loading more should result into another request for older inputs', async () => {
     // given
-    const { lunaCore } = await renderPage(LIST);
+    const { andyCore } = await renderPage(LIST);
 
     // when
     await userEvent.click(await screen.findByRole('button', { name: 'Mehr laden' }));
 
     // then
-    expect(lunaCore.GET).toHaveBeenCalledTimes(2);
+    expect(andyCore.GET).toHaveBeenCalledTimes(2);
   });
 
   it('that a failed list should result into an error with retry', async () => {
     // given
     const fakes = fakeRootStore();
-    fakes.lunaCore.GET.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    fakes.andyCore.GET.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await renderApp('/', { rootStore: fakes.rootStore });
 
     // when
     await userEvent.click(await screen.findByRole('button', { name: 'Erneut versuchen' }));
 
     // then
-    expect(fakes.lunaCore.GET).toHaveBeenCalledTimes(2);
+    expect(fakes.andyCore.GET).toHaveBeenCalledTimes(2);
     await waitFor(() => {
       expect(screen.queryByText('Die Liste konnte nicht geladen werden.')).not.toBeInTheDocument();
     });
@@ -279,7 +279,7 @@ describe('QuickInputPage', () => {
 
   it('that choosing a life area while all areas are shown should result into an input of this area', async () => {
     // given
-    const { lunaCore } = await renderPage();
+    const { andyCore } = await renderPage();
     await userEvent.type(textField(), 'Prepare the review');
     const areas = screen.getByRole('group', { name: 'Lebensbereich' });
 
@@ -288,7 +288,7 @@ describe('QuickInputPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Absenden' }));
 
     // then
-    expect(lunaCore.POST).toHaveBeenCalledWith('/inbound-events/manual', {
+    expect(andyCore.POST).toHaveBeenCalledWith('/inbound-events/manual', {
       body: { text: 'Prepare the review', area: 'WORK' },
     });
     expect(within(areas).getByRole('button', { name: 'Beruflich' })).toHaveAttribute('aria-pressed', 'true');
@@ -297,7 +297,7 @@ describe('QuickInputPage', () => {
   it('that a shown life area should result into inputs of this area without a choice', async () => {
     // given
     writePreference(STORAGE_KEYS.lifeAreaFilter, 'WORK');
-    const { lunaCore } = await renderPage();
+    const { andyCore } = await renderPage();
     await userEvent.type(textField(), 'Prepare the review');
 
     // when
@@ -308,10 +308,10 @@ describe('QuickInputPage', () => {
     expect(
       screen.getByText('Wird unter „Beruflich“ gespeichert – umstellen über den Lebensbereich oben.'),
     ).toBeInTheDocument();
-    expect(lunaCore.POST).toHaveBeenCalledWith('/inbound-events/manual', {
+    expect(andyCore.POST).toHaveBeenCalledWith('/inbound-events/manual', {
       body: { text: 'Prepare the review', area: 'WORK' },
     });
-    expect(lunaCore.GET).toHaveBeenCalledWith('/inbound-events', {
+    expect(andyCore.GET).toHaveBeenCalledWith('/inbound-events', {
       params: { query: { page: 0, size: 10, area: ['WORK'] } },
     });
   });

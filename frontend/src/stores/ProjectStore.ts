@@ -1,6 +1,6 @@
 import { makeAutoObservable } from 'mobx';
 
-import type { LunaProjectClient, ProjectCreateDto, ProjectDto, ProjectUpdateDto } from '../api';
+import type { AndyProjectClient, ProjectCreateDto, ProjectDto, ProjectUpdateDto } from '../api';
 import type { LoadState } from './TaskStore';
 
 const PROJECT_PATH = '/projects/{id}';
@@ -29,9 +29,9 @@ export class ProjectStore {
   private _statusChanging = false;
   private _statusError = false;
 
-  private readonly client: LunaProjectClient;
+  private readonly client: AndyProjectClient;
 
-  constructor(client: LunaProjectClient) {
+  constructor(client: AndyProjectClient) {
     this.client = client;
     makeAutoObservable<ProjectStore, 'client'>(this, { client: false });
   }

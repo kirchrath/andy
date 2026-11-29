@@ -6,27 +6,27 @@ import {
   CLIENT_ID,
   FRONTEND_IMAGE,
   KEYCLOAK_ADMIN,
-  LUNA_CORE_IMAGE,
-  LUNA_ALERT_IMAGE,
-  LUNA_APPOINTMENT_IMAGE,
-  LUNA_MAIL_IMAGE,
-  LUNA_NOTE_IMAGE,
-  LUNA_PROJECT_IMAGE,
-  LUNA_TASK_IMAGE,
+  ANDY_CORE_IMAGE,
+  ANDY_ALERT_IMAGE,
+  ANDY_APPOINTMENT_IMAGE,
+  ANDY_MAIL_IMAGE,
+  ANDY_NOTE_IMAGE,
+  ANDY_PROJECT_IMAGE,
+  ANDY_TASK_IMAGE,
   REALM,
   TEST_USER,
 } from './settings.ts';
 
 const E2E_DIR = fileURLToPath(new URL('..', import.meta.url));
 const FRONTEND_DIR = fileURLToPath(new URL('../../frontend', import.meta.url));
-const LUNA_CORE_DIR = fileURLToPath(new URL('../../luna-core', import.meta.url));
+const ANDY_CORE_DIR = fileURLToPath(new URL('../../andy-core', import.meta.url));
 const BACKENDS = [
-  { dir: fileURLToPath(new URL('../../luna-task', import.meta.url)), image: LUNA_TASK_IMAGE },
-  { dir: fileURLToPath(new URL('../../luna-alert', import.meta.url)), image: LUNA_ALERT_IMAGE },
-  { dir: fileURLToPath(new URL('../../luna-note', import.meta.url)), image: LUNA_NOTE_IMAGE },
-  { dir: fileURLToPath(new URL('../../luna-appointment', import.meta.url)), image: LUNA_APPOINTMENT_IMAGE },
-  { dir: fileURLToPath(new URL('../../luna-project', import.meta.url)), image: LUNA_PROJECT_IMAGE },
-  { dir: fileURLToPath(new URL('../../luna-mail', import.meta.url)), image: LUNA_MAIL_IMAGE },
+  { dir: fileURLToPath(new URL('../../andy-task', import.meta.url)), image: ANDY_TASK_IMAGE },
+  { dir: fileURLToPath(new URL('../../andy-alert', import.meta.url)), image: ANDY_ALERT_IMAGE },
+  { dir: fileURLToPath(new URL('../../andy-note', import.meta.url)), image: ANDY_NOTE_IMAGE },
+  { dir: fileURLToPath(new URL('../../andy-appointment', import.meta.url)), image: ANDY_APPOINTMENT_IMAGE },
+  { dir: fileURLToPath(new URL('../../andy-project', import.meta.url)), image: ANDY_PROJECT_IMAGE },
+  { dir: fileURLToPath(new URL('../../andy-mail', import.meta.url)), image: ANDY_MAIL_IMAGE },
 ];
 const READY_TIMEOUT_MS = 5 * 60 * 1000;
 const POLL_INTERVAL_MS = 2000;
@@ -47,8 +47,8 @@ export function buildImages(): void {
   );
   run(
     './mvnw',
-    ['-B', '-q', 'package', 'jib:dockerBuild', '-DskipTests', `-Djib.to.image=${LUNA_CORE_IMAGE}`],
-    LUNA_CORE_DIR,
+    ['-B', '-q', 'package', 'jib:dockerBuild', '-DskipTests', `-Djib.to.image=${ANDY_CORE_IMAGE}`],
+    ANDY_CORE_DIR,
   );
   for (const { dir, image } of BACKENDS) {
     run('./mvnw', ['-B', '-q', 'package', 'jib:dockerBuild', '-DskipTests', `-Djib.to.image=${image}`], dir);
@@ -75,13 +75,13 @@ async function isReady(url: string, expectedText?: string): Promise<boolean> {
 export async function waitUntilReady(): Promise<void> {
   const checks = [
     () => isReady(`${BASE_URL}/auth/realms/${REALM}/.well-known/openid-configuration`),
-    () => isReady(`${BASE_URL}/api/luna-core/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/luna-task/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/luna-alert/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/luna-note/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/luna-appointment/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/luna-project/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/luna-mail/actuator/health`, '"UP"'),
+    () => isReady(`${BASE_URL}/api/andy-core/actuator/health`, '"UP"'),
+    () => isReady(`${BASE_URL}/api/andy-task/actuator/health`, '"UP"'),
+    () => isReady(`${BASE_URL}/api/andy-alert/actuator/health`, '"UP"'),
+    () => isReady(`${BASE_URL}/api/andy-note/actuator/health`, '"UP"'),
+    () => isReady(`${BASE_URL}/api/andy-appointment/actuator/health`, '"UP"'),
+    () => isReady(`${BASE_URL}/api/andy-project/actuator/health`, '"UP"'),
+    () => isReady(`${BASE_URL}/api/andy-mail/actuator/health`, '"UP"'),
     () => isReady(`${BASE_URL}/`),
   ];
   const deadline = Date.now() + READY_TIMEOUT_MS;

@@ -1,0 +1,67 @@
+openapi: 3.1.0
+info:
+  title: Andy Project Kafka API
+  description: Events published by andy-project on Kafka. The key of each message
+    is the id of the event.
+  version: 0.0.1-SNAPSHOT
+components:
+  schemas:
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdDate
+      - lastModifiedDate
+      - version
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
+    ProjectDataDto:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/ProjectStatusDto"
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+      required:
+      - area
+      - name
+      - status
+    ProjectEventDto:
+      type: object
+      description: Published on topic andy_project_project. The key of each message
+        is the id of the event.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/ProjectDataDto"
+      required:
+      - audit
+      - data
+      - id
+    ProjectStatusDto:
+      type: string
+      enum:
+      - PROPOSED
+      - ACTIVE
+      - ARCHIVED
+      - REJECTED

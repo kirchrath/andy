@@ -18,7 +18,7 @@ test('that a note input should result into a note that can be edited and archive
   await submitInput(page, `Minutes of the owners meeting ${marker}`);
 
   // then
-  // The note appears through the push signal of luna-note; the list is never polled.
+  // The note appears through the push signal of andy-note; the list is never polled.
   const note = page.getByRole('listitem').filter({ hasText: marker });
   await expect(note).toBeVisible();
   await expect(note.getByText('Roof will be renovated in May')).toBeVisible();

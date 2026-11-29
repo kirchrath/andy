@@ -1,0 +1,52 @@
+# andy-task backend.
+#
+# Build the image first (in andy-task/): ./mvnw package jib:dockerBuild
+# Deploy together with the other stack files:
+#   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml \
+#     -c swarm/andy-task.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml \
+#     -c swarm/andy-mail.yml -c swarm/frontend.yml andy
+#
+# Required variables: ANDY_TASK_VERSION (see README.md).
+# Messages of ${VAR:?message} must not contain '-': Docker reads it as default value operator.
+
+services:
+  andy-task:
+    image: andy-task:${ANDY_TASK_VERSION:?set ANDY_TASK_VERSION to the version of the andy task image}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+    volumes:
+      # Root certificate of step-ca to verify the Kafka certificate.
+      - step-ca-data:/step:ro
+      - /etc/localtime:/etc/localtime:ro
+    secrets:
+      # Read by Spring via configtree: the file name is the property name.
+      - source: andy_db_password
+        target: spring.datasource.password
+      - source: kafka_andy_task_password
+        target: app.kafka.password
+    networks:
+      - andy
+    deploy:
+      labels:
+        traefik.enable: "true"
+        traefik.http.routers.andy-task.rule: Host(`andy.internal`) && PathPrefix(`/api/andy-task`)
+        traefik.http.routers.andy-task.entrypoints: websecure
+        traefik.http.routers.andy-task.tls.certresolver: stepca
+        traefik.http.routers.andy-task.middlewares: andy-task-strip-prefix
+        traefik.http.middlewares.andy-task-strip-prefix.stripprefix.prefixes: /api/andy-task
+        traefik.http.services.andy-task.loadbalancer.server.port: "7082"
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true
+
+volumes:
+  step-ca-data:
+
+secrets:
+  andy_db_password:
+    external: true
+  kafka_andy_task_password:
+    external: true

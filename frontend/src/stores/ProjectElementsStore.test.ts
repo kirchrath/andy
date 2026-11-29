@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fakeLunaAlertClient, fakeLunaAppointmentClient, fakeLunaNoteClient, fakeLunaTaskClient } from '../test';
+import { fakeAndyAlertClient, fakeAndyAppointmentClient, fakeAndyNoteClient, fakeAndyTaskClient } from '../test';
 import { ProjectElementsStore } from './ProjectElementsStore';
 
 function page(title: string, total: number) {
@@ -8,10 +8,10 @@ function page(title: string, total: number) {
 }
 
 function createStore() {
-  const task = fakeLunaTaskClient(page('Task', 12));
-  const appointment = fakeLunaAppointmentClient(page('Appointment', 1));
-  const note = fakeLunaNoteClient(page('Note', 2));
-  const alert = fakeLunaAlertClient(page('Alert', 0));
+  const task = fakeAndyTaskClient(page('Task', 12));
+  const appointment = fakeAndyAppointmentClient(page('Appointment', 1));
+  const note = fakeAndyNoteClient(page('Note', 2));
+  const alert = fakeAndyAlertClient(page('Alert', 0));
   return {
     store: new ProjectElementsStore(task.client, appointment.client, note.client, alert.client),
     task,

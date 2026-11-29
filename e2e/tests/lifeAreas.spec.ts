@@ -38,7 +38,7 @@ test('that choosing a life area should result into lists with the elements of th
   await submitInput(page, `Buy flowers [${marker}-personal]`, 'PERSONAL');
   await submitInput(page, `Book the meeting room [${marker}-work]`, 'WORK');
   const tasks = page.getByRole('listitem').filter({ hasText: marker });
-  // Both tasks appear through the push signal of luna-task while all areas are shown.
+  // Both tasks appear through the push signal of andy-task while all areas are shown.
   await expect(tasks).toHaveCount(2);
   await expect(tasks.getByText(`E2E task (personal-stub) [${marker}-personal]`)).toBeVisible();
 

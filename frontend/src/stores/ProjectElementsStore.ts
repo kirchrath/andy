@@ -1,6 +1,6 @@
 import { makeAutoObservable } from 'mobx';
 
-import type { LunaAlertClient, LunaAppointmentClient, LunaNoteClient, LunaTaskClient } from '../api';
+import type { AndyAlertClient, AndyAppointmentClient, AndyNoteClient, AndyTaskClient } from '../api';
 
 const GROUP_SIZE = 10;
 
@@ -25,18 +25,18 @@ export class ProjectElementsStore {
   };
   private _loadError = false;
 
-  private readonly taskClient: LunaTaskClient;
-  private readonly appointmentClient: LunaAppointmentClient;
-  private readonly noteClient: LunaNoteClient;
-  private readonly alertClient: LunaAlertClient;
+  private readonly taskClient: AndyTaskClient;
+  private readonly appointmentClient: AndyAppointmentClient;
+  private readonly noteClient: AndyNoteClient;
+  private readonly alertClient: AndyAlertClient;
   /** Only the response of the latest project is shown. */
   private latestProject: string | null = null;
 
   constructor(
-    taskClient: LunaTaskClient,
-    appointmentClient: LunaAppointmentClient,
-    noteClient: LunaNoteClient,
-    alertClient: LunaAlertClient,
+    taskClient: AndyTaskClient,
+    appointmentClient: AndyAppointmentClient,
+    noteClient: AndyNoteClient,
+    alertClient: AndyAlertClient,
   ) {
     this.taskClient = taskClient;
     this.appointmentClient = appointmentClient;
