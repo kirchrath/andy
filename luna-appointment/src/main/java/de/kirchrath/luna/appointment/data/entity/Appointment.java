@@ -21,6 +21,7 @@ public record Appointment(
         AppointmentSource source,
         UUID sourceId,
         LifeArea area,
+        UUID projectId,
         String title,
         OffsetDateTime start,
         OffsetDateTime end,

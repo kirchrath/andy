@@ -33,8 +33,11 @@ import de.kirchrath.luna.appointment.data.entity.Appointment;
 import de.kirchrath.luna.appointment.data.entity.AppointmentSource;
 import de.kirchrath.luna.appointment.data.entity.AppointmentStatus;
 import de.kirchrath.luna.appointment.data.entity.LifeArea;
+import de.kirchrath.luna.appointment.data.entity.ProjectProjection;
+import de.kirchrath.luna.appointment.data.entity.ProjectStatus;
 import de.kirchrath.luna.appointment.data.repository.CoreAppointmentProjectionRepository;
 import de.kirchrath.luna.appointment.data.repository.AppointmentRepository;
+import de.kirchrath.luna.appointment.data.repository.ProjectProjectionRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -59,6 +62,9 @@ class CoreAppointmentEventIntegrationTest {
     private CoreAppointmentProjectionRepository projectionRepository;
 
     @Autowired
+    private ProjectProjectionRepository projectProjectionRepository;
+
+    @Autowired
     private JsonMapper jsonMapper;
 
     private KafkaTemplate<UUID, String> coreProducer;
@@ -68,6 +74,7 @@ class CoreAppointmentEventIntegrationTest {
     void setUp() {
         appointmentRepository.deleteAll();
         projectionRepository.deleteAll();
+        projectProjectionRepository.deleteAll();
         var bootstrapServers = String.join(",", kafkaConnectionDetails.getBootstrapServers());
         coreProducer = new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(
                 KafkaTestUtils.producerProps(bootstrapServers), new UUIDSerializer(), new StringSerializer()));
@@ -178,6 +185,54 @@ class CoreAppointmentEventIntegrationTest {
     }
 
     @Test
+    void thatACoreAppointmentWithAProjectShouldResultIntoAppointmentWithThatProjectUnlessItWasRejected() {
+        // given
+        var projectId = UUID.randomUUID();
+        var rejectedId = UUID.randomUUID();
+        projectProjectionRepository.save(new ProjectProjection(null, rejectedId, 1, LifeArea.WORK, ProjectStatus.REJECTED));
+        projectProjectionRepository.save(new ProjectProjection(null, projectId, 1, LifeArea.WORK, ProjectStatus.ACTIVE));
+        var withProject = UUID.randomUUID();
+        var withRejected = UUID.randomUUID();
+
+        // when
+        sendCoreAppointment(withProject, 0, "Dentist", "Practice at the market", projectId);
+        sendCoreAppointment(withRejected, 0, "Dentist", "Practice at the market", rejectedId);
+
+        // then
+        await().atMost(TIMEOUT).until(
+                () -> appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, withRejected).isPresent());
+        assertThat(appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, withProject).orElseThrow().projectId())
+                .isEqualTo(projectId);
+        assertThat(appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, withRejected).orElseThrow().projectId())
+                .isNull();
+    }
+
+    @Test
+    void thatANewerVersionOfACoreAppointmentShouldResultIntoTheProjectOfThatVersionUnlessTheAppointmentWasEdited() {
+        // given
+        var projectId = UUID.randomUUID();
+        var coreAppointmentId = UUID.randomUUID();
+        var editedId = UUID.randomUUID();
+        sendCoreAppointment(coreAppointmentId, 0, "Dentist", "Practice at the market");
+        sendCoreAppointment(editedId, 0, "Dentist", "Practice at the market");
+        awaitRecords(APPOINTMENT_TOPIC, 2);
+        var edited = appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, editedId).orElseThrow();
+        appointmentRepository.save(edited.toBuilder().edited(true).build());
+
+        // when
+        sendCoreAppointment(coreAppointmentId, 1, "Dentist", "Practice at the market", projectId);
+        sendCoreAppointment(editedId, 1, "Dentist", "Practice at the market", projectId);
+
+        // then
+        await().atMost(TIMEOUT).until(
+                () -> projectionRepository.findByCoreAppointmentId(editedId).orElseThrow().version() == 1L);
+        assertThat(appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, coreAppointmentId).orElseThrow().projectId())
+                .isEqualTo(projectId);
+        assertThat(appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, editedId).orElseThrow().projectId())
+                .isNull();
+    }
+
+    @Test
     void thatAnUnreadableCoreAppointmentShouldResultIntoTheDeadLetterTopicAfterTheRetries() {
         // given
         var coreAppointmentId = UUID.randomUUID();
@@ -207,13 +262,17 @@ class CoreAppointmentEventIntegrationTest {
     }
 
     private void sendCoreAppointment(UUID coreAppointmentId, long version, String title, String location) {
+        sendCoreAppointment(coreAppointmentId, version, title, location, null);
+    }
+
+    private void sendCoreAppointment(UUID coreAppointmentId, long version, String title, String location, UUID projectId) {
         var data = new java.util.LinkedHashMap<String, Object>();
         data.put("title", title);
         data.put("start", START.toString());
         data.put("end", END.toString());
         data.put("allDay", false);
         data.put("location", location);
-        var event = Map.of(
+        var event = new java.util.LinkedHashMap<String, Object>(Map.of(
                 "type", "APPOINTMENT",
                 "id", coreAppointmentId,
                 "area", "WORK",
@@ -221,7 +280,10 @@ class CoreAppointmentEventIntegrationTest {
                         "createdDate", "2026-11-26T10:00:00+01:00",
                         "lastModifiedDate", "2026-11-26T10:00:00+01:00",
                         "version", version),
-                "data", data);
+                "data", data));
+        if (projectId != null) {
+            event.put("projectId", projectId);
+        }
         coreProducer.send(CORE_APPOINTMENT_TOPIC, coreAppointmentId, jsonMapper.writeValueAsString(event)).join();
     }
 
@@ -230,11 +292,15 @@ class CoreAppointmentEventIntegrationTest {
     }
 
     private List<String> awaitRecords(String topic) {
+        return awaitRecords(topic, 1);
+    }
+
+    private List<String> awaitRecords(String topic, int count) {
         var values = new ArrayList<String>();
         await().atMost(TIMEOUT).until(() -> {
             KafkaTestUtils.getRecords(consumer, Duration.ofMillis(200)).records(topic)
                     .forEach(record -> values.add(record.value()));
-            return !values.isEmpty();
+            return values.size() >= count;
         });
         return values;
     }

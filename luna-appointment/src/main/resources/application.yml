@@ -74,7 +74,12 @@ app:
       core-appointment: luna_core_appointment
       core-appointment-retry: luna_appointment_appointment_retry
       dlt: luna_appointment_dlt
+      project: luna_project_project
+      project-retry: luna_appointment_project_retry
       appointment: luna_appointment_appointment
     retry:
       retries: 10
       delay: 10s
+    # Java types of the events of the consumed topics that differ from the default type, set per listener.
+    value-types:
+      project: de.kirchrath.luna.appointment.dto.project.ProjectEventDto
