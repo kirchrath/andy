@@ -247,7 +247,7 @@ class InboundEventControllerTest {
         saveManualInput("Idea: plant the balcony", LifeAreaDto.PERSONAL, null, InboundEventStatus.FAILED);
         saveManualInput("Milk is empty", LifeAreaDto.PERSONAL, null, InboundEventStatus.RECEIVED);
         outboundEventRepository.save(new OutboundEvent(
-                null, oldestId, AndyElementType.TASK, LifeArea.PERSONAL, null, OutboundEventStatus.PUBLISHED, null, null, null));
+                null, oldestId, AndyElementType.TASK, LifeArea.PERSONAL, null, EventSource.MANUAL, null, null, OutboundEventStatus.PUBLISHED, null, null, null));
 
         // when
         var firstPage = mockMvc.perform(get("/inbound-events").param("page", "0").param("size", "2").with(jwt()));

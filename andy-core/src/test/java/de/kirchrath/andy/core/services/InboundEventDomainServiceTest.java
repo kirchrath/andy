@@ -193,7 +193,7 @@ class InboundEventDomainServiceTest {
                 .thenReturn(new PageImpl<>(List.of(received, analyzed), pageRequest, 5));
         when(outboundEventRepository.findByInboundEventIdIn(List.of(receivedId, ID))).thenReturn(List.of(
                 new OutboundEvent(
-                        taskId, ID, AndyElementType.TASK, LifeArea.PERSONAL, null, OutboundEventStatus.PUBLISHED, NOW, NOW, 0L)));
+                        taskId, ID, AndyElementType.TASK, LifeArea.PERSONAL, null, EventSource.MANUAL, null, null, OutboundEventStatus.PUBLISHED, NOW, NOW, 0L)));
 
         // when
         var list = inboundEventDomainService.listInboundEvents(List.of(), PageRequest.of(1, 2, Sort.by("text")));

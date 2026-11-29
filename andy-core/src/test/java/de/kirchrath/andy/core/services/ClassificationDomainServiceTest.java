@@ -115,11 +115,45 @@ class ClassificationDomainServiceTest {
             assertThat(outboundEvent.inboundEventId()).isEqualTo(INBOUND_EVENT_ID);
             assertThat(outboundEvent.status()).isEqualTo(OutboundEventStatus.PUBLISHED);
             assertThat(outboundEvent.area()).isEqualTo(LifeArea.PERSONAL);
+            assertThat(outboundEvent.originSource()).isEqualTo(EventSource.MANUAL);
+            assertThat(outboundEvent.originFrom()).isNull();
+            assertThat(outboundEvent.originSubject()).isNull();
         });
         verify(processor(AndyElementType.APPOINTMENT)).storeAndPublish(any(), eq(appointmentData));
         verify(processor(AndyElementType.TASK)).storeAndPublish(any(), eq(taskData));
         verify(inboundEventRepository).save(inboundEvent.withStatus(InboundEventStatus.ANALYZED));
         verify(eventPublisher).publishEvent(new InboundEventStatusChangedEvent(INBOUND_EVENT_ID));
+    }
+
+    @Test
+    void thatClassifyingAnEmailShouldResultIntoElementsWithSenderAndSubjectAsOrigin() {
+        // given
+        var email = new de.kirchrath.andy.core.dto.mail.EmailEventDataDto()
+                .subject("Invoice 4711")
+                .from("Power company <billing@power.test>")
+                .to(List.of("me@andy.test"))
+                .attachments(List.of())
+                .text("Please pay by Friday.")
+                .textTruncated(false)
+                .receivedDate(RECEIVED_AT);
+        var inboundEvent = new InboundEvent(INBOUND_EVENT_ID, EventSource.MAIL, UUID.randomUUID(), LifeArea.PERSONAL,
+                null, new EventData(jsonMapper.writeValueAsString(email)),
+                InboundEventStatus.RECEIVED, 0, RECEIVED_AT, RECEIVED_AT, 0L);
+        when(inboundEventRepository.findById(INBOUND_EVENT_ID)).thenReturn(Optional.of(inboundEvent));
+        when(elementClassificationClient.classify(any(), any(), any()))
+                .thenReturn(new ClassificationResultDto(List.of(AndyElementTypeDto.TASK)));
+        // The reference time of an email is its arrival in the offset of the server.
+        when(processor(AndyElementType.TASK).qualify(eq(LifeArea.PERSONAL), any(), any())).thenReturn(List.of("TASK data"));
+
+        // when
+        classificationDomainService.classify(INBOUND_EVENT_ID);
+
+        // then
+        assertThat(savedOutboundEvents(1)).allSatisfy(outboundEvent -> {
+            assertThat(outboundEvent.originSource()).isEqualTo(EventSource.MAIL);
+            assertThat(outboundEvent.originFrom()).isEqualTo("Power company <billing@power.test>");
+            assertThat(outboundEvent.originSubject()).isEqualTo("Invoice 4711");
+        });
     }
 
     @Test

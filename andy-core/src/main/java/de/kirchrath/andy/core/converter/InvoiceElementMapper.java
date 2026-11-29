@@ -9,6 +9,7 @@ import org.mapstruct.MappingConstants;
 import de.kirchrath.andy.core.data.entity.InvoiceElement;
 import de.kirchrath.andy.core.data.entity.OutboundEvent;
 import de.kirchrath.andy.core.dto.AuditDto;
+import de.kirchrath.andy.core.dto.ElementOriginDto;
 import de.kirchrath.andy.core.dto.InvoiceEventDataDto;
 import de.kirchrath.andy.core.dto.InvoiceEventDto;
 
@@ -27,10 +28,16 @@ public interface InvoiceElementMapper {
     @Mapping(target = "audit", source = "outboundEvent")
     @Mapping(target = "area", source = "outboundEvent.area")
     @Mapping(target = "projectId", source = "outboundEvent.projectId")
+    @Mapping(target = "origin", source = "outboundEvent")
     @Mapping(target = "data", source = "element")
     InvoiceEventDto toEventDto(OutboundEvent outboundEvent, InvoiceElement element);
 
     InvoiceEventDataDto toDataDto(InvoiceElement element);
 
     AuditDto toAuditDto(OutboundEvent outboundEvent);
+
+    @Mapping(target = "source", source = "originSource")
+    @Mapping(target = "from", source = "originFrom")
+    @Mapping(target = "subject", source = "originSubject")
+    ElementOriginDto toOriginDto(OutboundEvent outboundEvent);
 }

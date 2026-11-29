@@ -92,12 +92,16 @@ public class ClassificationDomainService {
         if (assignment.proposal() != null) {
             projectProposalPublisher.publish(assignment.proposal());
         }
+        var email = inboundEventReader.email(inboundEvent);
         elements.forEach(element -> element.storeAndPublish(outboundEventRepository.save(new OutboundEvent(
                 null,
                 inboundEvent.id(),
                 element.type(),
                 inboundEvent.area(),
                 assignment.projectId(),
+                inboundEvent.source(),
+                email == null ? null : email.getFrom(),
+                email == null ? null : email.getSubject(),
                 OutboundEventStatus.PUBLISHED,
                 null,
                 null,

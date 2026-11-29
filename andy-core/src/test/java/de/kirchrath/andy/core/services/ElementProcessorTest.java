@@ -37,6 +37,7 @@ import de.kirchrath.andy.core.converter.TaskElementMapperImpl;
 import de.kirchrath.andy.core.data.entity.EntityWithId;
 import de.kirchrath.andy.core.data.entity.LifeArea;
 import de.kirchrath.andy.core.data.entity.AndyElementType;
+import de.kirchrath.andy.core.data.entity.EventSource;
 import de.kirchrath.andy.core.data.entity.OutboundEvent;
 import de.kirchrath.andy.core.data.entity.OutboundEventStatus;
 import de.kirchrath.andy.core.data.repository.AlertElementRepository;
@@ -69,7 +70,7 @@ class ElementProcessorTest {
     private static final OutboundEvent OUTBOUND_EVENT = new OutboundEvent(
             OUTBOUND_EVENT_ID, UUID.fromString("3f2b9c1d-7e6a-4b5c-9d8e-1a2b3c4d5e6f"), AndyElementType.TASK,
             LifeArea.PERSONAL,
-            null, OutboundEventStatus.PUBLISHED, NOW, NOW, 0L);
+            null, EventSource.MANUAL, null, null, OutboundEventStatus.PUBLISHED, NOW, NOW, 0L);
     private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
 
     private final ElementQualificationClient elementQualificationClient = mock(ElementQualificationClient.class);

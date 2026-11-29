@@ -41,8 +41,8 @@ class InboundEventConverterTest {
                 InboundEventStatus.ANALYZED, 1, NOW, NOW, 1L);
         var input = new ManualInputDataDto("Dentist on Tuesday, bring the bonus booklet", LifeAreaDto.PERSONAL, null, AndyElementTypeDto.APPOINTMENT);
         var outboundEvents = List.of(
-                new OutboundEvent(APPOINTMENT_ID, INBOUND_ID, AndyElementType.APPOINTMENT, LifeArea.PERSONAL, null, OutboundEventStatus.PUBLISHED, NOW, NOW, 0L),
-                new OutboundEvent(TASK_ID, INBOUND_ID, AndyElementType.TASK, LifeArea.PERSONAL, null, OutboundEventStatus.PUBLISHED, NOW, NOW, 0L));
+                new OutboundEvent(APPOINTMENT_ID, INBOUND_ID, AndyElementType.APPOINTMENT, LifeArea.PERSONAL, null, EventSource.MANUAL, null, null, OutboundEventStatus.PUBLISHED, NOW, NOW, 0L),
+                new OutboundEvent(TASK_ID, INBOUND_ID, AndyElementType.TASK, LifeArea.PERSONAL, null, EventSource.MANUAL, null, null, OutboundEventStatus.PUBLISHED, NOW, NOW, 0L));
 
         // when
         var item = inboundEventConverter.toListItemDto(inboundEvent, input, null, outboundEvents);
