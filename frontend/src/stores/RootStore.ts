@@ -7,6 +7,8 @@ import type {
   LunaCorePushConnector,
   LunaNoteClient,
   LunaNotePushConnector,
+  LunaProjectClient,
+  LunaProjectPushConnector,
   LunaTaskClient,
   LunaTaskPushConnector,
 } from '../api';
@@ -19,6 +21,10 @@ import { InboundEventStore } from './InboundEventStore';
 import { LifeAreaStore } from './LifeAreaStore';
 import { NoteListStore } from './NoteListStore';
 import { NoteStore } from './NoteStore';
+import { ProjectCatalogStore } from './ProjectCatalogStore';
+import { ProjectElementsStore } from './ProjectElementsStore';
+import { ProjectListStore } from './ProjectListStore';
+import { ProjectStore } from './ProjectStore';
 import { TaskListStore } from './TaskListStore';
 import { TaskStore } from './TaskStore';
 
@@ -33,6 +39,8 @@ export interface RootStoreDependencies {
   connectLunaNotePush: LunaNotePushConnector;
   lunaAppointmentClient: LunaAppointmentClient;
   connectLunaAppointmentPush: LunaAppointmentPushConnector;
+  lunaProjectClient: LunaProjectClient;
+  connectLunaProjectPush: LunaProjectPushConnector;
 }
 
 /**
@@ -51,6 +59,10 @@ export class RootStore {
   readonly appointmentListStore: AppointmentListStore;
   readonly appointmentMonthStore: AppointmentMonthStore;
   readonly appointmentStore: AppointmentStore;
+  readonly projectCatalogStore: ProjectCatalogStore;
+  readonly projectListStore: ProjectListStore;
+  readonly projectStore: ProjectStore;
+  readonly projectElementsStore: ProjectElementsStore;
 
   constructor({
     lunaCoreClient,
@@ -63,6 +75,8 @@ export class RootStore {
     connectLunaNotePush,
     lunaAppointmentClient,
     connectLunaAppointmentPush,
+    lunaProjectClient,
+    connectLunaProjectPush,
   }: RootStoreDependencies) {
     this.lifeAreaStore = new LifeAreaStore();
     this.inboundEventStore = new InboundEventStore(lunaCoreClient, connectLunaCorePush, this.lifeAreaStore);
@@ -83,5 +97,14 @@ export class RootStore {
       this.lifeAreaStore,
     );
     this.appointmentStore = new AppointmentStore(lunaAppointmentClient);
+    this.projectCatalogStore = new ProjectCatalogStore(lunaProjectClient, connectLunaProjectPush);
+    this.projectListStore = new ProjectListStore(lunaProjectClient, connectLunaProjectPush, this.lifeAreaStore);
+    this.projectStore = new ProjectStore(lunaProjectClient);
+    this.projectElementsStore = new ProjectElementsStore(
+      lunaTaskClient,
+      lunaAppointmentClient,
+      lunaNoteClient,
+      lunaAlertClient,
+    );
   }
 }

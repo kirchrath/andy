@@ -47,6 +47,8 @@ export interface components {
         ManualInputDataDto: {
             text: string;
             area: components["schemas"]["LifeAreaDto"];
+            /** Format: uuid */
+            projectId?: string;
             typeHint?: components["schemas"]["LunaElementTypeDto"];
         };
         ResourceReferenceDto: {

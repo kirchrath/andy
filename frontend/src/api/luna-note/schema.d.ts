@@ -75,6 +75,8 @@ export interface components {
         NoteUpdateDto: {
             title: string;
             summary: string;
+            /** Format: uuid */
+            projectId?: string;
             /** Format: int64 */
             version: number;
         };
@@ -98,6 +100,8 @@ export interface components {
             /** Format: uuid */
             sourceId?: string;
             area: components["schemas"]["LifeAreaDto"];
+            /** Format: uuid */
+            projectId?: string;
             edited: boolean;
         };
         NoteDto: {
@@ -119,6 +123,8 @@ export interface components {
             /** Format: uuid */
             id: string;
             area: components["schemas"]["LifeAreaDto"];
+            /** Format: uuid */
+            projectId?: string;
             title: string;
             summary: string;
             status: components["schemas"]["NoteStatusDto"];
@@ -308,6 +314,7 @@ export interface operations {
                 size?: number;
                 status?: components["schemas"]["NoteStatusDto"];
                 area?: components["schemas"]["LifeAreaDto"][];
+                project?: string;
             };
             header?: never;
             path?: never;

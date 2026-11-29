@@ -7,6 +7,8 @@ import {
   createLunaCorePushConnector,
   createLunaNoteClient,
   createLunaNotePushConnector,
+  createLunaProjectClient,
+  createLunaProjectPushConnector,
   createLunaTaskClient,
   createLunaTaskPushConnector,
   type TokenSource,
@@ -25,5 +27,7 @@ export function createRootStore(tokenSource: TokenSource, env: ImportMetaEnv = i
     connectLunaNotePush: createLunaNotePushConnector(env.VITE_LUNA_NOTE_URL, tokenSource),
     lunaAppointmentClient: createLunaAppointmentClient(env.VITE_LUNA_APPOINTMENT_URL, tokenSource),
     connectLunaAppointmentPush: createLunaAppointmentPushConnector(env.VITE_LUNA_APPOINTMENT_URL, tokenSource),
+    lunaProjectClient: createLunaProjectClient(env.VITE_LUNA_PROJECT_URL, tokenSource),
+    connectLunaProjectPush: createLunaProjectPushConnector(env.VITE_LUNA_PROJECT_URL, tokenSource),
   });
 }

@@ -9,6 +9,10 @@ import type {
   LunaAppointmentClient,
   LunaCoreClient,
   LunaNoteClient,
+  LunaProjectClient,
+  ProjectDto,
+  ProjectListDto,
+  ProjectListItemDto,
   LunaTaskClient,
   InboundEventListDto,
   NoteDto,
@@ -127,6 +131,25 @@ export function fakeLunaNoteClient(list: NoteListDto = EMPTY_PAGE, note: NoteDto
   return { ...fake, client: fake.client as unknown as LunaNoteClient };
 }
 
+export const PROJECT_ITEM: ProjectListItemDto = {
+  id: 'project-1',
+  name: 'Move',
+  description: 'Flat in Cologne',
+  status: 'ACTIVE',
+  area: 'PERSONAL',
+  createdDate: '2026-11-20T10:00:00Z',
+};
+
+export const PROJECT: ProjectDto = {
+  data: { name: 'Move', description: 'Flat in Cologne', status: 'ACTIVE', area: 'PERSONAL' },
+  audit: { createdDate: '2026-11-20T10:00:00Z', lastModifiedDate: '2026-11-21T10:00:00Z', version: 2 },
+};
+
+export function fakeLunaProjectClient(list: ProjectListDto = EMPTY_PAGE, project: ProjectDto | null = PROJECT) {
+  const fake = fakeElementClient<ProjectListDto, ProjectDto>('/projects', list, project);
+  return { ...fake, client: fake.client as unknown as LunaProjectClient };
+}
+
 export function fakePushConnector<Signal = { id: string }>() {
   const handlers: PushHandlers<Signal>[] = [];
   const close = vi.fn(() => Promise.resolve());
@@ -146,11 +169,13 @@ interface FakeRootStoreOptions {
   note?: NoteDto | null;
   appointmentList?: AppointmentListDto;
   appointment?: AppointmentDto | null;
+  projectList?: ProjectListDto;
+  project?: ProjectDto | null;
 }
 
 export function fakeRootStore(
   list?: InboundEventListDto,
-  { taskList, task, alertList, alert, noteList, note, appointmentList, appointment }: FakeRootStoreOptions = {},
+  { taskList, task, alertList, alert, noteList, note, appointmentList, appointment, projectList, project }: FakeRootStoreOptions = {},
 ) {
   const lunaCore = fakeLunaCoreClient(list);
   const push = fakePushConnector();
@@ -162,6 +187,8 @@ export function fakeRootStore(
   const notePush = fakePushConnector();
   const lunaAppointment = fakeLunaAppointmentClient(appointmentList, appointment);
   const appointmentPush = fakePushConnector();
+  const lunaProject = fakeLunaProjectClient(projectList, project);
+  const projectPush = fakePushConnector();
   return {
     rootStore: new RootStore({
       lunaCoreClient: lunaCore.client,
@@ -174,6 +201,8 @@ export function fakeRootStore(
       connectLunaNotePush: notePush.connect,
       lunaAppointmentClient: lunaAppointment.client,
       connectLunaAppointmentPush: appointmentPush.connect,
+      lunaProjectClient: lunaProject.client,
+      connectLunaProjectPush: projectPush.connect,
     }),
     lunaCore,
     push,
@@ -185,5 +214,7 @@ export function fakeRootStore(
     notePush,
     lunaAppointment,
     appointmentPush,
+    lunaProject,
+    projectPush,
   };
 }
