@@ -1,11 +1,11 @@
-import { CalendarDays, ChevronLeft, ChevronRight, List, MapPin } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, List, ListChecks, MapPin } from 'lucide-react';
 import { observer } from 'mobx-react-lite';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import type { AppointmentListItemDto, AppointmentPeriodDto } from '../api';
-import { appointmentPath } from '../navigation';
+import { appointmentPath, taskPath } from '../navigation';
 import { readPreference, STORAGE_KEYS, writePreference } from '../services';
 import { useStores } from '../stores';
 import { SegmentedControl } from '../ui';
@@ -22,6 +22,7 @@ import {
   weekdayNames,
   type AppointmentDay,
 } from './appointmentDates';
+import { type CalendarDay, type CalendarEntry, type DueTask, withTasks } from './calendarEntries';
 import { LifeAreaIcon } from './LifeArea';
 import { ProjectFilter } from './ProjectFilter';
 import { ProjectTag } from './ProjectTag';
@@ -32,6 +33,17 @@ const LIST: View = 'list';
 const ICON_SIZE = 16;
 const CHEVRON_SIZE = 18;
 const PERIODS: readonly AppointmentPeriodDto[] = ['UPCOMING', 'PAST', 'ALL'];
+/** Tasks of the list view are shown for this many days before and after today, depending on the period. */
+const TASK_RANGE_DAYS = 365;
+
+/** The days in which the list view looks for due tasks: the future, the past (overdue tasks) or both. */
+function agendaTaskRange(period: AppointmentPeriodDto, today: Date): { from: Date; to: Date } {
+  const start = startOfDay(today);
+  return {
+    from: period === 'UPCOMING' ? start : addDays(start, -TASK_RANGE_DAYS),
+    to: period === 'PAST' ? start : addDays(start, TASK_RANGE_DAYS),
+  };
+}
 
 export function AppointmentsPage() {
   const { t } = useTranslation();
@@ -139,7 +151,42 @@ function AppointmentEntry({ entry }: { entry: AppointmentDay<AppointmentListItem
   );
 }
 
-function DayGroups({ groups }: { groups: ReturnType<typeof groupByDay<AppointmentListItemDto>> }) {
+function TaskEntry({ task }: { task: DueTask }) {
+  const { t, i18n } = useTranslation();
+  const done = task.status === 'DONE';
+  const due = new Date(task.dueDate);
+  // A due date at 00:00 local time has no time of day.
+  const hasTime = due.getHours() !== 0 || due.getMinutes() !== 0;
+  return (
+    <li className={done ? 'appointment is-task is-done' : 'appointment is-task'}>
+      <Link className="appointment-link" to={taskPath(task.id)}>
+        <span className="appointment-time">
+          {hasTime ? formatTime(task.dueDate, i18n.language) : t('appointments.dueDay')}
+        </span>
+        <span className="element-body">
+          <span className="appointment-title-line">
+            <ListChecks size={ICON_SIZE} aria-hidden="true" />
+            <span className="element-title">{task.title}</span>
+            <LifeAreaIcon area={task.area} />
+            <ProjectTag projectId={task.projectId} />
+            <span className="tag is-rounded">{done ? t('appointments.taskDone') : t('appointments.task')}</span>
+          </span>
+        </span>
+        <ChevronRight className="has-text-grey" size={CHEVRON_SIZE} aria-hidden="true" />
+      </Link>
+    </li>
+  );
+}
+
+function CalendarEntryItem({ item }: { item: CalendarEntry }) {
+  return item.kind === 'appointment' ? <AppointmentEntry entry={item.entry} /> : <TaskEntry task={item.task} />;
+}
+
+function entryKey(item: CalendarEntry): string {
+  return item.kind === 'appointment' ? item.entry.appointment.id : item.task.id;
+}
+
+function DayGroups({ groups }: { groups: CalendarDay[] }) {
   return (
     <>
       {groups.map(({ day, entries }) => (
@@ -148,8 +195,8 @@ function DayGroups({ groups }: { groups: ReturnType<typeof groupByDay<Appointmen
             <DayHeading day={day} />
           </h2>
           <ul>
-            {entries.map((entry) => (
-              <AppointmentEntry key={entry.appointment.id} entry={entry} />
+            {entries.map((item) => (
+              <CalendarEntryItem key={entryKey(item)} item={item} />
             ))}
           </ul>
         </section>
@@ -164,19 +211,26 @@ const AppointmentAgenda = observer(function AppointmentAgenda({
   onViewChange: (view: View) => void;
 }) {
   const { t } = useTranslation();
-  const { appointmentListStore: store } = useStores();
+  const { appointmentListStore: store, dueTaskStore } = useStores();
 
   useEffect(() => {
     void store.loadInitial();
     store.connect();
+    dueTaskStore.connect();
     return () => {
       void store.disconnect();
+      void dueTaskStore.disconnect();
     };
-  }, [store]);
+  }, [store, dueTaskStore]);
+
+  useEffect(() => {
+    const { from, to } = agendaTaskRange(store.filter, new Date());
+    void dueTaskStore.load(from, to, store.project);
+  }, [dueTaskStore, store.filter, store.project]);
 
   // Upcoming multi-day appointments that already started are only shown from today on.
   const from = store.filter === 'UPCOMING' ? new Date() : undefined;
-  const groups = groupByDay(store.items, from);
+  const groups = withTasks(groupByDay(store.items, from), dueTaskStore.items);
   const ordered = store.filter === 'PAST' ? [...groups].reverse() : groups;
 
   return (
@@ -194,7 +248,7 @@ const AppointmentAgenda = observer(function AppointmentAgenda({
       <section className="box element-list" aria-label={t('appointments.title')}>
         <ConnectionHint disconnected={store.connection === 'disconnected'} />
         {store.loadError && <LoadError onRetry={() => void store.refresh()} />}
-        {store.items.length === 0 && !store.loading && !store.loadError && (
+        {groups.length === 0 && !store.loading && !store.loadError && (
           <p className="has-text-grey">{t(`appointments.empty.${store.filter}`)}</p>
         )}
         <DayGroups groups={ordered} />
@@ -214,18 +268,28 @@ const AppointmentAgenda = observer(function AppointmentAgenda({
 
 const AppointmentMonth = observer(function AppointmentMonth({ onViewChange }: { onViewChange: (view: View) => void }) {
   const { t, i18n } = useTranslation();
-  const { appointmentMonthStore: store } = useStores();
+  const { appointmentMonthStore: store, dueTaskStore } = useStores();
 
   useEffect(() => {
     void store.load();
     store.connect();
+    dueTaskStore.connect();
     return () => {
       void store.disconnect();
+      void dueTaskStore.disconnect();
     };
-  }, [store]);
+  }, [store, dueTaskStore]);
+
+  useEffect(() => {
+    void dueTaskStore.load(
+      store.month,
+      new Date(store.month.getFullYear(), store.month.getMonth() + 1, 1),
+      store.project,
+    );
+  }, [dueTaskStore, store.month, store.project]);
 
   const today = startOfDay(new Date());
-  const byDay = groupByDay(store.items);
+  const byDay = withTasks(groupByDay(store.items), dueTaskStore.items);
   const entriesOf = (day: Date) => byDay.find((group) => isSameDay(group.day, day))?.entries ?? [];
   const selected = store.selectedDay;
 
@@ -289,19 +353,8 @@ const AppointmentMonth = observer(function AppointmentMonth({ onViewChange }: { 
                   >
                     {day.getDate()}
                   </button>
-                  {entriesOf(day).map(({ appointment }) => (
-                    <Link
-                      key={appointment.id}
-                      className={appointment.status === 'CANCELLED' ? 'month-event is-cancelled' : 'month-event'}
-                      to={appointmentPath(appointment.id)}
-                      title={appointment.title}
-                    >
-                      <span className="month-event-title">
-                        {!appointment.allDay && daysOf(appointment).length === 1
-                          ? `${formatTime(appointment.start, i18n.language)} ${appointment.title}`
-                          : appointment.title}
-                      </span>
-                    </Link>
+                  {entriesOf(day).map((item) => (
+                    <MonthEvent key={entryKey(item)} item={item} />
                   ))}
                 </div>
               ),
@@ -319,8 +372,8 @@ const AppointmentMonth = observer(function AppointmentMonth({ onViewChange }: { 
               <p className="has-text-grey">{t('appointments.noAppointmentsOnDay')}</p>
             ) : (
               <ul>
-                {entriesOf(selected).map((entry) => (
-                  <AppointmentEntry key={entry.appointment.id} entry={entry} />
+                {entriesOf(selected).map((item) => (
+                  <CalendarEntryItem key={entryKey(item)} item={item} />
                 ))}
               </ul>
             )}
@@ -330,6 +383,38 @@ const AppointmentMonth = observer(function AppointmentMonth({ onViewChange }: { 
     </>
   );
 });
+
+function MonthEvent({ item }: { item: CalendarEntry }) {
+  const { i18n } = useTranslation();
+  if (item.kind === 'task') {
+    const { task } = item;
+    return (
+      <Link
+        className={task.status === 'DONE' ? 'month-event is-task is-done' : 'month-event is-task'}
+        to={taskPath(task.id)}
+        title={task.title}
+      >
+        <span className="month-event-title">
+          <ListChecks size={ICON_SIZE - 4} aria-hidden="true" /> {task.title}
+        </span>
+      </Link>
+    );
+  }
+  const { appointment } = item.entry;
+  return (
+    <Link
+      className={appointment.status === 'CANCELLED' ? 'month-event is-cancelled' : 'month-event'}
+      to={appointmentPath(appointment.id)}
+      title={appointment.title}
+    >
+      <span className="month-event-title">
+        {!appointment.allDay && daysOf(appointment).length === 1
+          ? `${formatTime(appointment.start, i18n.language)} ${appointment.title}`
+          : appointment.title}
+      </span>
+    </Link>
+  );
+}
 
 function ConnectionHint({ disconnected }: { disconnected: boolean }) {
   const { t } = useTranslation();

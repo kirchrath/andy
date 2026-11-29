@@ -58,6 +58,7 @@ Spezifikation: [openapi.yaml](openapi.yaml). Veröffentlichte Events: [kafka-api
 | Methode und Pfad | Zweck |
 |---|---|
 | `GET /tasks?status=&area=&page=&size=` | Liste, optional nach Status und Lebensbereich gefiltert; sortiert nach Fälligkeit (ohne Fälligkeit zuletzt), dann Eingang |
+| `GET /tasks/due?from=&to=&area=&project=` | Aufgaben (offen und erledigt) mit Fälligkeit in [`from`, `to`), die früheste zuerst, in einer Seite; für die Ansicht „Termine“ im Frontend |
 | `GET /tasks/{id}` | Details (`404`, wenn unbekannt) |
 | `PUT /tasks/{id}` | Titel, Beschreibung, Fälligkeit, Priorität ändern; mit `version` (`409` bei Konflikt) |
 | `POST /tasks/{id}/complete` | Erledigen (bereits erledigt: unverändert) |

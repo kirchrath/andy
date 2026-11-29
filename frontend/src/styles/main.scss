@@ -683,7 +683,9 @@ html {
 }
 
 .appointment.is-cancelled,
-.month-event.is-cancelled {
+.appointment.is-done,
+.month-event.is-cancelled,
+.month-event.is-done {
   .element-title,
   .month-event-title {
     text-decoration: line-through;
@@ -693,6 +695,12 @@ html {
   .appointment-time {
     color: var(--bulma-text-weak);
   }
+}
+
+.appointment.is-task .appointment-time,
+.month-event.is-task {
+  // Tasks are marked apart from appointments: a calm grey instead of the link color.
+  color: var(--bulma-text-weak);
 }
 
 .title.is-cancelled {
@@ -861,6 +869,10 @@ html {
 
     &.is-cancelled {
       background-color: var(--bulma-border);
+    }
+
+    &.is-task {
+      background-color: var(--bulma-text-weak);
     }
   }
 }

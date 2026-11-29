@@ -172,7 +172,12 @@ Visuelle Planung der Seiten für `andy-task`.
 - **Termin – Details:** Formular mit Titel (Pflicht), „Ganztägig“, Beginn (Datum + Uhrzeit, Pflicht), Ende bzw.
   letzter Tag (optional, nicht vor Beginn), Ort, Beschreibung; Speichern mit `version` (Konflikt-Hinweis mit
   „Neu laden“), Verwerfen, „Absagen“ bzw. „Wiederherstellen“. Karte „Herkunft“ mit Angelegt, Geändert und Abgesagt.
-- Beide Ansichten aktualisieren sich per Push (`/topic/appointments`).
+- **Fällige Aufgaben:** Beide Ansichten zeigen zusätzlich die Aufgaben mit Fälligkeit (Symbol, Marke „Aufgabe“, Link
+  zur Aufgabe; erledigte durchgestrichen mit „Aufgabe erledigt“; ohne Uhrzeit „fällig“). Am Tag stehen sie nach den
+  Terminen. Geladen über `GET /tasks/due` (Liste: 365 Tage voraus bei „Kommend“, zurück bei „Vergangen“, beides bei
+  „Alle“; Monat: der angezeigte Monat). Bereichs- und Projektfilter gelten auch für sie. Kein eigenes Wireframe: die
+  Einträge nutzen das Aussehen der Termine in zurückgenommenem Grau.
+- Beide Ansichten aktualisieren sich per Push (`/topic/appointments` und für Aufgaben `/topic/tasks`).
 
 ## E-Mails in „Letzte Eingaben“ (Schritt 8)
 
