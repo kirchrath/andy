@@ -5,6 +5,7 @@ import type {
   AndyAppointmentPushConnector,
   AndyCoreClient,
   AndyCorePushConnector,
+  AndyKafkaClient,
   AndyNoteClient,
   AndyNotePushConnector,
   AndyProjectClient,
@@ -17,6 +18,7 @@ import { AlertStore } from './AlertStore';
 import { AppointmentListStore } from './AppointmentListStore';
 import { AppointmentMonthStore } from './AppointmentMonthStore';
 import { AppointmentStore } from './AppointmentStore';
+import { ClusterListStore } from './ClusterListStore';
 import { DueTaskStore } from './DueTaskStore';
 import { InboundEventStore } from './InboundEventStore';
 import { LifeAreaStore } from './LifeAreaStore';
@@ -42,6 +44,7 @@ export interface RootStoreDependencies {
   connectAndyAppointmentPush: AndyAppointmentPushConnector;
   andyProjectClient: AndyProjectClient;
   connectAndyProjectPush: AndyProjectPushConnector;
+  andyKafkaClient: AndyKafkaClient;
 }
 
 /**
@@ -65,6 +68,7 @@ export class RootStore {
   readonly projectListStore: ProjectListStore;
   readonly projectStore: ProjectStore;
   readonly projectElementsStore: ProjectElementsStore;
+  readonly clusterListStore: ClusterListStore;
 
   constructor({
     andyCoreClient,
@@ -79,6 +83,7 @@ export class RootStore {
     connectAndyAppointmentPush,
     andyProjectClient,
     connectAndyProjectPush,
+    andyKafkaClient,
   }: RootStoreDependencies) {
     this.lifeAreaStore = new LifeAreaStore();
     this.inboundEventStore = new InboundEventStore(andyCoreClient, connectAndyCorePush, this.lifeAreaStore);
@@ -109,5 +114,6 @@ export class RootStore {
       andyNoteClient,
       andyAlertClient,
     );
+    this.clusterListStore = new ClusterListStore(andyKafkaClient, this.lifeAreaStore);
   }
 }

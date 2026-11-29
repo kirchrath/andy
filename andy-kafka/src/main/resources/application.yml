@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: andy-kafka
+    version: @project.version@
+  profiles:
+    default: local
+  datasource:
+    url:
+    username:
+    password:
+  flyway:
+    schemas: andy_kafka
+    default-schema: andy_kafka
+  kafka:
+    bootstrap-servers:
+    security:
+      protocol: SASL_SSL
+    ssl:
+      trust-store-type: PEM
+      trust-store-location:
+    properties:
+      "[sasl.mechanism]": SCRAM-SHA-512
+      "[sasl.jaas.config]": org.apache.kafka.common.security.scram.ScramLoginModule required username="${spring.application.name}" password="${app.kafka.password}";
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.UUIDSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        "[spring.json.add.type.headers]": false
+  jackson:
+    # Optional fields are left out instead of sent as null, as the OpenAPI specification describes them.
+    default-property-inclusion: non_null
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri:
+          jwk-set-uri:
+
+server:
+  port: 7088
+
+app:
+  cors:
+    allowed-origins:
+  kafka:
+    password:
+    topics:
+      alert: andy_kafka_alert
+  sources:
+    poll-interval: 5s
+    # Longer message values are cut to this number of characters.
+    max-value-length: 2000
+    # How long one poll waits for messages of a cluster.
+    poll-timeout: 1s
+    # Clusters by name, each with bootstrap-servers, area (required), optionally topic-pattern (default: topics ending
+    # with dlt) and properties (Kafka client properties, e.g. security.protocol and sasl.*); set by the profile.
+    clusters:

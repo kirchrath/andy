@@ -5,7 +5,7 @@
 # Deploy together with the other stack files:
 #   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml \
 #     -c swarm/andy-task.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml \
-#     -c swarm/andy-mail.yml -c swarm/frontend.yml andy
+#     -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/frontend.yml andy
 #
 # Required variables: ANDY_MAIL_VERSION, ANDY_MAIL_ACCOUNTS_VERSION and ANDY_OUTLOOK_DIR, the directory of this
 # machine into which the Outlook plugin writes emails (see README.md); ANDY_OUTLOOK_AREA (PERSONAL or WORK, default WORK).

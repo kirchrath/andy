@@ -65,11 +65,12 @@ services:
       ANDY_KAFKA_SERVICES: |
         andy-core: andy_mail_email, andy_core_email_retry, andy_project_project, andy_core_project_retry, andy_core_dlt
         andy-task: andy_core_task, andy_task_task_retry, andy_project_project, andy_task_project_retry, andy_task_dlt
-        andy-alert: andy_core_alert, andy_alert_alert_retry, andy_project_project, andy_alert_project_retry, andy_alert_dlt
+        andy-alert: andy_core_alert, andy_alert_alert_retry, andy_project_project, andy_alert_project_retry, andy_kafka_alert, andy_alert_kafka_retry, andy_alert_dlt
         andy-note: andy_core_note, andy_note_note_retry, andy_project_project, andy_note_project_retry, andy_note_dlt
         andy-appointment: andy_core_appointment, andy_appointment_appointment_retry, andy_project_project, andy_appointment_project_retry, andy_appointment_dlt
         andy-project: andy_core_project, andy_project_project_retry, andy_project_dlt
         andy-mail:
+        andy-kafka:
     volumes:
       # Root certificate of step-ca to verify the Kafka certificate.
       - step-ca-data:/step:ro
@@ -87,6 +88,7 @@ services:
       - kafka_andy_appointment_password
       - kafka_andy_mail_password
       - kafka_andy_project_password
+      - kafka_andy_kafka_password
     networks:
       - andy
     deploy:
@@ -125,6 +127,8 @@ secrets:
   kafka_andy_mail_password:
     external: true
   kafka_andy_project_password:
+    external: true
+  kafka_andy_kafka_password:
     external: true
   kafka_keystore:
     external: true

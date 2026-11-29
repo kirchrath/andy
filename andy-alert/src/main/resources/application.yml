@@ -76,6 +76,8 @@ app:
       dlt: andy_alert_dlt
       project: andy_project_project
       project-retry: andy_alert_project_retry
+      kafka-alert: andy_kafka_alert
+      kafka-alert-retry: andy_alert_kafka_retry
       alert: andy_alert_alert
     retry:
       retries: 10
@@ -83,3 +85,4 @@ app:
     # Java types of the events of the consumed topics that differ from the default type, set per listener.
     value-types:
       project: de.kirchrath.andy.alert.dto.project.ProjectEventDto
+      kafka-alert: de.kirchrath.andy.alert.dto.kafka.KafkaAlertEventDto

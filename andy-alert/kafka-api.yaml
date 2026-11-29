@@ -70,6 +70,7 @@ components:
       type: string
       enum:
       - CORE
+      - KAFKA
     AlertStatusDto:
       type: string
       enum:
@@ -113,3 +114,4 @@ components:
       enum:
       - MANUAL
       - MAIL
+      - KAFKA

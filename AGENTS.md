@@ -28,7 +28,7 @@ solange sie nicht ausdrücklich beauftragt sind.
 Bisher existieren die Dokumentation, die Infrastruktur (`swarm/`), `andy-core` (manuelle Eingabe, Analyse per
 Spring AI, Veröffentlichung der Elemente auf Kafka, Liste der letzten Eingaben mit Push-Signal), die Element-Services
 `andy-task`, `andy-alert`, `andy-note` und `andy-appointment` (Verarbeitung der Core-Events, REST-Endpunkte),
-`andy-mail` (E-Mail als zweite Quelle), `andy-project` (Projekte), das
+`andy-mail` (E-Mail als zweite Quelle), `andy-kafka` (fremde Kafka-Cluster als Quelle), `andy-project` (Projekte), das
 Frontend (Layout, Anmeldung, Schnelleingabe, Projekte, Aufgaben, Notizen, Warnungen, Termine; weitere Bereiche als Platzhalter) und die E2E-Tests (`e2e/`).
 
 Noch offen (bitte hier eintragen, sobald entschieden):
@@ -114,13 +114,26 @@ Noch offen (bitte hier eintragen, sobald entschieden):
   13. _TODO_ **Ideen für später** (jeweils vor der Umsetzung klären und planen):
       - 13a **Wissensdatenbank:** alles, was im System ist, wird einer Wissensdatenbank für eine KI bereitgestellt
         (Bereichsgrenzen beachten: Daten eines Bereichs gehen nur an den KI-Anbieter desselben Bereichs).
-      - 13b **Externer Kafka als Eingangskanal:** alle Topics, die auf `dlt` enden, werden als Quelle gelesen.
+      - 13b **Externer Kafka als Eingangskanal** (erledigt als Schritt 14).
       - 13c **Link in der Schnelleingabe:** besteht die Eingabe nur aus einem Link, wird die Seite gelesen und ihr Inhalt
         analysiert.
       - 13d **Tags:** alle Elemente können Tags haben; `andy-core` ermittelt sie per KI (höchstens 5), im jeweiligen
         Element-Service sind sie erweiterbar.
       - 13e **Graph:** ein System, das alle Daten als Graph darstellt; Beziehungen entstehen über Projekte, Daten
         (Datum) und Tags.
+  14. **Kafka-Quellen** (erledigt; Entscheidungen im Gespräch festgelegt): Neuer Service **`andy-kafka`** (Port 7088) liest
+      die Topics fremder Kafka-Cluster, die auf `dlt` enden, und macht aus jeder Nachricht eine **Warnung**.
+      - **Cluster:** mehrere, im Secret `kafka_sources_v<n>` (`bootstrap-servers`, `area` Pflicht, `topic-pattern` optional,
+        Standard `.*dlt$`, Kafka-Client-`properties` für Anmeldung/TLS); ein Cluster ist **im Frontend ein- und
+        ausschaltbar** (Seite „Kafka-Quellen“, Zustand in der Datenbank von `andy-kafka`). Ein abgeschalteter Cluster
+        wird nicht gelesen und macht beim Einschalten nach der letzten Bestätigung weiter.
+      - **Lesen:** ein Consumer je Cluster (nur lesend, eigene Gruppe `andy-kafka`, neue Gruppe beginnt am Ende der
+        Topics, neue passende Topics werden nach höchstens 30 s gefunden); Bestätigung erst nach dem Veröffentlichen.
+      - **Event:** `andy_kafka_alert` (Cluster, Bereich, Topic, Partition, Offset, Schlüssel, Inhalt gekürzt, Fehler aus den
+        DLT-Kopfzeilen von Spring); die ID ist aus Cluster/Topic/Partition/Offset fest, doppelte Nachrichten ergeben eine Warnung.
+      - **andy-alert** liest `andy_kafka_alert` **direkt** (ohne `andy-core`, bewusste Abweichung vom Grundsatz „alles läuft
+        über `andy-core`“) und legt je Nachricht eine Warnung an: Titel = Topic, Meldung = Fehler + Inhalt, betroffenes System
+        = Cluster, Schwere `WARNING`, Herkunft `KAFKA` (Cluster und Topic); Quelle `KAFKA`.
 
   Keiner dieser Schritte ist ohne ausdrücklichen Auftrag umzusetzen.
 
@@ -143,6 +156,7 @@ Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschl�
 | `andy-note` | **Notizen:** verarbeitet die Notiz-Events von `andy-core` (`andy_core_note`); bearbeiten, archivieren, wiederherstellen; veröffentlicht jede Änderung auf `andy_note_note`. | [andy-note/README.md](andy-note/README.md) |
 | `andy-appointment` | **Termine:** verarbeitet die Termin-Events von `andy-core` (`andy_core_appointment`); bearbeiten, absagen, wiederherstellen; Listen nach Zeitraum und Monat; veröffentlicht jede Änderung auf `andy_appointment_appointment`. | [andy-appointment/README.md](andy-appointment/README.md) |
 | `andy-project` | **Projekte:** Sammler je Lebensbereich (Status vorgeschlagen/aktiv/archiviert/abgelehnt); legt Projekte manuell an, bestätigt oder lehnt Vorschläge der KI ab und veröffentlicht jede Änderung auf `andy_project_project`; liest Vorschläge von `andy_core_project`. | [andy-project/README.md](andy-project/README.md) |
+| `andy-kafka` | **Quelle Kafka:** liest die `dlt`-Topics fremder Kafka-Cluster (mehrere, je Cluster ein Lebensbereich, im Frontend ein-/ausschaltbar) und veröffentlicht jede Nachricht auf `andy_kafka_alert`; `andy-alert` legt daraus **direkt** (ohne `andy-core`) Warnungen an. | [andy-kafka/README.md](andy-kafka/README.md) |
 | `andy-mail` | **Quelle E-Mail:** holt neue E-Mails der konfigurierten IMAP-Konten (TLS, nur lesend) und veröffentlicht sie auf `andy_mail_email`; keine REST-Endpunkte. | [andy-mail/README.md](andy-mail/README.md) |
 
 ## Grundprinzipien
@@ -627,7 +641,7 @@ void thatCreatingATaskShouldResultIntoAPersistedTask() {
   `@playwright/test` exakt gepinnt, ESLint/Prettier, Testnamen und given/when/then wie überall).
 - Getestet wird gegen eine **eigene Test-Umgebung** (`e2e/docker-compose.yml`, Projekt `andy-e2e`,
   `http://localhost:7180`): Traefik mit demselben Routing wie im Stack (ohne TLS), Frontend-Image (`MODE=e2e`,
-  `frontend/.env.e2e`), die Images von `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project` und `andy-mail`, Keycloak mit Realm-Import, PostgreSQL, Kafka ohne TLS, ein
+  `frontend/.env.e2e`), die Images von `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail` und `andy-kafka`, Keycloak mit Realm-Import, PostgreSQL, Kafka ohne TLS, ein
   Test-Mailserver (**GreenMail**, Tests senden per SMTP, `andy-mail` liest per IMAP) und ein
   **OpenAI-kompatibler KI-Stub** mit festen Antworten (deterministisch).
 - `npm test` baut die Images, startet die Umgebung, bereitet Keycloak vor (Weiterleitung auf Port 7180 und
@@ -653,7 +667,8 @@ Ports für Backends werden **ab 7080 fortlaufend** vergeben (7080 ist durch Keyc
 | `andy-appointment` | 7085 | `/api/andy-appointment` |
 | `andy-mail` | 7086 | `/api/andy-mail` |
 | `andy-project` | 7087 | `/api/andy-project` |
-| _nächstes Backend_ | 7088 | `/api/<backend-name>` |
+| `andy-kafka` | 7088 | `/api/andy-kafka` |
+| _nächstes Backend_ | 7089 | `/api/<backend-name>` |
 
 ## Betrieb
 
@@ -677,8 +692,8 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
   `swarm/infrastructure.yml` (Traefik, step-ca, PostgreSQL, Keycloak), `swarm/kafka.yml` (Kafka und `kafka-init`),
   `swarm/andy-core.yml` (Backend `andy-core`), `swarm/andy-task.yml`, `swarm/andy-alert.yml`, `swarm/andy-note.yml`,
   `swarm/andy-appointment.yml`
-  (Element-Services), `swarm/andy-project.yml` (Projekte), `swarm/andy-mail.yml` (E-Mail-Abruf), `swarm/frontend.yml` (Frontend), weitere Backends je eine Datei `swarm/<backend>.yml`.
-  Deploy gemeinsam: `docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml -c swarm/andy-task.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml -c swarm/andy-mail.yml -c swarm/frontend.yml [-c …] andy`
+  (Element-Services), `swarm/andy-project.yml` (Projekte), `swarm/andy-mail.yml` (E-Mail-Abruf), `swarm/andy-kafka.yml` (Kafka-Quellen), `swarm/frontend.yml` (Frontend), weitere Backends je eine Datei `swarm/<backend>.yml`.
+  Deploy gemeinsam: `docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml -c swarm/andy-task.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/frontend.yml [-c …] andy`
   (Pflichtvariablen siehe README).
   Kafka steht in einer eigenen Datei, weil sein Zertifikat erst erzeugt werden kann, wenn step-ca läuft.
 - **Image-Versionen** sind **exakt gepinnt** (aktuell Traefik `v3.7.19`, step-ca `0.30.2`, PostgreSQL `18.7`,
@@ -764,6 +779,7 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ├── andy-appointment/ # Termine: verarbeitet Termin-Events von andy-core, Port 7085
 ├── andy-project/    # Projekte: REST, Vorschläge von andy-core, Port 7087
 ├── andy-mail/       # Quelle E-Mail: holt neue E-Mails per IMAP, Port 7086
+├── andy-kafka/      # Quelle Kafka: liest dlt-Topics fremder Cluster, Port 7088
 ├── <backend-name>/  # Weitere Backends nach demselben Muster
 ├── e2e/             # E2E-Tests (Playwright) mit eigener Test-Umgebung (Docker Compose)
 └── frontend/        # React-Frontend (Vite, npm, nginx-Image: Dockerfile, nginx/)

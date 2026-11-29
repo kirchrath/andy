@@ -8,6 +8,9 @@ import type {
   AndyAlertClient,
   AndyAppointmentClient,
   AndyCoreClient,
+  AndyKafkaClient,
+  ClusterDto,
+  ClusterListDto,
   AndyNoteClient,
   AndyProjectClient,
   ProjectDto,
@@ -157,6 +160,29 @@ export function fakeAndyProjectClient(list: ProjectListDto = EMPTY_PAGE, project
   return { ...fake, client: fake.client as unknown as AndyProjectClient };
 }
 
+export const CLUSTER: ClusterDto = {
+  name: 'partner',
+  area: 'WORK',
+  bootstrapServers: 'kafka.partner.test:9092',
+  topicPattern: '.*dlt$',
+  enabled: true,
+  status: 'OK',
+  failures: 0,
+  lastPolledDate: '2026-11-29T10:00:00Z',
+};
+
+/** Answers the list and, on a switch, the cluster of the path with the new state (or 404 for an unknown one). */
+export function fakeAndyKafkaClient(list: ClusterListDto = { items: [] }) {
+  const GET = vi.fn(() => respond(list));
+  const PUT = vi.fn((_path: string, init: { params: { path: { name: string } }; body: { enabled: boolean } }) => {
+    const cluster = list.items.find(({ name }) => name === init.params.path.name);
+    return cluster === undefined
+      ? respond<ClusterDto>(undefined, 404)
+      : respond({ ...cluster, enabled: init.body.enabled });
+  });
+  return { GET, PUT, client: { GET, PUT } as unknown as AndyKafkaClient };
+}
+
 export function fakePushConnector<Signal = { id: string }>() {
   const handlers: PushHandlers<Signal>[] = [];
   const close = vi.fn(() => Promise.resolve());
@@ -180,6 +206,7 @@ interface FakeRootStoreOptions {
   appointment?: AppointmentDto | null;
   projectList?: ProjectListDto;
   project?: ProjectDto | null;
+  clusterList?: ClusterListDto;
 }
 
 export function fakeRootStore(
@@ -196,6 +223,7 @@ export function fakeRootStore(
     appointment,
     projectList,
     project,
+    clusterList,
   }: FakeRootStoreOptions = {},
 ) {
   const andyCore = fakeAndyCoreClient(list);
@@ -210,6 +238,7 @@ export function fakeRootStore(
   const appointmentPush = fakePushConnector();
   const andyProject = fakeAndyProjectClient(projectList, project);
   const projectPush = fakePushConnector();
+  const andyKafka = fakeAndyKafkaClient(clusterList);
   return {
     rootStore: new RootStore({
       andyCoreClient: andyCore.client,
@@ -224,6 +253,7 @@ export function fakeRootStore(
       connectAndyAppointmentPush: appointmentPush.connect,
       andyProjectClient: andyProject.client,
       connectAndyProjectPush: projectPush.connect,
+      andyKafkaClient: andyKafka.client,
     }),
     andyCore,
     push,
@@ -237,5 +267,6 @@ export function fakeRootStore(
     appointmentPush,
     andyProject,
     projectPush,
+    andyKafka,
   };
 }

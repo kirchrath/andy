@@ -23,7 +23,7 @@ import org.springframework.kafka.support.serializer.DelegatingByTypeSerializer;
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 
 /**
- * Failed events of andy-core and andy-project are retried on a retry topic each with a fixed delay and then go to the
+ * Failed events of andy-core, andy-project and andy-kafka are retried on a retry topic each with a fixed delay and then go to the
  * dead letter topic of andy-alert. Topic names follow the Andy convention instead of Spring's suffixes.
  */
 @Configuration
@@ -51,8 +51,11 @@ public class KafkaConfig extends RetryTopicConfigurationSupport {
                         if (properties.isDltTopic()) {
                             return topicProperties.dlt();
                         }
-                        return topic.equals(topicProperties.project())
-                                ? topicProperties.projectRetry()
+                        if (topic.equals(topicProperties.project())) {
+                            return topicProperties.projectRetry();
+                        }
+                        return topic.equals(topicProperties.kafkaAlert())
+                                ? topicProperties.kafkaAlertRetry()
                                 : topicProperties.coreAlertRetry();
                     }
                 };
@@ -77,6 +80,16 @@ public class KafkaConfig extends RetryTopicConfigurationSupport {
                 .fixedBackOff(retryProperties.delay().toMillis())
                 .useSingleTopicForSameIntervals()
                 .includeTopic(topicProperties.project())
+                .create(retryKafkaTemplate(producerFactory));
+    }
+
+    @Bean
+    RetryTopicConfiguration kafkaAlertRetryTopic(ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
+        return RetryTopicConfigurationBuilder.newInstance()
+                .maxAttempts(retryProperties.retries() + 1)
+                .fixedBackOff(retryProperties.delay().toMillis())
+                .useSingleTopicForSameIntervals()
+                .includeTopic(topicProperties.kafkaAlert())
                 .create(retryKafkaTemplate(producerFactory));
     }
 

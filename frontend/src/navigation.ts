@@ -2,6 +2,7 @@ import {
   Activity,
   Calendar,
   FolderKanban,
+  RadioTower,
   ShoppingCart,
   SquareCheck,
   SquarePen,
@@ -21,6 +22,7 @@ export const PATHS = {
   finance: '/finance',
   monitoring: '/monitoring',
   alerts: '/alerts',
+  kafka: '/kafka',
 } as const;
 
 export type Area = Exclude<keyof typeof PATHS, 'quickInput'>;
@@ -76,4 +78,5 @@ export const AREAS: readonly AreaDefinition[] = [
   { area: 'finance', icon: Wallet, available: false },
   { area: 'monitoring', icon: Activity, available: false },
   { area: 'alerts', icon: TriangleAlert, available: true },
+  { area: 'kafka', icon: RadioTower, available: true },
 ];

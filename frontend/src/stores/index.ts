@@ -3,6 +3,7 @@ export * from './AlertStore';
 export * from './AppointmentListStore';
 export * from './AppointmentMonthStore';
 export * from './AppointmentStore';
+export * from './ClusterListStore';
 export * from './createRootStore';
 export * from './DueTaskStore';
 export * from './InboundEventStore';

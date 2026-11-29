@@ -18,6 +18,7 @@
     "finance": "Finanzen & Verträge",
     "monitoring": "Monitoring",
     "alerts": "Warnungen",
+    "kafka": "Kafka-Quellen",
     "projects": "Projekte"
   },
   "language": {
@@ -456,7 +457,30 @@
     "invalid": "Andy konnte das Projekt nicht annehmen. Prüfe die Eingaben und versuche es erneut.",
     "failed": "Anlegen fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal."
   },
+  "kafkaSources": {
+    "title": "Kafka-Quellen",
+    "lead": "Fremde Kafka-Cluster, aus deren dlt-Topics Andy Warnungen anlegt. Abgeschaltete Cluster werden nicht gelesen und machen beim Einschalten dort weiter, wo sie aufgehört haben.",
+    "refresh": "Aktualisieren",
+    "empty": "Es sind keine Kafka-Cluster eingerichtet.",
+    "servers": "Server: {{servers}}",
+    "pattern": "Topics: {{pattern}}",
+    "enabledLabel": "{{name}} lesen",
+    "status": {
+      "OK": "In Ordnung",
+      "FAILED": "Fehler"
+    },
+    "on": "An",
+    "off": "Aus",
+    "lastPolled": "Zuletzt gelesen",
+    "failures": "{{count}} Fehler in Folge",
+    "loadError": "Die Kafka-Quellen konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "actionFailed": "Der Schalter konnte nicht umgelegt werden. Versuche es gleich noch einmal."
+  },
   "elementOrigin": {
+    "KAFKA": "Aus einem Kafka-Topic angelegt",
+    "cluster": "Cluster: {{cluster}}",
+    "topic": "Topic: {{topic}}",
     "MANUAL": "Aus der Schnelleingabe erkannt",
     "MAIL": "Aus einer E-Mail erkannt",
     "unknown": "Von Andy aus einer Eingabe erkannt",

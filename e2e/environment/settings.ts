@@ -14,6 +14,7 @@ export const ANDY_NOTE_IMAGE = 'andy-note:e2e';
 export const ANDY_APPOINTMENT_IMAGE = 'andy-appointment:e2e';
 export const ANDY_PROJECT_IMAGE = 'andy-project:e2e';
 export const ANDY_MAIL_IMAGE = 'andy-mail:e2e';
+export const ANDY_KAFKA_IMAGE = 'andy-kafka:e2e';
 /** SMTP port of the test mail server (GreenMail), published for the tests; andy-mail reads its mailbox via IMAP. */
 export const SMTP_PORT = 7125;
 export const MAIL_ADDRESS = 'andy@andy.test';
