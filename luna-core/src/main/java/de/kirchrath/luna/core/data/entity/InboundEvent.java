@@ -15,6 +15,7 @@ public record InboundEvent(
         EventSource source,
         UUID sourceId,
         LifeArea area,
+        UUID projectId,
         EventData data,
         @With InboundEventStatus status,
         @With int attempts,

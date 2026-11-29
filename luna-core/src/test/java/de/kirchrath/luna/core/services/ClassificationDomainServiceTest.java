@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
@@ -37,11 +38,15 @@ import de.kirchrath.luna.core.data.entity.OutboundEvent;
 import de.kirchrath.luna.core.data.entity.OutboundEventStatus;
 import de.kirchrath.luna.core.data.repository.InboundEventRepository;
 import de.kirchrath.luna.core.data.repository.OutboundEventRepository;
+import de.kirchrath.luna.core.dto.AuditDto;
 import de.kirchrath.luna.core.dto.ClassificationResultDto;
+import de.kirchrath.luna.core.dto.ProjectProposalDataDto;
+import de.kirchrath.luna.core.dto.ProjectProposalEventDto;
 import de.kirchrath.luna.core.dto.LifeAreaDto;
 import de.kirchrath.luna.core.dto.LunaElementTypeDto;
 import de.kirchrath.luna.core.dto.ManualInputDataDto;
 import de.kirchrath.luna.core.outbound.ElementClassificationClient;
+import de.kirchrath.luna.core.outbound.ProjectProposalPublisher;
 import tools.jackson.databind.json.JsonMapper;
 
 class ClassificationDomainServiceTest {
@@ -53,6 +58,8 @@ class ClassificationDomainServiceTest {
     private final OutboundEventRepository outboundEventRepository = mock(OutboundEventRepository.class);
     private final ElementClassificationClient elementClassificationClient = mock(ElementClassificationClient.class);
     private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    private final ProjectAssigner projectAssigner = mock(ProjectAssigner.class);
+    private final ProjectProposalPublisher projectProposalPublisher = mock(ProjectProposalPublisher.class);
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
     private final List<ElementProcessor<Object, ?, ?>> processors = processors();
     private final ClassificationDomainService classificationDomainService = new ClassificationDomainService(
@@ -63,10 +70,13 @@ class ClassificationDomainServiceTest {
             new LunaElementTypeConverter(new LunaElementTypeMapperImpl()),
             new InboundEventReader(jsonMapper, new TimeProvider()),
             new ClassificationProperties(Duration.ofSeconds(30), 10, 3),
-            eventPublisher);
+            eventPublisher,
+            projectAssigner,
+            projectProposalPublisher);
 
     @BeforeEach
     void setUp() {
+        when(projectAssigner.assign(any(), any())).thenReturn(new ProjectAssignment(null, null));
         when(outboundEventRepository.save(any()))
                 .thenAnswer(invocation -> invocation.<OutboundEvent>getArgument(0).withId(UUID.randomUUID()));
     }
@@ -74,7 +84,7 @@ class ClassificationDomainServiceTest {
     @Test
     void thatFindingEventsToClassifyShouldResultIntoTheIdsOfTheOldestReceivedEventsOfOneBatch() {
         // given
-        var inboundEvent = inboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null), 0);
+        var inboundEvent = inboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, null), 0);
         when(inboundEventRepository.findByStatusOrderByCreatedDateAsc(InboundEventStatus.RECEIVED, Limit.of(10)))
                 .thenReturn(List.of(inboundEvent));
 
@@ -88,7 +98,7 @@ class ClassificationDomainServiceTest {
     @Test
     void thatClassifyingAnInputShouldResultIntoQualifiedStoredAndPublishedElementsAndAnAnalyzedInboundEvent() {
         // given
-        var inboundEvent = storedInboundEvent(new ManualInputDataDto("Dentist on Tuesday, buy a gift before", LifeAreaDto.PERSONAL, null), 0);
+        var inboundEvent = storedInboundEvent(new ManualInputDataDto("Dentist on Tuesday, buy a gift before", LifeAreaDto.PERSONAL, null, null), 0);
         when(elementClassificationClient.classify(LifeArea.PERSONAL, "Dentist on Tuesday, buy a gift before", null)).thenReturn(
                 new ClassificationResultDto(List.of(LunaElementTypeDto.APPOINTMENT, LunaElementTypeDto.TASK)));
         var appointmentData = qualifies(LunaElementType.APPOINTMENT);
@@ -113,9 +123,45 @@ class ClassificationDomainServiceTest {
     }
 
     @Test
+    void thatClassifyingAnInputWithAProjectProposalShouldResultIntoThePublishedProposalAndElementsOfTheProject() {
+        // given
+        storedInboundEvent(new ManualInputDataDto("Plan the relaunch", LifeAreaDto.WORK, null, null), 0);
+        var projectId = UUID.fromString("7a1c3e5f-9b2d-4f60-8a1b-2c3d4e5f6a7b");
+        var proposal = new ProjectProposalEventDto(
+                projectId,
+                new AuditDto(RECEIVED_AT, RECEIVED_AT, 0L),
+                new ProjectProposalDataDto("Relaunch", null, LifeAreaDto.WORK));
+        when(elementClassificationClient.classify(any(), any(), any()))
+                .thenReturn(new ClassificationResultDto(List.of(LunaElementTypeDto.TASK)));
+        qualifies(LunaElementType.TASK);
+        when(projectAssigner.assign(any(), any())).thenReturn(new ProjectAssignment(projectId, proposal));
+
+        // when
+        classificationDomainService.classify(INBOUND_EVENT_ID);
+
+        // then
+        verify(projectProposalPublisher).publish(proposal);
+        assertThat(savedOutboundEvents(1)).allSatisfy(
+                outboundEvent -> assertThat(outboundEvent.projectId()).isEqualTo(projectId));
+    }
+
+    @Test
+    void thatClassifyingAnInputWithoutElementsShouldResultIntoNoProjectDecision() {
+        // given
+        storedInboundEvent(new ManualInputDataDto("Advertising", LifeAreaDto.PERSONAL, null, null), 0);
+        when(elementClassificationClient.classify(any(), any(), any())).thenReturn(new ClassificationResultDto(List.of()));
+
+        // when
+        classificationDomainService.classify(INBOUND_EVENT_ID);
+
+        // then
+        verifyNoInteractions(projectAssigner, projectProposalPublisher);
+    }
+
+    @Test
     void thatClassifyingAnInputWithSeveralElementsOfOneTypeShouldResultIntoOneElementEach() {
         // given
-        storedInboundEvent(new ManualInputDataDto("Dentist on Monday, hairdresser on Friday", LifeAreaDto.PERSONAL, null), 0);
+        storedInboundEvent(new ManualInputDataDto("Dentist on Monday, hairdresser on Friday", LifeAreaDto.PERSONAL, null, null), 0);
         when(elementClassificationClient.classify(LifeArea.PERSONAL, "Dentist on Monday, hairdresser on Friday", null))
                 .thenReturn(new ClassificationResultDto(List.of(LunaElementTypeDto.APPOINTMENT)));
         when(processor(LunaElementType.APPOINTMENT).qualify(eq(LifeArea.PERSONAL), any(), eq(RECEIVED_AT)))
@@ -135,7 +181,7 @@ class ClassificationDomainServiceTest {
     @EnumSource(LunaElementTypeDto.class)
     void thatClassifyingAnInputWithTypeHintShouldResultIntoAnElementOfTheHintedType(LunaElementTypeDto typeHint) {
         // given
-        storedInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, typeHint), 0);
+        storedInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, typeHint), 0);
         when(elementClassificationClient.classify(LifeArea.PERSONAL, "Something", typeHint)).thenReturn(new ClassificationResultDto(List.of()));
         var type = LunaElementType.valueOf(typeHint.name());
         var data = qualifies(type);
@@ -151,7 +197,7 @@ class ClassificationDomainServiceTest {
     @Test
     void thatClassifyingWithAResultWithoutTypesShouldResultIntoNoElementAndAnAnalyzedInboundEvent() {
         // given
-        var inboundEvent = storedInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null), 0);
+        var inboundEvent = storedInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, null), 0);
         when(elementClassificationClient.classify(LifeArea.PERSONAL, "Something", null)).thenReturn(new ClassificationResultDto(null));
 
         // when
@@ -165,7 +211,7 @@ class ClassificationDomainServiceTest {
     @Test
     void thatClassifyingWithoutResultShouldResultIntoNoElementAndAnAnalyzedInboundEvent() {
         // given
-        var inboundEvent = storedInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null), 0);
+        var inboundEvent = storedInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, null), 0);
         when(elementClassificationClient.classify(LifeArea.PERSONAL, "Something", null)).thenReturn(null);
 
         // when
@@ -179,7 +225,7 @@ class ClassificationDomainServiceTest {
     @Test
     void thatAFailingQualificationShouldResultIntoNoElementAndAnIncreasedAttempt() {
         // given
-        var inboundEvent = storedInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, LunaElementTypeDto.NOTE), 0);
+        var inboundEvent = storedInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, LunaElementTypeDto.NOTE), 0);
         when(elementClassificationClient.classify(LifeArea.PERSONAL, "Something", LunaElementTypeDto.NOTE))
                 .thenReturn(new ClassificationResultDto(List.of()));
         when(processor(LunaElementType.NOTE).qualify(LifeArea.PERSONAL, "Something", RECEIVED_AT))
@@ -198,7 +244,7 @@ class ClassificationDomainServiceTest {
     @Test
     void thatAFailingClassificationAtTheLastAttemptShouldResultIntoAFailedInboundEvent() {
         // given
-        var inboundEvent = storedInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null), 2);
+        var inboundEvent = storedInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, null), 2);
         when(elementClassificationClient.classify(LifeArea.PERSONAL, "Something", null))
                 .thenThrow(new IllegalStateException("provider unavailable"));
 
@@ -232,7 +278,7 @@ class ClassificationDomainServiceTest {
 
     private InboundEvent inboundEvent(ManualInputDataDto input, int attempts) {
         return new InboundEvent(INBOUND_EVENT_ID, EventSource.MANUAL, null, LifeArea.PERSONAL,
-                new EventData(jsonMapper.writeValueAsString(input)),
+                null, new EventData(jsonMapper.writeValueAsString(input)),
                 InboundEventStatus.RECEIVED, attempts, RECEIVED_AT, RECEIVED_AT, 0L);
     }
 

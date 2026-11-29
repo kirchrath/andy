@@ -29,7 +29,15 @@ public class LifeAreaConverter {
                 : areas.stream().map(lifeAreaMapper::toEntity).collect(Collectors.toUnmodifiableSet());
     }
 
+    public LifeAreaDto toDto(LifeArea area) {
+        return lifeAreaMapper.toDto(area);
+    }
+
     public LifeArea toEntity(de.kirchrath.luna.core.dto.mail.LifeAreaDto area) {
+        return lifeAreaMapper.toEntity(area);
+    }
+
+    public LifeArea toEntity(de.kirchrath.luna.core.dto.project.LifeAreaDto area) {
         return lifeAreaMapper.toEntity(area);
     }
 }

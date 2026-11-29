@@ -23,8 +23,8 @@ import org.springframework.kafka.support.serializer.DelegatingByTypeSerializer;
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 
 /**
- * Failed emails of luna-mail are retried on a single retry topic with a fixed delay and then go to the dead letter
- * topic of luna-core. Topic names follow the Luna convention instead of Spring's suffixes.
+ * Failed emails of luna-mail and projects of luna-project are retried on a retry topic each with a fixed delay and then
+ * go to the dead letter topic of luna-core. Topic names follow the Luna convention instead of Spring's suffixes.
  */
 @Configuration
 @EnableKafka
@@ -48,7 +48,12 @@ public class KafkaConfig extends RetryTopicConfigurationSupport {
                         if (properties.isMainEndpoint()) {
                             return topic;
                         }
-                        return properties.isDltTopic() ? topicProperties.dlt() : topicProperties.mailEmailRetry();
+                        if (properties.isDltTopic()) {
+                            return topicProperties.dlt();
+                        }
+                        return topic.equals(topicProperties.project())
+                                ? topicProperties.projectRetry()
+                                : topicProperties.mailEmailRetry();
                     }
                 };
             }
@@ -62,6 +67,16 @@ public class KafkaConfig extends RetryTopicConfigurationSupport {
                 .fixedBackOff(retryProperties.delay().toMillis())
                 .useSingleTopicForSameIntervals()
                 .includeTopic(topicProperties.mailEmail())
+                .create(retryKafkaTemplate(producerFactory));
+    }
+
+    @Bean
+    RetryTopicConfiguration projectRetryTopic(ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
+        return RetryTopicConfigurationBuilder.newInstance()
+                .maxAttempts(retryProperties.retries() + 1)
+                .fixedBackOff(retryProperties.delay().toMillis())
+                .useSingleTopicForSameIntervals()
+                .includeTopic(topicProperties.project())
                 .create(retryKafkaTemplate(producerFactory));
     }
 

@@ -21,6 +21,9 @@ import de.kirchrath.luna.core.data.entity.LifeArea;
 import de.kirchrath.luna.core.data.entity.OutboundEvent;
 import de.kirchrath.luna.core.data.repository.InboundEventRepository;
 import de.kirchrath.luna.core.data.repository.OutboundEventRepository;
+import de.kirchrath.luna.core.data.repository.ProjectProjectionRepository;
+import de.kirchrath.luna.core.data.entity.ProjectStatus;
+import de.kirchrath.luna.core.exception.ProjectNotAllowedException;
 import de.kirchrath.luna.core.dto.InboundEventListDto;
 import de.kirchrath.luna.core.dto.LifeAreaDto;
 import de.kirchrath.luna.core.dto.ManualInputDataDto;
@@ -36,6 +39,7 @@ public class InboundEventDomainService {
 
     private final InboundEventRepository inboundEventRepository;
     private final OutboundEventRepository outboundEventRepository;
+    private final ProjectProjectionRepository projectProjectionRepository;
     private final InboundEventConverter inboundEventConverter;
     private final InboundEventReader inboundEventReader;
     private final LifeAreaConverter lifeAreaConverter;
@@ -45,6 +49,7 @@ public class InboundEventDomainService {
     public InboundEventDomainService(
             InboundEventRepository inboundEventRepository,
             OutboundEventRepository outboundEventRepository,
+            ProjectProjectionRepository projectProjectionRepository,
             InboundEventConverter inboundEventConverter,
             InboundEventReader inboundEventReader,
             LifeAreaConverter lifeAreaConverter,
@@ -52,6 +57,7 @@ public class InboundEventDomainService {
             ApplicationEventPublisher eventPublisher) {
         this.inboundEventRepository = inboundEventRepository;
         this.outboundEventRepository = outboundEventRepository;
+        this.projectProjectionRepository = projectProjectionRepository;
         this.inboundEventConverter = inboundEventConverter;
         this.inboundEventReader = inboundEventReader;
         this.lifeAreaConverter = lifeAreaConverter;
@@ -60,8 +66,17 @@ public class InboundEventDomainService {
     }
 
     public ResourceReferenceDto createManualInboundEvent(ManualInputDataDto input) {
+        var area = lifeAreaConverter.toEntity(input.area());
+        if (input.projectId() != null) {
+            // An unknown project is accepted: luna-project may not have reported it yet; classification checks again.
+            projectProjectionRepository.findByProjectId(input.projectId())
+                    .filter(project -> project.area() != area || project.status() != ProjectStatus.ACTIVE)
+                    .ifPresent(project -> {
+                        throw new ProjectNotAllowedException(input.projectId());
+                    });
+        }
         return new ResourceReferenceDto(inboundEventRepository
-                .save(received(EventSource.MANUAL, null, lifeAreaConverter.toEntity(input.area()), input))
+                .save(received(EventSource.MANUAL, null, input.projectId(), area, input))
                 .id());
     }
 
@@ -73,7 +88,7 @@ public class InboundEventDomainService {
         }
         var data = email.getData();
         var inboundEvent = inboundEventRepository.save(
-                received(EventSource.MAIL, email.getId(), lifeAreaConverter.toEntity(data.getArea()), data));
+                received(EventSource.MAIL, email.getId(), null, lifeAreaConverter.toEntity(data.getArea()), data));
         eventPublisher.publishEvent(new InboundEventStatusChangedEvent(inboundEvent.id()));
     }
 
@@ -97,12 +112,13 @@ public class InboundEventDomainService {
         return new InboundEventListDto(items, inboundEvents.getTotalPages(), inboundEvents.getTotalElements());
     }
 
-    private InboundEvent received(EventSource source, UUID sourceId, LifeArea area, Object data) {
+    private InboundEvent received(EventSource source, UUID sourceId, UUID projectId, LifeArea area, Object data) {
         return new InboundEvent(
                 null,
                 source,
                 sourceId,
                 area,
+                projectId,
                 new EventData(jsonMapper.writeValueAsString(data)),
                 InboundEventStatus.RECEIVED,
                 0,

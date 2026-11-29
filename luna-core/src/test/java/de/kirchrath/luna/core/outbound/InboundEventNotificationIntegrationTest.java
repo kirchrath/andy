@@ -104,7 +104,7 @@ class InboundEventNotificationIntegrationTest {
     void thatAFinallyFailedClassificationShouldResultIntoASignalToSubscribedClients() throws Exception {
         // given
         var inboundEvent = inboundEventRepository.save(new InboundEvent(
-                null, EventSource.MANUAL, null, LifeArea.PERSONAL, new EventData("{\"text\": \"Something\"}"), InboundEventStatus.RECEIVED, 2,
+                null, EventSource.MANUAL, null, LifeArea.PERSONAL, null, new EventData("{\"text\": \"Something\"}"), InboundEventStatus.RECEIVED, 2,
                 null, null, null));
         when(chatModel.call(any(Prompt.class))).thenThrow(new IllegalStateException("provider unavailable"));
         var session = connect("ws://localhost:" + port + "/ws?access_token=" + TOKEN);

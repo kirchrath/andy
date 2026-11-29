@@ -1,5 +1,7 @@
 package de.kirchrath.luna.core.dto;
 
+import java.util.UUID;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -14,6 +16,9 @@ public record ManualInputDataDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
         @NotNull
         LifeAreaDto area,
+
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+        UUID projectId,
 
         LunaElementTypeDto typeHint) {
 }

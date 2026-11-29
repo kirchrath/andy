@@ -15,6 +15,7 @@ public record OutboundEvent(
         UUID inboundEventId,
         LunaElementType type,
         LifeArea area,
+        UUID projectId,
         OutboundEventStatus status,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,

@@ -22,6 +22,7 @@ import de.kirchrath.luna.core.data.entity.OutboundEventStatus;
 import de.kirchrath.luna.core.data.repository.InboundEventRepository;
 import de.kirchrath.luna.core.data.repository.OutboundEventRepository;
 import de.kirchrath.luna.core.outbound.ElementClassificationClient;
+import de.kirchrath.luna.core.outbound.ProjectProposalPublisher;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -37,6 +38,8 @@ public class ClassificationDomainService {
     private final InboundEventReader inboundEventReader;
     private final ClassificationProperties classificationProperties;
     private final ApplicationEventPublisher eventPublisher;
+    private final ProjectAssigner projectAssigner;
+    private final ProjectProposalPublisher projectProposalPublisher;
 
     public ClassificationDomainService(
             InboundEventRepository inboundEventRepository,
@@ -46,7 +49,9 @@ public class ClassificationDomainService {
             LunaElementTypeConverter lunaElementTypeConverter,
             InboundEventReader inboundEventReader,
             ClassificationProperties classificationProperties,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            ProjectAssigner projectAssigner,
+            ProjectProposalPublisher projectProposalPublisher) {
         this.inboundEventRepository = inboundEventRepository;
         this.outboundEventRepository = outboundEventRepository;
         this.elementClassificationClient = elementClassificationClient;
@@ -56,6 +61,8 @@ public class ClassificationDomainService {
         this.inboundEventReader = inboundEventReader;
         this.classificationProperties = classificationProperties;
         this.eventPublisher = eventPublisher;
+        this.projectAssigner = projectAssigner;
+        this.projectProposalPublisher = projectProposalPublisher;
     }
 
     public List<UUID> findInboundEventIdsToClassify() {
@@ -69,20 +76,28 @@ public class ClassificationDomainService {
     public void classify(UUID inboundEventId) {
         var inboundEvent = inboundEventRepository.findById(inboundEventId).orElseThrow();
         List<QualifiedElement<?>> elements;
+        ProjectAssignment assignment;
         try {
             var input = inboundEventReader.analysisInput(inboundEvent);
             elements = determineTypes(input).stream()
                     .flatMap(type -> qualify(elementProcessors.get(type), input).stream())
                     .toList();
+            assignment = elements.isEmpty()
+                    ? new ProjectAssignment(null, null)
+                    : projectAssigner.assign(inboundEvent, input);
         } catch (RuntimeException e) {
             recordFailedAttempt(inboundEvent, e);
             return;
+        }
+        if (assignment.proposal() != null) {
+            projectProposalPublisher.publish(assignment.proposal());
         }
         elements.forEach(element -> element.storeAndPublish(outboundEventRepository.save(new OutboundEvent(
                 null,
                 inboundEvent.id(),
                 element.type(),
                 inboundEvent.area(),
+                assignment.projectId(),
                 OutboundEventStatus.PUBLISHED,
                 null,
                 null,

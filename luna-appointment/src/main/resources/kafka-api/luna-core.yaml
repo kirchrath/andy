@@ -35,6 +35,9 @@ components:
           $ref: "#/components/schemas/AuditDto"
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
         data:
           $ref: "#/components/schemas/AlertEventDataDto"
       required:
@@ -82,6 +85,9 @@ components:
           $ref: "#/components/schemas/AuditDto"
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
         data:
           $ref: "#/components/schemas/AppointmentEventDataDto"
       required:
@@ -140,6 +146,9 @@ components:
           $ref: "#/components/schemas/AuditDto"
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
         data:
           $ref: "#/components/schemas/ContractEventDataDto"
       required:
@@ -203,6 +212,9 @@ components:
           $ref: "#/components/schemas/AuditDto"
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
         data:
           $ref: "#/components/schemas/InvoiceEventDataDto"
       required:
@@ -239,6 +251,9 @@ components:
           $ref: "#/components/schemas/AuditDto"
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
         data:
           $ref: "#/components/schemas/NoteEventDataDto"
       required:
@@ -274,6 +289,9 @@ components:
           $ref: "#/components/schemas/AuditDto"
         area:
           $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
         data:
           $ref: "#/components/schemas/TaskEventDataDto"
       required:
@@ -287,3 +305,31 @@ components:
       - LOW
       - NORMAL
       - HIGH
+    ProjectProposalDataDto:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+      required:
+      - area
+      - name
+    ProjectProposalEventDto:
+      type: object
+      description: Published on topic luna_core_project. The key of each message is
+        the id of the event.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/ProjectProposalDataDto"
+      required:
+      - audit
+      - data
+      - id

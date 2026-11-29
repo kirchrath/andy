@@ -91,7 +91,7 @@ class ClassificationIntegrationTest {
         // given
         var reference = inboundEventApplicationService.createManualInboundEvent(
                 new ManualInputDataDto(
-                        "Dentist on Tuesday at 10, bring the bonus booklet and pay the invoice there", LifeAreaDto.WORK, null));
+                        "Dentist on Tuesday at 10, bring the bonus booklet and pay the invoice there", LifeAreaDto.WORK, null, null));
         when(chatModel.call(any(Prompt.class))).thenAnswer(invocation -> answer(invocation.<Prompt>getArgument(0)));
 
         // when
@@ -131,7 +131,7 @@ class ClassificationIntegrationTest {
     @Test
     void thatRunningTheClassificationSchedulerWithAFailingProviderShouldResultIntoAnotherAttemptLater() {
         // given
-        var reference = inboundEventApplicationService.createManualInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null));
+        var reference = inboundEventApplicationService.createManualInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, null));
         when(chatModel.call(any(Prompt.class))).thenThrow(new IllegalStateException("provider unavailable"));
 
         // when

@@ -69,7 +69,7 @@ class ElementProcessorTest {
     private static final OutboundEvent OUTBOUND_EVENT = new OutboundEvent(
             OUTBOUND_EVENT_ID, UUID.fromString("3f2b9c1d-7e6a-4b5c-9d8e-1a2b3c4d5e6f"), LunaElementType.TASK,
             LifeArea.PERSONAL,
-            OutboundEventStatus.PUBLISHED, NOW, NOW, 0L);
+            null, OutboundEventStatus.PUBLISHED, NOW, NOW, 0L);
     private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
 
     private final ElementQualificationClient elementQualificationClient = mock(ElementQualificationClient.class);
