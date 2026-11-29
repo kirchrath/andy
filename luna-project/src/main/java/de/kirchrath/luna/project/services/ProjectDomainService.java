@@ -15,6 +15,7 @@ import de.kirchrath.luna.project.data.entity.Project;
 import de.kirchrath.luna.project.data.entity.ProjectStatus;
 import de.kirchrath.luna.project.data.repository.ProjectRepository;
 import de.kirchrath.luna.project.dto.LifeAreaDto;
+import de.kirchrath.luna.project.dto.core.ProjectProposalEventDto;
 import de.kirchrath.luna.project.dto.ProjectCreateDto;
 import de.kirchrath.luna.project.dto.ProjectDto;
 import de.kirchrath.luna.project.dto.ProjectListDto;
@@ -71,6 +72,22 @@ public class ProjectDomainService {
             throw new ProjectNameConflictException(project.name());
         }
         return new ResourceReferenceDto(saveAndPublish(project).id());
+    }
+
+    /**
+     * Stores a proposal of luna-core under the id it already gave to the elements. A proposal that arrives again is
+     * ignored; one with the name of an existing project is stored as rejected, so that the elements drop it.
+     */
+    public void createProposal(ProjectProposalEventDto proposal) {
+        if (projectRepository.existsById(proposal.getId())) {
+            return;
+        }
+        var project = projectConverter.fromProposal(proposal);
+        if (projectRepository.existsByAreaAndNameKeyAndStatusNot(
+                project.area(), project.nameKey(), ProjectStatus.REJECTED)) {
+            project = project.toBuilder().status(ProjectStatus.REJECTED).build();
+        }
+        saveAndPublish(project);
     }
 
     /** Renaming and describing is possible while the project is proposed or active. */
