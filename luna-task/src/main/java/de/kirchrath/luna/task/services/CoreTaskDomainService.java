@@ -1,5 +1,7 @@
 package de.kirchrath.luna.task.services;
 
+import java.util.UUID;
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.stereotype.Service;
@@ -9,8 +11,10 @@ import de.kirchrath.luna.task.converter.TaskConverter;
 import de.kirchrath.luna.task.data.entity.CoreTaskProjection;
 import de.kirchrath.luna.task.data.entity.Task;
 import de.kirchrath.luna.task.data.entity.TaskSource;
+import de.kirchrath.luna.task.data.entity.ProjectStatus;
 import de.kirchrath.luna.task.data.repository.CoreTaskProjectionRepository;
 import de.kirchrath.luna.task.data.repository.TaskRepository;
+import de.kirchrath.luna.task.data.repository.ProjectProjectionRepository;
 import de.kirchrath.luna.task.dto.core.TaskEventDto;
 import lombok.extern.slf4j.Slf4j;
 
@@ -21,6 +25,7 @@ import lombok.extern.slf4j.Slf4j;
 public class CoreTaskDomainService {
 
     private final CoreTaskProjectionRepository projectionRepository;
+    private final ProjectProjectionRepository projectProjectionRepository;
     private final TaskRepository taskRepository;
     private final JdbcAggregateTemplate aggregateTemplate;
     private final TaskConverter taskConverter;
@@ -28,11 +33,13 @@ public class CoreTaskDomainService {
 
     public CoreTaskDomainService(
             CoreTaskProjectionRepository projectionRepository,
+            ProjectProjectionRepository projectProjectionRepository,
             TaskRepository taskRepository,
             JdbcAggregateTemplate aggregateTemplate,
             TaskConverter taskConverter,
             ApplicationEventPublisher eventPublisher) {
         this.projectionRepository = projectionRepository;
+        this.projectProjectionRepository = projectProjectionRepository;
         this.taskRepository = taskRepository;
         this.aggregateTemplate = aggregateTemplate;
         this.taskConverter = taskConverter;
@@ -45,7 +52,7 @@ public class CoreTaskDomainService {
         if (projection.isEmpty()) {
             // The projection has no optimistic lock, so Spring Data cannot tell a new one from an existing one.
             aggregateTemplate.insert(new CoreTaskProjection(null, event.getId(), coreVersion));
-            publish(taskRepository.save(taskConverter.fromCore(event)));
+            publish(taskRepository.save(taskConverter.fromCore(event, usableProject(event))));
             return;
         }
         if (projection.get().version() >= coreVersion) {
@@ -60,7 +67,18 @@ public class CoreTaskDomainService {
                     coreVersion);
             return;
         }
-        publish(taskRepository.save(taskConverter.applyCore(task, event)));
+        publish(taskRepository.save(taskConverter.applyCore(task, event, usableProject(event))));
+    }
+
+    /** A project that was rejected already (its event can overtake the one of the task) is not assigned. */
+    private UUID usableProject(TaskEventDto event) {
+        var projectId = event.getProjectId();
+        if (projectId == null) {
+            return null;
+        }
+        return projectProjectionRepository.findByProjectId(projectId)
+                .filter(project -> project.status() == ProjectStatus.REJECTED)
+                .isPresent() ? null : projectId;
     }
 
     private void publish(Task task) {

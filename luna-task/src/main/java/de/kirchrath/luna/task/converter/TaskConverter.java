@@ -2,6 +2,7 @@ package de.kirchrath.luna.task.converter;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
@@ -28,24 +29,25 @@ public class TaskConverter {
     }
 
     /** A new, unedited and open task from a task event of luna-core. */
-    public Task fromCore(de.kirchrath.luna.task.dto.core.TaskEventDto event) {
+    public Task fromCore(de.kirchrath.luna.task.dto.core.TaskEventDto event, UUID projectId) {
         return applyCore(Task.builder()
                 .source(TaskSource.CORE)
                 .sourceId(event.getId())
                 .area(taskMapper.toEntity(event.getArea()))
                 .status(TaskStatus.OPEN)
                 .edited(false)
-                .build(), event);
+                .build(), event, projectId);
     }
 
     /** The data of a newer task event of luna-core; status, origin and audit stay. */
-    public Task applyCore(Task task, de.kirchrath.luna.task.dto.core.TaskEventDto event) {
+    public Task applyCore(Task task, de.kirchrath.luna.task.dto.core.TaskEventDto event, UUID projectId) {
         TaskEventDataDto data = event.getData();
         return task.toBuilder()
                 .title(data.getTitle())
                 .description(data.getDescription())
                 .dueDate(data.getDueDate())
                 .priority(taskMapper.toEntity(data.getPriority()))
+                .projectId(projectId)
                 .build();
     }
 
@@ -56,6 +58,7 @@ public class TaskConverter {
                 .description(update.description())
                 .dueDate(update.dueDate())
                 .priority(taskMapper.toEntity(update.priority()))
+                .projectId(update.projectId())
                 .edited(true)
                 .build();
     }

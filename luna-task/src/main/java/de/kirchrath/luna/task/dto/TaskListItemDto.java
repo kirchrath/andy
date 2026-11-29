@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record TaskListItemDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LifeAreaDto area,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID projectId,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String title,
         OffsetDateTime dueDate,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) TaskPriorityDto priority,

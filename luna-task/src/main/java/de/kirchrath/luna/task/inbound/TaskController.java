@@ -37,6 +37,7 @@ public class TaskController {
 
     private static final String ID = "/{id}";
     private static final String AREA = "area";
+    private static final String PROJECT = "project";
 
     private final TaskApplicationService taskApplicationService;
 
@@ -60,8 +61,9 @@ public class TaskController {
     public TaskListDto listTasks(
             @RequestParam(required = false) TaskStatusDto status,
             @RequestParam(name = AREA, required = false, defaultValue = "") List<LifeAreaDto> areas,
+            @RequestParam(name = PROJECT, required = false) UUID project,
             @Parameter(hidden = true) Pageable pageable) {
-        return taskApplicationService.listTasks(status, areas, pageable);
+        return taskApplicationService.listTasks(status, areas, project, pageable);
     }
 
     @GetMapping(path = ID, produces = MediaType.APPLICATION_JSON_VALUE)

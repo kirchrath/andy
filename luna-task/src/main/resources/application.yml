@@ -74,7 +74,12 @@ app:
       core-task: luna_core_task
       core-task-retry: luna_task_task_retry
       dlt: luna_task_dlt
+      project: luna_project_project
+      project-retry: luna_task_project_retry
       task: luna_task_task
     retry:
       retries: 10
       delay: 10s
+    # Java types of the events of the consumed topics that differ from the default type, set per listener.
+    value-types:
+      project: de.kirchrath.luna.task.dto.project.ProjectEventDto
