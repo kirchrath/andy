@@ -112,7 +112,7 @@ save_config() {
   {
     echo "# Answers of setup.sh (no secrets). Delete lines or run ./setup.sh --reconfigure to change them."
     for variable in ANDY_KAFKA_HOST ANDY_AI_PERSONAL_TYPE ANDY_AI_PERSONAL_MODEL ANDY_AI_PERSONAL_BASE_URL \
-      ANDY_AI_WORK_TYPE ANDY_AI_WORK_MODEL ANDY_AI_WORK_BASE_URL; do
+      ANDY_AI_WORK_TYPE ANDY_AI_WORK_MODEL ANDY_AI_WORK_BASE_URL ANDY_KAFKA_CERT_CA; do
       printf '%s=%q\n' "$variable" "${!variable:-}"
     done
   } > "$CONFIG_FILE"
@@ -310,13 +310,25 @@ if ! docker service ls --format '{{.Name}}' | grep -q "^${STACK}_step-ca\$"; the
 fi
 
 log "Kafka-Zertifikat"
+# Kafka checks its own certificate against the root certificate of step-ca at startup. Docker secrets survive a removed
+# stack, the CA does not if its volume was removed; the fingerprint of the CA the certificate was issued by is therefore
+# remembered, and a new certificate is created when the CA is another one.
+ca_fingerprint="$(docker exec "$(docker ps -q -f "name=${STACK}_step-ca" | head -n 1)" cat /home/step/certs/root_ca.crt |
+  openssl x509 -noout -fingerprint -sha256)"
 cert_version="$(latest_secret_version kafka_keystore)"
 if [[ "$cert_version" -eq 0 ]]; then
   cert_version=1
   swarm/kafka/create-certificate.sh "$cert_version"
-else
+elif [[ "${ANDY_KAFKA_CERT_CA:-}" == "$ca_fingerprint" ]]; then
   echo "  vorhanden (Version $cert_version); jährlich erneuern: swarm/kafka/create-certificate.sh $((cert_version + 1)) und ./setup.sh"
+elif [[ -n "${ANDY_KAFKA_CERT_CA:-}" ]] ||
+  ask_yes_no "Zertifikat Version $cert_version: Ob es zur aktuellen CA von step-ca passt, ist unbekannt. Neue Version erzeugen?" y; then
+  [[ -z "${ANDY_KAFKA_CERT_CA:-}" ]] || echo "  step-ca hat eine andere CA als beim letzten Mal; das Kafka-Zertifikat wird neu ausgestellt."
+  cert_version=$((cert_version + 1))
+  swarm/kafka/create-certificate.sh "$cert_version"
 fi
+ANDY_KAFKA_CERT_CA="$ca_fingerprint"
+save_config
 export ANDY_KAFKA_CERT_VERSION="$cert_version"
 
 log "Gesamten Stack deployen"
