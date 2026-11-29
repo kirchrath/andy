@@ -17,6 +17,7 @@ public record Task(
         TaskSource source,
         UUID sourceId,
         LifeArea area,
+        UUID projectId,
         String title,
         String description,
         OffsetDateTime dueDate,

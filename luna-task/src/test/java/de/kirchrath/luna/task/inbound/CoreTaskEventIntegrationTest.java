@@ -34,8 +34,11 @@ import de.kirchrath.luna.task.data.entity.LifeArea;
 import de.kirchrath.luna.task.data.entity.TaskPriority;
 import de.kirchrath.luna.task.data.entity.TaskSource;
 import de.kirchrath.luna.task.data.entity.TaskStatus;
+import de.kirchrath.luna.task.data.entity.ProjectProjection;
+import de.kirchrath.luna.task.data.entity.ProjectStatus;
 import de.kirchrath.luna.task.data.repository.CoreTaskProjectionRepository;
 import de.kirchrath.luna.task.data.repository.TaskRepository;
+import de.kirchrath.luna.task.data.repository.ProjectProjectionRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -58,6 +61,9 @@ class CoreTaskEventIntegrationTest {
     private CoreTaskProjectionRepository projectionRepository;
 
     @Autowired
+    private ProjectProjectionRepository projectProjectionRepository;
+
+    @Autowired
     private JsonMapper jsonMapper;
 
     private KafkaTemplate<UUID, String> coreProducer;
@@ -67,6 +73,7 @@ class CoreTaskEventIntegrationTest {
     void setUp() {
         taskRepository.deleteAll();
         projectionRepository.deleteAll();
+        projectProjectionRepository.deleteAll();
         var bootstrapServers = String.join(",", kafkaConnectionDetails.getBootstrapServers());
         coreProducer = new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(
                 KafkaTestUtils.producerProps(bootstrapServers), new UUIDSerializer(), new StringSerializer()));
@@ -175,6 +182,54 @@ class CoreTaskEventIntegrationTest {
     }
 
     @Test
+    void thatACoreTaskWithAProjectShouldResultIntoTaskWithThatProjectUnlessItWasRejected() {
+        // given
+        var projectId = UUID.randomUUID();
+        var rejectedId = UUID.randomUUID();
+        projectProjectionRepository.save(new ProjectProjection(null, rejectedId, 1, LifeArea.WORK, ProjectStatus.REJECTED));
+        projectProjectionRepository.save(new ProjectProjection(null, projectId, 1, LifeArea.WORK, ProjectStatus.ACTIVE));
+        var withProject = UUID.randomUUID();
+        var withRejected = UUID.randomUUID();
+
+        // when
+        sendCoreTask(withProject, 0, "Pay the electricity bill", "HIGH", projectId);
+        sendCoreTask(withRejected, 0, "Pay the electricity bill", "HIGH", rejectedId);
+
+        // then
+        await().atMost(TIMEOUT).until(
+                () -> taskRepository.findBySourceAndSourceId(TaskSource.CORE, withRejected).isPresent());
+        assertThat(taskRepository.findBySourceAndSourceId(TaskSource.CORE, withProject).orElseThrow().projectId())
+                .isEqualTo(projectId);
+        assertThat(taskRepository.findBySourceAndSourceId(TaskSource.CORE, withRejected).orElseThrow().projectId())
+                .isNull();
+    }
+
+    @Test
+    void thatANewerVersionOfACoreTaskShouldResultIntoTheProjectOfThatVersionUnlessTheTaskWasEdited() {
+        // given
+        var projectId = UUID.randomUUID();
+        var coreTaskId = UUID.randomUUID();
+        var editedId = UUID.randomUUID();
+        sendCoreTask(coreTaskId, 0, "Pay the electricity bill", "HIGH");
+        sendCoreTask(editedId, 0, "Pay the electricity bill", "HIGH");
+        awaitRecords(TASK_TOPIC, 2);
+        var edited = taskRepository.findBySourceAndSourceId(TaskSource.CORE, editedId).orElseThrow();
+        taskRepository.save(edited.toBuilder().edited(true).build());
+
+        // when
+        sendCoreTask(coreTaskId, 1, "Pay the electricity bill", "HIGH", projectId);
+        sendCoreTask(editedId, 1, "Pay the electricity bill", "HIGH", projectId);
+
+        // then
+        await().atMost(TIMEOUT).until(
+                () -> projectionRepository.findByCoreTaskId(editedId).orElseThrow().version() == 1L);
+        assertThat(taskRepository.findBySourceAndSourceId(TaskSource.CORE, coreTaskId).orElseThrow().projectId())
+                .isEqualTo(projectId);
+        assertThat(taskRepository.findBySourceAndSourceId(TaskSource.CORE, editedId).orElseThrow().projectId())
+                .isNull();
+    }
+
+    @Test
     void thatAnUnreadableCoreTaskShouldResultIntoTheDeadLetterTopicAfterTheRetries() {
         // given
         var coreTaskId = UUID.randomUUID();
@@ -204,12 +259,16 @@ class CoreTaskEventIntegrationTest {
     }
 
     private void sendCoreTask(UUID coreTaskId, long version, String title, String priority) {
+        sendCoreTask(coreTaskId, version, title, priority, null);
+    }
+
+    private void sendCoreTask(UUID coreTaskId, long version, String title, String priority, UUID projectId) {
         var data = new java.util.LinkedHashMap<String, Object>();
         data.put("title", title);
         data.put("description", "Before the end of the month");
         data.put("dueDate", "2026-11-30T12:00:00+01:00");
         data.put("priority", priority);
-        var event = Map.of(
+        var event = new java.util.LinkedHashMap<String, Object>(Map.of(
                 "type", "TASK",
                 "id", coreTaskId,
                 "area", "WORK",
@@ -217,7 +276,10 @@ class CoreTaskEventIntegrationTest {
                         "createdDate", "2026-11-26T10:00:00+01:00",
                         "lastModifiedDate", "2026-11-26T10:00:00+01:00",
                         "version", version),
-                "data", data);
+                "data", data));
+        if (projectId != null) {
+            event.put("projectId", projectId);
+        }
         coreProducer.send(CORE_TASK_TOPIC, coreTaskId, jsonMapper.writeValueAsString(event)).join();
     }
 
@@ -226,11 +288,15 @@ class CoreTaskEventIntegrationTest {
     }
 
     private List<String> awaitRecords(String topic) {
+        return awaitRecords(topic, 1);
+    }
+
+    private List<String> awaitRecords(String topic, int count) {
         var values = new ArrayList<String>();
         await().atMost(TIMEOUT).until(() -> {
             KafkaTestUtils.getRecords(consumer, Duration.ofMillis(200)).records(topic)
                     .forEach(record -> values.add(record.value()));
-            return !values.isEmpty();
+            return values.size() >= count;
         });
         return values;
     }

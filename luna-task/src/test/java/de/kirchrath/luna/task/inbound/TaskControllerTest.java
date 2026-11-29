@@ -2,6 +2,7 @@ package de.kirchrath.luna.task.inbound;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -15,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -26,10 +28,14 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import de.kirchrath.luna.task.config.TestcontainersConfig;
 import de.kirchrath.luna.task.data.entity.LifeArea;
 import de.kirchrath.luna.task.data.entity.Task;
+import de.kirchrath.luna.task.data.repository.ProjectProjectionRepository;
+import de.kirchrath.luna.task.data.entity.ProjectStatus;
+import de.kirchrath.luna.task.data.entity.ProjectProjection;
 import de.kirchrath.luna.task.data.entity.TaskPriority;
 import de.kirchrath.luna.task.data.entity.TaskSource;
 import de.kirchrath.luna.task.data.entity.TaskStatus;
@@ -52,8 +58,12 @@ class TaskControllerTest {
     @Autowired
     private CoreTaskProjectionRepository projectionRepository;
 
+    @Autowired
+    private ProjectProjectionRepository projectProjectionRepository;
+
     @BeforeEach
     void setUp() {
+        projectProjectionRepository.deleteAll();
         taskRepository.deleteAll();
         projectionRepository.deleteAll();
     }
@@ -307,6 +317,100 @@ class TaskControllerTest {
                 .priority(TaskPriority.NORMAL)
                 .status(status)
                 .completedDate(status == TaskStatus.DONE ? DUE_DATE : null)
+                .edited(false)
+                .build());
+    }
+
+    @Test
+    void thatListingTasksByProjectShouldResultIntoTasksOfThisProjectOnly() throws Exception {
+        // given
+        var projectId = UUID.randomUUID();
+        var first = saveInProject(LifeArea.PERSONAL, projectId, TaskStatus.OPEN);
+        var second = saveInProject(LifeArea.PERSONAL, projectId, TaskStatus.DONE);
+        saveInProject(LifeArea.PERSONAL, UUID.randomUUID(), TaskStatus.OPEN);
+        saveInProject(LifeArea.PERSONAL, null, TaskStatus.OPEN);
+
+        // when / then
+        mockMvc.perform(get("/tasks").param("project", projectId.toString()).with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id")
+                        .value(containsInAnyOrder(first.id().toString(), second.id().toString())))
+                .andExpect(jsonPath("$.items[0].projectId").value(projectId.toString()))
+                .andExpect(jsonPath("$.totalCount").value(2));
+        mockMvc.perform(get("/tasks").param("project", projectId.toString()).param("status", "OPEN").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains(first.id().toString())));
+    }
+
+    @Test
+    void thatUpdatingaTaskWithAnActiveProjectOfTheAreaShouldResultIntoThatProject() throws Exception {
+        // given
+        var task = saveInProject(LifeArea.PERSONAL, null, TaskStatus.OPEN);
+        var projectId = project(LifeArea.PERSONAL, ProjectStatus.ACTIVE);
+
+        // when / then
+        mockMvc.perform(update(task, projectId, 0))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectId").value(projectId.toString()))
+                .andExpect(jsonPath("$.data.edited").value(true));
+        assertThat(taskRepository.findById(task.id())).get().extracting(Task::projectId).isEqualTo(projectId);
+    }
+
+    @Test
+    void thatUpdatingaTaskWithAnUnknownOrForeignOrInactiveProjectShouldResultIntoABadRequest() throws Exception {
+        // given
+        var task = saveInProject(LifeArea.PERSONAL, null, TaskStatus.OPEN);
+        var projects = List.of(
+                UUID.randomUUID(),
+                project(LifeArea.WORK, ProjectStatus.ACTIVE),
+                project(LifeArea.PERSONAL, ProjectStatus.ARCHIVED),
+                project(LifeArea.PERSONAL, ProjectStatus.PROPOSED));
+
+        // when / then
+        for (var projectId : projects) {
+            mockMvc.perform(update(task, projectId, 0)).andExpect(status().isBadRequest());
+        }
+        assertThat(taskRepository.findById(task.id())).get().extracting(Task::projectId).isNull();
+    }
+
+    @Test
+    void thatUpdatingaTaskKeepsItsProjectEvenIfArchivedAndWithoutProjectIdRemovesIt() throws Exception {
+        // given
+        var projectId = project(LifeArea.PERSONAL, ProjectStatus.ARCHIVED);
+        var task = saveInProject(LifeArea.PERSONAL, projectId, TaskStatus.OPEN);
+
+        // when / then
+        mockMvc.perform(update(task, projectId, 0))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectId").value(projectId.toString()));
+        mockMvc.perform(update(task, null, 1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectId").doesNotExist());
+    }
+
+    private MockHttpServletRequestBuilder update(Task task, UUID projectId, long version) {
+        var project = projectId == null ? "" : ", \"projectId\": \"" + projectId + "\"";
+        return put("/tasks/{id}", task.id()).with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\": \"Pay the gas bill\", \"priority\": \"HIGH\", \"version\": " + version + project + "}");
+    }
+
+    private UUID project(LifeArea area, ProjectStatus status) {
+        var projectId = UUID.randomUUID();
+        projectProjectionRepository.save(new ProjectProjection(null, projectId, 0, area, status));
+        return projectId;
+    }
+
+    private Task saveInProject(LifeArea area, UUID projectId, TaskStatus status) {
+        return taskRepository.save(Task.builder()
+                .source(TaskSource.CORE)
+                .sourceId(UUID.randomUUID())
+                .area(area)
+                .projectId(projectId)
+                .status(status)
+                .title("Pay the gas bill")
+                .description("Before the end of the month")
+                .priority(TaskPriority.NORMAL)
+                .completedDate(null)
                 .edited(false)
                 .build());
     }

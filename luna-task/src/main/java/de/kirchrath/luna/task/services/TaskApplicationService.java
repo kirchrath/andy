@@ -21,8 +21,8 @@ public class TaskApplicationService {
         this.taskDomainService = taskDomainService;
     }
 
-    public TaskListDto listTasks(TaskStatusDto status, List<LifeAreaDto> areas, Pageable pageable) {
-        return taskDomainService.listTasks(status, areas, pageable);
+    public TaskListDto listTasks(TaskStatusDto status, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
+        return taskDomainService.listTasks(status, areas, project, pageable);
     }
 
     public TaskDto getTask(UUID id) {
