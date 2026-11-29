@@ -30,9 +30,13 @@ public class TaskConverter {
 
     /** A new, unedited and open task from a task event of andy-core. */
     public Task fromCore(de.kirchrath.andy.task.dto.core.TaskEventDto event, UUID projectId) {
+        var origin = event.getOrigin();
         return applyCore(Task.builder()
                 .source(TaskSource.CORE)
                 .sourceId(event.getId())
+                .originSource(origin == null ? null : taskMapper.toEntity(origin.getSource()))
+                .originFrom(origin == null ? null : origin.getFrom())
+                .originSubject(origin == null ? null : origin.getSubject())
                 .area(taskMapper.toEntity(event.getArea()))
                 .status(TaskStatus.OPEN)
                 .edited(false)

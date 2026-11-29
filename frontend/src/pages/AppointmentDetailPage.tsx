@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarX, ChevronLeft, Sparkles } from 'lucide-react';
+import { CalendarCheck, CalendarX, ChevronLeft } from 'lucide-react';
 import { observer } from 'mobx-react-lite';
 import { useEffect, useState, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { ID_PARAMETER, PATHS } from '../navigation';
 import { useStores } from '../stores';
 import { formatDay, formatTime, fromDateInput, toDateInput } from './appointmentDates';
 import { formatDateTime } from './taskDates';
+import { ElementOrigin } from './ElementOrigin';
 import { LifeAreaDetail } from './LifeArea';
 import { ProjectOrigin } from './ProjectTag';
 import { ProjectSelect } from './ProjectSelect';
@@ -150,10 +151,7 @@ const AppointmentDetail = observer(function AppointmentDetail({ appointment }: {
         <h2 id="appointment-origin-title" className="title is-6">
           {t('appointmentDetail.origin')}
         </h2>
-        <p className="element-origin">
-          <Sparkles size={ICON_SIZE} aria-hidden="true" />
-          <span>{t(`appointmentDetail.source.${data.source}`)}</span>
-        </p>
+        <ElementOrigin origin={data.origin} />
         <LifeAreaDetail area={data.area} />
         <ProjectOrigin projectId={data.projectId} />
         <p className="is-size-7 has-text-grey">

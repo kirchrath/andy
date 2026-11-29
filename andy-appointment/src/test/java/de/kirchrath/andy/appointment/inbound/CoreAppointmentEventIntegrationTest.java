@@ -31,6 +31,7 @@ import org.springframework.kafka.test.utils.KafkaTestUtils;
 import de.kirchrath.andy.appointment.config.TestcontainersConfig;
 import de.kirchrath.andy.appointment.data.entity.Appointment;
 import de.kirchrath.andy.appointment.data.entity.AppointmentSource;
+import de.kirchrath.andy.appointment.data.entity.OriginSource;
 import de.kirchrath.andy.appointment.data.entity.AppointmentStatus;
 import de.kirchrath.andy.appointment.data.entity.LifeArea;
 import de.kirchrath.andy.appointment.data.entity.ProjectProjection;
@@ -233,6 +234,39 @@ class CoreAppointmentEventIntegrationTest {
     }
 
     @Test
+    void thatACoreAppointmentWithAnEmailOriginShouldResultIntoAppointmentWithSourceSenderAndSubject() {
+        // given
+        var coreAppointmentId = UUID.randomUUID();
+        var origin = Map.<String, Object>of("source", "MAIL", "from", "Power company <billing@power.test>", "subject", "Invoice 4711");
+
+        // when
+        sendCoreAppointment(coreAppointmentId, 0, "Dentist", "Practice at the market", null, origin);
+
+        // then
+        var event = awaitRecord(APPOINTMENT_TOPIC);
+        var appointment = appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, coreAppointmentId).orElseThrow();
+        assertThat(appointment.originSource()).isEqualTo(OriginSource.MAIL);
+        assertThat(appointment.originFrom()).isEqualTo("Power company <billing@power.test>");
+        assertThat(appointment.originSubject()).isEqualTo("Invoice 4711");
+        assertThat(event.get("data").get("origin").get("source").asString()).isEqualTo("MAIL");
+        assertThat(event.get("data").get("origin").get("from").asString()).isEqualTo("Power company <billing@power.test>");
+    }
+
+    @Test
+    void thatACoreAppointmentWithoutOriginShouldResultIntoAppointmentWithoutOrigin() {
+        // given
+        var coreAppointmentId = UUID.randomUUID();
+
+        // when
+        sendCoreAppointment(coreAppointmentId, 0, "Dentist", "Practice at the market");
+
+        // then
+        awaitRecord(APPOINTMENT_TOPIC);
+        var appointment = appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, coreAppointmentId).orElseThrow();
+        assertThat(appointment.originSource()).isNull();
+    }
+
+    @Test
     void thatAnUnreadableCoreAppointmentShouldResultIntoTheDeadLetterTopicAfterTheRetries() {
         // given
         var coreAppointmentId = UUID.randomUUID();
@@ -266,6 +300,10 @@ class CoreAppointmentEventIntegrationTest {
     }
 
     private void sendCoreAppointment(UUID coreAppointmentId, long version, String title, String location, UUID projectId) {
+        sendCoreAppointment(coreAppointmentId, version, title, location, projectId, null);
+    }
+
+    private void sendCoreAppointment(UUID coreAppointmentId, long version, String title, String location, UUID projectId, Map<String, Object> origin) {
         var data = new java.util.LinkedHashMap<String, Object>();
         data.put("title", title);
         data.put("start", START.toString());
@@ -283,6 +321,9 @@ class CoreAppointmentEventIntegrationTest {
                 "data", data));
         if (projectId != null) {
             event.put("projectId", projectId);
+        }
+        if (origin != null) {
+            event.put("origin", origin);
         }
         coreProducer.send(CORE_APPOINTMENT_TOPIC, coreAppointmentId, jsonMapper.writeValueAsString(event)).join();
     }

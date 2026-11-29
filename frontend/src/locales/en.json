@@ -125,9 +125,6 @@
     "loadError": "The task could not be loaded.",
     "retry": "Try again",
     "origin": "Origin",
-    "source": {
-      "CORE": "Recognised from the quick input"
-    },
     "editedHint": "Edited: new analysis results no longer overwrite your changes.",
     "uneditedHint": "New analysis results update this task until you edit it.",
     "created": "Created {{date}}",
@@ -185,9 +182,6 @@
     "loadError": "The note could not be loaded.",
     "retry": "Try again",
     "origin": "Origin",
-    "source": {
-      "CORE": "Recognised from the quick input"
-    },
     "editedHint": "Edited: new analysis results no longer overwrite your changes.",
     "uneditedHint": "New analysis results update this note until you edit it.",
     "created": "Created {{date}}",
@@ -252,9 +246,6 @@
     "retry": "Try again",
     "loading": "Loading alert",
     "origin": "Origin",
-    "source": {
-      "CORE": "Recognised from the quick input"
-    },
     "created": "Received {{date}}",
     "acknowledged": "Acknowledged {{date}}",
     "resolved": "Resolved {{date}}"
@@ -345,9 +336,6 @@
     "loadError": "The appointment could not be loaded.",
     "retry": "Try again",
     "origin": "Origin",
-    "source": {
-      "CORE": "Recognised from the quick input"
-    },
     "editedHint": "Edited: new analysis results no longer overwrite your changes.",
     "uneditedHint": "New analysis results update this appointment until you edit it.",
     "created": "Created {{date}}",
@@ -464,5 +452,12 @@
     "cancel": "Cancel",
     "invalid": "Andy could not accept the project. Check your input and try again.",
     "failed": "Creating failed. Your input is kept – try again in a moment."
+  },
+  "elementOrigin": {
+    "MANUAL": "Recognised from the quick input",
+    "MAIL": "Recognised from an email",
+    "unknown": "Recognised by Andy from an input",
+    "from": "From: {{from}}",
+    "subject": "Subject: {{subject}}"
   }
 }
