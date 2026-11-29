@@ -41,9 +41,9 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** @enum {string} */
-        LifeAreaDto: "PERSONAL" | "WORK";
-        /** @enum {string} */
         AndyElementTypeDto: "TASK" | "ALERT" | "APPOINTMENT" | "INVOICE" | "CONTRACT" | "NOTE";
+        /** @enum {string} */
+        LifeAreaDto: "PERSONAL" | "WORK";
         ManualInputDataDto: {
             text: string;
             area: components["schemas"]["LifeAreaDto"];

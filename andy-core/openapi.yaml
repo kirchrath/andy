@@ -63,11 +63,6 @@ paths:
           description: Unauthorized
 components:
   schemas:
-    LifeAreaDto:
-      type: string
-      enum:
-      - PERSONAL
-      - WORK
     AndyElementTypeDto:
       type: string
       enum:
@@ -77,6 +72,11 @@ components:
       - INVOICE
       - CONTRACT
       - NOTE
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
     ManualInputDataDto:
       type: object
       properties:
