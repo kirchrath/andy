@@ -1,1 +1,5 @@
 /.idea/
+
+# Local answers and the root certificate exported by setup.sh
+/.andy-setup.env
+/andy-root-ca.crt
