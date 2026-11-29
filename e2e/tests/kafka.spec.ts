@@ -47,7 +47,7 @@ test.describe('Kafka sources', () => {
     // The list shows the topic as title and the newest alert first; the message is on the details page.
     const alert = page.getByRole('listitem').filter({ hasText: DEAD_LETTER_TOPIC }).first();
     await expect(alert).toBeVisible({ timeout: 30_000 });
-    await expect(alert.getByText('partner')).toBeVisible();
+    await expect(alert.getByText('partner ·')).toBeVisible();
 
     // when
     await alert.getByRole('link').click();
@@ -67,7 +67,16 @@ test.describe('Kafka sources', () => {
     test.skip(testInfo.project.name !== 'desktop', 'The foreign cluster is shared by both projects');
     // given
     const marker = `[e2e-kafka-off-${String(Date.now())}]`;
+    // An alert that exists before the cluster is switched off, so the count below does not depend on other tests.
+    writeDeadLetter(`{"order":"${marker}-warm-up"}`);
     await signIn(page);
+    await openNavigation(page, isMobile);
+    await page.getByRole('link', { name: 'Warnungen' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Warnungen' })).toBeVisible();
+    const alerts = page.getByRole('listitem').filter({ hasText: DEAD_LETTER_TOPIC });
+    // The environment is new for every run, so the list holds only a few alerts and one page is enough to count them.
+    await expect(alerts.first()).toBeVisible({ timeout: 30_000 });
+    const before = await alerts.count();
     await openNavigation(page, isMobile);
     await page.getByRole('link', { name: 'Kafka-Quellen' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Kafka-Quellen' })).toBeVisible();
@@ -90,9 +99,8 @@ test.describe('Kafka sources', () => {
     await expect(cluster.getByRole('switch', { name: 'partner lesen' })).toHaveAttribute('aria-checked', 'true');
     await openNavigation(page, isMobile);
     await page.getByRole('link', { name: 'Warnungen' }).click();
-    const alert = page.getByRole('listitem').filter({ hasText: DEAD_LETTER_TOPIC }).first();
-    await expect(alert).toBeVisible({ timeout: 30_000 });
-    await alert.getByRole('link').click();
+    await expect(alerts).toHaveCount(before + 1, { timeout: 30_000 });
+    await alerts.first().getByRole('link').click();
     await expect(page.getByText(marker)).toBeVisible();
   });
 });
