@@ -120,6 +120,7 @@ export interface components {
             area: components["schemas"]["LifeAreaDto"];
             /** Format: uuid */
             projectId?: string;
+            origin?: components["schemas"]["ElementOriginDto"];
             edited: boolean;
         };
         AppointmentDto: {
@@ -138,8 +139,15 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        ElementOriginDto: {
+            source: components["schemas"]["OriginSourceDto"];
+            from?: string;
+            subject?: string;
+        };
         /** @enum {string} */
         LifeAreaDto: "PERSONAL" | "WORK";
+        /** @enum {string} */
+        OriginSourceDto: "MANUAL" | "MAIL";
         /** @enum {string} */
         AppointmentPeriodDto: "UPCOMING" | "PAST" | "ALL";
         AppointmentListDto: {

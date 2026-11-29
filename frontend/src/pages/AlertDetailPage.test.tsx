@@ -37,7 +37,7 @@ describe('AlertDetailPage', () => {
     expect(screen.getByText('Offen', { selector: '.tag' })).toBeInTheDocument();
     expect(screen.getByText('Volume 1 is 94 % full')).toBeInTheDocument();
     expect(screen.getByText('nas01')).toBeInTheDocument();
-    expect(screen.getByText('Aus der Schnelleingabe erkannt')).toBeInTheDocument();
+    expect(screen.getByText('Von Andy aus einer Eingabe erkannt')).toBeInTheDocument();
     expect(screen.getByText('Bereich: Privat')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Bestätigen' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Als behoben' })).toBeInTheDocument();
@@ -160,5 +160,19 @@ describe('AlertDetailPage', () => {
 
     // then
     expect(screen.getByRole('progressbar', { name: 'Warnung wird geladen' })).toBeInTheDocument();
+  });
+
+  it('that an alert from the quick input should result into its source without sender and subject', async () => {
+    // given
+    const alert = { ...ALERT, data: { ...ALERT.data, origin: { source: 'MANUAL' } } } as const;
+    const fakes = fakeRootStore(undefined, { alert });
+
+    // when
+    await renderApp('/alerts/alert-1', { rootStore: fakes.rootStore });
+
+    // then
+    expect(await screen.findByText('Aus der Schnelleingabe erkannt')).toBeInTheDocument();
+    expect(screen.queryByText(/^Von:/)).toBeNull();
+    expect(screen.queryByText(/^Betreff:/)).toBeNull();
   });
 });
