@@ -270,7 +270,7 @@
   },
   "appointments": {
     "title": "Appointments",
-    "lead": "Your appointments – as a list or by month.",
+    "lead": "Your appointments and due tasks – as a list or by month.",
     "viewLabel": "View",
     "view": {
       "list": "List",
@@ -302,6 +302,9 @@
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "todayButton": "Today",
+    "dueDay": "due",
+    "task": "Task",
+    "taskDone": "Task done",
     "noAppointmentsOnDay": "There are no appointments on this day.",
     "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
     "loadError": "The appointments could not be loaded.",

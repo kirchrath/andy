@@ -1,9 +1,11 @@
 package de.kirchrath.andy.task.inbound;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -64,6 +66,22 @@ public class TaskController {
             @RequestParam(name = PROJECT, required = false) UUID project,
             @Parameter(hidden = true) Pageable pageable) {
         return taskApplicationService.listTasks(status, areas, project, pageable);
+    }
+
+    @GetMapping(path = "/due", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "listTasksDueInRange",
+            responses = {
+                @ApiResponse(responseCode = "200"),
+                @ApiResponse(responseCode = "400", content = @Content),
+                @ApiResponse(responseCode = "401", content = @Content)
+            })
+    public TaskListDto listTasksDueInRange(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) OffsetDateTime to,
+            @RequestParam(name = AREA, required = false, defaultValue = "") List<LifeAreaDto> areas,
+            @RequestParam(name = PROJECT, required = false) UUID project) {
+        return taskApplicationService.listTasksDueInRange(from, to, areas, project);
     }
 
     @GetMapping(path = ID, produces = MediaType.APPLICATION_JSON_VALUE)

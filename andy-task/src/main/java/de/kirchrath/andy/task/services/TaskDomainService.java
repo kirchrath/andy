@@ -1,5 +1,6 @@
 package de.kirchrath.andy.task.services;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -35,6 +36,9 @@ public class TaskDomainService {
     /** Due tasks first (tasks without due date last), then in the order they arrived. */
     private static final Sort LIST_ORDER =
             Sort.by(Sort.Order.asc(Task::dueDate).nullsLast(), Sort.Order.asc(Task::createdDate));
+
+    private static final Sort DUE_ORDER = Sort.by(Sort.Order.asc("dueDate"), Sort.Order.asc("createdDate"));
+    private static final int SINGLE_PAGE = 1;
 
     private final TaskRepository taskRepository;
     private final ProjectProjectionRepository projectProjectionRepository;
@@ -74,6 +78,19 @@ public class TaskDomainService {
                 ? taskRepository.findByAreaInAndProjectId(areas, project, pageable)
                 : taskRepository.findByStatusAndAreaInAndProjectId(
                         taskConverter.toEntity(status), areas, project, pageable);
+    }
+
+    /** The tasks (open and done) that are due in [from, to), e.g. for the calendar; the earliest first, in one page. */
+    @Transactional(readOnly = true)
+    public TaskListDto listTasksDueInRange(OffsetDateTime from, OffsetDateTime to, List<LifeAreaDto> areas, UUID project) {
+        var lifeAreas = taskConverter.toAreas(areas);
+        var found = project == null
+                ? taskRepository.findByDueDateGreaterThanEqualAndDueDateLessThanAndAreaIn(
+                        from, to, lifeAreas, DUE_ORDER)
+                : taskRepository.findByDueDateGreaterThanEqualAndDueDateLessThanAndAreaInAndProjectId(
+                        from, to, lifeAreas, project, DUE_ORDER);
+        var items = found.stream().map(taskConverter::toListItemDto).toList();
+        return new TaskListDto(items, SINGLE_PAGE, items.size());
     }
 
     @Transactional(readOnly = true)

@@ -17,6 +17,7 @@ import { AlertStore } from './AlertStore';
 import { AppointmentListStore } from './AppointmentListStore';
 import { AppointmentMonthStore } from './AppointmentMonthStore';
 import { AppointmentStore } from './AppointmentStore';
+import { DueTaskStore } from './DueTaskStore';
 import { InboundEventStore } from './InboundEventStore';
 import { LifeAreaStore } from './LifeAreaStore';
 import { NoteListStore } from './NoteListStore';
@@ -52,6 +53,7 @@ export class RootStore {
   readonly inboundEventStore: InboundEventStore;
   readonly taskListStore: TaskListStore;
   readonly taskStore: TaskStore;
+  readonly dueTaskStore: DueTaskStore;
   readonly alertListStore: AlertListStore;
   readonly alertStore: AlertStore;
   readonly noteListStore: NoteListStore;
@@ -82,6 +84,7 @@ export class RootStore {
     this.inboundEventStore = new InboundEventStore(andyCoreClient, connectAndyCorePush, this.lifeAreaStore);
     this.taskListStore = new TaskListStore(andyTaskClient, connectAndyTaskPush, this.lifeAreaStore);
     this.taskStore = new TaskStore(andyTaskClient);
+    this.dueTaskStore = new DueTaskStore(andyTaskClient, connectAndyTaskPush, this.lifeAreaStore);
     this.alertListStore = new AlertListStore(andyAlertClient, connectAndyAlertPush, this.lifeAreaStore);
     this.alertStore = new AlertStore(andyAlertClient);
     this.noteListStore = new NoteListStore(andyNoteClient, connectAndyNotePush, this.lifeAreaStore);

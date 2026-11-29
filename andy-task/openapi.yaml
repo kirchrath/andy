@@ -153,6 +153,49 @@ paths:
           description: Bad Request
         "401":
           description: Unauthorized
+  /tasks/due:
+    get:
+      tags:
+      - Tasks
+      operationId: listTasksDueInRange
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
 components:
   schemas:
     TaskPriorityDto:

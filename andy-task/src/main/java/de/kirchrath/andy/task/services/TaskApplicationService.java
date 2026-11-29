@@ -1,5 +1,6 @@
 package de.kirchrath.andy.task.services;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,6 +24,10 @@ public class TaskApplicationService {
 
     public TaskListDto listTasks(TaskStatusDto status, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
         return taskDomainService.listTasks(status, areas, project, pageable);
+    }
+
+    public TaskListDto listTasksDueInRange(OffsetDateTime from, OffsetDateTime to, List<LifeAreaDto> areas, UUID project) {
+        return taskDomainService.listTasksDueInRange(from, to, areas, project);
     }
 
     public TaskDto getTask(UUID id) {

@@ -88,9 +88,16 @@ function fakeElementClient<List, Element>(listPath: string, list: List, element:
   return { GET, POST, PUT, client: { GET, POST, PUT } };
 }
 
-export function fakeAndyTaskClient(list: TaskListDto = EMPTY_PAGE, task: TaskDto | null = TASK) {
+export function fakeAndyTaskClient(
+  list: TaskListDto = EMPTY_PAGE,
+  task: TaskDto | null = TASK,
+  dueList: TaskListDto = EMPTY_PAGE,
+) {
   const fake = fakeElementClient<TaskListDto, TaskDto>('/tasks', list, task);
-  return { ...fake, client: fake.client as unknown as AndyTaskClient };
+  const GET = vi.fn((path: string) =>
+    path === '/tasks/due' ? respond<TaskListDto | TaskDto>(dueList) : fake.GET(path),
+  );
+  return { ...fake, GET, client: { ...fake.client, GET } as unknown as AndyTaskClient };
 }
 
 export function fakeAndyAlertClient(list: AlertListDto = EMPTY_PAGE, alert: AlertDto | null = ALERT) {
@@ -162,6 +169,8 @@ export function fakePushConnector<Signal = { id: string }>() {
 
 interface FakeRootStoreOptions {
   taskList?: TaskListDto;
+  /** The tasks that are due in the range of the calendar (Termine). */
+  dueTaskList?: TaskListDto;
   task?: TaskDto | null;
   alertList?: AlertListDto;
   alert?: AlertDto | null;
@@ -177,6 +186,7 @@ export function fakeRootStore(
   list?: InboundEventListDto,
   {
     taskList,
+    dueTaskList,
     task,
     alertList,
     alert,
@@ -190,7 +200,7 @@ export function fakeRootStore(
 ) {
   const andyCore = fakeAndyCoreClient(list);
   const push = fakePushConnector();
-  const andyTask = fakeAndyTaskClient(taskList, task);
+  const andyTask = fakeAndyTaskClient(taskList, task, dueTaskList);
   const taskPush = fakePushConnector();
   const andyAlert = fakeAndyAlertClient(alertList, alert);
   const alertPush = fakePushConnector();

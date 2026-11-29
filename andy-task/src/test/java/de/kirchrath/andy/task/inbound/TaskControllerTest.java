@@ -145,6 +145,65 @@ class TaskControllerTest {
     }
 
     @Test
+    void thatListingTasksDueInARangeShouldResultIntoTheOpenAndDoneTasksDueInIt() throws Exception {
+        // given
+        var late = save("Late", DUE_DATE.plusHours(1), TaskStatus.DONE);
+        var early = save("Early", DUE_DATE, TaskStatus.OPEN);
+        save("Before", DUE_DATE.minusDays(1), TaskStatus.OPEN);
+        save("After", DUE_DATE.plusDays(1), TaskStatus.OPEN);
+        save("Without due date", null, TaskStatus.OPEN);
+
+        // when / then
+        mockMvc.perform(get("/tasks/due")
+                        .param("from", "2026-11-30T00:00:00+01:00")
+                        .param("to", "2026-12-01T12:00:00+01:00")
+                        .with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains(early.id().toString(), late.id().toString())))
+                .andExpect(jsonPath("$.items[1].status").value("DONE"))
+                .andExpect(jsonPath("$.totalPages").value(1))
+                .andExpect(jsonPath("$.totalCount").value(2));
+    }
+
+    @Test
+    void thatListingTasksDueInARangeByAreaAndProjectShouldResultIntoTheMatchingTasksOnly() throws Exception {
+        // given
+        var projectId = project(LifeArea.WORK, ProjectStatus.ACTIVE);
+        var inProject = saveInProject(LifeArea.WORK, projectId, TaskStatus.OPEN);
+        taskRepository.save(inProject.toBuilder().dueDate(DUE_DATE).build());
+        save("Other work", DUE_DATE, TaskStatus.OPEN, LifeArea.WORK);
+        save("Personal", DUE_DATE, TaskStatus.OPEN, LifeArea.PERSONAL);
+
+        // when / then
+        mockMvc.perform(get("/tasks/due")
+                        .param("from", "2026-11-30T00:00:00+01:00")
+                        .param("to", "2026-12-01T00:00:00+01:00")
+                        .param("area", "WORK")
+                        .with(jwt()))
+                .andExpect(jsonPath("$.totalCount").value(2));
+        mockMvc.perform(get("/tasks/due")
+                        .param("from", "2026-11-30T00:00:00+01:00")
+                        .param("to", "2026-12-01T00:00:00+01:00")
+                        .param("area", "WORK")
+                        .param("project", projectId.toString())
+                        .with(jwt()))
+                .andExpect(jsonPath("$.items[*].id").value(contains(inProject.id().toString())))
+                .andExpect(jsonPath("$.totalCount").value(1));
+    }
+
+    @Test
+    void thatListingTasksDueInARangeWithoutARangeShouldResultIntoABadRequest() throws Exception {
+        // when / then
+        mockMvc.perform(get("/tasks/due").with(jwt())).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void thatListingTasksDueInARangeWithoutTokenShouldResultIntoUnauthorized() throws Exception {
+        // when / then
+        mockMvc.perform(get("/tasks/due")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void thatListingTasksWithAnUnknownAreaShouldResultIntoABadRequest() throws Exception {
         // when / then
         mockMvc.perform(get("/tasks").param("area", "UNKNOWN").with(jwt())).andExpect(status().isBadRequest());

@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AppointmentListDto, AppointmentListItemDto } from '../api';
+import type { AppointmentListDto, AppointmentListItemDto, TaskListDto, TaskListItemDto } from '../api';
 import { readPreference, STORAGE_KEYS, writePreference } from '../services';
 import { fakeRootStore, renderApp } from '../test';
 
@@ -53,10 +53,31 @@ const CONFERENCE: AppointmentListItemDto = {
   edited: false,
 };
 
+const REPORT: TaskListItemDto = {
+  area: 'PERSONAL',
+  id: 'report',
+  title: 'Send the report',
+  dueDate: local(11, 26, 17, 30),
+  priority: 'HIGH',
+  status: 'OPEN',
+  edited: false,
+};
+const RENT: TaskListItemDto = {
+  area: 'PERSONAL',
+  id: 'rent',
+  title: 'Pay the rent',
+  dueDate: local(11, 27),
+  priority: 'NORMAL',
+  status: 'DONE',
+  edited: false,
+};
+const NO_TASKS: TaskListDto = { items: [], totalPages: 0, totalCount: 0 };
+const DUE: TaskListDto = { items: [REPORT, RENT], totalPages: 1, totalCount: 2 };
+
 const LIST: AppointmentListDto = { totalPages: 2, totalCount: 21, items: [DENTIST, YOGA, TRIP, CONFERENCE] };
 
-async function renderPage(appointmentList: AppointmentListDto = LIST) {
-  const fakes = fakeRootStore(undefined, { appointmentList });
+async function renderPage(appointmentList: AppointmentListDto = LIST, dueTaskList: TaskListDto = NO_TASKS) {
+  const fakes = fakeRootStore(undefined, { appointmentList, dueTaskList });
   const rendered = await renderApp('/calendar', { rootStore: fakes.rootStore });
   if (appointmentList.items.length > 0) {
     await screen.findAllByText(/Dentist/);
@@ -297,5 +318,80 @@ describe('AppointmentsPage', () => {
     // then
     expect(readPreference(STORAGE_KEYS.appointmentView)).toBe('list');
     expect(await screen.findByRole('button', { name: 'Kommend' })).toBeInTheDocument();
+  });
+
+  it('that due tasks should result into marked entries between the appointments of their days', async () => {
+    // when
+    const { andyTask } = await renderPage(LIST, DUE);
+
+    // then
+    expect(andyTask.GET).toHaveBeenCalledWith('/tasks/due', {
+      params: { query: { from: new Date(2026, 10, 26).toISOString(), to: new Date(2027, 10, 26).toISOString() } },
+    });
+    const today = await within(day(/^Heute, /)).findByText('Send the report');
+    expect(today.closest('a')).toHaveAttribute('href', '/tasks/report');
+    expect(within(day(/^Heute, /)).getByText('17:30')).toBeInTheDocument();
+    expect(within(day(/^Heute, /)).getByText('Aufgabe')).toBeInTheDocument();
+    const tomorrow = within(day(/^Morgen, /));
+    expect(tomorrow.getByText('fällig')).toBeInTheDocument();
+    expect(tomorrow.getByText('Aufgabe erledigt')).toBeInTheDocument();
+    expect(tomorrow.getByText('Pay the rent').closest('li')).toHaveClass('is-done');
+  });
+
+  it('that choosing the past or all appointments should result into the due tasks of that period', async () => {
+    // given
+    const { andyTask } = await renderPage(LIST, DUE);
+
+    // when
+    await userEvent.click(screen.getByRole('button', { name: 'Vergangen' }));
+
+    // then
+    await waitFor(() => {
+      expect(andyTask.GET).toHaveBeenLastCalledWith('/tasks/due', {
+        params: { query: { from: new Date(2025, 10, 26).toISOString(), to: new Date(2026, 10, 26).toISOString() } },
+      });
+    });
+
+    // when
+    await userEvent.click(screen.getByRole('button', { name: 'Alle' }));
+
+    // then
+    await waitFor(() => {
+      expect(andyTask.GET).toHaveBeenLastCalledWith('/tasks/due', {
+        params: { query: { from: new Date(2025, 10, 26).toISOString(), to: new Date(2027, 10, 26).toISOString() } },
+      });
+    });
+  });
+
+  it('that only due tasks should result into no hint that there are no appointments', async () => {
+    // when
+    await renderPage({ items: [], totalPages: 0, totalCount: 0 }, DUE);
+
+    // then
+    expect(await screen.findByText('Send the report')).toBeInTheDocument();
+    expect(screen.queryByText('Keine kommenden Termine.')).not.toBeInTheDocument();
+  });
+
+  it('that due tasks in the month should result into marked links and entries of the chosen day', async () => {
+    // given
+    writePreference(STORAGE_KEYS.appointmentView, 'month');
+    const { andyTask } = await renderPage(LIST, DUE);
+
+    // when
+    const grid = await screen.findByRole('grid', { name: 'November 2026' });
+
+    // then
+    expect(andyTask.GET).toHaveBeenCalledWith('/tasks/due', {
+      params: { query: { from: new Date(2026, 10, 1).toISOString(), to: new Date(2026, 11, 1).toISOString() } },
+    });
+    expect(await within(grid).findByRole('link', { name: 'Send the report' })).toHaveAttribute('href', '/tasks/report');
+    expect(within(grid).getByRole('link', { name: 'Pay the rent' })).toHaveClass('is-done');
+
+    // when
+    await userEvent.click(screen.getByRole('button', { name: 'Do., 26. November' }));
+
+    // then
+    const selection = screen.getByRole('region', { name: 'Do., 26. November' });
+    expect(within(selection).getByText('Send the report')).toBeInTheDocument();
   });
 });

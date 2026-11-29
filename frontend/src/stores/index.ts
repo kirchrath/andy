@@ -4,6 +4,7 @@ export * from './AppointmentListStore';
 export * from './AppointmentMonthStore';
 export * from './AppointmentStore';
 export * from './createRootStore';
+export * from './DueTaskStore';
 export * from './InboundEventStore';
 export * from './LifeAreaStore';
 export * from './NoteListStore';
