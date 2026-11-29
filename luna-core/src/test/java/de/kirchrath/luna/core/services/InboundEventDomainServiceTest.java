@@ -196,7 +196,7 @@ class InboundEventDomainServiceTest {
         return new EmailEventDataDto()
                 .account("private")
                 .address("luna@luna.test")
-                .area(EmailEventDataDto.AreaEnum.WORK)
+                .area(de.kirchrath.luna.core.dto.mail.LifeAreaDto.WORK)
                 .from("Power company <billing@power.test>")
                 .to(List.of("luna@luna.test"))
                 .subject(subject)

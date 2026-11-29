@@ -100,11 +100,7 @@ paths:
           type: array
           default: []
           items:
-            type: string
-            enum:
-            - OPEN
-            - ACKNOWLEDGED
-            - RESOLVED
+            $ref: "#/components/schemas/AlertStatusDto"
       - name: area
         in: query
         required: false
@@ -112,10 +108,7 @@ paths:
           type: array
           default: []
           items:
-            type: string
-            enum:
-            - PERSONAL
-            - WORK
+            $ref: "#/components/schemas/LifeAreaDto"
       responses:
         "200":
           description: OK
@@ -160,19 +153,11 @@ components:
         message:
           type: string
         severity:
-          type: string
-          enum:
-          - INFO
-          - WARNING
-          - CRITICAL
+          $ref: "#/components/schemas/AlertSeverityDto"
         affectedSystem:
           type: string
         status:
-          type: string
-          enum:
-          - OPEN
-          - ACKNOWLEDGED
-          - RESOLVED
+          $ref: "#/components/schemas/AlertStatusDto"
         acknowledgedDate:
           type: string
           format: date-time
@@ -180,17 +165,12 @@ components:
           type: string
           format: date-time
         source:
-          type: string
-          enum:
-          - CORE
+          $ref: "#/components/schemas/AlertSourceDto"
         sourceId:
           type: string
           format: uuid
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
       required:
       - area
       - message
@@ -208,6 +188,22 @@ components:
       required:
       - audit
       - data
+    AlertSeverityDto:
+      type: string
+      enum:
+      - INFO
+      - WARNING
+      - CRITICAL
+    AlertSourceDto:
+      type: string
+      enum:
+      - CORE
+    AlertStatusDto:
+      type: string
+      enum:
+      - OPEN
+      - ACKNOWLEDGED
+      - RESOLVED
     AuditDto:
       type: object
       properties:
@@ -224,6 +220,11 @@ components:
       - createdDate
       - lastModifiedDate
       - version
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
     AlertListDto:
       type: object
       properties:
@@ -248,26 +249,15 @@ components:
           type: string
           format: uuid
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         title:
           type: string
         severity:
-          type: string
-          enum:
-          - INFO
-          - WARNING
-          - CRITICAL
+          $ref: "#/components/schemas/AlertSeverityDto"
         affectedSystem:
           type: string
         status:
-          type: string
-          enum:
-          - OPEN
-          - ACKNOWLEDGED
-          - RESOLVED
+          $ref: "#/components/schemas/AlertStatusDto"
         createdDate:
           type: string
           format: date-time

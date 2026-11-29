@@ -91,26 +91,28 @@ export interface components {
         AlertDataDto: {
             title: string;
             message: string;
-            /** @enum {string} */
-            severity: "INFO" | "WARNING" | "CRITICAL";
+            severity: components["schemas"]["AlertSeverityDto"];
             affectedSystem?: string;
-            /** @enum {string} */
-            status: "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
+            status: components["schemas"]["AlertStatusDto"];
             /** Format: date-time */
             acknowledgedDate?: string;
             /** Format: date-time */
             resolvedDate?: string;
-            /** @enum {string} */
-            source: "CORE";
+            source: components["schemas"]["AlertSourceDto"];
             /** Format: uuid */
             sourceId?: string;
-            /** @enum {string} */
-            area: "PERSONAL" | "WORK";
+            area: components["schemas"]["LifeAreaDto"];
         };
         AlertDto: {
             data: components["schemas"]["AlertDataDto"];
             audit: components["schemas"]["AuditDto"];
         };
+        /** @enum {string} */
+        AlertSeverityDto: "INFO" | "WARNING" | "CRITICAL";
+        /** @enum {string} */
+        AlertSourceDto: "CORE";
+        /** @enum {string} */
+        AlertStatusDto: "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
         AuditDto: {
             /** Format: date-time */
             createdDate: string;
@@ -119,6 +121,8 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @enum {string} */
+        LifeAreaDto: "PERSONAL" | "WORK";
         AlertListDto: {
             items: components["schemas"]["AlertListItemDto"][];
             /** Format: int32 */
@@ -129,14 +133,11 @@ export interface components {
         AlertListItemDto: {
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            area: "PERSONAL" | "WORK";
+            area: components["schemas"]["LifeAreaDto"];
             title: string;
-            /** @enum {string} */
-            severity: "INFO" | "WARNING" | "CRITICAL";
+            severity: components["schemas"]["AlertSeverityDto"];
             affectedSystem?: string;
-            /** @enum {string} */
-            status: "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
+            status: components["schemas"]["AlertStatusDto"];
             /** Format: date-time */
             createdDate: string;
         };
@@ -273,8 +274,8 @@ export interface operations {
             query?: {
                 page?: number;
                 size?: number;
-                status?: ("OPEN" | "ACKNOWLEDGED" | "RESOLVED")[];
-                area?: ("PERSONAL" | "WORK")[];
+                status?: components["schemas"]["AlertStatusDto"][];
+                area?: components["schemas"]["LifeAreaDto"][];
             };
             header?: never;
             path?: never;

@@ -127,10 +127,7 @@ paths:
         in: query
         required: false
         schema:
-          type: string
-          enum:
-          - ACTIVE
-          - ARCHIVED
+          $ref: "#/components/schemas/NoteStatusDto"
       - name: area
         in: query
         required: false
@@ -138,10 +135,7 @@ paths:
           type: array
           default: []
           items:
-            type: string
-            enum:
-            - PERSONAL
-            - WORK
+            $ref: "#/components/schemas/LifeAreaDto"
       responses:
         "200":
           description: OK
@@ -189,6 +183,11 @@ components:
       - createdDate
       - lastModifiedDate
       - version
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
     NoteDataDto:
       type: object
       properties:
@@ -197,25 +196,17 @@ components:
         summary:
           type: string
         status:
-          type: string
-          enum:
-          - ACTIVE
-          - ARCHIVED
+          $ref: "#/components/schemas/NoteStatusDto"
         archivedDate:
           type: string
           format: date-time
         source:
-          type: string
-          enum:
-          - CORE
+          $ref: "#/components/schemas/NoteSourceDto"
         sourceId:
           type: string
           format: uuid
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         edited:
           type: boolean
       required:
@@ -235,6 +226,15 @@ components:
       required:
       - audit
       - data
+    NoteSourceDto:
+      type: string
+      enum:
+      - CORE
+    NoteStatusDto:
+      type: string
+      enum:
+      - ACTIVE
+      - ARCHIVED
     NoteListDto:
       type: object
       properties:
@@ -259,19 +259,13 @@ components:
           type: string
           format: uuid
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         title:
           type: string
         summary:
           type: string
         status:
-          type: string
-          enum:
-          - ACTIVE
-          - ARCHIVED
+          $ref: "#/components/schemas/NoteStatusDto"
         edited:
           type: boolean
         createdDate:

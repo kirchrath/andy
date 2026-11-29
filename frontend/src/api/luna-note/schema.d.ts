@@ -86,25 +86,28 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        /** @enum {string} */
+        LifeAreaDto: "PERSONAL" | "WORK";
         NoteDataDto: {
             title: string;
             summary: string;
-            /** @enum {string} */
-            status: "ACTIVE" | "ARCHIVED";
+            status: components["schemas"]["NoteStatusDto"];
             /** Format: date-time */
             archivedDate?: string;
-            /** @enum {string} */
-            source: "CORE";
+            source: components["schemas"]["NoteSourceDto"];
             /** Format: uuid */
             sourceId?: string;
-            /** @enum {string} */
-            area: "PERSONAL" | "WORK";
+            area: components["schemas"]["LifeAreaDto"];
             edited: boolean;
         };
         NoteDto: {
             data: components["schemas"]["NoteDataDto"];
             audit: components["schemas"]["AuditDto"];
         };
+        /** @enum {string} */
+        NoteSourceDto: "CORE";
+        /** @enum {string} */
+        NoteStatusDto: "ACTIVE" | "ARCHIVED";
         NoteListDto: {
             items: components["schemas"]["NoteListItemDto"][];
             /** Format: int32 */
@@ -115,12 +118,10 @@ export interface components {
         NoteListItemDto: {
             /** Format: uuid */
             id: string;
-            /** @enum {string} */
-            area: "PERSONAL" | "WORK";
+            area: components["schemas"]["LifeAreaDto"];
             title: string;
             summary: string;
-            /** @enum {string} */
-            status: "ACTIVE" | "ARCHIVED";
+            status: components["schemas"]["NoteStatusDto"];
             edited: boolean;
             /** Format: date-time */
             createdDate: string;
@@ -305,8 +306,8 @@ export interface operations {
             query?: {
                 page?: number;
                 size?: number;
-                status?: "ACTIVE" | "ARCHIVED";
-                area?: ("PERSONAL" | "WORK")[];
+                status?: components["schemas"]["NoteStatusDto"];
+                area?: components["schemas"]["LifeAreaDto"][];
             };
             header?: never;
             path?: never;

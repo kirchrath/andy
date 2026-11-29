@@ -22,6 +22,11 @@ components:
       - createdDate
       - lastModifiedDate
       - version
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
     NoteDataDto:
       type: object
       properties:
@@ -30,25 +35,17 @@ components:
         summary:
           type: string
         status:
-          type: string
-          enum:
-          - ACTIVE
-          - ARCHIVED
+          $ref: "#/components/schemas/NoteStatusDto"
         archivedDate:
           type: string
           format: date-time
         source:
-          type: string
-          enum:
-          - CORE
+          $ref: "#/components/schemas/NoteSourceDto"
         sourceId:
           type: string
           format: uuid
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         edited:
           type: boolean
       required:
@@ -74,3 +71,12 @@ components:
       - audit
       - data
       - id
+    NoteSourceDto:
+      type: string
+      enum:
+      - CORE
+    NoteStatusDto:
+      type: string
+      enum:
+      - ACTIVE
+      - ARCHIVED

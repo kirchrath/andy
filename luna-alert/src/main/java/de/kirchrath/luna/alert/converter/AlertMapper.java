@@ -15,7 +15,6 @@ import de.kirchrath.luna.alert.dto.AlertListItemDto;
 import de.kirchrath.luna.alert.dto.AlertStatusDto;
 import de.kirchrath.luna.alert.dto.AuditDto;
 import de.kirchrath.luna.alert.dto.LifeAreaDto;
-import de.kirchrath.luna.alert.dto.core.AlertEventDataDto;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING)
 public interface AlertMapper {
@@ -36,9 +35,9 @@ public interface AlertMapper {
 
     AlertStatus toEntity(AlertStatusDto status);
 
-    AlertSeverity toEntity(AlertEventDataDto.SeverityEnum severity);
+    AlertSeverity toEntity(de.kirchrath.luna.alert.dto.core.AlertSeverityDto severity);
 
     LifeArea toEntity(LifeAreaDto area);
 
-    LifeArea toEntity(de.kirchrath.luna.alert.dto.core.AlertEventDto.AreaEnum area);
+    LifeArea toEntity(de.kirchrath.luna.alert.dto.core.LifeAreaDto area);
 }

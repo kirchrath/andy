@@ -7,5 +7,5 @@ export type AlertDataDto = Schemas['AlertDataDto'];
 export type AlertListDto = Schemas['AlertListDto'];
 export type AlertListItemDto = Schemas['AlertListItemDto'];
 export type AlertChangedDto = Schemas['AlertChangedDto'];
-export type AlertStatusDto = AlertDataDto['status'];
-export type AlertSeverityDto = AlertDataDto['severity'];
+export type AlertStatusDto = Schemas['AlertStatusDto'];
+export type AlertSeverityDto = Schemas['AlertSeverityDto'];

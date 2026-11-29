@@ -51,10 +51,7 @@ paths:
           type: array
           default: []
           items:
-            type: string
-            enum:
-            - PERSONAL
-            - WORK
+            $ref: "#/components/schemas/LifeAreaDto"
       responses:
         "200":
           description: OK
@@ -66,6 +63,20 @@ paths:
           description: Unauthorized
 components:
   schemas:
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
+    LunaElementTypeDto:
+      type: string
+      enum:
+      - TASK
+      - ALERT
+      - APPOINTMENT
+      - INVOICE
+      - CONTRACT
+      - NOTE
     ManualInputDataDto:
       type: object
       properties:
@@ -74,19 +85,9 @@ components:
           maxLength: 10000
           minLength: 0
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         typeHint:
-          type: string
-          enum:
-          - TASK
-          - ALERT
-          - APPOINTMENT
-          - INVOICE
-          - CONTRACT
-          - NOTE
+          $ref: "#/components/schemas/LunaElementTypeDto"
       required:
       - area
       - text
@@ -105,14 +106,7 @@ components:
           type: string
           format: uuid
         type:
-          type: string
-          enum:
-          - TASK
-          - ALERT
-          - APPOINTMENT
-          - INVOICE
-          - CONTRACT
-          - NOTE
+          $ref: "#/components/schemas/LunaElementTypeDto"
       required:
       - id
       - type
@@ -140,36 +134,19 @@ components:
           type: string
           format: uuid
         source:
-          type: string
-          enum:
-          - MANUAL
-          - MAIL
+          $ref: "#/components/schemas/InboundEventSourceDto"
         area:
-          type: string
-          enum:
-          - PERSONAL
-          - WORK
+          $ref: "#/components/schemas/LifeAreaDto"
         text:
           type: string
         typeHint:
-          type: string
-          enum:
-          - TASK
-          - ALERT
-          - APPOINTMENT
-          - INVOICE
-          - CONTRACT
-          - NOTE
+          $ref: "#/components/schemas/LunaElementTypeDto"
         subject:
           type: string
         from:
           type: string
         status:
-          type: string
-          enum:
-          - RECEIVED
-          - ANALYZED
-          - FAILED
+          $ref: "#/components/schemas/InboundEventStatusDto"
         createdDate:
           type: string
           format: date-time
@@ -184,6 +161,17 @@ components:
       - id
       - source
       - status
+    InboundEventSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
+    InboundEventStatusDto:
+      type: string
+      enum:
+      - RECEIVED
+      - ANALYZED
+      - FAILED
     InboundEventChangedDto:
       type: object
       properties:

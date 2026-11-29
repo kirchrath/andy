@@ -220,7 +220,7 @@
                             <generateModelTests>false</generateModelTests>
                             <generateModelDocumentation>false</generateModelDocumentation>
                             <generateSupportingFiles>false</generateSupportingFiles>
-                            <modelsToGenerate>EmailEventDto,EmailEventDataDto,EmailAttachmentDto,AuditDto</modelsToGenerate>
+                            <modelsToGenerate>EmailEventDto,EmailEventDataDto,EmailAttachmentDto,AuditDto,LifeAreaDto</modelsToGenerate>
                             <configOptions>
                                 <useSpringBoot3>true</useSpringBoot3>
                                 <openApiNullable>false</openApiNullable>
