@@ -45,7 +45,10 @@ dann alles), auf die Services warten, das Root-Zertifikat nach `andy-root-ca.crt
 Andy-Konto in Keycloak anlegen. Nicht geheime Antworten stehen in `.andy-setup.env` (nicht eingecheckt); Geheimnisse
 liegen nur in Docker. Bereits vorhandene Secrets werden nie überschrieben; Docker-Secrets sind unveränderlich, die
 API-Keys lassen sich daher nur durch Entfernen des Stacks und des Secrets ändern, die E-Mail-Konten über eine neue
-Version (`--reconfigure`). Die folgenden Schritte beschreiben dasselbe von Hand.
+Version (`--reconfigure`). Neu gebaute Images behalten ihren Tag (die Version aus der `pom.xml`) und Swarm startet einen
+Service bei gleichem Tag nicht neu; deshalb startet das Skript nach dem Bauen jeden Service neu, dessen laufender
+Container ein älteres Image nutzt (`docker service update --force`). Die folgenden Schritte beschreiben dasselbe von
+Hand; dort gilt für neu gebaute Images: `docker service update --force <service>`.
 
 ### Schritt-für-Schritt: Infrastruktur starten
 
