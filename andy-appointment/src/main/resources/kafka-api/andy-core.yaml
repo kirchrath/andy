@@ -38,6 +38,8 @@ components:
         projectId:
           type: string
           format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
         data:
           $ref: "#/components/schemas/AlertEventDataDto"
       required:
@@ -88,6 +90,8 @@ components:
         projectId:
           type: string
           format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
         data:
           $ref: "#/components/schemas/AppointmentEventDataDto"
       required:
@@ -149,6 +153,8 @@ components:
         projectId:
           type: string
           format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
         data:
           $ref: "#/components/schemas/ContractEventDataDto"
       required:
@@ -178,6 +184,22 @@ components:
           type: string
       required:
       - type
+    ElementOriginDto:
+      type: object
+      properties:
+        source:
+          $ref: "#/components/schemas/InboundEventSourceDto"
+        from:
+          type: string
+        subject:
+          type: string
+      required:
+      - source
+    InboundEventSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
     InvoiceEventDataDto:
       type: object
       properties:
@@ -215,6 +237,8 @@ components:
         projectId:
           type: string
           format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
         data:
           $ref: "#/components/schemas/InvoiceEventDataDto"
       required:
@@ -254,6 +278,8 @@ components:
         projectId:
           type: string
           format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
         data:
           $ref: "#/components/schemas/NoteEventDataDto"
       required:
@@ -292,6 +318,8 @@ components:
         projectId:
           type: string
           format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
         data:
           $ref: "#/components/schemas/TaskEventDataDto"
       required:

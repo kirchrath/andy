@@ -30,7 +30,7 @@ class ElementEventPublisherTest {
         // given
         var id = UUID.fromString("6d1f0a3e-3c4b-4f63-8a3e-1e2f3a4b5c6d");
         var now = OffsetDateTime.parse("2026-11-24T10:00:00+01:00");
-        var event = new NoteEventDto(id, new AuditDto(now, now, 0L), LifeAreaDto.PERSONAL, null, new NoteEventDataDto("Minutes", "Budget approved"));
+        var event = new NoteEventDto(id, new AuditDto(now, now, 0L), LifeAreaDto.PERSONAL, null, null, new NoteEventDataDto("Minutes", "Budget approved"));
         when(kafkaTemplate.send("andy_core_note", id, event))
                 .thenReturn(CompletableFuture.completedFuture(mock(SendResult.class)));
 

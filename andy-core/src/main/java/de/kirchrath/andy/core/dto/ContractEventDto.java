@@ -9,5 +9,6 @@ public record ContractEventDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) AuditDto audit,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LifeAreaDto area,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID projectId,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) ElementOriginDto origin,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ContractEventDataDto data) implements ElementEventDto {
 }

@@ -9,6 +9,7 @@ import org.mapstruct.MappingConstants;
 import de.kirchrath.andy.core.data.entity.NoteElement;
 import de.kirchrath.andy.core.data.entity.OutboundEvent;
 import de.kirchrath.andy.core.dto.AuditDto;
+import de.kirchrath.andy.core.dto.ElementOriginDto;
 import de.kirchrath.andy.core.dto.NoteEventDataDto;
 import de.kirchrath.andy.core.dto.NoteEventDto;
 
@@ -27,10 +28,16 @@ public interface NoteElementMapper {
     @Mapping(target = "audit", source = "outboundEvent")
     @Mapping(target = "area", source = "outboundEvent.area")
     @Mapping(target = "projectId", source = "outboundEvent.projectId")
+    @Mapping(target = "origin", source = "outboundEvent")
     @Mapping(target = "data", source = "element")
     NoteEventDto toEventDto(OutboundEvent outboundEvent, NoteElement element);
 
     NoteEventDataDto toDataDto(NoteElement element);
 
     AuditDto toAuditDto(OutboundEvent outboundEvent);
+
+    @Mapping(target = "source", source = "originSource")
+    @Mapping(target = "from", source = "originFrom")
+    @Mapping(target = "subject", source = "originSubject")
+    ElementOriginDto toOriginDto(OutboundEvent outboundEvent);
 }
