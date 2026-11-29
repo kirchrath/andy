@@ -210,6 +210,46 @@ Visuelle Planung der Seiten für `luna-task`.
 - **Technik:** `LifeAreaStore` (MobX) hält Filter, ausgeblendete Bereiche und den Bereich neuer Eingaben; die Listen-Stores hängen `area` an ihre
   Anfragen und laden per `reaction` neu, solange sie verbunden (sichtbar) sind.
 
+## Projekte (Schritt 11, geplant)
+
+Wireframes zum Plan in [AGENTS.md](../../AGENTS.md) (Schritt 11); noch nicht umgesetzt. Die Kopfzeile zeigt bereits den
+Umschalter der Lebensbereiche.
+
+| Ansicht | Datei |
+|---|---|
+| Projekte, Liste (Desktop / Smartphone) | [projects-desktop.svg](projects-desktop.svg), [projects-mobile.svg](projects-mobile.svg) |
+| Projekte, Vorschläge von Luna bestätigen oder ablehnen | [projects-suggestions-desktop.svg](projects-suggestions-desktop.svg) |
+| Projekt, Details und Bearbeiten | [project-detail-desktop.svg](project-detail-desktop.svg) |
+| Projekt, Vorschlag von Luna (Details) | [project-suggestion-detail-desktop.svg](project-suggestion-detail-desktop.svg) |
+| Schnelleingabe mit Projekt (Desktop / Smartphone) | [quick-input-project-desktop.svg](quick-input-project-desktop.svg), [quick-input-project-mobile.svg](quick-input-project-mobile.svg) |
+| Aufgaben, Projektfilter und Projektmarke | [tasks-projects-desktop.svg](tasks-projects-desktop.svg) |
+| Aufgabe, Projekt in den Details | [task-detail-project-desktop.svg](task-detail-project-desktop.svg) |
+
+![Projekte, Liste](projects-desktop.svg)
+
+- **Navigation:** neuer Eintrag „Projekte“ (Route `/projects`, Details `/projects/:id`, Anlegen `/projects/new`) an
+  erster Stelle unter „Bereiche“, da Projekte alle Elemente übergreifen (_Vorschlag_).
+- **Liste:** Umschalter Aktiv (Standard) / Vorgeschlagen (mit Anzahl) / Archiviert / Alle. Je Projekt Name,
+  Beschreibung und Bereichs-Icon. Gibt es Vorschläge, weist ein Hinweis über der Liste darauf hin. „Neues Projekt“
+  öffnet das Formular der Details. Die Liste folgt dem Umschalter der Lebensbereiche.
+- **Vorschläge:** Zeile mit Marke „Vorschlag“, Bereich, Alter und den Knöpfen „Bestätigen“ (→ Aktiv) und „Ablehnen“
+  (→ Abgelehnt, die Zuordnungen entfallen); der Name führt zu den Details, wo sich ein Vorschlag vor dem Bestätigen
+  umbenennen lässt.
+- **Details:** Name (Pflicht), Beschreibung, Bereich (nur Anzeige, nicht änderbar), Speichern mit `version`
+  (Konflikt-Hinweis wie bei den Elementen), „Archivieren“ bzw. bei Archivierten „Wieder aktivieren“. Darunter
+  „Elemente des Projekts“ in vier Gruppen (Aufgaben, Termine, Notizen, Warnungen), je mit Anzahl und Links zu den
+  Details; das Frontend lädt sie mit `?project=` aus den vier Element-Services.
+- **Schnelleingabe:** unter dem Lebensbereich ein optionales Feld „Projekt“ mit „Kein Projekt“ (Standard) und den
+  **aktiven** Projekten des gewählten Bereichs; ein Wechsel des Bereichs setzt die Auswahl zurück. Ohne Auswahl
+  ordnet Luna zu oder schlägt ein Projekt vor.
+- **Listen der Elemente:** neben dem Status-Umschalter ein Filter „Projekt“ (Standard „Alle Projekte“, nur Projekte der
+  angezeigten Bereiche) und eine Marke mit dem Projektnamen je Element (bei Warnungen, Notizen und Termine ebenso).
+- **Details der Elemente:** Feld „Projekt (optional)“ mit den aktiven Projekten des Bereichs des Elements, Hinweis, dass
+  eine Änderung als Bearbeitung zählt; in der Karte „Herkunft“ steht „Projekt: …“. Bei Warnungen entfällt das
+  Formular, das Projekt lässt sich dort über eine eigene Auswahl setzen.
+- **Smartphone:** Liste und Schnelleingabe wie gezeigt; die Details folgen dem Muster der anderen Detailseiten
+  (eine Spalte, Elemente untereinander).
+
 ## Offen (_TODO_)
 
 - Monitoring als ein Eintrag oder später mit Unterpunkten (Heimnetz & Server, Smart Home & Energie,
