@@ -1,7 +1,7 @@
 # andy-project
 
 Service für **Projekte** (Port 7087, Produktion unter `/api/andy-project`).
-Konventionen, Tech-Stack und Betrieb stehen in [AGENTS.md](../AGENTS.md#projekte).
+Konventionen, Tech-Stack und Betrieb stehen in [AGENTS.md](../AGENTS.md), die Regeln zu Projekten in [AGENTS.md](AGENTS.md).
 
 ## Zweck
 
