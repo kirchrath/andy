@@ -19,7 +19,7 @@ test('that a new alert should result into a notification of the operating system
   page,
 }, testInfo) => {
   // given
-  const marker = `[e2e-notify-${testInfo.project.name}-${String(Date.now())}]`;
+  const marker = `[e2e-alert-notify-${testInfo.project.name}-${String(Date.now())}]`;
   // The browser shows the permission dialog and the notification itself; a recording replacement stands in for them.
   await page.addInitScript(() => {
     window.shownNotifications = [];
