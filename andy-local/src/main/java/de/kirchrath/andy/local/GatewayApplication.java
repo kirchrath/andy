@@ -20,6 +20,24 @@ public class GatewayApplication implements WebSocketConfigurer {
 
     private final ServicePorts ports;
 
+    /** Starts the gateway on {@code port} (0: any free one) for the given services, and calls {@code onClose} when it is closed; the user interface is served from {@code frontend} (may be empty). */
+    static org.springframework.context.ConfigurableApplicationContext start(
+            ServicePorts ports, int port, String frontend, org.springframework.beans.factory.DisposableBean onClose) {
+        return new org.springframework.boot.builder.SpringApplicationBuilder(GatewayApplication.class)
+                .bannerMode(org.springframework.boot.Banner.Mode.OFF)
+                .properties(
+                        "server.port=" + port,
+                        "server.address=127.0.0.1",
+                        "spring.application.name=andy-local",
+                        "andy.local.frontend=" + frontend)
+                .initializers(context -> {
+                    context.getBeanFactory().registerSingleton("servicePorts", ports);
+                    ((org.springframework.beans.factory.support.DefaultSingletonBeanRegistry) context.getBeanFactory())
+                            .registerDisposableBean("onClose", onClose);
+                })
+                .run();
+    }
+
     GatewayApplication(ServicePorts ports) {
         this.ports = ports;
     }
@@ -34,10 +52,12 @@ public class GatewayApplication implements WebSocketConfigurer {
                             org.springframework.http.server.ServerHttpResponse response,
                             org.springframework.web.socket.WebSocketHandler handler,
                             java.util.Map<String, Object> attributes) {
-                        var headers = request.getHeaders();
-                        return LoopbackGuard.allows(
-                                request.getURI().getHost(),
-                                headers.getFirst("Origin"));
+                        var allowed = LoopbackGuard.allows(
+                                request.getURI().getHost(), request.getHeaders().getFirst("Origin"));
+                        if (!allowed) {
+                            response.setStatusCode(org.springframework.http.HttpStatus.FORBIDDEN);
+                        }
+                        return allowed;
                     }
 
                     @Override

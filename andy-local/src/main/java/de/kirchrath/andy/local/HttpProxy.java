@@ -65,7 +65,7 @@ final class HttpProxy {
     }
 
     private static HttpRequest.BodyPublisher body(HttpServletRequest request) {
-        return request.getContentLengthLong() == 0 && request.getHeader("Transfer-Encoding") == null
+        return request.getContentLengthLong() <= 0 && request.getHeader("Transfer-Encoding") == null
                 ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofInputStream(() -> {
                     try {

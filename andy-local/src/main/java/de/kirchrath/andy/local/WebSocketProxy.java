@@ -35,9 +35,9 @@ final class WebSocketProxy extends AbstractWebSocketHandler implements org.sprin
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         var path = session.getUri().getPath();
-        // /api/andy-<service>/ws
+        // The gateway registers this handler only for /api/andy-<service>/ws.
         var parts = path.split("/", 4);
-        var port = parts.length == 4 && parts[2].startsWith("andy-") ? ports.of(parts[2].substring("andy-".length())) : null;
+        var port = ports.of(parts[2].substring("andy-".length()));
         if (port == null) {
             session.close(CloseStatus.NOT_ACCEPTABLE);
             return;
@@ -45,7 +45,7 @@ final class WebSocketProxy extends AbstractWebSocketHandler implements org.sprin
         var query = session.getUri().getRawQuery();
         var target = URI.create("ws://127.0.0.1:" + port + "/" + parts[3] + (query == null ? "" : "?" + query));
         var builder = client.newWebSocketBuilder();
-        if (session.getAcceptedProtocol() != null) {
+        if (org.springframework.util.StringUtils.hasText(session.getAcceptedProtocol())) {
             builder.subprotocols(session.getAcceptedProtocol());
         }
         upstreams.put(session.getId(), builder.buildAsync(target, new Upstream(session)));
@@ -74,7 +74,7 @@ final class WebSocketProxy extends AbstractWebSocketHandler implements org.sprin
     }
 
     /** Passes the messages of the service on to the browser. */
-    private static final class Upstream implements WebSocket.Listener {
+    static final class Upstream implements WebSocket.Listener {
 
         private final WebSocketSession session;
         private final StringBuilder text = new StringBuilder();

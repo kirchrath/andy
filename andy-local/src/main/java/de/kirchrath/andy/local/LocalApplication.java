@@ -13,8 +13,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.boot.builder.SpringApplicationBuilder;
-
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 
 /**
@@ -38,7 +36,7 @@ public final class LocalApplication {
         var data = Path.of(options.getOrDefault("data", "andy-data"));
         var services = Path.of(options.getOrDefault("services", "services"));
         var token = options.getOrDefault("token", randomToken());
-        var only = options.containsKey("only") ? List.of(options.get("only").split(",")) : SERVICES;
+        var only = services(options);
 
         Files.createDirectories(data);
         var postgres = EmbeddedPostgres.builder()
@@ -46,37 +44,28 @@ public final class LocalApplication {
                 .setCleanDataDirectory(false)
                 .setPort(0)
                 .start();
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            try {
-                postgres.close();
-            } catch (IOException exception) {
-                exception.printStackTrace();
-            }
-        }));
         System.out.println("Andy local: token " + token);
 
         var started = new LinkedHashMap<String, Integer>();
-        for (var service : SERVICES) {
-            if (!only.contains(service)) {
-                continue;
-            }
+        for (var service : only) {
             var port = freePort();
             started.put(service, port);
-            var arguments = arguments(service, port, token, postgres.getPostgresDatabase().getConnection().getMetaData().getURL());
+            var arguments = arguments(service, port, token, postgres.getJdbcUrl("postgres", "postgres"));
             System.out.println("Andy local: starting andy-" + service + " on port " + port);
             ServiceLauncher.start(new File(services.toFile(), "andy-" + service + ".jar"), arguments.toArray(String[]::new));
         }
 
-        var gateway = new SpringApplicationBuilder(GatewayApplication.class)
-                .bannerMode(org.springframework.boot.Banner.Mode.OFF)
-                .properties(
-                        "server.port=" + options.getOrDefault("port", "7090"),
-                        "server.address=127.0.0.1",
-                        "spring.application.name=andy-local",
-                        "andy.local.frontend=" + options.getOrDefault("frontend", ""))
-                .initializers(context -> context.getBeanFactory().registerSingleton("servicePorts", new ServicePorts(started)))
-                .run();
+        var gateway = GatewayApplication.start(
+                new ServicePorts(started),
+                Integer.parseInt(options.getOrDefault("port", "7090")),
+                options.getOrDefault("frontend", ""),
+                postgres::close);
         gateway.registerShutdownHook();
+    }
+
+    /** The services to start: all of them, or those named by {@code --only=a,b} (in that order). */
+    static List<String> services(Map<String, String> options) {
+        return options.containsKey("only") ? List.of(options.get("only").split(",")) : SERVICES;
     }
 
     static List<String> arguments(String service, int port, String token, String jdbcUrl) {
