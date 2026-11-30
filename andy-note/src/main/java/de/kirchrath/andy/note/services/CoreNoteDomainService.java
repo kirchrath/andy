@@ -28,6 +28,7 @@ public class CoreNoteDomainService {
     private final ProjectProjectionRepository projectProjectionRepository;
     private final NoteRepository noteRepository;
     private final JdbcAggregateTemplate aggregateTemplate;
+    private final NoteTags noteTags;
     private final NoteConverter noteConverter;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -36,12 +37,14 @@ public class CoreNoteDomainService {
             ProjectProjectionRepository projectProjectionRepository,
             NoteRepository noteRepository,
             JdbcAggregateTemplate aggregateTemplate,
+            NoteTags noteTags,
             NoteConverter noteConverter,
             ApplicationEventPublisher eventPublisher) {
         this.projectionRepository = projectionRepository;
         this.projectProjectionRepository = projectProjectionRepository;
         this.noteRepository = noteRepository;
         this.aggregateTemplate = aggregateTemplate;
+        this.noteTags = noteTags;
         this.noteConverter = noteConverter;
         this.eventPublisher = eventPublisher;
     }
@@ -52,7 +55,8 @@ public class CoreNoteDomainService {
         if (projection.isEmpty()) {
             // The projection has no optimistic lock, so Spring Data cannot tell a new one from an existing one.
             aggregateTemplate.insert(new CoreNoteProjection(null, event.getId(), coreVersion));
-            publish(noteRepository.save(noteConverter.fromCore(event, usableProject(event))));
+            publish(noteTags.replace(
+                    noteRepository.save(noteConverter.fromCore(event, usableProject(event))), event.getData().getTags()));
             return;
         }
         if (projection.get().version() >= coreVersion) {
@@ -61,13 +65,14 @@ public class CoreNoteDomainService {
             return;
         }
         projectionRepository.save(projection.get().withVersion(coreVersion));
-        var note = noteRepository.findBySourceAndSourceId(NoteSource.CORE, event.getId()).orElseThrow();
+        var note = noteTags.load(noteRepository.findBySourceAndSourceId(NoteSource.CORE, event.getId()).orElseThrow());
         if (note.edited()) {
             log.debug("Kept edited note {}; core note {} version {} is not applied", note.id(), event.getId(),
                     coreVersion);
             return;
         }
-        publish(noteRepository.save(noteConverter.applyCore(note, event, usableProject(event))));
+        publish(noteTags.replace(
+                noteRepository.save(noteConverter.applyCore(note, event, usableProject(event))), event.getData().getTags()));
     }
 
     /** A project that was rejected already (its event can overtake the one of the note) is not assigned. */

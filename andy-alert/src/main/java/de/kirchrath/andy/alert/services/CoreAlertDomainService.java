@@ -28,6 +28,7 @@ public class CoreAlertDomainService {
     private final ProjectProjectionRepository projectProjectionRepository;
     private final AlertRepository alertRepository;
     private final JdbcAggregateTemplate aggregateTemplate;
+    private final AlertTags alertTags;
     private final AlertConverter alertConverter;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -36,12 +37,14 @@ public class CoreAlertDomainService {
             ProjectProjectionRepository projectProjectionRepository,
             AlertRepository alertRepository,
             JdbcAggregateTemplate aggregateTemplate,
+            AlertTags alertTags,
             AlertConverter alertConverter,
             ApplicationEventPublisher eventPublisher) {
         this.projectionRepository = projectionRepository;
         this.projectProjectionRepository = projectProjectionRepository;
         this.alertRepository = alertRepository;
         this.aggregateTemplate = aggregateTemplate;
+        this.alertTags = alertTags;
         this.alertConverter = alertConverter;
         this.eventPublisher = eventPublisher;
     }
@@ -52,7 +55,8 @@ public class CoreAlertDomainService {
         if (projection.isEmpty()) {
             // The projection has no optimistic lock, so Spring Data cannot tell a new one from an existing one.
             aggregateTemplate.insert(new CoreAlertProjection(null, event.getId(), coreVersion));
-            publish(alertRepository.save(alertConverter.fromCore(event, usableProject(event))));
+            publish(alertTags.replace(
+                    alertRepository.save(alertConverter.fromCore(event, usableProject(event))), event.getData().getTags()));
             return;
         }
         if (projection.get().version() >= coreVersion) {
@@ -61,9 +65,10 @@ public class CoreAlertDomainService {
             return;
         }
         projectionRepository.save(projection.get().withVersion(coreVersion));
-        var alert = alertRepository.findBySourceAndSourceId(AlertSource.CORE, event.getId()).orElseThrow();
+        var alert = alertTags.load(alertRepository.findBySourceAndSourceId(AlertSource.CORE, event.getId()).orElseThrow());
         // Alerts are not edited by the user, so newer content of andy-core is always applied.
-        publish(alertRepository.save(alertConverter.applyCore(alert, event)));
+        publish(alertTags.replace(
+                alertRepository.save(alertConverter.applyCore(alert, event)), event.getData().getTags()));
     }
 
     /** A project that was rejected already (its event can overtake the one of the alert) is not assigned. */

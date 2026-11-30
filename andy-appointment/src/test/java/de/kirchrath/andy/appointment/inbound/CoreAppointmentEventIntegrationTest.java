@@ -38,6 +38,7 @@ import de.kirchrath.andy.appointment.data.entity.ProjectProjection;
 import de.kirchrath.andy.appointment.data.entity.ProjectStatus;
 import de.kirchrath.andy.appointment.data.repository.CoreAppointmentProjectionRepository;
 import de.kirchrath.andy.appointment.data.repository.AppointmentRepository;
+import de.kirchrath.andy.appointment.data.repository.AppointmentTagRepository;
 import de.kirchrath.andy.appointment.data.repository.ProjectProjectionRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -60,6 +61,9 @@ class CoreAppointmentEventIntegrationTest {
     private AppointmentRepository appointmentRepository;
 
     @Autowired
+    private AppointmentTagRepository appointmentTagRepository;
+
+    @Autowired
     private CoreAppointmentProjectionRepository projectionRepository;
 
     @Autowired
@@ -73,6 +77,7 @@ class CoreAppointmentEventIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        appointmentTagRepository.deleteAll();
         appointmentRepository.deleteAll();
         projectionRepository.deleteAll();
         projectProjectionRepository.deleteAll();
@@ -304,7 +309,14 @@ class CoreAppointmentEventIntegrationTest {
     }
 
     private void sendCoreAppointment(UUID coreAppointmentId, long version, String title, String location, UUID projectId, Map<String, Object> origin) {
+        sendCoreAppointment(coreAppointmentId, version, title, location, projectId, origin, null);
+    }
+
+    private void sendCoreAppointment(UUID coreAppointmentId, long version, String title, String location, UUID projectId, Map<String, Object> origin, List<String> tags) {
         var data = new java.util.LinkedHashMap<String, Object>();
+        if (tags != null) {
+            data.put("tags", tags);
+        }
         data.put("title", title);
         data.put("start", START.toString());
         data.put("end", END.toString());
@@ -344,5 +356,45 @@ class CoreAppointmentEventIntegrationTest {
             return values.size() >= count;
         });
         return values;
+    }
+
+    @Test
+    void thatACoreAppointmentWithTagsShouldResultIntoAppointmentWithTheNormalizedTagsInItsEvent() {
+        // given
+        var coreAppointmentId = UUID.randomUUID();
+
+        // when
+        sendCoreAppointment(coreAppointmentId, 0, "Dentist", "Practice at the market", null, null, List.of("Tax", " #home ", "tax"));
+
+        // then
+        var event = awaitRecord(APPOINTMENT_TOPIC);
+        var appointment = appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, coreAppointmentId).orElseThrow();
+        assertThat(appointmentTagRepository.findByAppointmentId(appointment.id())).extracting(tag -> tag.tag())
+                .containsExactlyInAnyOrder("tax", "home");
+        assertThat(event.get("data").get("tags")).extracting(tag -> tag.asString()).containsExactly("home", "tax");
+    }
+
+    @Test
+    void thatANewerVersionOfACoreAppointmentShouldReplaceTheTagsUnlessTheAppointmentWasEdited() {
+        // given
+        var replaced = UUID.randomUUID();
+        var edited = UUID.randomUUID();
+        sendCoreAppointment(replaced, 0, "Dentist", "Practice at the market", null, null, List.of("tax"));
+        sendCoreAppointment(edited, 0, "Dentist", "Practice at the market", null, null, List.of("tax"));
+        awaitRecords(APPOINTMENT_TOPIC, 2);
+        var editedAppointment = appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, edited).orElseThrow();
+        appointmentRepository.save(editedAppointment.toBuilder().edited(true).build());
+
+        // when
+        sendCoreAppointment(replaced, 1, "Dentist", "Practice at the market", null, null, List.of("home"));
+        sendCoreAppointment(edited, 1, "Dentist", "Practice at the market", null, null, List.of("home"));
+
+        // then
+        awaitRecord(APPOINTMENT_TOPIC);
+        var replacedAppointment = appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, replaced).orElseThrow();
+        assertThat(appointmentTagRepository.findByAppointmentId(replacedAppointment.id())).extracting(tag -> tag.tag())
+                .containsExactly("home");
+        assertThat(appointmentTagRepository.findByAppointmentId(editedAppointment.id())).extracting(tag -> tag.tag())
+                .containsExactly("tax");
     }
 }

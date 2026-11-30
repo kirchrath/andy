@@ -23,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,6 +31,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import de.kirchrath.andy.alert.config.TestcontainersConfig;
 import de.kirchrath.andy.alert.data.entity.Alert;
+import de.kirchrath.andy.alert.data.entity.AlertTag;
 import de.kirchrath.andy.alert.data.entity.OriginSource;
 import de.kirchrath.andy.alert.data.entity.ProjectProjection;
 import de.kirchrath.andy.alert.data.entity.ProjectStatus;
@@ -38,6 +40,7 @@ import de.kirchrath.andy.alert.data.entity.AlertSource;
 import de.kirchrath.andy.alert.data.entity.AlertStatus;
 import de.kirchrath.andy.alert.data.entity.LifeArea;
 import de.kirchrath.andy.alert.data.repository.AlertRepository;
+import de.kirchrath.andy.alert.data.repository.AlertTagRepository;
 import de.kirchrath.andy.alert.data.repository.ProjectProjectionRepository;
 import de.kirchrath.andy.alert.data.repository.CoreAlertProjectionRepository;
 
@@ -55,6 +58,12 @@ class AlertControllerTest {
     private AlertRepository alertRepository;
 
     @Autowired
+    private AlertTagRepository alertTagRepository;
+
+    @Autowired
+    private JdbcAggregateTemplate aggregateTemplate;
+
+    @Autowired
     private CoreAlertProjectionRepository projectionRepository;
 
     @Autowired
@@ -63,6 +72,7 @@ class AlertControllerTest {
     @BeforeEach
     void setUp() {
         projectProjectionRepository.deleteAll();
+        alertTagRepository.deleteAll();
         alertRepository.deleteAll();
         projectionRepository.deleteAll();
     }
@@ -429,5 +439,108 @@ class AlertControllerTest {
 
         // then
         result.andExpect(status().isNotFound());
+    }
+
+    @Test
+    void thatListingAlertsByTagShouldResultIntoTheAlertsWithThisTagOnly() throws Exception {
+        // given
+        var tagged = save("Tagged", AlertSeverity.INFO, 2, AlertStatus.OPEN);
+        tag(tagged, "tax", "home");
+        var other = save("Tagged", AlertSeverity.INFO, 2, AlertStatus.OPEN);
+        tag(other, "home");
+        save("Tagged", AlertSeverity.INFO, 2, AlertStatus.OPEN);
+
+        // when / then
+        mockMvc.perform(get("/alerts").param("tag", " #Tax ").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains(tagged.id().toString())))
+                .andExpect(jsonPath("$.items[0].tags").value(contains("home", "tax")))
+                .andExpect(jsonPath("$.totalCount").value(1));
+        mockMvc.perform(get("/alerts").param("tag", "home").with(jwt()))
+                .andExpect(jsonPath("$.totalCount").value(2));
+    }
+
+    @Test
+    void thatListingAlertsByAnUnknownTagShouldResultIntoAnEmptyList() throws Exception {
+        // given
+        tag(save("Tagged", AlertSeverity.INFO, 2, AlertStatus.OPEN), "tax");
+
+        // when / then
+        mockMvc.perform(get("/alerts").param("tag", "unknown").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.totalPages").value(0))
+                .andExpect(jsonPath("$.totalCount").value(0));
+    }
+
+    @Test
+    void thatListingAlertsWithoutTagsShouldResultIntoEmptyTagLists() throws Exception {
+        // given
+        save("Tagged", AlertSeverity.INFO, 2, AlertStatus.OPEN);
+
+        // when / then
+        mockMvc.perform(get("/alerts").with(jwt()))
+                .andExpect(jsonPath("$.items[0].tags").isEmpty())
+                .andExpect(content().string(not(containsString(":null"))));
+    }
+
+    @Test
+    void thatListingTheTagsShouldResultIntoTheSortedTagsOfTheShownAreas() throws Exception {
+        // given
+        tag(save("Personal", AlertSeverity.INFO, 2, AlertStatus.OPEN, LifeArea.PERSONAL), "home", "garden");
+        tag(save("Work", AlertSeverity.INFO, 2, AlertStatus.OPEN, LifeArea.WORK), "tax", "home");
+
+        // when / then
+        mockMvc.perform(get("/alerts/tags").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(contains("garden", "home", "tax")));
+        mockMvc.perform(get("/alerts/tags").param("area", "WORK").with(jwt()))
+                .andExpect(jsonPath("$").value(contains("home", "tax")));
+    }
+
+    @Test
+    void thatUpdatingTheTagsOfAnAlertShouldResultIntoTheNormalizedTagsWithoutAnEditedFlag() throws Exception {
+        // given
+        var alert = save("Tagged", AlertSeverity.INFO, 2, AlertStatus.OPEN);
+        tag(alert, "old");
+
+        // when / then
+        mockMvc.perform(put("/alerts/{id}/tags", alert.id()).with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tags\": [\" #Tax \", \"TAX\", \"Home Office\", \"\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.tags").value(contains("home office", "tax")));
+        assertThat(alertTagRepository.findByAlertId(alert.id())).extracting(tag -> tag.tag())
+                .containsExactlyInAnyOrder("tax", "home office");
+        mockMvc.perform(put("/alerts/{id}/tags", alert.id()).with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(jsonPath("$.data.tags").isEmpty());
+        assertThat(alertTagRepository.findByAlertId(alert.id())).isEmpty();
+    }
+
+    @Test
+    void thatUpdatingTheTagsOfAnUnknownAlertShouldResultIntoNotFound() throws Exception {
+        // when / then
+        mockMvc.perform(put("/alerts/{id}/tags", java.util.UUID.randomUUID()).with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void thatChangingTheStatusOfAlertShouldKeepItsTags() throws Exception {
+        // given
+        var alert = save("Tagged", AlertSeverity.INFO, 2, AlertStatus.OPEN);
+        tag(alert, "tax");
+
+        // when / then
+        mockMvc.perform(post("/alerts/{id}/acknowledge", alert.id()).with(jwt()))
+                .andExpect(jsonPath("$.data.tags").value(contains("tax")));
+        mockMvc.perform(get("/alerts/{id}", alert.id()).with(jwt()))
+                .andExpect(jsonPath("$.data.tags").value(contains("tax")));
+    }
+
+    private void tag(Alert alert, String... tags) {
+        for (var tag : tags) {
+            aggregateTemplate.insert(new AlertTag(null, alert.id(), tag));
+        }
     }
 }

@@ -21,13 +21,6 @@ public interface AlertRepository extends CrudRepository<Alert, UUID>, PagingAndS
 
     List<Alert> findByProjectId(UUID projectId);
 
-    Page<Alert> findByAreaInAndProjectId(Collection<LifeArea> areas, UUID projectId, Pageable pageable);
-
-    Page<Alert> findByStatusInAndAreaInAndProjectId(
-            Collection<AlertStatus> statuses, Collection<LifeArea> areas, UUID projectId, Pageable pageable);
-
     Page<Alert> findByAreaIn(Collection<LifeArea> areas, Pageable pageable);
 
-    Page<Alert> findByStatusInAndAreaIn(
-            Collection<AlertStatus> statuses, Collection<LifeArea> areas, Pageable pageable);
 }

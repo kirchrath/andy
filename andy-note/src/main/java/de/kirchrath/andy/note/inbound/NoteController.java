@@ -38,6 +38,7 @@ public class NoteController {
     private static final String ID = "/{id}";
     private static final String AREA = "area";
     private static final String PROJECT = "project";
+    private static final String TAG = "tag";
 
     private final NoteApplicationService noteApplicationService;
 
@@ -62,8 +63,22 @@ public class NoteController {
             @RequestParam(required = false) NoteStatusDto status,
             @RequestParam(name = AREA, required = false, defaultValue = "") List<LifeAreaDto> areas,
             @RequestParam(name = PROJECT, required = false) UUID project,
+            @RequestParam(name = TAG, required = false) String tag,
             @Parameter(hidden = true) Pageable pageable) {
-        return noteApplicationService.listNotes(status, areas, project, pageable);
+        return noteApplicationService.listNotes(status, areas, project, tag, pageable);
+    }
+
+    @GetMapping(path = "/tags", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "listNoteTags",
+            responses = {
+                @ApiResponse(responseCode = "200"),
+                @ApiResponse(responseCode = "400", content = @Content),
+                @ApiResponse(responseCode = "401", content = @Content)
+            })
+    public List<String> listNoteTags(
+            @RequestParam(name = AREA, required = false, defaultValue = "") List<LifeAreaDto> areas) {
+        return noteApplicationService.listTags(areas);
     }
 
     @GetMapping(path = ID, produces = MediaType.APPLICATION_JSON_VALUE)

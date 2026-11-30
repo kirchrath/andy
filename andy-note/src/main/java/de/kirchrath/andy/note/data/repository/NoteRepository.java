@@ -21,12 +21,6 @@ public interface NoteRepository extends CrudRepository<Note, UUID>, PagingAndSor
 
     List<Note> findByProjectId(UUID projectId);
 
-    Page<Note> findByAreaInAndProjectId(Collection<LifeArea> areas, UUID projectId, Pageable pageable);
-
-    Page<Note> findByStatusAndAreaInAndProjectId(
-            NoteStatus status, Collection<LifeArea> areas, UUID projectId, Pageable pageable);
-
     Page<Note> findByAreaIn(Collection<LifeArea> areas, Pageable pageable);
 
-    Page<Note> findByStatusAndAreaIn(NoteStatus status, Collection<LifeArea> areas, Pageable pageable);
 }

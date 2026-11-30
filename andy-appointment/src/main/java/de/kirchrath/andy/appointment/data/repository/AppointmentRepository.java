@@ -26,20 +26,6 @@ public interface AppointmentRepository
 
     Page<Appointment> findByAreaIn(Collection<LifeArea> areas, Pageable pageable);
 
-    Page<Appointment> findByEffectiveEndGreaterThanEqualAndAreaIn(
-            OffsetDateTime now, Collection<LifeArea> areas, Pageable pageable);
-
-    Page<Appointment> findByEffectiveEndLessThanAndAreaIn(
-            OffsetDateTime now, Collection<LifeArea> areas, Pageable pageable);
-
-    Page<Appointment> findByAreaInAndProjectId(Collection<LifeArea> areas, UUID projectId, Pageable pageable);
-
-    Page<Appointment> findByEffectiveEndGreaterThanEqualAndAreaInAndProjectId(
-            OffsetDateTime now, Collection<LifeArea> areas, UUID projectId, Pageable pageable);
-
-    Page<Appointment> findByEffectiveEndLessThanAndAreaInAndProjectId(
-            OffsetDateTime now, Collection<LifeArea> areas, UUID projectId, Pageable pageable);
-
     List<Appointment> findByStartLessThanAndEffectiveEndGreaterThanAndAreaInAndProjectId(
             OffsetDateTime to, OffsetDateTime from, Collection<LifeArea> areas, UUID projectId, Sort sort);
 

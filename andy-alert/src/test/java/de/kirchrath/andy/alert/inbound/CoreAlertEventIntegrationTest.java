@@ -37,6 +37,7 @@ import de.kirchrath.andy.alert.data.entity.ProjectProjection;
 import de.kirchrath.andy.alert.data.entity.ProjectStatus;
 import de.kirchrath.andy.alert.data.repository.CoreAlertProjectionRepository;
 import de.kirchrath.andy.alert.data.repository.AlertRepository;
+import de.kirchrath.andy.alert.data.repository.AlertTagRepository;
 import de.kirchrath.andy.alert.data.repository.ProjectProjectionRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -57,6 +58,9 @@ class CoreAlertEventIntegrationTest {
     private AlertRepository alertRepository;
 
     @Autowired
+    private AlertTagRepository alertTagRepository;
+
+    @Autowired
     private CoreAlertProjectionRepository projectionRepository;
 
     @Autowired
@@ -70,6 +74,7 @@ class CoreAlertEventIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        alertTagRepository.deleteAll();
         alertRepository.deleteAll();
         projectionRepository.deleteAll();
         projectProjectionRepository.deleteAll();
@@ -294,7 +299,14 @@ class CoreAlertEventIntegrationTest {
     }
 
     private void sendCoreAlert(UUID coreAlertId, long version, String title, String severity, UUID projectId, Map<String, Object> origin) {
+        sendCoreAlert(coreAlertId, version, title, severity, projectId, origin, null);
+    }
+
+    private void sendCoreAlert(UUID coreAlertId, long version, String title, String severity, UUID projectId, Map<String, Object> origin, List<String> tags) {
         var data = new java.util.LinkedHashMap<String, Object>();
+        if (tags != null) {
+            data.put("tags", tags);
+        }
         data.put("title", title);
         data.put("message", "Volume 1 is 94 % full");
         data.put("severity", severity);
@@ -333,5 +345,38 @@ class CoreAlertEventIntegrationTest {
             return values.size() >= count;
         });
         return values;
+    }
+
+    @Test
+    void thatACoreAlertWithTagsShouldResultIntoAlertWithTheNormalizedTagsInItsEvent() {
+        // given
+        var coreAlertId = UUID.randomUUID();
+
+        // when
+        sendCoreAlert(coreAlertId, 0, "NAS disk almost full", "CRITICAL", null, null, List.of("Tax", " #home ", "tax"));
+
+        // then
+        var event = awaitRecord(ALERT_TOPIC);
+        var alert = alertRepository.findBySourceAndSourceId(AlertSource.CORE, coreAlertId).orElseThrow();
+        assertThat(alertTagRepository.findByAlertId(alert.id())).extracting(tag -> tag.tag())
+                .containsExactlyInAnyOrder("tax", "home");
+        assertThat(event.get("data").get("tags")).extracting(tag -> tag.asString()).containsExactly("home", "tax");
+    }
+
+    @Test
+    void thatANewerVersionOfACoreAlertShouldReplaceTheTags() {
+        // given
+        var coreAlertId = UUID.randomUUID();
+        sendCoreAlert(coreAlertId, 0, "NAS disk almost full", "CRITICAL", null, null, List.of("tax"));
+        awaitRecord(ALERT_TOPIC);
+
+        // when
+        sendCoreAlert(coreAlertId, 1, "NAS disk almost full", "CRITICAL", null, null, List.of("home"));
+
+        // then
+        awaitRecord(ALERT_TOPIC);
+        var alert = alertRepository.findBySourceAndSourceId(AlertSource.CORE, coreAlertId).orElseThrow();
+        assertThat(alertTagRepository.findByAlertId(alert.id())).extracting(tag -> tag.tag())
+                .containsExactly("home");
     }
 }

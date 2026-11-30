@@ -9,6 +9,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
+import org.springframework.data.relational.core.query.Criteria;
+import org.springframework.data.relational.core.query.Query;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +25,7 @@ import de.kirchrath.andy.alert.data.repository.AlertRepository;
 import de.kirchrath.andy.alert.dto.AlertDto;
 import de.kirchrath.andy.alert.dto.AlertListDto;
 import de.kirchrath.andy.alert.dto.AlertProjectUpdateDto;
+import de.kirchrath.andy.alert.dto.AlertTagsUpdateDto;
 import de.kirchrath.andy.alert.dto.AlertStatusDto;
 import de.kirchrath.andy.alert.dto.LifeAreaDto;
 import de.kirchrath.andy.alert.exception.ProjectNotAllowedException;
@@ -38,6 +42,8 @@ public class AlertDomainService {
 
     private final AlertRepository alertRepository;
     private final ProjectProjectionRepository projectProjectionRepository;
+    private final AlertTags alertTags;
+    private final JdbcAggregateTemplate aggregateTemplate;
     private final AlertConverter alertConverter;
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
@@ -45,11 +51,15 @@ public class AlertDomainService {
     public AlertDomainService(
             AlertRepository alertRepository,
             ProjectProjectionRepository projectProjectionRepository,
+            AlertTags alertTags,
+            JdbcAggregateTemplate aggregateTemplate,
             AlertConverter alertConverter,
             TimeProvider timeProvider,
             ApplicationEventPublisher eventPublisher) {
         this.alertRepository = alertRepository;
         this.projectProjectionRepository = projectProjectionRepository;
+        this.alertTags = alertTags;
+        this.aggregateTemplate = aggregateTemplate;
         this.alertConverter = alertConverter;
         this.timeProvider = timeProvider;
         this.eventPublisher = eventPublisher;
@@ -58,26 +68,33 @@ public class AlertDomainService {
     /** Without statuses the alerts of all statuses are listed, without areas those of all areas. */
     @Transactional(readOnly = true)
     public AlertListDto listAlerts(
-            List<AlertStatusDto> statuses, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
-        var pageRequest = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER);
-        var lifeAreas = alertConverter.toAreas(areas);
-        var alerts = findAlerts(statuses, lifeAreas, project, pageRequest);
-        return new AlertListDto(
-                alerts.map(alertConverter::toListItemDto).getContent(), alerts.getTotalPages(),
-                alerts.getTotalElements());
+            List<AlertStatusDto> statuses, List<LifeAreaDto> areas, UUID project, String tag, Pageable pageable) {
+        var criteria = Criteria.where("area").in(alertConverter.toAreas(areas));
+        if (!statuses.isEmpty()) {
+            criteria = criteria.and("status").in(alertConverter.toEntities(statuses));
+        }
+        if (project != null) {
+            criteria = criteria.and("projectId").is(project);
+        }
+        if (tag != null) {
+            var ids = alertTags.idsOf(tag);
+            if (ids.isEmpty()) {
+                return new AlertListDto(List.of(), 0, 0);
+            }
+            criteria = criteria.and("id").in(ids);
+        }
+        var alerts = aggregateTemplate.findAll(
+                Query.query(criteria).sort(LIST_ORDER), Alert.class,
+                PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
+        var items = alertTags.load(alerts.getContent()).stream().map(alertConverter::toListItemDto).toList();
+        return new AlertListDto(items, alerts.getTotalPages(), alerts.getTotalElements());
     }
 
-    private Page<Alert> findAlerts(
-            List<AlertStatusDto> statuses, Set<LifeArea> areas, UUID project, Pageable pageable) {
-        if (project == null) {
-            return statuses.isEmpty()
-                    ? alertRepository.findByAreaIn(areas, pageable)
-                    : alertRepository.findByStatusInAndAreaIn(alertConverter.toEntities(statuses), areas, pageable);
-        }
-        return statuses.isEmpty()
-                ? alertRepository.findByAreaInAndProjectId(areas, project, pageable)
-                : alertRepository.findByStatusInAndAreaInAndProjectId(
-                        alertConverter.toEntities(statuses), areas, project, pageable);
+    /** The tags of the alerts of the given areas, sorted, as suggestions for the tags of an alert. */
+    @Transactional(readOnly = true)
+    public List<String> listTags(List<LifeAreaDto> areas) {
+        var alerts = alertRepository.findByAreaIn(alertConverter.toAreas(areas), Pageable.unpaged());
+        return alertTags.tagsOf(alerts.map(Alert::id).getContent());
     }
 
     @Transactional(readOnly = true)
@@ -128,12 +145,22 @@ public class AlertDomainService {
         return save(alert.toBuilder().projectId(projectId).build());
     }
 
+    /** The tags of an alert are set by the user only (it is not an edit, alerts have no edited flag). */
+    public AlertDto updateAlertTags(UUID id, AlertTagsUpdateDto update) {
+        var alert = findAlert(id);
+        return save(alert, update.tags());
+    }
+
     private Alert findAlert(UUID id) {
-        return alertRepository.findById(id).orElseThrow(() -> new AlertNotFoundException(id));
+        return alertTags.load(alertRepository.findById(id).orElseThrow(() -> new AlertNotFoundException(id)));
     }
 
     private AlertDto save(Alert alert) {
-        var saved = alertRepository.save(alert);
+        return save(alert, alert.tags());
+    }
+
+    private AlertDto save(Alert alert, List<String> tags) {
+        var saved = alertTags.replace(alertRepository.save(alert), tags);
         eventPublisher.publishEvent(new AlertChangedEvent(alertConverter.toEventDto(saved)));
         return alertConverter.toDto(saved);
     }

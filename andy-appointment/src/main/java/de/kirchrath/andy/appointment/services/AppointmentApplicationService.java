@@ -23,8 +23,8 @@ public class AppointmentApplicationService {
     }
 
     public AppointmentListDto listAppointments(
-            AppointmentPeriodDto period, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
-        return appointmentDomainService.listAppointments(period, areas, project, pageable);
+            AppointmentPeriodDto period, List<LifeAreaDto> areas, UUID project, String tag, Pageable pageable) {
+        return appointmentDomainService.listAppointments(period, areas, project, tag, pageable);
     }
 
     public AppointmentListDto listAppointmentsInRange(
@@ -46,5 +46,9 @@ public class AppointmentApplicationService {
 
     public AppointmentDto restoreAppointment(UUID id) {
         return appointmentDomainService.restoreAppointment(id);
+    }
+
+    public List<String> listTags(List<LifeAreaDto> areas) {
+        return appointmentDomainService.listTags(areas);
     }
 }
