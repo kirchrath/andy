@@ -22,6 +22,10 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 | **Ablauf** | Neuer Service **`andy-tenant`** (Mandantenverwaltung): führt das Register (ID, Realm, Status), legt den Realm per Keycloak-Admin-API an und veröffentlicht ein Event (z. B. `andy_tenant_tenant`); jeder Service legt daraufhin das Schema des Mandanten an und migriert es (Muster wie die Projekt-Kopie). |
 | **Löschen** | **Sperren, Frist, dann endgültig:** erst gesperrt (Anmeldung aus, Daten bleiben, z. B. 30 Tage Frist), danach endgültig (Schemas aller Services, Realm, Konfiguration, Schlüssel); die Löschung wird protokolliert. |
 | **Kafka-Daten beim Löschen** | **Kurze Aufbewahrung der Topics** (z. B. 7 Tage): Reste gemeinsamer Topics verschwinden von selbst. |
+| **E-Mail-Konten** | **IMAP (App-Passwort) und OAuth (Gmail/Microsoft)**; Zugangsdaten und Tokens verschlüsselt in der Datenbank des Mandanten (`andy-mail`). |
+| **Kafka-Quellen** | **Nur für den Betreiber-Mandanten** (`andy-kafka`); Dritte tragen keine beliebigen Server ein (SSRF, Netzscans). |
+| **Outlook-Plugin** | **Upload per HTTPS** an `andy-mail` mit einem **persönlichen, widerrufbaren Token** (nicht mit der Outlook-Anmeldung). |
+| **Schlüssel** | **Hauptschlüssel als Docker-Secret, je Mandant ein eigener Datenschlüssel** (Envelope-Verschlüsselung); die Löschung des Mandanten vernichtet auch dessen Schlüssel. |
 | **Einführung** | **Kein Pilot mit eigenen Instanzen:** gleich mandantenfähig bauen. |
 
 ## Folgen der Entscheidungen (zu klären und zu planen)
@@ -64,6 +68,30 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
   - **Export** vor der Löschung (Datenübertragbarkeit): je Service ein Export der Mandantendaten, gebündelt von `andy-tenant`
     (Format und Umfang offen).
 
+- **Konfiguration je Mandant im Überblick** (liegt jeweils im Schema des Mandanten beim zuständigen Service, Einstellungen im
+  Frontend; bisher Docker-Secrets oder Umgebungsvariablen):
+
+  | Konfiguration | Service | Bisher | Künftig |
+  |---|---|---|---|
+  | KI-Anbieter je Lebensbereich (Anbieter, Modell, URL, Schlüssel) | `andy-core` | Secrets/Umgebung | Benutzer, verschlüsselt, Verbindungstest |
+  | E-Mail-Konten (IMAP, OAuth) mit Lebensbereich | `andy-mail` | Secret `mail_accounts_v<n>` | Benutzer, verschlüsselt |
+  | Outlook-Upload (Token) | `andy-mail` | lokales Verzeichnis | Token des Benutzers, widerrufbar |
+  | Kafka-Quellen | `andy-kafka` | Secret `kafka_sources_v<n>` | nur Betreiber-Mandant |
+  | Zeitzone (Tage im Graphen, Fälligkeiten) | `andy-graph` u. a. | `app.graph.time-zone` | je Mandant |
+  | Sprache, Benachrichtigungen, Ansicht | Frontend | `localStorage` je Gerät | bleibt je Gerät |
+
+- **E-Mail mit OAuth:**
+  - Je Anbieter eine registrierte OAuth-App (Gmail, Microsoft; bei Gmail Prüfung für sensible Bereiche), Einwilligung
+    des Benutzers, Weiterleitung (Callback) über `andy-mail` oder das Frontend; Access- und Refresh-Token verschlüsselt, mit
+    Erneuerung und Widerruf (z. B. bei Löschung des Mandanten). Der Abruf läuft je Konto mit dem gültigen Token statt Passwort.
+  - Das ersetzt für Microsoft 365 den Weg über das Outlook-Plugin nicht zwingend; beide Wege bleiben möglich.
+- **Outlook-Plugin mit Upload:** Das Plugin ruft dann das Netz auf (bisher nie) und braucht Einstellungen für Adresse und Token
+  sowie die Berechtigung für diese Adresse; die Zusage „liest nur die Anzeige, ruft kein Netz auf“ ist anzupassen
+  (Datenschutzhinweis). Der Endpunkt prüft das Token, ordnet den Mandanten zu und begrenzt Größe und Häufigkeit.
+- **Schlüsselverwaltung:** Der Hauptschlüssel liegt als Docker-Secret; Datenschlüssel je Mandant (verpackt mit dem
+  Hauptschlüssel) in der Datenbank. Rotation des Hauptschlüssels (neu verpacken), Sicherung des Hauptschlüssels (ohne ihn sind alle
+  Zugangsdaten verloren) und ein späterer Wechsel zu KMS/Vault sind zu planen.
+
 ## Offene Fragen
 
 - **Anmeldung über einen Realm je Mandant:**
@@ -84,8 +112,9 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 - **Mandanten anlegen und löschen:** Länge der Sperrfrist (30 Tage?), Aufbewahrung der Topics (7 Tage?), Export-Format, Neuaufbau
   der Services aus der Datenbank (siehe oben), wer die Löschung auslösen darf (Mandant selbst, Betreiber, automatisch nach
   Kündigung oder Zahlungsausfall).
-- **Weitere Konfiguration je Mandant:** E-Mail-Konten (IMAP-Passwörter), fremde Kafka-Cluster, Outlook-Quelle (das Plugin
-  schreibt heute in ein lokales Verzeichnis; für Dritte braucht es einen Upload-Endpunkt mit Token), Lebensbereiche.
+- **Lebensbereiche:** bleiben vorerst die beiden festen (Privat/Beruflich); eigene Bereiche je Mandant wären eine Erweiterung.
+- **Zeitzone je Mandant:** Wo wird sie eingestellt, und wirkt sie auch auf Fälligkeiten und Termine?
+- **OAuth:** Welche Anbieter zuerst (Gmail, Microsoft), und wer registriert die OAuth-Apps (Betreiber)?
 - **Hintergrundjobs:** Mailabruf, Kafka-Reader und Klassifizierung je Mandant mit fairer Verteilung (kein
   Dauerlauf eines Mandanten auf Kosten der anderen).
 - **Betrieb:** Onboarding, Abrechnung und Tarife, Limits (Mails, Eingaben), Überwachung und Backups je Mandant,
