@@ -309,6 +309,27 @@ Umschalter der Lebensbereiche.
   Tab im Hintergrund kann Prüfungen verzögern). Eine Meldung bei geschlossenem Browser bräuchte Web Push (Service Worker,
   Push-Dienst, Schlüssel auf dem Server) und ist nicht umgesetzt.
 
+## Graph (Schritt 17)
+
+- **Navigation:** neuer Eintrag „Graph“ (Route `/graph`, Symbol `Network`). Die Seite lädt `GET /graph` von `andy-graph`
+  (`GraphStore`) und zeigt den Graphen mit **Cytoscape.js** (Canvas): Zoomen und Ziehen mit der Maus bzw. dem Finger.
+- **Knoten:** Aufgaben, Notizen, Termine und Warnungen als Kreise (Farbe nach Art), Projekte als abgerundete Quadrate, **Tags** als
+  Rauten und **Tage** als Etiketten; nicht mehr aktuelle Knoten sind blasser. Eine Legende steht unter dem Graphen. Kanten:
+  Element → Projekt, → Tag, → Tag des Datums.
+- **Steuerung:** Arten (Schalter, Standard alle sieben), Projekt, Tag (alle Tags der gezeigten Bereiche aus den vier
+  Element-Services), Zeitraum **Von/Bis** (Elemente ohne Datum bleiben erhalten), „Auch erledigte, archivierte und
+  vergangene“ (Standard aus), **Knotenzahl** (100–100.000, Standard 1000; Eingabe wird beim Verlassen des Feldes oder mit Enter
+  übernommen und in den erlaubten Bereich gebracht) und „Aktualisieren“ (keine Live-Aktualisierung). Der globale
+  Lebensbereichsfilter gilt ebenfalls.
+- **Hinweise:** „gekürzt“ (`truncated`: es werden die zuletzt geänderten Elemente gezeigt, bis das Limit erreicht ist) und bei
+  mehr als 5.000 Knoten, dass nur ein einfaches Raster-Layout benutzt wird (eine Kräfteberechnung würde im Browser zu lange
+  dauern).
+- **Auswahl:** Ein Klick auf einen Knoten zeigt darunter Titel, Art, Bereich und Status mit „Details öffnen“ (Aufgabe, Notiz,
+  Termin, Warnung, Projekt) bzw. „Nach diesem filtern“ (Tag: Tagfilter, Tag: Zeitraum dieses Tages, Projekt: Projektfilter).
+  Ein Klick auf den Hintergrund hebt die Auswahl auf.
+- **Technik:** `GraphCanvas` kapselt Cytoscape (in den Tests durch eine Attrappe ersetzt, weil jsdom kein Canvas hat);
+  `graphElements.ts` wandelt die Antwort in Elemente um und wählt das Layout.
+
 ## Offen (_TODO_)
 
 - Monitoring als ein Eintrag oder später mit Unterpunkten (Heimnetz & Server, Smart Home & Energie,

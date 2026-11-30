@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { signIn } from './signIn.ts';
+import { findEntry, openEntry } from './findEntry.ts';
 import { sendMail } from './sendMail.ts';
 
 test('that a new email should result into an analyzed input with the email in the recent inputs', async ({
@@ -28,7 +29,7 @@ test('that a new email should result into an analyzed input with the email in th
 
   // when
   await page.goto('/tasks');
-  await page.getByRole('listitem').filter({ hasText: marker }).getByRole('link').click();
+  await openEntry(await findEntry(page, marker));
 
   // then
   await expect(page.getByText('Aus einer E-Mail erkannt')).toBeVisible();

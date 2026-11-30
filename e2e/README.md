@@ -1,7 +1,7 @@
 # Andy E2E-Tests
 
 Ende-zu-Ende-Tests mit Playwright gegen eine eigene Test-Umgebung (Docker Compose), die alle Teile von Andy so
-verbindet wie der Stack: Traefik, Frontend (nginx-Image), `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project` und `andy-mail` (Jib-Images), ein
+verbindet wie der Stack: Traefik, Frontend (nginx-Image), `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka` und `andy-graph` (Jib-Images), ein
 Test-Mailserver (GreenMail), Keycloak, PostgreSQL
 und Kafka.
 Statt eines KI-Anbieters antwortet ein Stub mit festen Antworten (jede Eingabe wird zu einer Aufgabe).
