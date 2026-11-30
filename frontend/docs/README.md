@@ -282,21 +282,32 @@ Umschalter der Lebensbereiche.
   „Aktualisieren“ neu.
 - **Herkunft von Warnungen aus Kafka:** „Aus einem Kafka-Topic angelegt“ mit Cluster und Topic.
 
-## Benachrichtigungen bei neuen Warnungen
+## Benachrichtigungen (Warnungen, neue Aufgaben, Termine)
 
-- **Wirkung:** Entsteht eine Warnung, zeigt der **Browser** eine Benachrichtigung des Betriebssystems (Titel der Warnung,
-  Text „System · Meldung“, gekürzt auf 120 Zeichen). Ein Klick darauf holt Andy in den Vordergrund und öffnet die Warnung.
-- **Schalter:** im Benutzermenü, **je Gerät** („Benachrichtigung bei neuen Warnungen“, im `localStorage`). Der Browser
-  verlangt die Freigabe als Reaktion auf einen Klick; der Schalter fragt sie an. Ohne Freigabe, bei Ablehnung (Hinweis:
-  in den Einstellungen der Website ändern) oder in einem Browser ohne Benachrichtigungen ist er gesperrt.
-- **Welche:** nur **neue** Warnungen (nie geänderte, auch nicht nach Bestätigen oder Aktualisieren durch `andy-core`),
-  die offen sind und in einem **auf diesem Gerät sichtbaren** Lebensbereich liegen; immer, auch wenn Andy im Vordergrund
-  ist. Je Warnung höchstens eine Meldung (`tag` = ID).
-- **Technik:** `AlertNotificationStore` lauscht auf jeder Seite auf das Push-Signal von `andy-alert` (`/topic/alerts`),
-  lädt die Warnung und entscheidet. Die Benachrichtigung selbst steckt hinter `Notifier` (`services/notifier.ts`).
-- **Grenze:** Es sind Benachrichtigungen des Browsers, solange Andy in einem Tab oder Fenster geöffnet ist. Eine Meldung
-  bei geschlossenem Browser bräuchte Web Push (Service Worker, Push-Dienst, Schlüssel auf dem Server) und ist nicht
-  umgesetzt.
+- **Wirkung:** Der **Browser** zeigt Benachrichtigungen des Betriebssystems; ein Klick darauf holt Andy in den Vordergrund und
+  öffnet das Element:
+  - **Neue Warnung:** Titel der Warnung, Text „System · Meldung“, gekürzt auf 120 Zeichen.
+  - **Neue Aufgabe:** „Neue Aufgabe: <Titel>“, Text „fällig <Datum> · <Beschreibung>“ (nur was es gibt, gekürzt auf 120 Zeichen).
+  - **Termin:** „In <n> Min.: <Titel>“ (n höchstens 5), Text „Uhrzeit · Ort“.
+- **Schalter:** ein gemeinsamer im Benutzermenü, **je Gerät** („Benachrichtigungen (Warnungen, Termine, neue Aufgaben)“, im
+  `localStorage`). Der Browser verlangt die Freigabe als Reaktion auf einen Klick; der Schalter fragt sie an. Ohne Freigabe,
+  bei Ablehnung (Hinweis: in den Einstellungen der Website ändern) oder in einem Browser ohne Benachrichtigungen ist er
+  gesperrt.
+- **Welche:** immer nur in einem **auf diesem Gerät sichtbaren** Lebensbereich und auch, wenn Andy im Vordergrund ist.
+  - Warnungen und Aufgaben: nur **neue** (nie geänderte, auch nicht nach Bestätigen, Erledigen oder Aktualisieren durch
+    `andy-core`), die offen sind. Je Element höchstens eine Meldung (`tag` = ID).
+  - Termine: nur Termine **mit Uhrzeit** (keine ganztägigen, keine abgesagten), **5 Minuten vor dem Beginn**; öffnest du Andy
+    später (aber vor dem Beginn), kommt die Meldung dann. Je Termin und Beginn einmal (bis zum Neuladen der Seite; ein
+    verschobener Termin meldet sich für den neuen Beginn).
+- **Technik:** `NotificationSettingsStore` hält den Schalter. `AlertNotificationStore` und `TaskNotificationStore` lauschen auf
+  jeder Seite auf das Push-Signal von `andy-alert` bzw. `andy-task` (`/topic/alerts`, `/topic/tasks`), laden das Element und
+  entscheiden; `TaskNotificationStore` verbindet sich nur, solange der Schalter an ist. `AppointmentReminderStore` lädt bei
+  eingeschaltetem Schalter die Termine der nächsten 24 Stunden (`GET /appointments/range`; Push-Signal und alle 5 Minuten
+  aktualisiert) und prüft sie alle 30 Sekunden. Die Benachrichtigung selbst steckt hinter `Notifier`
+  (`services/notifier.ts`).
+- **Grenze:** Es sind Benachrichtigungen des Browsers, solange Andy in einem Tab oder Fenster geöffnet ist (ein schlafender
+  Tab im Hintergrund kann Prüfungen verzögern). Eine Meldung bei geschlossenem Browser bräuchte Web Push (Service Worker,
+  Push-Dienst, Schlüssel auf dem Server) und ist nicht umgesetzt.
 
 ## Offen (_TODO_)
 

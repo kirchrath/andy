@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { signIn } from './signIn.ts';
 import { submitInput } from './submitInput.ts';
@@ -15,12 +15,7 @@ declare global {
   }
 }
 
-test('that a new alert should result into a notification of the operating system once the user allowed it', async ({
-  page,
-}, testInfo) => {
-  // given
-  const marker = `[e2e-alert-notify-${testInfo.project.name}-${String(Date.now())}]`;
-  // The browser shows the permission dialog and the notification itself; a recording replacement stands in for them.
+async function recordNotifications(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.shownNotifications = [];
     class RecordingNotification {
@@ -43,9 +38,30 @@ test('that a new alert should result into a notification of the operating system
     }
     Object.defineProperty(window, 'Notification', { value: RecordingNotification, configurable: true });
   });
+}
+
+async function allowNotifications(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Benutzermenü' }).click();
+  const checkbox = page.getByRole('checkbox', { name: 'Benachrichtigungen (Warnungen, Termine, neue Aufgaben)' });
+  await checkbox.check();
+  await expect(checkbox).toBeChecked();
+  await page.keyboard.press('Escape');
+}
+
+function shown(page: Page): Promise<string[]> {
+  return page.evaluate(() => window.shownNotifications.map((notification) => JSON.stringify(notification)));
+}
+
+test('that a new alert should result into a notification of the operating system once the user allowed it', async ({
+  page,
+}, testInfo) => {
+  // given
+  const marker = `[e2e-alert-notify-${testInfo.project.name}-${String(Date.now())}]`;
+  // The browser shows the permission dialog and the notification itself; a recording replacement stands in for them.
+  await recordNotifications(page);
   await signIn(page);
   await page.getByRole('button', { name: 'Benutzermenü' }).click();
-  const checkbox = page.getByRole('checkbox', { name: 'Benachrichtigung bei neuen Warnungen' });
+  const checkbox = page.getByRole('checkbox', { name: 'Benachrichtigungen (Warnungen, Termine, neue Aufgaben)' });
 
   // when
   await checkbox.check();
@@ -62,4 +78,44 @@ test('that a new alert should result into a notification of the operating system
       timeout: 30_000,
     })
     .toEqual(expect.arrayContaining([expect.stringContaining(marker)]));
+});
+
+test('that a new task should result into a notification', async ({ page }, testInfo) => {
+  // given
+  const marker = `[e2e-task-notify-${testInfo.project.name}-${String(Date.now())}]`;
+  await recordNotifications(page);
+  await signIn(page);
+  await allowNotifications(page);
+
+  // when
+  await submitInput(page, `Buy a present ${marker}`);
+
+  // then
+  await expect
+    .poll(() => shown(page), { timeout: 30_000 })
+    .toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(new RegExp(`Neue Aufgabe: .*${marker.replace(/[[\]-]/g, '\\$&')}`)),
+      ]),
+    );
+});
+
+test('that an appointment that begins in a few minutes should result into a notification', async ({
+  page,
+}, testInfo) => {
+  // given
+  const marker = `[e2e-appointment-soon-${testInfo.project.name}-${String(Date.now())}]`;
+  await recordNotifications(page);
+  await signIn(page);
+  await allowNotifications(page);
+
+  // when
+  await submitInput(page, `Dentist in a moment ${marker}`);
+
+  // then
+  await expect
+    .poll(() => shown(page), { timeout: 60_000 })
+    .toEqual(
+      expect.arrayContaining([expect.stringMatching(new RegExp(`Min\\.: .*${marker.replace(/[[\]-]/g, '\\$&')}`))]),
+    );
 });

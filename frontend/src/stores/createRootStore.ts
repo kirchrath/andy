@@ -16,6 +16,7 @@ import {
 } from '../api';
 import { browserNotifier } from '../services';
 import { RootStore } from './RootStore';
+import { translate } from './translate';
 
 export function createRootStore(tokenSource: TokenSource, env: ImportMetaEnv = import.meta.env): RootStore {
   return new RootStore({
@@ -33,5 +34,6 @@ export function createRootStore(tokenSource: TokenSource, env: ImportMetaEnv = i
     connectAndyProjectPush: createAndyProjectPushConnector(env.VITE_ANDY_PROJECT_URL, tokenSource),
     andyKafkaClient: createAndyKafkaClient(env.VITE_ANDY_KAFKA_URL, tokenSource),
     notifier: browserNotifier,
+    translate,
   });
 }

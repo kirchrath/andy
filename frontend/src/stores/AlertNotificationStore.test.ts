@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { AlertDto } from '../api';
-import { readPreference, STORAGE_KEYS, writePreference } from '../services';
+import { STORAGE_KEYS, writePreference } from '../services';
 import { ALERT, fakeAndyAlertClient, fakeNotifier, fakePushConnector } from '../test';
 import { AlertNotificationStore } from './AlertNotificationStore';
 import { LifeAreaStore } from './LifeAreaStore';
+import { NotificationSettingsStore } from './NotificationSettingsStore';
 
 function alertWith(data: Partial<AlertDto['data']>, version = 0): AlertDto {
   return { data: { ...ALERT.data, ...data }, audit: { ...ALERT.audit, version } };
@@ -15,82 +16,12 @@ function createStore(alert: AlertDto | null = ALERT, permission: Parameters<type
   const push = fakePushConnector();
   const lifeAreaStore = new LifeAreaStore();
   const notifier = fakeNotifier(permission);
-  const store = new AlertNotificationStore(andyAlert.client, push.connect, lifeAreaStore, notifier.notifier);
-  return { store, andyAlert, push, lifeAreaStore, notifier };
+  const settings = new NotificationSettingsStore(notifier.notifier);
+  const store = new AlertNotificationStore(andyAlert.client, push.connect, lifeAreaStore, notifier.notifier, settings);
+  return { store, andyAlert, push, lifeAreaStore, notifier, settings };
 }
 
 describe('AlertNotificationStore', () => {
-  it('that switching on with a granted permission should result into active notifications that are remembered', async () => {
-    // given
-    const { store, notifier } = createStore(ALERT, 'default');
-
-    // when
-    await store.enable();
-
-    // then
-    expect(notifier.request).toHaveBeenCalledOnce();
-    expect(store.active).toBe(true);
-    expect(store.supported).toBe(true);
-    expect(store.blocked).toBe(false);
-    expect(readPreference(STORAGE_KEYS.alertNotifications)).toBe('true');
-  });
-
-  it('that switching off should result into inactive notifications that are remembered', async () => {
-    // given
-    const { store } = createStore(ALERT, 'default');
-    await store.enable();
-
-    // when
-    store.disable();
-
-    // then
-    expect(store.active).toBe(false);
-    expect(readPreference(STORAGE_KEYS.alertNotifications)).toBe('false');
-  });
-
-  it('that a refused permission should result into inactive and blocked notifications', async () => {
-    // given
-    const andyAlert = fakeAndyAlertClient();
-    const notifier = fakeNotifier('default', 'denied');
-    const store = new AlertNotificationStore(
-      andyAlert.client,
-      fakePushConnector().connect,
-      new LifeAreaStore(),
-      notifier.notifier,
-    );
-
-    // when
-    await store.enable();
-
-    // then
-    expect(store.active).toBe(false);
-    expect(store.blocked).toBe(true);
-    expect(readPreference(STORAGE_KEYS.alertNotifications)).toBe('false');
-  });
-
-  it('that a browser without notifications should result into unsupported and inactive notifications', () => {
-    // given
-    writePreference(STORAGE_KEYS.alertNotifications, 'true');
-
-    // when
-    const { store } = createStore(ALERT, 'unsupported');
-
-    // then
-    expect(store.supported).toBe(false);
-    expect(store.active).toBe(false);
-  });
-
-  it('that a remembered choice with a granted permission should result into active notifications at the start', () => {
-    // given
-    writePreference(STORAGE_KEYS.alertNotifications, 'true');
-
-    // when
-    const { store } = createStore();
-
-    // then
-    expect(store.active).toBe(true);
-  });
-
   it('that a new open alert should result into a notification that opens the alert when it is clicked', async () => {
     // given
     writePreference(STORAGE_KEYS.alertNotifications, 'true');

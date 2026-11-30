@@ -5,7 +5,7 @@ import { useAuth } from 'react-oidc-context';
 import { Link, Outlet, useNavigate } from 'react-router';
 
 import { changeLanguage, LANGUAGES, type Language } from '../i18n';
-import { alertPath, AREAS, PATHS, QUICK_INPUT_ICON } from '../navigation';
+import { alertPath, appointmentPath, AREAS, PATHS, QUICK_INPUT_ICON, taskPath } from '../navigation';
 import { readPreference, STORAGE_KEYS, writePreference } from '../services';
 import { useStores } from '../stores';
 import { AppShell, LanguageSwitch, Logo, UserMenu } from '../ui';
@@ -19,7 +19,7 @@ const COLLAPSED = 'true';
 export function AppLayout() {
   const { t, i18n } = useTranslation();
   const auth = useAuth();
-  const { projectCatalogStore, alertNotificationStore } = useStores();
+  const { projectCatalogStore, alertNotificationStore, taskNotificationStore, appointmentReminderStore } = useStores();
   const navigate = useNavigate();
   const profile = auth.user?.profile;
   const userName = profile?.given_name ?? profile?.preferred_username ?? '';
@@ -44,6 +44,22 @@ export function AppLayout() {
       void alertNotificationStore.stop();
     };
   }, [alertNotificationStore, navigate]);
+
+  // New tasks and appointments about to begin are announced on every page as well.
+  useEffect(() => {
+    taskNotificationStore.start((id) => {
+      window.focus();
+      void navigate(taskPath(id));
+    });
+    appointmentReminderStore.start((id) => {
+      window.focus();
+      void navigate(appointmentPath(id));
+    });
+    return () => {
+      void taskNotificationStore.stop();
+      void appointmentReminderStore.stop();
+    };
+  }, [taskNotificationStore, appointmentReminderStore, navigate]);
 
   const brand = (
     <Link to={PATHS.quickInput} className="brand">

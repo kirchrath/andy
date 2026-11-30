@@ -4,483 +4,483 @@
  */
 
 export interface paths {
-    "/appointments/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getAppointment"];
-        put: operations["updateAppointment"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+  '/appointments/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/appointments/{id}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["restoreAppointment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['getAppointment'];
+    put: operations['updateAppointment'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/appointments/{id}/restore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/appointments/{id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["cancelAppointment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['restoreAppointment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/appointments/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/appointments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listAppointments"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get?: never;
+    put?: never;
+    post: operations['cancelAppointment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/appointments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/appointments/tags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listAppointmentTags"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['listAppointments'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/appointments/tags': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
-    "/appointments/range": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listAppointmentsInRange"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
+    get: operations['listAppointmentTags'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/appointments/range': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
     };
+    get: operations['listAppointmentsInRange'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-    schemas: {
-        AppointmentUpdateDto: {
-            title: string;
-            /** Format: date-time */
-            start: string;
-            /** Format: date-time */
-            end?: string;
-            allDay: boolean;
-            location?: string;
-            description?: string;
-            /** Format: uuid */
-            projectId?: string;
-            tags?: string[];
-            /** Format: int64 */
-            version: number;
-        };
-        AppointmentDataDto: {
-            title: string;
-            /** Format: date-time */
-            start: string;
-            /** Format: date-time */
-            end?: string;
-            allDay: boolean;
-            location?: string;
-            description?: string;
-            status: components["schemas"]["AppointmentStatusDto"];
-            /** Format: date-time */
-            cancelledDate?: string;
-            source: components["schemas"]["AppointmentSourceDto"];
-            /** Format: uuid */
-            sourceId?: string;
-            area: components["schemas"]["LifeAreaDto"];
-            /** Format: uuid */
-            projectId?: string;
-            origin?: components["schemas"]["ElementOriginDto"];
-            edited: boolean;
-            tags: string[];
-        };
-        AppointmentDto: {
-            data: components["schemas"]["AppointmentDataDto"];
-            audit: components["schemas"]["AuditDto"];
-        };
-        /** @enum {string} */
-        AppointmentSourceDto: "CORE";
-        /** @enum {string} */
-        AppointmentStatusDto: "SCHEDULED" | "CANCELLED";
-        AuditDto: {
-            /** Format: date-time */
-            createdDate: string;
-            /** Format: date-time */
-            lastModifiedDate: string;
-            /** Format: int64 */
-            version: number;
-        };
-        ElementOriginDto: {
-            source: components["schemas"]["OriginSourceDto"];
-            from?: string;
-            subject?: string;
-        };
-        /** @enum {string} */
-        LifeAreaDto: "PERSONAL" | "WORK";
-        /** @enum {string} */
-        OriginSourceDto: "MANUAL" | "MAIL";
-        /** @enum {string} */
-        AppointmentPeriodDto: "UPCOMING" | "PAST" | "ALL";
-        AppointmentListDto: {
-            items: components["schemas"]["AppointmentListItemDto"][];
-            /** Format: int32 */
-            totalPages: number;
-            /** Format: int64 */
-            totalCount: number;
-        };
-        AppointmentListItemDto: {
-            /** Format: uuid */
-            id: string;
-            area: components["schemas"]["LifeAreaDto"];
-            /** Format: uuid */
-            projectId?: string;
-            title: string;
-            /** Format: date-time */
-            start: string;
-            /** Format: date-time */
-            end?: string;
-            allDay: boolean;
-            location?: string;
-            status: components["schemas"]["AppointmentStatusDto"];
-            edited: boolean;
-            tags: string[];
-        };
-        AppointmentChangedDto: {
-            /** Format: uuid */
-            id: string;
-        };
+  schemas: {
+    AppointmentUpdateDto: {
+      title: string;
+      /** Format: date-time */
+      start: string;
+      /** Format: date-time */
+      end?: string;
+      allDay: boolean;
+      location?: string;
+      description?: string;
+      /** Format: uuid */
+      projectId?: string;
+      tags?: string[];
+      /** Format: int64 */
+      version: number;
     };
-    responses: never;
-    parameters: never;
-    requestBodies: never;
-    headers: never;
-    pathItems: never;
+    AppointmentDataDto: {
+      title: string;
+      /** Format: date-time */
+      start: string;
+      /** Format: date-time */
+      end?: string;
+      allDay: boolean;
+      location?: string;
+      description?: string;
+      status: components['schemas']['AppointmentStatusDto'];
+      /** Format: date-time */
+      cancelledDate?: string;
+      source: components['schemas']['AppointmentSourceDto'];
+      /** Format: uuid */
+      sourceId?: string;
+      area: components['schemas']['LifeAreaDto'];
+      /** Format: uuid */
+      projectId?: string;
+      origin?: components['schemas']['ElementOriginDto'];
+      edited: boolean;
+      tags: string[];
+    };
+    AppointmentDto: {
+      data: components['schemas']['AppointmentDataDto'];
+      audit: components['schemas']['AuditDto'];
+    };
+    /** @enum {string} */
+    AppointmentSourceDto: 'CORE';
+    /** @enum {string} */
+    AppointmentStatusDto: 'SCHEDULED' | 'CANCELLED';
+    AuditDto: {
+      /** Format: date-time */
+      createdDate: string;
+      /** Format: date-time */
+      lastModifiedDate: string;
+      /** Format: int64 */
+      version: number;
+    };
+    ElementOriginDto: {
+      source: components['schemas']['OriginSourceDto'];
+      from?: string;
+      subject?: string;
+    };
+    /** @enum {string} */
+    LifeAreaDto: 'PERSONAL' | 'WORK';
+    /** @enum {string} */
+    OriginSourceDto: 'MANUAL' | 'MAIL';
+    /** @enum {string} */
+    AppointmentPeriodDto: 'UPCOMING' | 'PAST' | 'ALL';
+    AppointmentListDto: {
+      items: components['schemas']['AppointmentListItemDto'][];
+      /** Format: int32 */
+      totalPages: number;
+      /** Format: int64 */
+      totalCount: number;
+    };
+    AppointmentListItemDto: {
+      /** Format: uuid */
+      id: string;
+      area: components['schemas']['LifeAreaDto'];
+      /** Format: uuid */
+      projectId?: string;
+      title: string;
+      /** Format: date-time */
+      start: string;
+      /** Format: date-time */
+      end?: string;
+      allDay: boolean;
+      location?: string;
+      status: components['schemas']['AppointmentStatusDto'];
+      edited: boolean;
+      tags: string[];
+    };
+    AppointmentChangedDto: {
+      /** Format: uuid */
+      id: string;
+    };
+  };
+  responses: never;
+  parameters: never;
+  requestBodies: never;
+  headers: never;
+  pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    getAppointment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppointmentDto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
+  getAppointment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
     };
-    updateAppointment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AppointmentUpdateDto"];
-            };
+        content: {
+          'application/json': components['schemas']['AppointmentDto'];
         };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppointmentDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
         };
+        content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
-    restoreAppointment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppointmentDto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
+  };
+  updateAppointment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
     };
-    cancelAppointment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppointmentDto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AppointmentUpdateDto'];
+      };
     };
-    listAppointments: {
-        parameters: {
-            query?: {
-                page?: number;
-                size?: number;
-                period?: components["schemas"]["AppointmentPeriodDto"];
-                area?: components["schemas"]["LifeAreaDto"][];
-                project?: string;
-                tag?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppointmentListDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+        content: {
+          'application/json': components['schemas']['AppointmentDto'];
         };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
-    listAppointmentTags: {
-        parameters: {
-            query?: {
-                area?: components["schemas"]["LifeAreaDto"][];
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string[];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
+  };
+  restoreAppointment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
     };
-    listAppointmentsInRange: {
-        parameters: {
-            query: {
-                from: string;
-                to: string;
-                area?: components["schemas"]["LifeAreaDto"][];
-                project?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
         };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AppointmentListDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
+        content: {
+          'application/json': components['schemas']['AppointmentDto'];
         };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
+  };
+  cancelAppointment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AppointmentDto'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listAppointments: {
+    parameters: {
+      query?: {
+        page?: number;
+        size?: number;
+        period?: components['schemas']['AppointmentPeriodDto'];
+        area?: components['schemas']['LifeAreaDto'][];
+        project?: string;
+        tag?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AppointmentListDto'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listAppointmentTags: {
+    parameters: {
+      query?: {
+        area?: components['schemas']['LifeAreaDto'][];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': string[];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listAppointmentsInRange: {
+    parameters: {
+      query: {
+        from: string;
+        to: string;
+        area?: components['schemas']['LifeAreaDto'][];
+        project?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AppointmentListDto'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
 }

@@ -26,7 +26,7 @@ import type {
   TaskListDto,
 } from '../api';
 import type { Notifier, NotifierPermission } from '../services';
-import { RootStore } from '../stores';
+import { RootStore, translate } from '../stores';
 
 const EMPTY_LIST: InboundEventListDto = { items: [], totalPages: 0, totalCount: 0 };
 const EMPTY_PAGE = { items: [], totalPages: 0, totalCount: 0 };
@@ -314,6 +314,7 @@ export function fakeRootStore(
       connectAndyProjectPush: projectPush.connect,
       andyKafkaClient: andyKafka.client,
       notifier: notifier.notifier,
+      translate,
     }),
     andyCore,
     push,

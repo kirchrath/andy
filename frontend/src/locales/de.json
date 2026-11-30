@@ -458,9 +458,12 @@
     "failed": "Anlegen fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal."
   },
   "notifications": {
-    "alerts": "Benachrichtigung bei neuen Warnungen",
+    "alerts": "Benachrichtigungen (Warnungen, Termine, neue Aufgaben)",
     "unsupported": "Dieser Browser kann keine Benachrichtigungen anzeigen.",
-    "blocked": "Der Browser blockiert Benachrichtigungen für Andy. Das lässt sich in den Einstellungen der Website ändern."
+    "blocked": "Der Browser blockiert Benachrichtigungen für Andy. Das lässt sich in den Einstellungen der Website ändern.",
+    "taskTitle": "Neue Aufgabe: {{title}}",
+    "taskDue": "fällig {{date}}",
+    "appointmentTitle": "In {{minutes}} Min.: {{title}}"
   },
   "kafkaSources": {
     "title": "Kafka-Quellen",
