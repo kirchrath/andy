@@ -8,7 +8,9 @@ import type {
   AndyAlertClient,
   AndyAppointmentClient,
   AndyCoreClient,
+  AndyGraphClient,
   AndyKafkaClient,
+  GraphDto,
   ClusterDto,
   ClusterListDto,
   AndyNoteClient,
@@ -215,6 +217,32 @@ export function fakeAndyKafkaClient(list: ClusterListDto = { items: [] }) {
   return { GET, PUT, client: { GET, PUT } as unknown as AndyKafkaClient };
 }
 
+export const GRAPH: GraphDto = {
+  nodes: [
+    { id: 'task-1', kind: 'TASK', area: 'PERSONAL', label: 'Pay the electricity bill', status: 'OPEN', active: true },
+    { id: 'note-1', kind: 'NOTE', area: 'PERSONAL', label: 'Owners meeting', status: 'ACTIVE', active: true },
+    { id: 'appointment-1', kind: 'APPOINTMENT', area: 'PERSONAL', label: 'Dentist', status: 'SCHEDULED', active: true },
+    { id: 'alert-1', kind: 'ALERT', area: 'PERSONAL', label: 'Disk almost full', status: 'OPEN', active: true },
+    { id: 'project-1', kind: 'PROJECT', area: 'PERSONAL', label: 'Move', status: 'ACTIVE', active: true },
+    { id: 'tag-1', kind: 'TAG', area: 'PERSONAL', label: 'home', active: true },
+    { id: 'day-1', kind: 'DAY', area: 'PERSONAL', label: '2026-12-01', active: true, date: '2026-12-01' },
+  ],
+  edges: [
+    { source: 'task-1', target: 'project-1', kind: 'IN_PROJECT' },
+    { source: 'task-1', target: 'tag-1', kind: 'HAS_TAG' },
+    { source: 'appointment-1', target: 'day-1', kind: 'ON_DAY' },
+  ],
+  truncated: false,
+  matchingElements: 5,
+  shownElements: 5,
+};
+
+/** Answers the graph; a result of the shown filters can be given. */
+export function fakeAndyGraphClient(graph: GraphDto = GRAPH) {
+  const GET = vi.fn(() => respond(graph));
+  return { GET, client: { GET } as unknown as AndyGraphClient };
+}
+
 /** A notifier that is supported, allowed to ask and shows nothing; the calls can be checked. */
 export function fakeNotifier(permission: NotifierPermission = 'default', answer: NotifierPermission = 'granted') {
   let current = permission;
@@ -251,6 +279,7 @@ interface FakeRootStoreOptions {
   projectList?: ProjectListDto;
   project?: ProjectDto | null;
   clusterList?: ClusterListDto;
+  graph?: GraphDto;
   /** The tags in use, as the services list them for the filter and the suggestions. */
   taskTags?: string[];
   noteTags?: string[];
@@ -276,6 +305,7 @@ export function fakeRootStore(
     projectList,
     project,
     clusterList,
+    graph,
     taskTags,
     noteTags,
     appointmentTags,
@@ -297,6 +327,7 @@ export function fakeRootStore(
   const andyProject = fakeAndyProjectClient(projectList, project);
   const projectPush = fakePushConnector();
   const andyKafka = fakeAndyKafkaClient(clusterList);
+  const andyGraph = fakeAndyGraphClient(graph);
   const notifier = fakeNotifier(notifierPermission, notifierAnswer);
   return {
     rootStore: new RootStore({
@@ -313,6 +344,7 @@ export function fakeRootStore(
       andyProjectClient: andyProject.client,
       connectAndyProjectPush: projectPush.connect,
       andyKafkaClient: andyKafka.client,
+      andyGraphClient: andyGraph.client,
       notifier: notifier.notifier,
       translate,
     }),
@@ -329,6 +361,7 @@ export function fakeRootStore(
     andyProject,
     projectPush,
     andyKafka,
+    andyGraph,
     notifier,
   };
 }

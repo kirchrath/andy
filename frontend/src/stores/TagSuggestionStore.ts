@@ -37,6 +37,11 @@ export class TagSuggestionStore {
     makeAutoObservable<TagSuggestionStore, 'fetchers'>(this, { fetchers: false });
   }
 
+  /** The tags of all kinds together, sorted, without duplicates. */
+  get allTags(): string[] {
+    return [...new Set(Object.values(this._tags).flat())].sort();
+  }
+
   tagsOf(kind: TagKind): string[] {
     return this._tags[kind];
   }

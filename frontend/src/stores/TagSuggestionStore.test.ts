@@ -44,6 +44,19 @@ describe('TagSuggestionStore', () => {
     expect(store.tagsOf('alerts')).toEqual(['db']);
   });
 
+  it('that the tags of all kinds should result into one sorted list without duplicates', async () => {
+    // given
+    const { store } = createStore();
+
+    // when
+    await store.load('tasks');
+    await store.load('notes');
+    await store.load('alerts');
+
+    // then
+    expect(store.allTags).toEqual(['db', 'home', 'idea', 'urgent']);
+  });
+
   it('that a failing load should result into the tags known so far', async () => {
     // given
     const { store, andyTask } = createStore();

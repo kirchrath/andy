@@ -30,6 +30,7 @@ describe('createRootStore', () => {
       VITE_ANDY_APPOINTMENT_URL: 'http://localhost:7085',
       VITE_ANDY_PROJECT_URL: 'http://localhost:7087',
       VITE_ANDY_KAFKA_URL: 'http://localhost:7088',
+      VITE_ANDY_GRAPH_URL: 'http://localhost:7089',
     } as ImportMetaEnv);
 
     // then
