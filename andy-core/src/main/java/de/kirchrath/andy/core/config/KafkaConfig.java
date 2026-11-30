@@ -31,7 +31,7 @@ import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 @Configuration
 @ConditionalOnProperty(prefix = "andy", name = "mode", havingValue = "server", matchIfMissing = true)
 @EnableKafka
-@EnableConfigurationProperties({TopicProperties.class, RetryProperties.class})
+@EnableConfigurationProperties(RetryProperties.class)
 public class KafkaConfig extends RetryTopicConfigurationSupport {
 
     private final TopicProperties topicProperties;

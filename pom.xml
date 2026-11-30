@@ -25,5 +25,6 @@
         <module>andy-mail</module>
         <module>andy-kafka</module>
         <module>andy-graph</module>
+        <module>andy-local</module>
     </modules>
 </project>
