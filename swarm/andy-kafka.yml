@@ -1,6 +1,6 @@
 # andy-kafka backend: reads the dead letter topics of foreign Kafka clusters and publishes them as alerts.
 #
-# Build the image first (in andy-kafka/): ./mvnw package jib:dockerBuild
+# Build the image first (in the repository root): ./mvnw -pl andy-kafka -am package jib:dockerBuild
 # The clusters come from the secret kafka_sources_v<n> (see andy-kafka/README.md).
 # Deploy together with the other stack files:
 #   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml \

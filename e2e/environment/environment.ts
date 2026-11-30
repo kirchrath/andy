@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -21,6 +22,7 @@ import {
 
 const E2E_DIR = fileURLToPath(new URL('..', import.meta.url));
 const FRONTEND_DIR = fileURLToPath(new URL('../../frontend', import.meta.url));
+const REPOSITORY_DIR = fileURLToPath(new URL('../..', import.meta.url));
 const ANDY_CORE_DIR = fileURLToPath(new URL('../../andy-core', import.meta.url));
 const BACKENDS = [
   { dir: fileURLToPath(new URL('../../andy-task', import.meta.url)), image: ANDY_TASK_IMAGE },
@@ -49,13 +51,13 @@ export function buildImages(): void {
     ['build', '--platform', 'linux/amd64', '--build-arg', 'MODE=e2e', '-t', FRONTEND_IMAGE, '.'],
     FRONTEND_DIR,
   );
-  run(
-    './mvnw',
-    ['-B', '-q', 'package', 'jib:dockerBuild', '-DskipTests', `-Djib.to.image=${ANDY_CORE_IMAGE}`],
-    ANDY_CORE_DIR,
-  );
-  for (const { dir, image } of BACKENDS) {
-    run('./mvnw', ['-B', '-q', 'package', 'jib:dockerBuild', '-DskipTests', `-Djib.to.image=${image}`], dir);
+  for (const { dir, image } of [{ dir: ANDY_CORE_DIR, image: ANDY_CORE_IMAGE }, ...BACKENDS]) {
+    // One Maven wrapper in the repository root builds a service and the modules it needs.
+    run(
+      './mvnw',
+      ['-B', '-q', '-pl', basename(dir), '-am', 'package', 'jib:dockerBuild', '-DskipTests', `-Djib.to.image=${image}`],
+      REPOSITORY_DIR,
+    );
   }
 }
 

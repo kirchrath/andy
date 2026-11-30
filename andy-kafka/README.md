@@ -137,8 +137,8 @@ Kein Push: das Frontend lädt die Liste alle 10 Sekunden neu.
 ## Entwicklung
 
 ```bash
-cd andy-kafka
-./mvnw verify               # bauen, testen (zweiter Kafka als fremder Cluster per Testcontainers), Coverage prüfen
-./mvnw verify -Popenapi     # openapi.yaml und kafka-api.yaml (samt Kopie für andy-alert) neu erzeugen
-./mvnw package jib:dockerBuild
+# aus dem Hauptverzeichnis des Repositorys
+./mvnw -pl andy-kafka -am verify               # bauen, testen (zweiter Kafka als fremder Cluster per Testcontainers), Coverage prüfen
+./mvnw -pl andy-kafka -am verify -Popenapi     # openapi.yaml und kafka-api.yaml (samt Kopie für andy-alert) neu erzeugen
+./mvnw -pl andy-kafka -am package jib:dockerBuild
 ```

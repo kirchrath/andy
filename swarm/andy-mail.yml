@@ -1,6 +1,6 @@
 # andy-mail backend: fetches new emails of the configured IMAP accounts.
 #
-# Build the image first (in andy-mail/): ./mvnw package jib:dockerBuild
+# Build the image first (in the repository root): ./mvnw -pl andy-mail -am package jib:dockerBuild
 # The accounts come from the secret mail_accounts_v<n> (see andy-mail/README.md).
 # Deploy together with the other stack files:
 #   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml \

@@ -234,7 +234,7 @@ Tests des Frontends Node 24):
 ```bash
 ./build.sh --skip-tests                 # alle Images, ohne Tests (z. B. auf dem Server nach git pull)
 ./build.sh --skip-tests andy-core       # nur die genannten Projekte
-./build.sh                              # alle Projekte mit Tests (Backends ./mvnw verify, Frontend Lint und Coverage)
+./build.sh                              # alle Projekte mit Tests (Backends `./mvnw -pl <service> -am verify`, Frontend Lint und Coverage)
 ```
 
 Projekte: `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka`, `andy-graph`, `frontend`.

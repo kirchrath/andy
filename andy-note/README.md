@@ -70,10 +70,10 @@ Wird ein Projekt abgelehnt, verliert jedes Element es (ohne `edited`; archiviert
 ## Entwicklung
 
 ```bash
-cd andy-note
-./mvnw verify               # bauen, testen, Coverage prüfen
-./mvnw verify -Popenapi     # openapi.yaml und kafka-api.yaml neu erzeugen
-./mvnw package jib:dockerBuild
+# aus dem Hauptverzeichnis des Repositorys
+./mvnw -pl andy-note -am verify               # bauen, testen, Coverage prüfen
+./mvnw -pl andy-note -am verify -Popenapi     # openapi.yaml und kafka-api.yaml neu erzeugen
+./mvnw -pl andy-note -am package jib:dockerBuild
 ```
 
 ## Offen (_TODO_)

@@ -62,8 +62,8 @@ Jede Änderung wird nach dem Commit als `ProjectEventDto` auf `andy_project_proj
 ## Entwicklung
 
 ```bash
-cd andy-project
-./mvnw verify               # bauen, testen, Coverage prüfen
-./mvnw verify -Popenapi     # openapi.yaml, kafka-api.yaml und die Kopien bei den Konsumenten neu erzeugen
-./mvnw package jib:dockerBuild
+# aus dem Hauptverzeichnis des Repositorys
+./mvnw -pl andy-project -am verify               # bauen, testen, Coverage prüfen
+./mvnw -pl andy-project -am verify -Popenapi     # openapi.yaml, kafka-api.yaml und die Kopien bei den Konsumenten neu erzeugen
+./mvnw -pl andy-project -am package jib:dockerBuild
 ```
