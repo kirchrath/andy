@@ -13,6 +13,7 @@ import { ElementOrigin } from './ElementOrigin';
 import { LifeAreaDetail } from './LifeArea';
 import { ProjectOrigin } from './ProjectTag';
 import { ProjectSelect } from './ProjectSelect';
+import { TagEditor } from './TagEditor';
 
 export const MAX_APPOINTMENT_TITLE_LENGTH = 500;
 export const MAX_LOCATION_LENGTH = 500;
@@ -189,6 +190,7 @@ const AppointmentForm = observer(function AppointmentForm({ appointment }: { app
   const [location, setLocation] = useState(initial.location);
   const [description, setDescription] = useState(initial.description);
   const [projectId, setProjectId] = useState(appointment.data.projectId);
+  const [tags, setTags] = useState<string[]>(appointment.data.tags);
   const [titleMissing, setTitleMissing] = useState(false);
   const [timesInvalid, setTimesInvalid] = useState(false);
 
@@ -202,6 +204,7 @@ const AppointmentForm = observer(function AppointmentForm({ appointment }: { app
     setLocation(initial.location);
     setDescription(initial.description);
     setProjectId(appointment.data.projectId);
+    setTags(appointment.data.tags);
     setTitleMissing(false);
     setTimesInvalid(false);
   };
@@ -227,6 +230,7 @@ const AppointmentForm = observer(function AppointmentForm({ appointment }: { app
       ...(trimmedLocation === '' ? {} : { location: trimmedLocation }),
       ...(trimmedDescription === '' ? {} : { description: trimmedDescription }),
       ...(projectId === undefined ? {} : { projectId }),
+      tags,
     });
   };
 
@@ -383,6 +387,7 @@ const AppointmentForm = observer(function AppointmentForm({ appointment }: { app
         onChange={setProjectId}
         help={t('projects.editHint')}
       />
+      <TagEditor id="appointment-tags" kind="appointments" area={data.area} value={tags} onChange={setTags} />
       {store.saveError === 'invalid' && (
         <p className="notification is-danger is-light" role="alert">
           {t('appointmentDetail.invalid')}

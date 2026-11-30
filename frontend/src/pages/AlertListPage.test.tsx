@@ -11,6 +11,7 @@ const LIST: AlertListDto = {
   items: [
     {
       area: 'PERSONAL',
+      tags: [],
       id: 'critical',
       title: 'NAS disk almost full',
       severity: 'CRITICAL',
@@ -20,6 +21,7 @@ const LIST: AlertListDto = {
     },
     {
       area: 'PERSONAL',
+      tags: [],
       id: 'warning',
       title: 'Mail undeliverable',
       severity: 'WARNING',
@@ -28,6 +30,7 @@ const LIST: AlertListDto = {
     },
     {
       area: 'PERSONAL',
+      tags: [],
       id: 'info',
       title: 'Backup done',
       severity: 'INFO',

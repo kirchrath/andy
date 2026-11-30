@@ -11,6 +11,7 @@ const LIST: NoteListDto = {
   items: [
     {
       area: 'PERSONAL',
+      tags: [],
       id: 'meeting',
       title: 'Owners meeting',
       summary: 'Roof will be renovated in May',
@@ -20,6 +21,7 @@ const LIST: NoteListDto = {
     },
     {
       area: 'PERSONAL',
+      tags: [],
       id: 'soup',
       title: 'Pumpkin soup',
       summary: 'Pumpkin, ginger, coconut milk',

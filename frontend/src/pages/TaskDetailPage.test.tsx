@@ -75,6 +75,7 @@ describe('TaskDetailPage', () => {
         priority: 'LOW',
         description: 'Customer number 4711',
         dueDate: DUE.toISOString(),
+        tags: [],
         version: 3,
       },
     });
@@ -97,7 +98,7 @@ describe('TaskDetailPage', () => {
     expect(screen.getByLabelText('Uhrzeit (optional)')).toBeDisabled();
     expect(andyTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
       params: { path: { id: 'task-1' } },
-      body: { title: 'Pay the electricity bill', priority: 'HIGH', version: 3 },
+      body: { title: 'Pay the electricity bill', priority: 'HIGH', tags: [], version: 3 },
     });
   });
 
@@ -126,6 +127,7 @@ describe('TaskDetailPage', () => {
       ...TASK,
       data: {
         area: 'PERSONAL',
+        tags: [],
         title: TASK.data.title,
         priority: 'HIGH',
         status: 'OPEN',
@@ -147,6 +149,7 @@ describe('TaskDetailPage', () => {
         title: TASK.data.title,
         priority: 'HIGH',
         dueDate: new Date(2026, 11, 5, 8, 15).toISOString(),
+        tags: [],
         version: 3,
       },
     });

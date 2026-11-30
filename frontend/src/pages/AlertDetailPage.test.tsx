@@ -94,6 +94,7 @@ describe('AlertDetailPage', () => {
     // given
     const data: AlertDto['data'] = {
       area: 'PERSONAL',
+      tags: [],
       title: ALERT.data.title,
       message: ALERT.data.message,
       severity: 'INFO',

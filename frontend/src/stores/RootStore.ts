@@ -30,6 +30,7 @@ import { ProjectCatalogStore } from './ProjectCatalogStore';
 import { ProjectElementsStore } from './ProjectElementsStore';
 import { ProjectListStore } from './ProjectListStore';
 import { ProjectStore } from './ProjectStore';
+import { TagSuggestionStore } from './TagSuggestionStore';
 import { TaskListStore } from './TaskListStore';
 import { TaskStore } from './TaskStore';
 
@@ -73,6 +74,7 @@ export class RootStore {
   readonly projectStore: ProjectStore;
   readonly projectElementsStore: ProjectElementsStore;
   readonly clusterListStore: ClusterListStore;
+  readonly tagSuggestionStore: TagSuggestionStore;
 
   constructor({
     andyCoreClient,
@@ -126,5 +128,11 @@ export class RootStore {
       andyAlertClient,
     );
     this.clusterListStore = new ClusterListStore(andyKafkaClient, this.lifeAreaStore);
+    this.tagSuggestionStore = new TagSuggestionStore({
+      taskClient: andyTaskClient,
+      noteClient: andyNoteClient,
+      appointmentClient: andyAppointmentClient,
+      alertClient: andyAlertClient,
+    });
   }
 }

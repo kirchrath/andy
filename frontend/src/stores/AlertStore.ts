@@ -8,6 +8,7 @@ const ACKNOWLEDGE_PATH = '/alerts/{id}/acknowledge';
 const RESOLVE_PATH = '/alerts/{id}/resolve';
 const REOPEN_PATH = '/alerts/{id}/reopen';
 const PROJECT_PATH = '/alerts/{id}/project';
+const TAGS_PATH = '/alerts/{id}/tags';
 const HTTP_NOT_FOUND = 404;
 
 /**
@@ -21,6 +22,7 @@ export class AlertStore {
   private _statusChanging = false;
   private _statusError = false;
   private _projectError = false;
+  private _tagsError = false;
 
   private readonly client: AndyAlertClient;
 
@@ -77,6 +79,14 @@ export class AlertStore {
     this._projectError = projectError;
   }
 
+  get tagsError(): boolean {
+    return this._tagsError;
+  }
+
+  private set tagsError(tagsError: boolean) {
+    this._tagsError = tagsError;
+  }
+
   async load(id: string): Promise<void> {
     if (id !== this.id) {
       this.alert = null;
@@ -130,6 +140,27 @@ export class AlertStore {
       return true;
     } catch {
       this.projectError = true;
+      return false;
+    }
+  }
+
+  /** Replaces the own tags of the alert; returns whether they were saved. */
+  async changeTags(tags: string[]): Promise<boolean> {
+    const { id } = this;
+    if (id === null) {
+      return false;
+    }
+    this.tagsError = false;
+    try {
+      const { data } = await this.client.PUT(TAGS_PATH, { params: { path: { id } }, body: { tags } });
+      if (data === undefined) {
+        this.tagsError = true;
+        return false;
+      }
+      this.alert = data;
+      return true;
+    } catch {
+      this.tagsError = true;
       return false;
     }
   }

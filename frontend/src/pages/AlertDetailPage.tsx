@@ -14,6 +14,7 @@ import { ElementOrigin } from './ElementOrigin';
 import { LifeAreaDetail } from './LifeArea';
 import { ProjectOrigin } from './ProjectTag';
 import { ProjectSelect } from './ProjectSelect';
+import { TagEditor } from './TagEditor';
 
 const ICON_SIZE = 16;
 
@@ -147,6 +148,19 @@ const AlertDetail = observer(function AlertDetail({ alert }: { alert: AlertDto }
         {store.projectError && (
           <p className="notification is-danger is-light" role="alert">
             {t('projects.saveFailed')}
+          </p>
+        )}
+        <TagEditor
+          id="alert-tags"
+          kind="alerts"
+          area={data.area}
+          value={data.tags}
+          onChange={(tags) => void store.changeTags(tags)}
+          help={t('tags.alertHint')}
+        />
+        {store.tagsError && (
+          <p className="notification is-danger is-light" role="alert">
+            {t('tags.saveFailed')}
           </p>
         )}
         <p className="is-size-7 has-text-grey">{dates.join(' · ')}</p>

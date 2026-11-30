@@ -114,6 +114,7 @@ describe('AppointmentDetailPage', () => {
         end: local(12, 1, 9, 30),
         allDay: false,
         description: 'Bonus booklet',
+        tags: [],
         version: 1,
       },
     });
@@ -140,7 +141,7 @@ describe('AppointmentDetailPage', () => {
     expect(screen.queryByLabelText('Uhrzeit Ende')).toBeNull();
     expect(andyAppointment.PUT).toHaveBeenCalledWith('/appointments/{id}', {
       params: { path: { id: 'appointment-1' } },
-      body: { title: 'Dentist Dr. Weber', start: local(12, 1), allDay: true, location: 'Home', version: 1 },
+      body: { title: 'Dentist Dr. Weber', start: local(12, 1), allDay: true, location: 'Home', tags: [], version: 1 },
     });
   });
 

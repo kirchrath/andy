@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tasks/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTaskTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks/due": {
         parameters: {
             query?: never;
@@ -98,6 +114,7 @@ export interface components {
             priority: components["schemas"]["TaskPriorityDto"];
             /** Format: uuid */
             projectId?: string;
+            tags?: string[];
             /** Format: int64 */
             version: number;
         };
@@ -135,6 +152,7 @@ export interface components {
             projectId?: string;
             origin?: components["schemas"]["ElementOriginDto"];
             edited: boolean;
+            tags: string[];
         };
         TaskDto: {
             data: components["schemas"]["TaskDataDto"];
@@ -163,6 +181,7 @@ export interface components {
             priority: components["schemas"]["TaskPriorityDto"];
             status: components["schemas"]["TaskStatusDto"];
             edited: boolean;
+            tags: string[];
         };
         TaskChangedDto: {
             /** Format: uuid */
@@ -347,6 +366,7 @@ export interface operations {
                 status?: components["schemas"]["TaskStatusDto"];
                 area?: components["schemas"]["LifeAreaDto"][];
                 project?: string;
+                tag?: string;
             };
             header?: never;
             path?: never;
@@ -361,6 +381,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskListDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listTaskTags: {
+        parameters: {
+            query?: {
+                area?: components["schemas"]["LifeAreaDto"][];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description Bad Request */

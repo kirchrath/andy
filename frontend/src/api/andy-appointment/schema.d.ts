@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/appointments/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAppointmentTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/appointments/range": {
         parameters: {
             query?: never;
@@ -99,6 +115,7 @@ export interface components {
             description?: string;
             /** Format: uuid */
             projectId?: string;
+            tags?: string[];
             /** Format: int64 */
             version: number;
         };
@@ -122,6 +139,7 @@ export interface components {
             projectId?: string;
             origin?: components["schemas"]["ElementOriginDto"];
             edited: boolean;
+            tags: string[];
         };
         AppointmentDto: {
             data: components["schemas"]["AppointmentDataDto"];
@@ -172,6 +190,7 @@ export interface components {
             location?: string;
             status: components["schemas"]["AppointmentStatusDto"];
             edited: boolean;
+            tags: string[];
         };
         AppointmentChangedDto: {
             /** Format: uuid */
@@ -356,6 +375,7 @@ export interface operations {
                 period?: components["schemas"]["AppointmentPeriodDto"];
                 area?: components["schemas"]["LifeAreaDto"][];
                 project?: string;
+                tag?: string;
             };
             header?: never;
             path?: never;
@@ -370,6 +390,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppointmentListDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAppointmentTags: {
+        parameters: {
+            query?: {
+                area?: components["schemas"]["LifeAreaDto"][];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description Bad Request */

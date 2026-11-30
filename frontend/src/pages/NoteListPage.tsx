@@ -11,6 +11,8 @@ import { RelativeTime, SegmentedControl } from '../ui';
 import { LifeAreaIcon } from './LifeArea';
 import { ProjectFilter } from './ProjectFilter';
 import { ProjectTag } from './ProjectTag';
+import { TagFilter } from './TagFilter';
+import { TagMarks } from './TagMarks';
 
 const ICON_SIZE = 20;
 const CHEVRON_SIZE = 18;
@@ -40,6 +42,7 @@ export const NoteListPage = observer(function NoteListPage() {
           onChange={(filter) => void store.changeFilter(filter)}
         />
         <ProjectFilter value={store.project} onChange={(project) => void store.changeProject(project)} />
+        <TagFilter kind="notes" value={store.tag} onChange={(tag) => void store.changeTag(tag)} />
         <span className="is-size-7 has-text-grey">{t(`notes.count.${store.filter}`, { count: store.totalCount })}</span>
       </div>
       <section className="box element-list" aria-label={t('notes.title')}>
@@ -93,6 +96,7 @@ const NoteListEntry = observer(function NoteListEntry({ item }: { item: NoteList
             <RelativeTime dateTime={item.createdDate} locale={i18n.language} />
             {item.edited && <span>· {t('notes.edited')}</span>}
             <ProjectTag projectId={item.projectId} />
+            <TagMarks tags={item.tags} />
           </span>
         </span>
         <ChevronRight className="has-text-grey" size={CHEVRON_SIZE} aria-hidden="true" />

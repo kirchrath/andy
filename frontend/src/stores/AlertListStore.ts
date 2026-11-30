@@ -30,6 +30,7 @@ export class AlertListStore {
   private _totalCount = 0;
   private _filter: AlertFilter = 'ACTIVE';
   private _project: string | null = null;
+  private _tag: string | null = null;
   private _loading = false;
   private _loadError = false;
   private _actionError = false;
@@ -103,6 +104,15 @@ export class AlertListStore {
     this._project = project;
   }
 
+  /** The tag the list is limited to, or null for all tags. */
+  get tag(): string | null {
+    return this._tag;
+  }
+
+  private set tag(tag: string | null) {
+    this._tag = tag;
+  }
+
   get loading(): boolean {
     return this._loading;
   }
@@ -172,6 +182,14 @@ export class AlertListStore {
     await this.reload();
   }
 
+  async changeTag(tag: string | null): Promise<void> {
+    if (tag === this.tag) {
+      return;
+    }
+    this.tag = tag;
+    await this.reload();
+  }
+
   async changeFilter(filter: AlertFilter): Promise<void> {
     if (filter === this.filter) {
       return;
@@ -236,7 +254,10 @@ export class AlertListStore {
     const request = ++this.latestRequest;
     const statuses = ALERT_FILTER_STATUSES[this.filter];
     const area = this.lifeAreaStore.query;
-    const project = this.project === null ? {} : { project: this.project };
+    const project = {
+      ...(this.project === null ? {} : { project: this.project }),
+      ...(this.tag === null ? {} : { tag: this.tag }),
+    };
     const query =
       statuses.length === 0
         ? { page, size, ...area, ...project }

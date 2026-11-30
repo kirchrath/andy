@@ -8,7 +8,7 @@ import { TaskListStore } from './TaskListStore';
 type ListResponse = Awaited<ReturnType<ReturnType<typeof fakeAndyTaskClient>['GET']>>;
 
 function item(id: string, status: TaskListItemDto['status'] = 'OPEN'): TaskListItemDto {
-  return { area: 'PERSONAL', id, title: `Task ${id}`, priority: 'NORMAL', status, edited: false };
+  return { area: 'PERSONAL', tags: [], id, title: `Task ${id}`, priority: 'NORMAL', status, edited: false };
 }
 
 function items(count: number, prefix = 'task'): TaskListItemDto[] {
@@ -378,6 +378,30 @@ describe('TaskListStore', () => {
     expect(store.project).toBeNull();
     expect(andyTask.GET).toHaveBeenCalledWith('/tasks', {
       params: { query: expect.not.objectContaining({ project: expect.anything() as unknown }) as unknown },
+    });
+  });
+
+  it('that choosing a tag should result into a reload for this tag once and removing it into all tags', async () => {
+    // given
+    const { store, andyTask } = createStore();
+    await store.loadInitial();
+    andyTask.GET.mockClear();
+
+    // when
+    await store.changeTag('urgent');
+    await store.changeTag('urgent');
+    const chosen = store.tag;
+    await store.changeTag(null);
+
+    // then
+    expect(chosen).toBe('urgent');
+    expect(store.tag).toBeNull();
+    expect(andyTask.GET).toHaveBeenCalledTimes(2);
+    expect(andyTask.GET).toHaveBeenNthCalledWith(1, expect.any(String), {
+      params: { query: expect.objectContaining({ tag: 'urgent' }) as unknown },
+    });
+    expect(andyTask.GET).toHaveBeenNthCalledWith(2, expect.any(String), {
+      params: { query: expect.not.objectContaining({ tag: expect.anything() as unknown }) as unknown },
     });
   });
 });

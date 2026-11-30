@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notes/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listNoteTags"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -77,6 +93,7 @@ export interface components {
             summary: string;
             /** Format: uuid */
             projectId?: string;
+            tags?: string[];
             /** Format: int64 */
             version: number;
         };
@@ -109,6 +126,7 @@ export interface components {
             projectId?: string;
             origin?: components["schemas"]["ElementOriginDto"];
             edited: boolean;
+            tags: string[];
         };
         NoteDto: {
             data: components["schemas"]["NoteDataDto"];
@@ -139,6 +157,7 @@ export interface components {
             edited: boolean;
             /** Format: date-time */
             createdDate: string;
+            tags: string[];
         };
         NoteChangedDto: {
             /** Format: uuid */
@@ -323,6 +342,7 @@ export interface operations {
                 status?: components["schemas"]["NoteStatusDto"];
                 area?: components["schemas"]["LifeAreaDto"][];
                 project?: string;
+                tag?: string;
             };
             header?: never;
             path?: never;
@@ -337,6 +357,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NoteListDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listNoteTags: {
+        parameters: {
+            query?: {
+                area?: components["schemas"]["LifeAreaDto"][];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
             /** @description Bad Request */

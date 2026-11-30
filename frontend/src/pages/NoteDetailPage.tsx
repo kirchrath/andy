@@ -13,6 +13,7 @@ import { ElementOrigin } from './ElementOrigin';
 import { LifeAreaDetail } from './LifeArea';
 import { ProjectOrigin } from './ProjectTag';
 import { ProjectSelect } from './ProjectSelect';
+import { TagEditor } from './TagEditor';
 
 export const MAX_NOTE_TITLE_LENGTH = 500;
 export const MAX_SUMMARY_LENGTH = 10_000;
@@ -151,12 +152,14 @@ const NoteForm = observer(function NoteForm({ note }: { note: NoteDto }) {
   const [summary, setSummary] = useState(note.data.summary);
   const [titleMissing, setTitleMissing] = useState(false);
   const [projectId, setProjectId] = useState(note.data.projectId);
+  const [tags, setTags] = useState<string[]>(note.data.tags);
   const [summaryMissing, setSummaryMissing] = useState(false);
 
   const discard = () => {
     setTitle(note.data.title);
     setSummary(note.data.summary);
     setProjectId(note.data.projectId);
+    setTags(note.data.tags);
     setTitleMissing(false);
     setSummaryMissing(false);
   };
@@ -174,6 +177,7 @@ const NoteForm = observer(function NoteForm({ note }: { note: NoteDto }) {
       title: trimmedTitle,
       summary: trimmedSummary,
       ...(projectId === undefined ? {} : { projectId }),
+      tags,
     });
   };
 
@@ -241,6 +245,7 @@ const NoteForm = observer(function NoteForm({ note }: { note: NoteDto }) {
         onChange={setProjectId}
         help={t('projects.editHint')}
       />
+      <TagEditor id="note-tags" kind="notes" area={note.data.area} value={tags} onChange={setTags} />
       {store.saveError === 'invalid' && (
         <p className="notification is-danger is-light" role="alert">
           {t('noteDetail.invalid')}

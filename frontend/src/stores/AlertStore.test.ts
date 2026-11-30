@@ -275,4 +275,52 @@ describe('AlertStore', () => {
     expect(saved).toBe(false);
     expect(andyAlert.PUT).not.toHaveBeenCalled();
   });
+
+  it('that changing the tags should result into the alert with them', async () => {
+    // given
+    const { store, andyAlert } = await loadedStore();
+    andyAlert.PUT.mockResolvedValueOnce(taskResponse({ ...withVersion(1), data: { ...ALERT.data, tags: ['db'] } }));
+
+    // when
+    const saved = await store.changeTags(['db']);
+
+    // then
+    expect(saved).toBe(true);
+    expect(andyAlert.PUT).toHaveBeenCalledWith('/alerts/{id}/tags', {
+      params: { path: { id: 'alert-1' } },
+      body: { tags: ['db'] },
+    });
+    expect(store.alert?.data.tags).toEqual(['db']);
+    expect(store.tagsError).toBe(false);
+  });
+
+  it('that a rejected or failing tag change should result into a tags error', async () => {
+    // given
+    const { store, andyAlert } = await loadedStore();
+    andyAlert.PUT.mockResolvedValueOnce(failedResponse(400));
+
+    // when
+    const rejected = await store.changeTags(['db']);
+    const afterRejection = store.tagsError;
+    andyAlert.PUT.mockRejectedValueOnce(new Error('offline'));
+    const unreachable = await store.changeTags(['db']);
+
+    // then
+    expect(rejected).toBe(false);
+    expect(afterRejection).toBe(true);
+    expect(unreachable).toBe(false);
+    expect(store.tagsError).toBe(true);
+  });
+
+  it('that changing the tags without alert should result into no request', async () => {
+    // given
+    const { store, andyAlert } = createStore();
+
+    // when
+    const saved = await store.changeTags(['db']);
+
+    // then
+    expect(saved).toBe(false);
+    expect(andyAlert.PUT).not.toHaveBeenCalled();
+  });
 });

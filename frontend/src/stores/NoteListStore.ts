@@ -21,6 +21,7 @@ export class NoteListStore {
   private _totalCount = 0;
   private _filter: NoteFilter = 'ACTIVE';
   private _project: string | null = null;
+  private _tag: string | null = null;
   private _loading = false;
   private _loadError = false;
   private _connection: ConnectionState = 'idle';
@@ -92,6 +93,15 @@ export class NoteListStore {
     this._project = project;
   }
 
+  /** The tag the list is limited to, or null for all tags. */
+  get tag(): string | null {
+    return this._tag;
+  }
+
+  private set tag(tag: string | null) {
+    this._tag = tag;
+  }
+
   get loading(): boolean {
     return this._loading;
   }
@@ -141,6 +151,14 @@ export class NoteListStore {
     await this.reload();
   }
 
+  async changeTag(tag: string | null): Promise<void> {
+    if (tag === this.tag) {
+      return;
+    }
+    this.tag = tag;
+    await this.reload();
+  }
+
   async changeFilter(filter: NoteFilter): Promise<void> {
     if (filter === this.filter) {
       return;
@@ -185,7 +203,10 @@ export class NoteListStore {
   private async load(page: number, size: number, mode: 'replace' | 'append'): Promise<void> {
     const request = ++this.latestRequest;
     const area = this.lifeAreaStore.query;
-    const project = this.project === null ? {} : { project: this.project };
+    const project = {
+      ...(this.project === null ? {} : { project: this.project }),
+      ...(this.tag === null ? {} : { tag: this.tag }),
+    };
     const query =
       this.filter === ALL_NOTES
         ? { page, size, ...area, ...project }

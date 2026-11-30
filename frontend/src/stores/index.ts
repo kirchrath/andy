@@ -18,6 +18,7 @@ export * from './ProjectStore';
 export * from './RootStore';
 export * from './StoresContext';
 export * from './StoresProvider';
+export * from './TagSuggestionStore';
 export * from './TaskListStore';
 export * from './TaskStore';
 export * from './useStores';
