@@ -53,6 +53,11 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
   signierten Veröffentlichungen), zeigt „Neue Version, jetzt aktualisieren?“, beendet Java und PostgreSQL, **sichert die Datenbank
   (Dump) vor der Migration**, installiert und startet neu. Flyway migriert beim Start; schlägt es fehl, bleibt die Sicherung
   und die alte Version ist wiederherstellbar. Ein Update-Kanal und Signierschlüssel sind zu verwalten.
+- **Ereignisbus im Prozess (umgesetzt in `andy-platform`, Stufe 1c):** dauerhaftes Log in der Datenbank, Handler je
+  `@EventHandler`, Wiederholung und Dead Letters, ein neuer Handler liest die ganze Historie; Details und Grenzen
+  (Ereignis geht verloren, wenn der Prozess zwischen Commit und Schreiben abstürzt; Log wird nicht aufgeräumt) stehen in
+  [andy-platform/README.md](andy-platform/README.md). Die Kafka-Konfiguration der Services (`KafkaConfig`, Retry-Topics) muss in
+  der lokalen Ausgabe ausgeschaltet werden (Stufe 2).
 - **Modularer Monolith:**
   - Die Services sind heute getrennte Maven-Projekte mit eigener `Application`, eigener Konfiguration und eigenen
     Flyway-Schemas; sie müssten als Module in **einer** Spring-Boot-Anwendung laufen (Bean-Namen, Konfiguration,

@@ -1,6 +1,15 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+andy-platform,de.kirchrath.andy.platform.events.local,LocalSubscription,0,18,0,0,0,1,0,1,0,1
+andy-platform,de.kirchrath.andy.platform.events.local,LocalEventBusProperties,0,12,0,0,0,1,0,1,0,1
+andy-platform,de.kirchrath.andy.platform.events.local,LocalEventConsumer,0,190,0,8,0,33,0,10,0,6
+andy-platform,de.kirchrath.andy.platform.events.local,LocalEventBusAutoConfiguration,0,41,0,0,0,7,0,5,0,5
+andy-platform,de.kirchrath.andy.platform.events.local,LoggedEvent,0,15,0,0,0,1,0,1,0,1
+andy-platform,de.kirchrath.andy.platform.events.local,LocalEventDispatcher,0,148,0,8,0,42,0,14,0,10
+andy-platform,de.kirchrath.andy.platform.events.local,LocalEventLog,0,265,0,2,0,53,0,11,0,10
+andy-platform,de.kirchrath.andy.platform.events.local,LocalEventPublisher,0,26,0,0,0,8,0,2,0,2
+andy-platform,de.kirchrath.andy.platform.events.local,EventHandlerRegistrar,0,83,0,0,0,15,0,6,0,6
+andy-platform,de.kirchrath.andy.platform.config,AndyPlatformAutoConfiguration,0,3,0,0,0,1,0,1,0,1
 andy-platform,de.kirchrath.andy.platform.config,AndyMode,0,15,0,0,0,3,0,1,0,1
 andy-platform,de.kirchrath.andy.platform.config,AndyProperties,0,6,0,0,0,1,0,1,0,1
-andy-platform,de.kirchrath.andy.platform.config,AndyPlatformAutoConfiguration,0,3,0,0,0,1,0,1,0,1
-andy-platform,de.kirchrath.andy.platform.events,KafkaEventPublisher,0,15,0,0,0,5,0,2,0,2
 andy-platform,de.kirchrath.andy.platform.events,EventBusAutoConfiguration,0,8,0,0,0,2,0,2,0,2
+andy-platform,de.kirchrath.andy.platform.events,KafkaEventPublisher,0,15,0,0,0,5,0,2,0,2

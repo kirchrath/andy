@@ -1,4 +1,15 @@
 /home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/config/AndyPlatformAutoConfigurationTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/ContractHandlers.java
 /home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/EventBusAutoConfigurationTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/EventBusContract.java
 /home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/EventHandlerTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/KafkaEventBusContractTest.java
 /home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/KafkaEventPublisherTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/TestEvent.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/local/EventHandlerRegistrarTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/local/LocalEventBusAutoConfigurationTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/local/LocalEventBusContractTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/local/LocalEventConsumerTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/local/LocalEventDispatcherTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/local/LocalEventLogTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/local/LocalEventPublisherTest.java

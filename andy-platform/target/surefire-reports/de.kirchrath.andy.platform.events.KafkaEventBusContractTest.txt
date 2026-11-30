@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: de.kirchrath.andy.platform.events.KafkaEventBusContractTest
+-------------------------------------------------------------------------------
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.32 s -- in de.kirchrath.andy.platform.events.KafkaEventBusContractTest

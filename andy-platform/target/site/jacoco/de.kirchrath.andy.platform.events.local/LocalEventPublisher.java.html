@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LocalEventPublisher.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">andy-platform</a> &gt; <a href="index.source.html" class="el_package">de.kirchrath.andy.platform.events.local</a> &gt; <span class="el_source">LocalEventPublisher.java</span></div><h1>LocalEventPublisher.java</h1><pre class="source lang-java linenums">package de.kirchrath.andy.platform.events.local;
+
+import java.util.UUID;
+
+import de.kirchrath.andy.platform.events.EventPublisher;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Writes the events to the log of the database (local edition) and wakes the handlers. */
+public class LocalEventPublisher implements EventPublisher {
+
+    private final LocalEventLog log;
+    private final JsonMapper jsonMapper;
+    private final Runnable wakeHandlers;
+
+<span class="fc" id="L15">    public LocalEventPublisher(LocalEventLog log, JsonMapper jsonMapper, Runnable wakeHandlers) {</span>
+<span class="fc" id="L16">        this.log = log;</span>
+<span class="fc" id="L17">        this.jsonMapper = jsonMapper;</span>
+<span class="fc" id="L18">        this.wakeHandlers = wakeHandlers;</span>
+<span class="fc" id="L19">    }</span>
+
+    @Override
+    public void publish(String topic, UUID key, Object event) {
+<span class="fc" id="L23">        log.append(topic, key, jsonMapper.writeValueAsString(event));</span>
+<span class="fc" id="L24">        wakeHandlers.run();</span>
+<span class="fc" id="L25">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

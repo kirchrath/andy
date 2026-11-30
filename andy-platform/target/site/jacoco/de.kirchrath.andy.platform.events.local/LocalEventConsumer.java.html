@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LocalEventConsumer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">andy-platform</a> &gt; <a href="index.source.html" class="el_package">de.kirchrath.andy.platform.events.local</a> &gt; <span class="el_source">LocalEventConsumer.java</span></div><h1>LocalEventConsumer.java</h1><pre class="source lang-java linenums">package de.kirchrath.andy.platform.events.local;
+
+import java.lang.reflect.InvocationTargetException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Hands the events of its topics to one handler, in the order they were published, and remembers the position. A failing
+ * handler is tried again (like the retry topics of the server edition); an event that still fails goes to the dead letters
+ * and the handler continues with the next one. Each event is delivered at least once: after a crash between handling and
+ * remembering it is delivered again, so handlers must cope with that (they do, they check the version of the element).
+ */
+public class LocalEventConsumer {
+
+<span class="fc" id="L18">    private static final Logger LOG = LoggerFactory.getLogger(LocalEventConsumer.class);</span>
+    private static final int BATCH = 100;
+
+    private final LocalEventLog log;
+    private final JsonMapper jsonMapper;
+    private final LocalSubscription subscription;
+    private final LocalEventBusProperties properties;
+    private final Sleeper sleeper;
+
+    public LocalEventConsumer(
+            LocalEventLog log,
+            JsonMapper jsonMapper,
+            LocalSubscription subscription,
+            LocalEventBusProperties properties,
+<span class="fc" id="L32">            Sleeper sleeper) {</span>
+<span class="fc" id="L33">        this.log = log;</span>
+<span class="fc" id="L34">        this.jsonMapper = jsonMapper;</span>
+<span class="fc" id="L35">        this.subscription = subscription;</span>
+<span class="fc" id="L36">        this.properties = properties;</span>
+<span class="fc" id="L37">        this.sleeper = sleeper;</span>
+<span class="fc" id="L38">    }</span>
+
+    public String name() {
+<span class="fc" id="L41">        return subscription.consumer();</span>
+    }
+
+    /** Handles the events published since the last call; returns how many there were. */
+    public int poll() throws InterruptedException {
+<span class="fc" id="L46">        var events = log.next(subscription.topics(), log.offset(name()), BATCH);</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">        for (var event : events) {</span>
+<span class="fc" id="L48">            handle(event);</span>
+<span class="fc" id="L49">            log.saveOffset(name(), event.id());</span>
+<span class="fc" id="L50">        }</span>
+<span class="fc" id="L51">        return events.size();</span>
+    }
+
+    private void handle(LoggedEvent event) throws InterruptedException {
+<span class="fc" id="L55">        Exception failure = null;</span>
+<span class="fc bfc" id="L56" title="All 2 branches covered.">        for (var attempt = 0; attempt &lt;= properties.retries(); attempt++) {</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">            if (attempt &gt; 0) {</span>
+<span class="fc" id="L58">                sleeper.sleep(properties.retryDelay());</span>
+            }
+            try {
+<span class="fc" id="L61">                invoke(event);</span>
+<span class="fc" id="L62">                return;</span>
+<span class="fc" id="L63">            } catch (Exception exception) {</span>
+<span class="fc" id="L64">                failure = exception;</span>
+<span class="fc" id="L65">                LOG.warn(&quot;{} failed to handle event {} of {} (attempt {})&quot;, name(), event.id(), event.topic(), attempt + 1, exception);</span>
+            }
+        }
+<span class="fc" id="L68">        LOG.error(&quot;{} gave up on event {} of {}; it is kept in the dead letters&quot;, name(), event.id(), event.topic());</span>
+<span class="fc" id="L69">        log.deadLetter(name(), event, String.valueOf(failure));</span>
+<span class="fc" id="L70">    }</span>
+
+    private void invoke(LoggedEvent event) throws Exception {
+<span class="fc" id="L73">        var value = jsonMapper.readValue(event.payload(), subscription.eventType());</span>
+        try {
+<span class="fc" id="L75">            subscription.method().invoke(subscription.bean(), value);</span>
+<span class="fc" id="L76">        } catch (InvocationTargetException exception) {</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">            throw exception.getCause() instanceof Exception cause ? cause : exception;</span>
+<span class="fc" id="L78">        }</span>
+<span class="fc" id="L79">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

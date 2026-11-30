@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LocalEventBusAutoConfiguration.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">andy-platform</a> &gt; <a href="index.source.html" class="el_package">de.kirchrath.andy.platform.events.local</a> &gt; <span class="el_source">LocalEventBusAutoConfiguration.java</span></div><h1>LocalEventBusAutoConfiguration.java</h1><pre class="source lang-java linenums">package de.kirchrath.andy.platform.events.local;
+
+import javax.sql.DataSource;
+
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+
+import de.kirchrath.andy.platform.events.EventPublisher;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The event bus of the local edition: the events are rows in the database and handlers are called inside the process. */
+@AutoConfiguration(afterName = {
+        &quot;org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration&quot;,
+        &quot;org.springframework.boot.jdbc.autoconfigure.JdbcTemplateAutoConfiguration&quot;,
+        &quot;org.springframework.boot.jdbc.autoconfigure.JdbcClientAutoConfiguration&quot;,
+        &quot;org.springframework.boot.jdbc.autoconfigure.DataSourceTransactionManagerAutoConfiguration&quot;,
+        &quot;org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration&quot;})
+@ConditionalOnProperty(prefix = &quot;andy&quot;, name = &quot;mode&quot;, havingValue = &quot;local&quot;)
+@ConditionalOnBean(DataSource.class)
+@EnableConfigurationProperties(LocalEventBusProperties.class)
+<span class="fc" id="L28">public class LocalEventBusAutoConfiguration {</span>
+
+    /** Static: a post processor is created before the other beans. */
+    @Bean
+    static EventHandlerRegistrar eventHandlerRegistrar(Environment environment) {
+<span class="fc" id="L33">        return new EventHandlerRegistrar(environment);</span>
+    }
+
+    @Bean
+    LocalEventLog localEventLog(JdbcClient jdbcClient, PlatformTransactionManager transactionManager) {
+<span class="fc" id="L38">        var log = new LocalEventLog(jdbcClient, transactionManager);</span>
+<span class="fc" id="L39">        log.createTables();</span>
+<span class="fc" id="L40">        return log;</span>
+    }
+
+    @Bean
+    LocalEventDispatcher localEventDispatcher(
+            LocalEventLog log, JsonMapper jsonMapper, EventHandlerRegistrar registrar, LocalEventBusProperties properties) {
+<span class="fc" id="L46">        return new LocalEventDispatcher(log, jsonMapper, registrar::subscriptions, properties);</span>
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(EventPublisher.class)
+    EventPublisher localEventPublisher(LocalEventLog log, JsonMapper jsonMapper, LocalEventDispatcher dispatcher) {
+<span class="fc" id="L52">        return new LocalEventPublisher(log, jsonMapper, dispatcher::wake);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
