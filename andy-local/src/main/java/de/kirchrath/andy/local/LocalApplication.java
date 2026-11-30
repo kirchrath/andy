@@ -79,13 +79,6 @@ public final class LocalApplication {
         arguments.add("--spring.datasource.url=" + jdbcUrl + (jdbcUrl.contains("?") ? "&" : "?") + "currentSchema=andy_" + service);
         arguments.add("--spring.datasource.username=postgres");
         arguments.add("--spring.datasource.password=postgres");
-        if (service.equals("core")) {
-            // Until the settings of the application choose the AI (stage 3), both life areas use a local Ollama.
-            arguments.add("--app.ai.providers.local.type=ollama");
-            arguments.add("--app.ai.providers.local.model=llama3.2");
-            arguments.add("--app.ai.areas.PERSONAL=local");
-            arguments.add("--app.ai.areas.WORK=local");
-        }
         return arguments;
     }
 

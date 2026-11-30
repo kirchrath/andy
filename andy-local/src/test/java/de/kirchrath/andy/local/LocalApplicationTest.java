@@ -82,15 +82,13 @@ class LocalApplicationTest {
     }
 
     @Test
-    void thatTheCoreShouldGetAPlaceholderProviderForBothLifeAreas() {
+    void thatTheArgumentsShouldPutTheServiceIntoItsOwnSchemaOfTheDatabase() {
         // when
-        var core = LocalApplication.arguments("core", 1, "t", "jdbc:postgresql://x/y?a=b");
-        var task = LocalApplication.arguments("task", 1, "t", "jdbc:postgresql://x/y");
+        var withQuery = LocalApplication.arguments("core", 1, "t", "jdbc:postgresql://x/y?a=b");
+        var withoutQuery = LocalApplication.arguments("task", 1, "t", "jdbc:postgresql://x/y");
 
         // then
-        assertThat(core).contains("--app.ai.areas.PERSONAL=local", "--app.ai.areas.WORK=local");
-        assertThat(core).contains("--spring.datasource.url=jdbc:postgresql://x/y?a=b&currentSchema=andy_core");
-        assertThat(task).noneMatch(argument -> argument.startsWith("--app.ai"));
-        assertThat(task).contains("--spring.datasource.url=jdbc:postgresql://x/y?currentSchema=andy_task");
+        assertThat(withQuery).contains("--spring.datasource.url=jdbc:postgresql://x/y?a=b&currentSchema=andy_core");
+        assertThat(withoutQuery).contains("--spring.datasource.url=jdbc:postgresql://x/y?currentSchema=andy_task");
     }
 }

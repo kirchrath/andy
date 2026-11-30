@@ -22,8 +22,11 @@ Fragen zur lokalen Ausgabe lesen).
   Stack: `/api/andy-<service>/…` geht an den Service (HTTP und STOMP-WebSocket `/api/andy-<service>/ws`), alles andere ist die
   Oberfläche aus `--frontend` (mit `index.html` für die Routen der Seite). Das Gateway prüft `Host` und `Origin` selbst und gibt
   `Origin` nicht weiter (der Service hielte den anderen Port sonst für eine fremde Herkunft).
-- **KI:** bis die Einstellungen im Programm die Anbieter wählen (Stufe 3 in LOCAL.md), nutzt `andy-core` für beide Lebensbereiche
-  ein Ollama auf `localhost:11434` (Modell `llama3.2`, Platzhalter in `LocalApplication.arguments`).
+- **KI und E-Mail:** Anbieter der KI (je Lebensbereich) und IMAP-Konten/Eingangsordner stellt der Benutzer in der Oberfläche ein
+  (`/settings/ai` in `andy-core`, `/settings/mail` in `andy-mail`, Tabellen in deren Schemas). **API-Schlüssel und Passwörter
+  speichern die Services nicht:** sie liegen nur im Speicher (`PUT /settings/secrets/{name}`, siehe `andy-platform`) und werden von
+  der Hülle aus dem Schlüsselbund des Betriebssystems nach jedem Start übergeben. Ohne Anbieter schlägt die Analyse einer Eingabe
+  fehl (die Oberfläche weist darauf hin).
 
 ## Bauen und starten
 
