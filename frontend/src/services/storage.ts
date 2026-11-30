@@ -5,6 +5,7 @@ export const STORAGE_KEYS = {
   lifeAreaFilter: 'andy.lifeArea.filter',
   lifeAreaInput: 'andy.lifeArea.input',
   lifeAreaHidden: 'andy.lifeArea.hidden',
+  alertNotifications: 'andy.notifications.alerts',
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];

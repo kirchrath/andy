@@ -167,7 +167,8 @@ describe('AlertListPage', () => {
 
     // then
     await waitFor(() => {
-      expect(alertPush.close).toHaveBeenCalledTimes(1);
+      // the connection of the list and the one of the notifications
+      expect(alertPush.close).toHaveBeenCalledTimes(2);
     });
   });
 });

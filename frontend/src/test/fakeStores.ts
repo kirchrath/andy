@@ -25,6 +25,7 @@ import type {
   TaskDto,
   TaskListDto,
 } from '../api';
+import type { Notifier, NotifierPermission } from '../services';
 import { RootStore } from '../stores';
 
 const EMPTY_LIST: InboundEventListDto = { items: [], totalPages: 0, totalCount: 0 };
@@ -183,6 +184,18 @@ export function fakeAndyKafkaClient(list: ClusterListDto = { items: [] }) {
   return { GET, PUT, client: { GET, PUT } as unknown as AndyKafkaClient };
 }
 
+/** A notifier that is supported, allowed to ask and shows nothing; the calls can be checked. */
+export function fakeNotifier(permission: NotifierPermission = 'default', answer: NotifierPermission = 'granted') {
+  let current = permission;
+  const request = vi.fn(() => {
+    current = answer;
+    return Promise.resolve(answer);
+  });
+  const show = vi.fn();
+  const notifier: Notifier = { permission: () => current, request, show };
+  return { notifier, request, show };
+}
+
 export function fakePushConnector<Signal = { id: string }>() {
   const handlers: PushHandlers<Signal>[] = [];
   const close = vi.fn(() => Promise.resolve());
@@ -207,6 +220,9 @@ interface FakeRootStoreOptions {
   projectList?: ProjectListDto;
   project?: ProjectDto | null;
   clusterList?: ClusterListDto;
+  /** What the browser says about notifications at the start, and what the user answers when asked. */
+  notifierPermission?: NotifierPermission;
+  notifierAnswer?: NotifierPermission;
 }
 
 export function fakeRootStore(
@@ -224,6 +240,8 @@ export function fakeRootStore(
     projectList,
     project,
     clusterList,
+    notifierPermission,
+    notifierAnswer,
   }: FakeRootStoreOptions = {},
 ) {
   const andyCore = fakeAndyCoreClient(list);
@@ -239,6 +257,7 @@ export function fakeRootStore(
   const andyProject = fakeAndyProjectClient(projectList, project);
   const projectPush = fakePushConnector();
   const andyKafka = fakeAndyKafkaClient(clusterList);
+  const notifier = fakeNotifier(notifierPermission, notifierAnswer);
   return {
     rootStore: new RootStore({
       andyCoreClient: andyCore.client,
@@ -254,6 +273,7 @@ export function fakeRootStore(
       andyProjectClient: andyProject.client,
       connectAndyProjectPush: projectPush.connect,
       andyKafkaClient: andyKafka.client,
+      notifier: notifier.notifier,
     }),
     andyCore,
     push,
@@ -268,5 +288,6 @@ export function fakeRootStore(
     andyProject,
     projectPush,
     andyKafka,
+    notifier,
   };
 }

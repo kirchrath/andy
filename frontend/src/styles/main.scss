@@ -73,6 +73,11 @@ html {
   gap: 0.375rem;
 }
 
+.notification-settings .help {
+  white-space: normal;
+  max-width: 16rem;
+}
+
 .life-area-visibility {
   display: flex;
   flex-direction: column;

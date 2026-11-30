@@ -457,6 +457,11 @@
     "invalid": "Andy could not accept the project. Check your input and try again.",
     "failed": "Creating failed. Your input is kept – try again in a moment."
   },
+  "notifications": {
+    "alerts": "Notify about new alerts",
+    "unsupported": "This browser cannot show notifications.",
+    "blocked": "The browser blocks notifications for Andy. This can be changed in the site settings."
+  },
   "kafkaSources": {
     "title": "Kafka sources",
     "lead": "Foreign Kafka clusters whose dlt topics Andy turns into alerts. Clusters that are switched off are not read and continue where they stopped when switched on.",

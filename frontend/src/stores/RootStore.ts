@@ -13,7 +13,9 @@ import type {
   AndyTaskClient,
   AndyTaskPushConnector,
 } from '../api';
+import type { Notifier } from '../services';
 import { AlertListStore } from './AlertListStore';
+import { AlertNotificationStore } from './AlertNotificationStore';
 import { AlertStore } from './AlertStore';
 import { AppointmentListStore } from './AppointmentListStore';
 import { AppointmentMonthStore } from './AppointmentMonthStore';
@@ -45,6 +47,7 @@ export interface RootStoreDependencies {
   andyProjectClient: AndyProjectClient;
   connectAndyProjectPush: AndyProjectPushConnector;
   andyKafkaClient: AndyKafkaClient;
+  notifier: Notifier;
 }
 
 /**
@@ -59,6 +62,7 @@ export class RootStore {
   readonly dueTaskStore: DueTaskStore;
   readonly alertListStore: AlertListStore;
   readonly alertStore: AlertStore;
+  readonly alertNotificationStore: AlertNotificationStore;
   readonly noteListStore: NoteListStore;
   readonly noteStore: NoteStore;
   readonly appointmentListStore: AppointmentListStore;
@@ -84,6 +88,7 @@ export class RootStore {
     andyProjectClient,
     connectAndyProjectPush,
     andyKafkaClient,
+    notifier,
   }: RootStoreDependencies) {
     this.lifeAreaStore = new LifeAreaStore();
     this.inboundEventStore = new InboundEventStore(andyCoreClient, connectAndyCorePush, this.lifeAreaStore);
@@ -92,6 +97,12 @@ export class RootStore {
     this.dueTaskStore = new DueTaskStore(andyTaskClient, connectAndyTaskPush, this.lifeAreaStore);
     this.alertListStore = new AlertListStore(andyAlertClient, connectAndyAlertPush, this.lifeAreaStore);
     this.alertStore = new AlertStore(andyAlertClient);
+    this.alertNotificationStore = new AlertNotificationStore(
+      andyAlertClient,
+      connectAndyAlertPush,
+      this.lifeAreaStore,
+      notifier,
+    );
     this.noteListStore = new NoteListStore(andyNoteClient, connectAndyNotePush, this.lifeAreaStore);
     this.noteStore = new NoteStore(andyNoteClient);
     this.appointmentListStore = new AppointmentListStore(
