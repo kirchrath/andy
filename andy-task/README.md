@@ -49,6 +49,7 @@ Die Java-Typen der Core-Events werden beim Build aus `src/main/resources/kafka-a
 | `area` | `PERSONAL`, `WORK` (Lebensbereich) | Core-Event, danach **unveränderlich** (kein Update-Endpunkt ändert ihn, neuere Core-Versionen auch nicht) |
 | `projectId` | Projekt aus `andy-project` (optional, nur aus dem Bereich des Elements) | Core-Event, Eingabe oder Benutzer (zählt als Bearbeitung); neuere Core-Versionen überschreiben es nur bei unbearbeiteten Elementen |
 | `origin` | `source` (`MANUAL`, `MAIL`), bei E-Mails `from` und `subject` | Core-Event (`origin`), danach **unveränderlich**; fehlt bei Elementen aus der Zeit davor |
+| `tags` | Liste kurzer, kleingeschriebener Texte (höchstens 30 Zeichen) | Core-Event (höchstens 5 von der KI, normalisiert), danach vom Benutzer änderbar (`PUT`, zählt als Bearbeitung); neuere Core-Versionen ersetzen sie nur bei unbearbeiteten Elementen |
 | `edited` | ja/nein | `true` nach jeder Änderung durch den Benutzer |
 
 ## REST-API
@@ -57,7 +58,8 @@ Spezifikation: [openapi.yaml](openapi.yaml). Veröffentlichte Events: [kafka-api
 
 | Methode und Pfad | Zweck |
 |---|---|
-| `GET /tasks?status=&area=&page=&size=` | Liste, optional nach Status und Lebensbereich gefiltert; sortiert nach Fälligkeit (ohne Fälligkeit zuletzt), dann Eingang |
+| `GET /tasks?status=&area=&page=&size=&tag=` | Liste, optional nach Status und Lebensbereich gefiltert; sortiert nach Fälligkeit (ohne Fälligkeit zuletzt), dann Eingang |
+| `GET /tasks/tags?area=` | Alle Tags der tasks der Bereiche (sortiert), als Vorschläge für die Tags |
 | `GET /tasks/due?from=&to=&area=&project=` | Aufgaben (offen und erledigt) mit Fälligkeit in [`from`, `to`), die früheste zuerst, in einer Seite; für die Ansicht „Termine“ im Frontend |
 | `GET /tasks/{id}` | Details (`404`, wenn unbekannt) |
 | `PUT /tasks/{id}` | Titel, Beschreibung, Fälligkeit, Priorität ändern; mit `version` (`409` bei Konflikt) |

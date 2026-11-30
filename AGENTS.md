@@ -170,6 +170,14 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
   Element-Services in `data`. Alle List-Endpunkte filtern optional nach einem oder mehreren Bereichen
   (`?area=A&area=B`; Repository-Methoden mit `…AreaIn(Collection<LifeArea>)`; ohne Filter alle Werte). Bestand vor der
   Einführung: `WORK`. `andy-core` analysiert jede Eingabe nur mit dem KI-Anbieter ihres Bereichs (`AreaChatClients`).
+- **Tags:** <a id="tags"></a> Aufgaben, Notizen, Termine und Warnungen tragen `tags` (Liste kurzer, kleingeschriebener Texte,
+  höchstens 30 Zeichen, ohne Duplikate). `andy-core` bekommt höchstens 5 vorgeschlagene Tags im Analyse-Aufruf (Feld `tags` der
+  `…EventDataDto`, normalisiert in `ElementTags`; die bekannten Tags des Bereichs stehen im Prompt, Tabelle `core_tag`) und
+  veröffentlicht sie in `data.tags`. Die Element-Services speichern sie in einer eigenen Tabelle `<element>_tag` (Klasse
+  `<Element>Tags`, `@Transient`-Liste an der Entität), ersetzen sie bei einer neueren Core-Version nur bei unbearbeiteten
+  Elementen (Warnungen immer), ändern sie über `PUT` (Aufgaben, Notizen, Termine: Feld `tags`, zählt als Bearbeitung;
+  Warnungen: `PUT /alerts/{id}/tags`) und filtern ihre Listen per `?tag=` (dynamische Abfrage mit Spring Data Criteria, keine
+  eigene `@Query`); `GET /<elemente>/tags` liefert die benutzten Tags des Bereichs.
 - **Projekte:** <a id="projekte"></a> Sammler je Lebensbereich (`PROPOSED`, `ACTIVE`, `ARCHIVED`, `REJECTED`), ein Element hat höchstens ein
   Projekt seines Bereichs; Regeln und Ablauf in [`andy-project/AGENTS.md`](andy-project/AGENTS.md).
 - **Herkunft der Elemente:** `andy-core` veröffentlicht im Element-Event `origin` (`ElementOriginDto`: `source` =

@@ -24,6 +24,7 @@ public class ProjectProjectionDomainService {
 
     private final ProjectProjectionRepository projectProjectionRepository;
     private final NoteRepository noteRepository;
+    private final NoteTags noteTags;
     private final JdbcAggregateTemplate aggregateTemplate;
     private final ProjectProjectionConverter projectProjectionConverter;
     private final NoteConverter noteConverter;
@@ -32,12 +33,14 @@ public class ProjectProjectionDomainService {
     public ProjectProjectionDomainService(
             ProjectProjectionRepository projectProjectionRepository,
             NoteRepository noteRepository,
+            NoteTags noteTags,
             JdbcAggregateTemplate aggregateTemplate,
             ProjectProjectionConverter projectProjectionConverter,
             NoteConverter noteConverter,
             ApplicationEventPublisher eventPublisher) {
         this.projectProjectionRepository = projectProjectionRepository;
         this.noteRepository = noteRepository;
+        this.noteTags = noteTags;
         this.aggregateTemplate = aggregateTemplate;
         this.projectProjectionConverter = projectProjectionConverter;
         this.noteConverter = noteConverter;
@@ -62,8 +65,8 @@ public class ProjectProjectionDomainService {
     }
 
     private void removeFromNotes(ProjectEventDto event) {
-        noteRepository.findByProjectId(event.getId()).forEach(note -> {
-            var saved = noteRepository.save(note.toBuilder().projectId(null).build());
+        noteTags.load(noteRepository.findByProjectId(event.getId())).forEach(note -> {
+            var saved = noteRepository.save(note.toBuilder().projectId(null).build()).toBuilder().tags(note.tags()).build();
             eventPublisher.publishEvent(new NoteChangedEvent(noteConverter.toEventDto(saved)));
         });
     }

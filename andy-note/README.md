@@ -35,6 +35,7 @@ nicht lesbare Events direkt im DLT. Die Core-DTOs werden aus `src/main/resources
 | `area` | `PERSONAL`, `WORK` (Lebensbereich) | Core-Event, danach **unveränderlich** (kein Update-Endpunkt ändert ihn, neuere Core-Versionen auch nicht) |
 | `projectId` | Projekt aus `andy-project` (optional, nur aus dem Bereich des Elements) | Core-Event, Eingabe oder Benutzer (zählt als Bearbeitung); neuere Core-Versionen überschreiben es nur bei unbearbeiteten Elementen |
 | `origin` | `source` (`MANUAL`, `MAIL`), bei E-Mails `from` und `subject` | Core-Event (`origin`), danach **unveränderlich**; fehlt bei Elementen aus der Zeit davor |
+| `tags` | Liste kurzer, kleingeschriebener Texte (höchstens 30 Zeichen) | Core-Event (höchstens 5 von der KI, normalisiert), danach vom Benutzer änderbar (`PUT`, zählt als Bearbeitung); neuere Core-Versionen ersetzen sie nur bei unbearbeiteten Elementen |
 | `edited` | ja/nein | `true` nach jeder Änderung durch den Benutzer |
 
 ## REST-API
@@ -43,7 +44,8 @@ Spezifikation: [openapi.yaml](openapi.yaml). Veröffentlichte Events: [kafka-api
 
 | Methode und Pfad | Zweck |
 |---|---|
-| `GET /notes?status=&area=&page=&size=` | Liste, optional nach Status und Lebensbereich gefiltert; neueste zuerst |
+| `GET /notes?status=&area=&page=&size=&tag=` | Liste, optional nach Status und Lebensbereich gefiltert; neueste zuerst |
+| `GET /notes/tags?area=` | Alle Tags der notes der Bereiche (sortiert), als Vorschläge für die Tags |
 | `GET /notes/{id}` | Details (`404`, wenn unbekannt) |
 | `PUT /notes/{id}` | Titel und Zusammenfassung ändern; mit `version` (`409` bei Konflikt) |
 | `POST /notes/{id}/archive` | Archivieren (bereits archiviert: unverändert) |

@@ -91,7 +91,7 @@ Noch offen (bitte hier eintragen, sobald entschieden):
       - 13b **Externer Kafka als Eingangskanal** (erledigt als Schritt 14).
       - 13c **Link in der Schnelleingabe:** besteht die Eingabe nur aus einem Link, wird die Seite gelesen und ihr Inhalt
         analysiert.
-      - 13d **Tags:** alle Elemente können Tags haben; `andy-core` ermittelt sie per KI (höchstens 5), im jeweiligen
+      - 13d **Tags** (erledigt als Schritt 16): alle Elemente können Tags haben; `andy-core` ermittelt sie per KI (höchstens 5), im jeweiligen
         Element-Service sind sie erweiterbar.
       - 13e **Graph:** ein System, das alle Daten als Graph darstellt; Beziehungen entstehen über Projekte, Daten
         (Datum) und Tags.
@@ -113,6 +113,22 @@ Noch offen (bitte hier eintragen, sobald entschieden):
       Vordergrund). Schalter im Benutzermenü je Gerät, die Freigabe fragt der Browser per Klick ab. Details in
       [frontend/docs](frontend/docs/README.md#benachrichtigungen-bei-neuen-warnungen). Web Push bei geschlossenem
       Browser ist nicht umgesetzt (_TODO_, braucht Service Worker, Push-Dienst und Schlüssel auf dem Server).
+  16. **Tags** (erledigt; Entscheidungen im Gespräch festgelegt): Aufgaben, Notizen, Termine und Warnungen haben Tags
+      (siehe [Tags](AGENTS.md#tags)).
+      - **Tag:** kurzer Text, kleingeschrieben, höchstens 30 Zeichen, ohne Beachtung der Schreibweise eindeutig, **je
+        Lebensbereich** (die KI sieht nur die Tags ihres Bereichs; Tag-Namen gehen nur an den KI-Anbieter desselben Bereichs).
+      - **KI-Tags:** `andy-core` bekommt sie im **bestehenden Analyse-Aufruf** (Feld `tags` im Ergebnis, höchstens 5,
+        keine zusätzliche Wartezeit); die bekannten Tags des Bereichs (`core_tag`, die zuletzt vergebenen 50) stehen im Prompt,
+        damit die KI sie wiederverwendet. Kenntnis hat `andy-core` nur von den Tags, die es selbst vergeben hat.
+      - **Eigene Tags:** Der Benutzer fügt Tags hinzu und entfernt sie (Aufgaben, Notizen, Termine: `PUT` mit `tags`, zählt
+        als Bearbeitung wie beim Projekt; Warnungen: `PUT /alerts/{id}/tags`, ohne `edited`). Höchstens 20 Tags je Element.
+        Neuere Core-Versionen ersetzen die Tags nur bei unbearbeiteten Elementen (Warnungen: immer).
+      - **Element-Services:** Tags in einer eigenen Tabelle (`<element>_tag`), `?tag=` filtert die Listen, `GET …/tags`
+        liefert die benutzten Tags (Vorschläge). Die Listen werden dynamisch abgefragt (Spring Data Criteria), keine eigenen
+        `@Query`; der Tag-Filter nutzt die IDs aus der Tag-Tabelle.
+      - **Frontend:** Tags in Listen und Details anzeigen, am Element hinzufügen und entfernen (Eingabe mit Vorschlägen),
+        in allen vier Listen nach Tag filtern, auch per Klick auf ein Tag.
+      - Nicht umgesetzt: Tag in der Schnelleingabe, Tags für Projekte, Tag-Filter im Kalender (_TODO_ bei Bedarf).
 
   Keiner dieser Schritte ist ohne ausdrücklichen Auftrag umzusetzen.
 

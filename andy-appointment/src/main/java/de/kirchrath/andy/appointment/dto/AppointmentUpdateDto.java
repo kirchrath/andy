@@ -2,6 +2,7 @@ package de.kirchrath.andy.appointment.dto;
 
 import java.time.OffsetDateTime;
 
+import java.util.List;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -22,5 +23,6 @@ public record AppointmentUpdateDto(
         @Size(max = 500) String location,
         @Size(max = 10_000) String description,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID projectId,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 100) List<String> tags,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull Long version) {
 }

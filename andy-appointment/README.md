@@ -41,6 +41,7 @@ Fehler werden über `andy_appointment_appointment_retry` wiederholt (Standard 10
 | `area` | `PERSONAL`, `WORK` (Lebensbereich) | Core-Event, danach **unveränderlich** (kein Update-Endpunkt ändert ihn, neuere Core-Versionen auch nicht) |
 | `projectId` | Projekt aus `andy-project` (optional, nur aus dem Bereich des Elements) | Core-Event, Eingabe oder Benutzer (zählt als Bearbeitung); neuere Core-Versionen überschreiben es nur bei unbearbeiteten Elementen |
 | `origin` | `source` (`MANUAL`, `MAIL`), bei E-Mails `from` und `subject` | Core-Event (`origin`), danach **unveränderlich**; fehlt bei Elementen aus der Zeit davor |
+| `tags` | Liste kurzer, kleingeschriebener Texte (höchstens 30 Zeichen) | Core-Event (höchstens 5 von der KI, normalisiert), danach vom Benutzer änderbar (`PUT`, zählt als Bearbeitung); neuere Core-Versionen ersetzen sie nur bei unbearbeiteten Elementen |
 | `edited` | ja/nein | `true` nach jeder Änderung durch den Benutzer |
 
 **Ganztägige Termine** beginnen um 00:00 Ortszeit; `end` ist der letzte Tag (ebenfalls 00:00).
@@ -55,7 +56,8 @@ Spezifikation: [openapi.yaml](openapi.yaml). Veröffentlichte Events: [kafka-api
 
 | Methode und Pfad | Zweck |
 |---|---|
-| `GET /appointments?period=&area=&page=&size=` | `UPCOMING` (Standard, früheste zuerst), `PAST` (späteste zuerst) oder `ALL`; optional nach Lebensbereich gefiltert |
+| `GET /appointments?period=&area=&page=&size=&tag=` | `UPCOMING` (Standard, früheste zuerst), `PAST` (späteste zuerst) oder `ALL`; optional nach Lebensbereich gefiltert |
+| `GET /appointments/tags?area=` | Alle Tags der appointments der Bereiche (sortiert), als Vorschläge für die Tags |
 | `GET /appointments/range?from=&to=&area=` | alle Termine, die sich mit dem Zeitraum überschneiden (z. B. ein Monat), früheste zuerst; optional nach Lebensbereich gefiltert |
 | `GET /appointments/{id}` | Details (`404`, wenn unbekannt) |
 | `PUT /appointments/{id}` | bearbeiten; mit `version` (`409` bei Konflikt, `400` bei Ende vor Beginn) |

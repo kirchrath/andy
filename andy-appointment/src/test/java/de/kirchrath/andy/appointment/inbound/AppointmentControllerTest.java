@@ -24,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -32,6 +33,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import de.kirchrath.andy.appointment.config.TestcontainersConfig;
 import de.kirchrath.andy.appointment.data.entity.Appointment;
+import de.kirchrath.andy.appointment.data.entity.AppointmentTag;
 import de.kirchrath.andy.appointment.data.entity.OriginSource;
 import de.kirchrath.andy.appointment.data.repository.ProjectProjectionRepository;
 import de.kirchrath.andy.appointment.data.entity.ProjectStatus;
@@ -40,6 +42,7 @@ import de.kirchrath.andy.appointment.data.entity.AppointmentSource;
 import de.kirchrath.andy.appointment.data.entity.AppointmentStatus;
 import de.kirchrath.andy.appointment.data.entity.LifeArea;
 import de.kirchrath.andy.appointment.data.repository.AppointmentRepository;
+import de.kirchrath.andy.appointment.data.repository.AppointmentTagRepository;
 import de.kirchrath.andy.appointment.data.repository.CoreAppointmentProjectionRepository;
 import de.kirchrath.andy.appointment.services.TimeProvider;
 
@@ -55,6 +58,12 @@ class AppointmentControllerTest {
 
     @Autowired
     private AppointmentRepository appointmentRepository;
+
+    @Autowired
+    private AppointmentTagRepository appointmentTagRepository;
+
+    @Autowired
+    private JdbcAggregateTemplate aggregateTemplate;
 
     @Autowired
     private CoreAppointmentProjectionRepository projectionRepository;
@@ -73,6 +82,7 @@ class AppointmentControllerTest {
     @BeforeEach
     void setUp() {
         projectProjectionRepository.deleteAll();
+        appointmentTagRepository.deleteAll();
         appointmentRepository.deleteAll();
         projectionRepository.deleteAll();
         when(timeProvider.now()).thenReturn(NOW);
@@ -504,5 +514,113 @@ class AppointmentControllerTest {
 
         // then
         result.andExpect(status().isNotFound());
+    }
+
+    @Test
+    void thatListingAppointmentsByTagShouldResultIntoTheAppointmentsWithThisTagOnly() throws Exception {
+        // given
+        var tagged = save("Tagged", "2026-12-03T09:00:00+01:00", null);
+        tag(tagged, "tax", "home");
+        var other = save("Tagged", "2026-12-03T09:00:00+01:00", null);
+        tag(other, "home");
+        save("Tagged", "2026-12-03T09:00:00+01:00", null);
+
+        // when / then
+        mockMvc.perform(get("/appointments").param("tag", " #Tax ").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains(tagged.id().toString())))
+                .andExpect(jsonPath("$.items[0].tags").value(contains("home", "tax")))
+                .andExpect(jsonPath("$.totalCount").value(1));
+        mockMvc.perform(get("/appointments").param("tag", "home").with(jwt()))
+                .andExpect(jsonPath("$.totalCount").value(2));
+    }
+
+    @Test
+    void thatListingAppointmentsByAnUnknownTagShouldResultIntoAnEmptyList() throws Exception {
+        // given
+        tag(save("Tagged", "2026-12-03T09:00:00+01:00", null), "tax");
+
+        // when / then
+        mockMvc.perform(get("/appointments").param("tag", "unknown").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.totalPages").value(0))
+                .andExpect(jsonPath("$.totalCount").value(0));
+    }
+
+    @Test
+    void thatListingAppointmentsWithoutTagsShouldResultIntoEmptyTagLists() throws Exception {
+        // given
+        save("Tagged", "2026-12-03T09:00:00+01:00", null);
+
+        // when / then
+        mockMvc.perform(get("/appointments").with(jwt()))
+                .andExpect(jsonPath("$.items[0].tags").isEmpty())
+                .andExpect(content().string(not(containsString(":null"))));
+    }
+
+    @Test
+    void thatListingTheTagsShouldResultIntoTheSortedTags() throws Exception {
+        // given
+        tag(save("Tagged", "2026-12-03T09:00:00+01:00", null), "home", "garden");
+        tag(save("Tagged", "2026-12-03T09:00:00+01:00", null), "tax", "home");
+
+        // when / then
+        mockMvc.perform(get("/appointments/tags").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(contains("garden", "home", "tax")));
+        mockMvc.perform(get("/appointments/tags").param("area", "WORK").with(jwt()))
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void thatUpdatingTheTagsOfAppointmentShouldResultIntoTheNormalizedTags() throws Exception {
+        // given
+        var appointment = save("Tagged", "2026-12-03T09:00:00+01:00", null);
+        tag(appointment, "old");
+
+        // when / then
+        mockMvc.perform(put("/appointments/{id}", appointment.id()).with(jwt()).contentType(MediaType.APPLICATION_JSON).content(
+                        """
+                        {"title": "Dentist", "start": "2026-12-03T09:00:00+01:00", "allDay": false, "version": 0, "tags": [" #Tax ", "TAX", "Home Office", ""]}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.tags").value(contains("home office", "tax")));
+        assertThat(appointmentTagRepository.findByAppointmentId(appointment.id())).extracting(tag -> tag.tag())
+                .containsExactlyInAnyOrder("tax", "home office");
+    }
+
+    @Test
+    void thatUpdatingAppointmentWithoutTagsShouldResultIntoNoTags() throws Exception {
+        // given
+        var appointment = save("Tagged", "2026-12-03T09:00:00+01:00", null);
+        tag(appointment, "old");
+
+        // when / then
+        mockMvc.perform(put("/appointments/{id}", appointment.id()).with(jwt()).contentType(MediaType.APPLICATION_JSON).content(
+                        """
+                        {"title": "Dentist", "start": "2026-12-03T09:00:00+01:00", "allDay": false, "version": 0}
+                        """))
+                .andExpect(jsonPath("$.data.tags").isEmpty());
+        assertThat(appointmentTagRepository.findByAppointmentId(appointment.id())).isEmpty();
+    }
+
+    @Test
+    void thatChangingTheStatusOfAppointmentShouldKeepItsTags() throws Exception {
+        // given
+        var appointment = save("Tagged", "2026-12-03T09:00:00+01:00", null);
+        tag(appointment, "tax");
+
+        // when / then
+        mockMvc.perform(post("/appointments/{id}/cancel", appointment.id()).with(jwt()))
+                .andExpect(jsonPath("$.data.tags").value(contains("tax")));
+        mockMvc.perform(get("/appointments/{id}", appointment.id()).with(jwt()))
+                .andExpect(jsonPath("$.data.tags").value(contains("tax")));
+    }
+
+    private void tag(Appointment appointment, String... tags) {
+        for (var tag : tags) {
+            aggregateTemplate.insert(new AppointmentTag(null, appointment.id(), tag));
+        }
     }
 }

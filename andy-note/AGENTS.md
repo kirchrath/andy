@@ -8,3 +8,8 @@ stehen in [../AGENTS.md](../AGENTS.md#element-services), die Java-Regeln in
 
 - **`andy-note`:** `Note` mit `title`, `summary`, `status` (`ACTIVE`, `ARCHIVED`), `archivedDate`, `source`,
   `sourceId` und `edited`.
+
+## Tags
+
+Siehe [Tags](../AGENTS.md#tags): Tabelle `note_tag` (`<Element>Tag`), `<Element>Tags` füllt die `@Transient`-Liste `tags` der Entität und
+ersetzt sie; `?tag=` filtert die Liste, `GET /notes/tags` liefert Vorschläge.

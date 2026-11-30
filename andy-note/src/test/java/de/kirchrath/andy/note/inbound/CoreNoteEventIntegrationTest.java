@@ -37,6 +37,7 @@ import de.kirchrath.andy.note.data.repository.CoreNoteProjectionRepository;
 import de.kirchrath.andy.note.data.entity.ProjectProjection;
 import de.kirchrath.andy.note.data.entity.ProjectStatus;
 import de.kirchrath.andy.note.data.repository.NoteRepository;
+import de.kirchrath.andy.note.data.repository.NoteTagRepository;
 import de.kirchrath.andy.note.data.repository.ProjectProjectionRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -57,6 +58,9 @@ class CoreNoteEventIntegrationTest {
     private NoteRepository noteRepository;
 
     @Autowired
+    private NoteTagRepository noteTagRepository;
+
+    @Autowired
     private CoreNoteProjectionRepository projectionRepository;
 
     @Autowired
@@ -70,6 +74,7 @@ class CoreNoteEventIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        noteTagRepository.deleteAll();
         noteRepository.deleteAll();
         projectionRepository.deleteAll();
         projectProjectionRepository.deleteAll();
@@ -296,7 +301,14 @@ class CoreNoteEventIntegrationTest {
     }
 
     private void sendCoreNote(UUID coreNoteId, long version, String title, String summary, UUID projectId, Map<String, Object> origin) {
+        sendCoreNote(coreNoteId, version, title, summary, projectId, origin, null);
+    }
+
+    private void sendCoreNote(UUID coreNoteId, long version, String title, String summary, UUID projectId, Map<String, Object> origin, List<String> tags) {
         var data = new java.util.LinkedHashMap<String, Object>();
+        if (tags != null) {
+            data.put("tags", tags);
+        }
         data.put("title", title);
         data.put("summary", summary);
         var event = new java.util.LinkedHashMap<String, Object>(Map.of(
@@ -333,5 +345,45 @@ class CoreNoteEventIntegrationTest {
             return values.size() >= count;
         });
         return values;
+    }
+
+    @Test
+    void thatACoreNoteWithTagsShouldResultIntoNoteWithTheNormalizedTagsInItsEvent() {
+        // given
+        var coreNoteId = UUID.randomUUID();
+
+        // when
+        sendCoreNote(coreNoteId, 0, "Owners meeting", "Roof will be renovated in May", null, null, List.of("Tax", " #home ", "tax"));
+
+        // then
+        var event = awaitRecord(NOTE_TOPIC);
+        var note = noteRepository.findBySourceAndSourceId(NoteSource.CORE, coreNoteId).orElseThrow();
+        assertThat(noteTagRepository.findByNoteId(note.id())).extracting(tag -> tag.tag())
+                .containsExactlyInAnyOrder("tax", "home");
+        assertThat(event.get("data").get("tags")).extracting(tag -> tag.asString()).containsExactly("home", "tax");
+    }
+
+    @Test
+    void thatANewerVersionOfACoreNoteShouldReplaceTheTagsUnlessTheNoteWasEdited() {
+        // given
+        var replaced = UUID.randomUUID();
+        var edited = UUID.randomUUID();
+        sendCoreNote(replaced, 0, "Owners meeting", "Roof will be renovated in May", null, null, List.of("tax"));
+        sendCoreNote(edited, 0, "Owners meeting", "Roof will be renovated in May", null, null, List.of("tax"));
+        awaitRecords(NOTE_TOPIC, 2);
+        var editedNote = noteRepository.findBySourceAndSourceId(NoteSource.CORE, edited).orElseThrow();
+        noteRepository.save(editedNote.toBuilder().edited(true).build());
+
+        // when
+        sendCoreNote(replaced, 1, "Owners meeting", "Roof will be renovated in May", null, null, List.of("home"));
+        sendCoreNote(edited, 1, "Owners meeting", "Roof will be renovated in May", null, null, List.of("home"));
+
+        // then
+        awaitRecord(NOTE_TOPIC);
+        var replacedNote = noteRepository.findBySourceAndSourceId(NoteSource.CORE, replaced).orElseThrow();
+        assertThat(noteTagRepository.findByNoteId(replacedNote.id())).extracting(tag -> tag.tag())
+                .containsExactly("home");
+        assertThat(noteTagRepository.findByNoteId(editedNote.id())).extracting(tag -> tag.tag())
+                .containsExactly("tax");
     }
 }

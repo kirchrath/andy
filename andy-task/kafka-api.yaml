@@ -74,12 +74,17 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - area
       - edited
       - priority
       - source
       - status
+      - tags
       - title
     TaskEventDto:
       type: object

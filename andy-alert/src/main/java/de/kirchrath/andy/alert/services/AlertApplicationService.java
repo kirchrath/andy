@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import de.kirchrath.andy.alert.dto.AlertDto;
 import de.kirchrath.andy.alert.dto.AlertListDto;
 import de.kirchrath.andy.alert.dto.AlertProjectUpdateDto;
+import de.kirchrath.andy.alert.dto.AlertTagsUpdateDto;
 import de.kirchrath.andy.alert.dto.AlertStatusDto;
 import de.kirchrath.andy.alert.dto.LifeAreaDto;
 
@@ -22,8 +23,8 @@ public class AlertApplicationService {
     }
 
     public AlertListDto listAlerts(
-            List<AlertStatusDto> statuses, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
-        return alertDomainService.listAlerts(statuses, areas, project, pageable);
+            List<AlertStatusDto> statuses, List<LifeAreaDto> areas, UUID project, String tag, Pageable pageable) {
+        return alertDomainService.listAlerts(statuses, areas, project, tag, pageable);
     }
 
     public AlertDto getAlert(UUID id) {
@@ -44,5 +45,13 @@ public class AlertApplicationService {
 
     public AlertDto reopenAlert(UUID id) {
         return alertDomainService.reopenAlert(id);
+    }
+
+    public List<String> listTags(List<LifeAreaDto> areas) {
+        return alertDomainService.listTags(areas);
+    }
+
+    public AlertDto updateAlertTags(UUID id, AlertTagsUpdateDto update) {
+        return alertDomainService.updateAlertTags(id, update);
     }
 }

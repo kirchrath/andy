@@ -44,6 +44,7 @@ nicht lesbare Events direkt im DLT. Die Core-DTOs werden aus `src/main/resources
 | `area` | `PERSONAL`, `WORK` (Lebensbereich) | Core-Event, danach **unveränderlich** (kein Update-Endpunkt ändert ihn, neuere Core-Versionen auch nicht) |
 | `projectId` | Projekt aus `andy-project` (optional, nur aus dem Bereich des Elements) | Core-Event; danach nur durch den Benutzer (`PUT /alerts/{id}/project`), neuere Core-Versionen ändern es nie |
 | `origin` | `source` (`MANUAL`, `MAIL`, `KAFKA`), bei E-Mails `from` und `subject`, bei Kafka Cluster (`from`) und Topic (`subject`) | Core-Event (`origin`), danach **unveränderlich**; fehlt bei Elementen aus der Zeit davor |
+| `tags` | Liste kurzer, kleingeschriebener Texte (höchstens 30 Zeichen) | Core-Event (höchstens 5 von der KI, normalisiert), danach vom Benutzer änderbar (`PUT /alerts/{id}/tags`); neuere Core-Versionen ersetzen sie nur bei unbearbeiteten Elementen (Warnungen: immer) |
 
 Für die Sortierung nach Schwere speichert der Service zusätzlich `severity_rank` (`CRITICAL` 0, `WARNING` 1,
 `INFO` 2), weil die Schwere selbst als Text gespeichert ist.
@@ -54,7 +55,9 @@ Spezifikation: [openapi.yaml](openapi.yaml). Veröffentlichte Events: [kafka-api
 
 | Methode und Pfad | Zweck |
 |---|---|
-| `GET /alerts?status=&status=&area=&page=&size=` | Liste, optional nach einem oder mehreren Status und nach Lebensbereich gefiltert; schwerste zuerst, dann neueste |
+| `GET /alerts?status=&status=&area=&page=&size=&tag=` | Liste, optional nach einem oder mehreren Status und nach Lebensbereich gefiltert; schwerste zuerst, dann neueste |
+| `GET /alerts/tags?area=` | Alle Tags der alerts der Bereiche (sortiert), als Vorschläge für die Tags |
+| `PUT /alerts/{id}/tags` | Tags der Warnung setzen (`{"tags": [...]}`, normalisiert; ohne Angabe werden sie entfernt) |
 | `GET /alerts/{id}` | Details (`404`, wenn unbekannt) |
 | `POST /alerts/{id}/acknowledge` | Bestätigen (`OPEN` → `ACKNOWLEDGED`; bereits bestätigt: unverändert; behoben: `409`) |
 | `POST /alerts/{id}/resolve` | Beheben (aus `OPEN` oder `ACKNOWLEDGED`; bereits behoben: unverändert) |

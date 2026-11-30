@@ -24,6 +24,7 @@ public class ProjectProjectionDomainService {
 
     private final ProjectProjectionRepository projectProjectionRepository;
     private final AppointmentRepository appointmentRepository;
+    private final AppointmentTags appointmentTags;
     private final JdbcAggregateTemplate aggregateTemplate;
     private final ProjectProjectionConverter projectProjectionConverter;
     private final AppointmentConverter appointmentConverter;
@@ -32,12 +33,14 @@ public class ProjectProjectionDomainService {
     public ProjectProjectionDomainService(
             ProjectProjectionRepository projectProjectionRepository,
             AppointmentRepository appointmentRepository,
+            AppointmentTags appointmentTags,
             JdbcAggregateTemplate aggregateTemplate,
             ProjectProjectionConverter projectProjectionConverter,
             AppointmentConverter appointmentConverter,
             ApplicationEventPublisher eventPublisher) {
         this.projectProjectionRepository = projectProjectionRepository;
         this.appointmentRepository = appointmentRepository;
+        this.appointmentTags = appointmentTags;
         this.aggregateTemplate = aggregateTemplate;
         this.projectProjectionConverter = projectProjectionConverter;
         this.appointmentConverter = appointmentConverter;
@@ -62,8 +65,8 @@ public class ProjectProjectionDomainService {
     }
 
     private void removeFromAppointments(ProjectEventDto event) {
-        appointmentRepository.findByProjectId(event.getId()).forEach(appointment -> {
-            var saved = appointmentRepository.save(appointment.toBuilder().projectId(null).build());
+        appointmentTags.load(appointmentRepository.findByProjectId(event.getId())).forEach(appointment -> {
+            var saved = appointmentRepository.save(appointment.toBuilder().projectId(null).build()).toBuilder().tags(appointment.tags()).build();
             eventPublisher.publishEvent(new AppointmentChangedEvent(appointmentConverter.toEventDto(saved)));
         });
     }

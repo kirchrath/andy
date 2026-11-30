@@ -10,6 +10,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
+import org.springframework.data.relational.core.query.Criteria;
+import org.springframework.data.relational.core.query.Query;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +43,8 @@ public class AppointmentDomainService {
 
     private final AppointmentRepository appointmentRepository;
     private final ProjectProjectionRepository projectProjectionRepository;
+    private final AppointmentTags appointmentTags;
+    private final JdbcAggregateTemplate aggregateTemplate;
     private final AppointmentConverter appointmentConverter;
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
@@ -47,11 +52,15 @@ public class AppointmentDomainService {
     public AppointmentDomainService(
             AppointmentRepository appointmentRepository,
             ProjectProjectionRepository projectProjectionRepository,
+            AppointmentTags appointmentTags,
+            JdbcAggregateTemplate aggregateTemplate,
             AppointmentConverter appointmentConverter,
             TimeProvider timeProvider,
             ApplicationEventPublisher eventPublisher) {
         this.appointmentRepository = appointmentRepository;
         this.projectProjectionRepository = projectProjectionRepository;
+        this.appointmentTags = appointmentTags;
+        this.aggregateTemplate = aggregateTemplate;
         this.appointmentConverter = appointmentConverter;
         this.timeProvider = timeProvider;
         this.eventPublisher = eventPublisher;
@@ -60,41 +69,39 @@ public class AppointmentDomainService {
     /** Upcoming appointments earliest first, past ones latest first. */
     @Transactional(readOnly = true)
     public AppointmentListDto listAppointments(
-            AppointmentPeriodDto period, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
+            AppointmentPeriodDto period, List<LifeAreaDto> areas, UUID project, String tag, Pageable pageable) {
         var now = timeProvider.now();
-        var lifeAreas = appointmentConverter.toAreas(areas);
-        var appointments = project == null
-                ? findAppointments(period, now, lifeAreas, pageable)
-                : findAppointmentsOfProject(period, now, lifeAreas, project, pageable);
-        return new AppointmentListDto(
-                appointments.map(appointmentConverter::toListItemDto).getContent(), appointments.getTotalPages(),
-                appointments.getTotalElements());
-    }
-
-    private Page<Appointment> findAppointments(
-            AppointmentPeriodDto period, OffsetDateTime now, Set<LifeArea> areas, Pageable pageable) {
-        return switch (period) {
-            case UPCOMING -> appointmentRepository.findByEffectiveEndGreaterThanEqualAndAreaIn(
-                    now, areas, page(pageable, EARLIEST_FIRST));
-            case PAST -> appointmentRepository.findByEffectiveEndLessThanAndAreaIn(
-                    now, areas, page(pageable, LATEST_FIRST));
-            case ALL -> appointmentRepository.findByAreaIn(areas, page(pageable, EARLIEST_FIRST));
+        var criteria = Criteria.where("area").in(appointmentConverter.toAreas(areas));
+        criteria = switch (period) {
+            case UPCOMING -> criteria.and("effectiveEnd").greaterThanOrEquals(now);
+            case PAST -> criteria.and("effectiveEnd").lessThan(now);
+            case ALL -> criteria;
         };
+        if (project != null) {
+            criteria = criteria.and("projectId").is(project);
+        }
+        if (tag != null) {
+            var ids = appointmentTags.idsOf(tag);
+            if (ids.isEmpty()) {
+                return new AppointmentListDto(List.of(), 0, 0);
+            }
+            criteria = criteria.and("id").in(ids);
+        }
+        var appointments = aggregateTemplate.findAll(
+                Query.query(criteria).sort(period == AppointmentPeriodDto.PAST ? LATEST_FIRST : EARLIEST_FIRST),
+                Appointment.class, PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
+        var items = appointmentTags.load(appointments.getContent()).stream()
+                .map(appointmentConverter::toListItemDto).toList();
+        return new AppointmentListDto(items, appointments.getTotalPages(), appointments.getTotalElements());
     }
 
-    private Page<Appointment> findAppointmentsOfProject(
-            AppointmentPeriodDto period, OffsetDateTime now, Set<LifeArea> areas, UUID project, Pageable pageable) {
-        return switch (period) {
-            case UPCOMING -> appointmentRepository.findByEffectiveEndGreaterThanEqualAndAreaInAndProjectId(
-                    now, areas, project, page(pageable, EARLIEST_FIRST));
-            case PAST -> appointmentRepository.findByEffectiveEndLessThanAndAreaInAndProjectId(
-                    now, areas, project, page(pageable, LATEST_FIRST));
-            case ALL -> appointmentRepository.findByAreaInAndProjectId(
-                    areas, project, page(pageable, EARLIEST_FIRST));
-        };
+    /** The tags of the appointments of the given areas, sorted, as suggestions for the tags of an appointment. */
+    @Transactional(readOnly = true)
+    public List<String> listTags(List<LifeAreaDto> areas) {
+        var appointments = appointmentRepository.findByAreaIn(appointmentConverter.toAreas(areas), Pageable.unpaged());
+        return appointmentTags.tagsOf(appointments.map(Appointment::id).getContent());
     }
 
-    /** All appointments overlapping the range, e.g. a month of the calendar. */
     @Transactional(readOnly = true)
     public AppointmentListDto listAppointmentsInRange(
             OffsetDateTime from, OffsetDateTime to, List<LifeAreaDto> areas, UUID project) {
@@ -104,8 +111,7 @@ public class AppointmentDomainService {
                         to, from, lifeAreas, EARLIEST_FIRST)
                 : appointmentRepository.findByStartLessThanAndEffectiveEndGreaterThanAndAreaInAndProjectId(
                         to, from, lifeAreas, project, EARLIEST_FIRST);
-        var items = found
-                .stream()
+        var items = appointmentTags.load(found).stream()
                 .map(appointmentConverter::toListItemDto)
                 .toList();
         return new AppointmentListDto(items, SINGLE_PAGE, items.size());
@@ -125,7 +131,7 @@ public class AppointmentDomainService {
             throw new AppointmentVersionConflictException(id, update.version(), appointment.version());
         }
         checkProject(appointment, update.projectId());
-        return save(appointmentConverter.applyUpdate(appointment, update));
+        return save(appointmentConverter.applyUpdate(appointment, update), update.tags());
     }
 
     public AppointmentDto cancelAppointment(UUID id) {
@@ -163,11 +169,15 @@ public class AppointmentDomainService {
     }
 
     private Appointment findAppointment(UUID id) {
-        return appointmentRepository.findById(id).orElseThrow(() -> new AppointmentNotFoundException(id));
+        return appointmentTags.load(appointmentRepository.findById(id).orElseThrow(() -> new AppointmentNotFoundException(id)));
     }
 
     private AppointmentDto save(Appointment appointment) {
-        var saved = appointmentRepository.save(appointment);
+        return save(appointment, appointment.tags());
+    }
+
+    private AppointmentDto save(Appointment appointment, List<String> tags) {
+        var saved = appointmentTags.replace(appointmentRepository.save(appointment), tags);
         eventPublisher.publishEvent(new AppointmentChangedEvent(appointmentConverter.toEventDto(saved)));
         return appointmentConverter.toDto(saved);
     }

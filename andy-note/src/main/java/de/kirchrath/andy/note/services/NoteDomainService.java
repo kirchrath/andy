@@ -9,6 +9,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
+import org.springframework.data.relational.core.query.Criteria;
+import org.springframework.data.relational.core.query.Query;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +40,8 @@ public class NoteDomainService {
 
     private final NoteRepository noteRepository;
     private final ProjectProjectionRepository projectProjectionRepository;
+    private final NoteTags noteTags;
+    private final JdbcAggregateTemplate aggregateTemplate;
     private final NoteConverter noteConverter;
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
@@ -44,35 +49,49 @@ public class NoteDomainService {
     public NoteDomainService(
             NoteRepository noteRepository,
             ProjectProjectionRepository projectProjectionRepository,
+            NoteTags noteTags,
+            JdbcAggregateTemplate aggregateTemplate,
             NoteConverter noteConverter,
             TimeProvider timeProvider,
             ApplicationEventPublisher eventPublisher) {
         this.noteRepository = noteRepository;
         this.projectProjectionRepository = projectProjectionRepository;
+        this.noteTags = noteTags;
+        this.aggregateTemplate = aggregateTemplate;
         this.noteConverter = noteConverter;
         this.timeProvider = timeProvider;
         this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
-    public NoteListDto listNotes(NoteStatusDto status, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
-        var pageRequest = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER);
-        var lifeAreas = noteConverter.toAreas(areas);
-        var notes = findNotes(status, lifeAreas, project, pageRequest);
-        return new NoteListDto(
-                notes.map(noteConverter::toListItemDto).getContent(), notes.getTotalPages(), notes.getTotalElements());
+    public NoteListDto listNotes(
+            NoteStatusDto status, List<LifeAreaDto> areas, UUID project, String tag, Pageable pageable) {
+        var criteria = Criteria.where("area").in(noteConverter.toAreas(areas));
+        if (status != null) {
+            criteria = criteria.and("status").is(noteConverter.toEntity(status));
+        }
+        if (project != null) {
+            criteria = criteria.and("projectId").is(project);
+        }
+        if (tag != null) {
+            var ids = noteTags.idsOf(tag);
+            if (ids.isEmpty()) {
+                return new NoteListDto(List.of(), 0, 0);
+            }
+            criteria = criteria.and("id").in(ids);
+        }
+        var notes = aggregateTemplate.findAll(
+                Query.query(criteria).sort(LIST_ORDER), Note.class,
+                PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
+        var items = noteTags.load(notes.getContent()).stream().map(noteConverter::toListItemDto).toList();
+        return new NoteListDto(items, notes.getTotalPages(), notes.getTotalElements());
     }
 
-    private Page<Note> findNotes(NoteStatusDto status, Set<LifeArea> areas, UUID project, Pageable pageable) {
-        if (project == null) {
-            return status == null
-                    ? noteRepository.findByAreaIn(areas, pageable)
-                    : noteRepository.findByStatusAndAreaIn(noteConverter.toEntity(status), areas, pageable);
-        }
-        return status == null
-                ? noteRepository.findByAreaInAndProjectId(areas, project, pageable)
-                : noteRepository.findByStatusAndAreaInAndProjectId(
-                        noteConverter.toEntity(status), areas, project, pageable);
+    /** The tags of the notes of the given areas, sorted, as suggestions for the tags of a note. */
+    @Transactional(readOnly = true)
+    public List<String> listTags(List<LifeAreaDto> areas) {
+        var notes = noteRepository.findByAreaIn(noteConverter.toAreas(areas), Pageable.unpaged());
+        return noteTags.tagsOf(notes.map(Note::id).getContent());
     }
 
     @Transactional(readOnly = true)
@@ -86,7 +105,7 @@ public class NoteDomainService {
             throw new NoteVersionConflictException(id, update.version(), note.version());
         }
         checkProject(note, update.projectId());
-        return save(noteConverter.applyUpdate(note, update));
+        return save(noteConverter.applyUpdate(note, update), update.tags());
     }
 
     public NoteDto archiveNote(UUID id) {
@@ -116,11 +135,15 @@ public class NoteDomainService {
     }
 
     private Note findNote(UUID id) {
-        return noteRepository.findById(id).orElseThrow(() -> new NoteNotFoundException(id));
+        return noteTags.load(noteRepository.findById(id).orElseThrow(() -> new NoteNotFoundException(id)));
     }
 
     private NoteDto save(Note note) {
-        var saved = noteRepository.save(note);
+        return save(note, note.tags());
+    }
+
+    private NoteDto save(Note note, List<String> tags) {
+        var saved = noteTags.replace(noteRepository.save(note), tags);
         eventPublisher.publishEvent(new NoteChangedEvent(noteConverter.toEventDto(saved)));
         return noteConverter.toDto(saved);
     }

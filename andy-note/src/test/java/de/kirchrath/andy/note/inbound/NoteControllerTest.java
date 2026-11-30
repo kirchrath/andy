@@ -21,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -29,6 +30,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import de.kirchrath.andy.note.config.TestcontainersConfig;
 import de.kirchrath.andy.note.data.entity.LifeArea;
 import de.kirchrath.andy.note.data.entity.Note;
+import de.kirchrath.andy.note.data.entity.NoteTag;
 import de.kirchrath.andy.note.data.entity.OriginSource;
 import de.kirchrath.andy.note.data.entity.NoteSource;
 import de.kirchrath.andy.note.data.entity.NoteStatus;
@@ -36,6 +38,7 @@ import de.kirchrath.andy.note.data.repository.CoreNoteProjectionRepository;
 import de.kirchrath.andy.note.data.entity.ProjectProjection;
 import de.kirchrath.andy.note.data.entity.ProjectStatus;
 import de.kirchrath.andy.note.data.repository.NoteRepository;
+import de.kirchrath.andy.note.data.repository.NoteTagRepository;
 import de.kirchrath.andy.note.data.repository.ProjectProjectionRepository;
 
 @SpringBootTest
@@ -50,6 +53,12 @@ class NoteControllerTest {
     private NoteRepository noteRepository;
 
     @Autowired
+    private NoteTagRepository noteTagRepository;
+
+    @Autowired
+    private JdbcAggregateTemplate aggregateTemplate;
+
+    @Autowired
     private CoreNoteProjectionRepository projectionRepository;
 
     @Autowired
@@ -57,6 +66,7 @@ class NoteControllerTest {
 
     @BeforeEach
     void setUp() {
+        noteTagRepository.deleteAll();
         noteRepository.deleteAll();
         projectionRepository.deleteAll();
         projectProjectionRepository.deleteAll();
@@ -413,5 +423,113 @@ class NoteControllerTest {
 
         // then
         result.andExpect(status().isNotFound());
+    }
+
+    @Test
+    void thatListingNotesByTagShouldResultIntoTheNotesWithThisTagOnly() throws Exception {
+        // given
+        var tagged = save("Tagged", NoteStatus.ACTIVE);
+        tag(tagged, "tax", "home");
+        var other = save("Tagged", NoteStatus.ACTIVE);
+        tag(other, "home");
+        save("Tagged", NoteStatus.ACTIVE);
+
+        // when / then
+        mockMvc.perform(get("/notes").param("tag", " #Tax ").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains(tagged.id().toString())))
+                .andExpect(jsonPath("$.items[0].tags").value(contains("home", "tax")))
+                .andExpect(jsonPath("$.totalCount").value(1));
+        mockMvc.perform(get("/notes").param("tag", "home").with(jwt()))
+                .andExpect(jsonPath("$.totalCount").value(2));
+    }
+
+    @Test
+    void thatListingNotesByAnUnknownTagShouldResultIntoAnEmptyList() throws Exception {
+        // given
+        tag(save("Tagged", NoteStatus.ACTIVE), "tax");
+
+        // when / then
+        mockMvc.perform(get("/notes").param("tag", "unknown").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.totalPages").value(0))
+                .andExpect(jsonPath("$.totalCount").value(0));
+    }
+
+    @Test
+    void thatListingNotesWithoutTagsShouldResultIntoEmptyTagLists() throws Exception {
+        // given
+        save("Tagged", NoteStatus.ACTIVE);
+
+        // when / then
+        mockMvc.perform(get("/notes").with(jwt()))
+                .andExpect(jsonPath("$.items[0].tags").isEmpty())
+                .andExpect(content().string(not(containsString(":null"))));
+    }
+
+    @Test
+    void thatListingTheTagsShouldResultIntoTheSortedTagsOfTheShownAreas() throws Exception {
+        // given
+        tag(save("Personal", NoteStatus.ACTIVE, LifeArea.PERSONAL), "home", "garden");
+        tag(save("Work", NoteStatus.ACTIVE, LifeArea.WORK), "tax", "home");
+
+        // when / then
+        mockMvc.perform(get("/notes/tags").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(contains("garden", "home", "tax")));
+        mockMvc.perform(get("/notes/tags").param("area", "WORK").with(jwt()))
+                .andExpect(jsonPath("$").value(contains("home", "tax")));
+    }
+
+    @Test
+    void thatUpdatingTheTagsOfNoteShouldResultIntoTheNormalizedTags() throws Exception {
+        // given
+        var note = save("Tagged", NoteStatus.ACTIVE);
+        tag(note, "old");
+
+        // when / then
+        mockMvc.perform(put("/notes/{id}", note.id()).with(jwt()).contentType(MediaType.APPLICATION_JSON).content(
+                        """
+                        {"title": "Owners meeting", "summary": "Roof", "version": 0, "tags": [" #Tax ", "TAX", "Home Office", ""]}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.tags").value(contains("home office", "tax")));
+        assertThat(noteTagRepository.findByNoteId(note.id())).extracting(tag -> tag.tag())
+                .containsExactlyInAnyOrder("tax", "home office");
+    }
+
+    @Test
+    void thatUpdatingNoteWithoutTagsShouldResultIntoNoTags() throws Exception {
+        // given
+        var note = save("Tagged", NoteStatus.ACTIVE);
+        tag(note, "old");
+
+        // when / then
+        mockMvc.perform(put("/notes/{id}", note.id()).with(jwt()).contentType(MediaType.APPLICATION_JSON).content(
+                        """
+                        {"title": "Owners meeting", "summary": "Roof", "version": 0}
+                        """))
+                .andExpect(jsonPath("$.data.tags").isEmpty());
+        assertThat(noteTagRepository.findByNoteId(note.id())).isEmpty();
+    }
+
+    @Test
+    void thatChangingTheStatusOfNoteShouldKeepItsTags() throws Exception {
+        // given
+        var note = save("Tagged", NoteStatus.ACTIVE);
+        tag(note, "tax");
+
+        // when / then
+        mockMvc.perform(post("/notes/{id}/archive", note.id()).with(jwt()))
+                .andExpect(jsonPath("$.data.tags").value(contains("tax")));
+        mockMvc.perform(get("/notes/{id}", note.id()).with(jwt()))
+                .andExpect(jsonPath("$.data.tags").value(contains("tax")));
+    }
+
+    private void tag(Note note, String... tags) {
+        for (var tag : tags) {
+            aggregateTemplate.insert(new NoteTag(null, note.id(), tag));
+        }
     }
 }

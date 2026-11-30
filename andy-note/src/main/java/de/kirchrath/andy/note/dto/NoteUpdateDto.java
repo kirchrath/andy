@@ -1,5 +1,6 @@
 package de.kirchrath.andy.note.dto;
 
+import java.util.List;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -15,5 +16,6 @@ public record NoteUpdateDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotBlank @Size(max = 500) String title,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotBlank @Size(max = 10_000) String summary,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID projectId,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 100) List<String> tags,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull Long version) {
 }

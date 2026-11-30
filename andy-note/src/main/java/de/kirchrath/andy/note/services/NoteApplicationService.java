@@ -21,8 +21,9 @@ public class NoteApplicationService {
         this.noteDomainService = noteDomainService;
     }
 
-    public NoteListDto listNotes(NoteStatusDto status, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
-        return noteDomainService.listNotes(status, areas, project, pageable);
+    public NoteListDto listNotes(
+            NoteStatusDto status, List<LifeAreaDto> areas, UUID project, String tag, Pageable pageable) {
+        return noteDomainService.listNotes(status, areas, project, tag, pageable);
     }
 
     public NoteDto getNote(UUID id) {
@@ -39,5 +40,9 @@ public class NoteApplicationService {
 
     public NoteDto restoreNote(UUID id) {
         return noteDomainService.restoreNote(id);
+    }
+
+    public List<String> listTags(List<LifeAreaDto> areas) {
+        return noteDomainService.listTags(areas);
     }
 }

@@ -72,7 +72,7 @@ public class AppointmentTags {
         var normalized = normalize(tags);
         appointmentTagRepository.deleteByAppointmentId(appointment.id());
         aggregateTemplate.insertAll(normalized.stream().map(tag -> new AppointmentTag(null, appointment.id(), tag)).toList());
-        return appointment.toBuilder().tags(normalized).build();
+        return appointment.toBuilder().tags(normalized.stream().sorted().toList()).build();
     }
 
     /** The ids of the appointments that have the tag. */

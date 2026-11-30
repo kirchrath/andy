@@ -72,7 +72,7 @@ public class AlertTags {
         var normalized = normalize(tags);
         alertTagRepository.deleteByAlertId(alert.id());
         aggregateTemplate.insertAll(normalized.stream().map(tag -> new AlertTag(null, alert.id(), tag)).toList());
-        return alert.toBuilder().tags(normalized).build();
+        return alert.toBuilder().tags(normalized.stream().sorted().toList()).build();
     }
 
     /** The ids of the alerts that have the tag. */

@@ -28,6 +28,7 @@ public class CoreAppointmentDomainService {
     private final ProjectProjectionRepository projectProjectionRepository;
     private final AppointmentRepository appointmentRepository;
     private final JdbcAggregateTemplate aggregateTemplate;
+    private final AppointmentTags appointmentTags;
     private final AppointmentConverter appointmentConverter;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -36,12 +37,14 @@ public class CoreAppointmentDomainService {
             ProjectProjectionRepository projectProjectionRepository,
             AppointmentRepository appointmentRepository,
             JdbcAggregateTemplate aggregateTemplate,
+            AppointmentTags appointmentTags,
             AppointmentConverter appointmentConverter,
             ApplicationEventPublisher eventPublisher) {
         this.projectionRepository = projectionRepository;
         this.projectProjectionRepository = projectProjectionRepository;
         this.appointmentRepository = appointmentRepository;
         this.aggregateTemplate = aggregateTemplate;
+        this.appointmentTags = appointmentTags;
         this.appointmentConverter = appointmentConverter;
         this.eventPublisher = eventPublisher;
     }
@@ -52,7 +55,8 @@ public class CoreAppointmentDomainService {
         if (projection.isEmpty()) {
             // The projection has no optimistic lock, so Spring Data cannot tell a new one from an existing one.
             aggregateTemplate.insert(new CoreAppointmentProjection(null, event.getId(), coreVersion));
-            publish(appointmentRepository.save(appointmentConverter.fromCore(event, usableProject(event))));
+            publish(appointmentTags.replace(
+                    appointmentRepository.save(appointmentConverter.fromCore(event, usableProject(event))), event.getData().getTags()));
             return;
         }
         if (projection.get().version() >= coreVersion) {
@@ -61,13 +65,14 @@ public class CoreAppointmentDomainService {
             return;
         }
         projectionRepository.save(projection.get().withVersion(coreVersion));
-        var appointment = appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, event.getId()).orElseThrow();
+        var appointment = appointmentTags.load(appointmentRepository.findBySourceAndSourceId(AppointmentSource.CORE, event.getId()).orElseThrow());
         if (appointment.edited()) {
             log.debug("Kept edited appointment {}; core appointment {} version {} is not applied", appointment.id(), event.getId(),
                     coreVersion);
             return;
         }
-        publish(appointmentRepository.save(appointmentConverter.applyCore(appointment, event, usableProject(event))));
+        publish(appointmentTags.replace(
+                appointmentRepository.save(appointmentConverter.applyCore(appointment, event, usableProject(event))), event.getData().getTags()));
     }
 
     /** A project that was rejected already (its event can overtake the one of the appointment) is not assigned. */

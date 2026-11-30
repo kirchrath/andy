@@ -11,3 +11,8 @@ stehen in [../AGENTS.md](../AGENTS.md#element-services), die Java-Regeln in
   Ganztägige Termine beginnen um 00:00 Ortszeit, `end` ist der letzte Tag. Eine zusätzliche Spalte `effective_end`
   (Ende, ohne Ende der Beginn, ganztägig das Ende des letzten Tages) trennt kommende von vergangenen Terminen
   (laufende zählen als kommend) und dient der Abfrage eines Zeitraums (`GET /appointments/range`).
+
+## Tags
+
+Siehe [Tags](../AGENTS.md#tags): Tabelle `appointment_tag` (`<Element>Tag`), `<Element>Tags` füllt die `@Transient`-Liste `tags` der Entität und
+ersetzt sie; `?tag=` filtert die Liste, `GET /appointments/tags` liefert Vorschläge.

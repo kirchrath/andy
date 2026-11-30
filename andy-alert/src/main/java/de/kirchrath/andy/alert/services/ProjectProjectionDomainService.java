@@ -24,6 +24,7 @@ public class ProjectProjectionDomainService {
 
     private final ProjectProjectionRepository projectProjectionRepository;
     private final AlertRepository alertRepository;
+    private final AlertTags alertTags;
     private final JdbcAggregateTemplate aggregateTemplate;
     private final ProjectProjectionConverter projectProjectionConverter;
     private final AlertConverter alertConverter;
@@ -32,12 +33,14 @@ public class ProjectProjectionDomainService {
     public ProjectProjectionDomainService(
             ProjectProjectionRepository projectProjectionRepository,
             AlertRepository alertRepository,
+            AlertTags alertTags,
             JdbcAggregateTemplate aggregateTemplate,
             ProjectProjectionConverter projectProjectionConverter,
             AlertConverter alertConverter,
             ApplicationEventPublisher eventPublisher) {
         this.projectProjectionRepository = projectProjectionRepository;
         this.alertRepository = alertRepository;
+        this.alertTags = alertTags;
         this.aggregateTemplate = aggregateTemplate;
         this.projectProjectionConverter = projectProjectionConverter;
         this.alertConverter = alertConverter;
@@ -62,8 +65,8 @@ public class ProjectProjectionDomainService {
     }
 
     private void removeFromAlerts(ProjectEventDto event) {
-        alertRepository.findByProjectId(event.getId()).forEach(alert -> {
-            var saved = alertRepository.save(alert.toBuilder().projectId(null).build());
+        alertTags.load(alertRepository.findByProjectId(event.getId())).forEach(alert -> {
+            var saved = alertRepository.save(alert.toBuilder().projectId(null).build()).toBuilder().tags(alert.tags()).build();
             eventPublisher.publishEvent(new AlertChangedEvent(alertConverter.toEventDto(saved)));
         });
     }

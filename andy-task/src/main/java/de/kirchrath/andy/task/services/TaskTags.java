@@ -72,7 +72,7 @@ public class TaskTags {
         var normalized = normalize(tags);
         taskTagRepository.deleteByTaskId(task.id());
         aggregateTemplate.insertAll(normalized.stream().map(tag -> new TaskTag(null, task.id(), tag)).toList());
-        return task.toBuilder().tags(normalized).build();
+        return task.toBuilder().tags(normalized.stream().sorted().toList()).build();
     }
 
     /** The ids of the tasks that have the tag. */

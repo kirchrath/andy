@@ -72,7 +72,7 @@ public class NoteTags {
         var normalized = normalize(tags);
         noteTagRepository.deleteByNoteId(note.id());
         aggregateTemplate.insertAll(normalized.stream().map(tag -> new NoteTag(null, note.id(), tag)).toList());
-        return note.toBuilder().tags(normalized).build();
+        return note.toBuilder().tags(normalized.stream().sorted().toList()).build();
     }
 
     /** The ids of the notes that have the tag. */
