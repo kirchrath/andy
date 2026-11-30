@@ -25,12 +25,32 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
 | **Datenbank** | **Eingebettetes PostgreSQL** (mitgeliefert, startet mit der App); ein Code und dieselben Migrationen für Server und lokal. |
 | **Anmeldung** | **Keine Anmeldung**; die App hört nur auf `127.0.0.1`, die Oberfläche öffnet mit einem **zufälligen Token je Start** (Schutz vor Zugriffen fremder Webseiten und Programme auf localhost). |
 | **Codebasis** | **Eine Codebasis, zwei Ausgaben:** die Services bleiben Module, die Serverausgabe startet sie getrennt (Kafka, Keycloak), die lokale bündelt sie in einem Prozess. |
+| **Hülle** | **Electron** (Fenster, Tray, Benachrichtigungen); startet das mitgelieferte Java-Programm und das eingebettete PostgreSQL als Begleitprozesse. |
+| **Systeme** | **macOS zuerst** (Apple Silicon und Intel); Windows und Linux folgen. |
+| **Updates** | **Automatische Prüfung mit Bestätigung** (signierte Versionen über einen Update-Kanal, z. B. GitHub Releases); vor der Datenbank-Migration wird automatisch gesichert. |
+| **Umfang der ersten Version** | **Kern mit KI-Einstellungen, E-Mail, Graph und fremde Kafka-Cluster als Quelle.** Der Import von Daten einer Serverinstallation ist **nicht** Teil der ersten Version (Wunsch offen, siehe unten). |
 | **KI** | **Eigener Schlüssel oder lokales Modell** (z. B. Ollama), **im Programm einstellbar** je Lebensbereich; Schlüssel im Schlüsselbund des Betriebssystems. |
 
 ## Folgen der Entscheidungen (zu klären und zu planen)
 
-- **Desktop-Hülle:** Fenster und Tray (auch Benachrichtigungen, wenn kein Browser-Tab offen ist), Autostart, Java-Laufzeit
-  mitliefern (z. B. `jlink`/`jpackage`) oder eine Hülle (Tauri/Electron) um den Prozess. Welche Hülle: offen.
+- **Electron als Hülle (macOS zuerst):**
+  - Der Hauptprozess startet **PostgreSQL** und das **Java-Programm** (`andy-local`, mit mitgelieferter `jlink`-Laufzeit), wartet
+    auf deren Bereitschaft (Gesundheitsprüfung), öffnet das Fenster und beendet beide beim Schließen (auch bei Absturz). Ein Tray-Symbol
+    bleibt auch ohne Fenster, **Benachrichtigungen** (Warnungen, Termine, neue Aufgaben) kommen über Electron und funktionieren auch,
+    wenn das Fenster geschlossen ist (Programm bleibt im Tray).
+  - **Token:** Der Hauptprozess erzeugt das Token je Start, gibt es dem Java-Programm (Umgebung oder Standardeingabe) und setzt es
+    in den Anfragen der Oberfläche (und des WebSockets) selbst in den Header; die Seite sieht das Token nie. Eine **zweite
+    Instanz** verhindert `requestSingleInstanceLock` (die zweite öffnet das Fenster der ersten).
+  - **Größe:** Electron (~150 MB) + Java-Laufzeit + PostgreSQL + Jars; je Architektur ein Build (Apple Silicon `arm64`, Intel `x64`)
+    oder ein „universal“-Paket (größer). Zielgröße und Startzeit sind zu messen.
+  - **macOS:** Signierung mit Apple-Entwicklerzertifikat und **Notarisierung** (Pflicht, sonst blockiert Gatekeeper), Entitlements für
+    Begleitprozesse; Schlüssel der KI im **Schlüsselbund** (Electron `safeStorage`), Verteilung als `.dmg`/`.zip`.
+  - **Dateiablage:** Daten und Eingangsordner liegen im Benutzerverzeichnis (`~/Library/Application Support/Andy`), der
+    überwachte Eingangsordner ist wählbar; macOS fragt beim ersten Zugriff auf Ordner um Erlaubnis.
+- **Updates (automatisch mit Bestätigung):** Die App prüft beim Start und regelmäßig auf neue Versionen (`electron-updater` mit
+  signierten Veröffentlichungen), zeigt „Neue Version, jetzt aktualisieren?“, beendet Java und PostgreSQL, **sichert die Datenbank
+  (Dump) vor der Migration**, installiert und startet neu. Flyway migriert beim Start; schlägt es fehl, bleibt die Sicherung
+  und die alte Version ist wiederherstellbar. Ein Update-Kanal und Signierschlüssel sind zu verwalten.
 - **Modularer Monolith:**
   - Die Services sind heute getrennte Maven-Projekte mit eigener `Application`, eigener Konfiguration und eigenen
     Flyway-Schemas; sie müssten als Module in **einer** Spring-Boot-Anwendung laufen (Bean-Namen, Konfiguration,
@@ -80,8 +100,10 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
 
 ## Offene Fragen
 
-- **Hülle und Plattformen:** Welche Hülle (jpackage allein, Tauri, Electron) und welche Systeme zuerst; Installer, Signierung
-  (Windows/macOS), Aktualisierung.
+- **macOS-Besonderheiten:** Apple-Entwicklerkonto, Signierung und Notarisierung in der Build-Kette; Intel und Apple Silicon (zwei
+  Pakete oder universal); Verhalten des Tray und der Benachrichtigungen (Berechtigung beim ersten Start).
+- **Windows und Linux später:** Installer, Signierung, Tray-Unterschiede; die Architektur soll nichts davon ausschließen.
+- **Import von Serverdaten:** nicht in der ersten Version; ob und wann (Dump der Schemas oder Export/Import je Service).
 - **PostgreSQL-Version und Update** (Dump/Einspielen bei neuer Hauptversion), Größe des Installers.
 - **Token:** Wie öffnet die Hülle die Oberfläche mit dem Token (Fenster, Standardbrowser), und was passiert bei einem zweiten
   Start der App (zweite Instanz verhindern).
@@ -89,4 +111,5 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
   Serverinstallation in die lokale Ausgabe.
 - **Kafka-Quellen** (fremde Cluster): bleiben als Client im Prozess möglich; ob sie lokal angeboten werden.
 - **Graph:** `andy-graph` liest die Events im Prozess (Ereignisbus); Neuaufbau aus der Datenbank beim Start.
-- **Umfang der ersten Version** und Reihenfolge der Umsetzung.
+- **Reihenfolge der Umsetzung** (zuerst die Schnittstellen Ereignisbus und Authentifizierung, dann `andy-local`, dann Hülle) und
+  Zuschnitt der ersten Version im Einzelnen.
