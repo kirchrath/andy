@@ -16,6 +16,8 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 |---|---|
 | **Datentrennung** | **Eigenes Postgres-Schema je Mandant und Service** (z. B. `andy_task_<tenant>`). Kein gemeinsames Schema mit `tenant_id`. |
 | **KI-Schnittstellen** | Konfiguriert der **Benutzer selbst** (Anbieter, Modell, Basis-URL, Schlüssel), nicht der Betreiber über Secrets. |
+| **Mandant** | **Erst Person, später Organisation:** zunächst ein Benutzer je Mandant, aber im Datenmodell sind **Benutzer und Mandant getrennt** (ein Mandant kann später mehrere Benutzer haben). |
+| **Einführung** | **Kein Pilot mit eigenen Instanzen:** gleich mandantenfähig bauen. |
 
 ## Folgen der Entscheidungen (zu klären und zu planen)
 
@@ -42,9 +44,14 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 
 ## Offene Fragen
 
-- **Wer ist ein Mandant?** Eine Person oder eine Organisation mit mehreren Benutzern (dann Rollen, Einladungen, geteilte
-  Projekte)? Das bestimmt das Datenmodell.
-- **Anmeldung:** ein Keycloak-Realm mit Mandanten-Claim, Keycloak Organizations oder ein Realm je Mandant.
+- **Anmeldung:** ein Keycloak-Realm mit Mandanten-Claim, Keycloak Organizations oder ein Realm je Mandant. Tendenz:
+  **Organizations**, weil ein Benutzer dort (als nicht verwaltetes Mitglied) in **mehreren** Organisationen sein kann; jede
+  Person bekäme beim Registrieren eine eigene Organisation als persönlichen Mandanten und könnte später in weitere
+  eingeladen werden. Die Organisation steht im Token (Scope `organization:<alias>` wählt eine aus); ein Mandantenwechsel im
+  Frontend ist eine neue Token-Anforderung. Noch zu prüfen: Verhalten und Claim-Format in der eingesetzten Keycloak-Version
+  (26.8.2).
+- **Organisationen später:** Rollen, Einladungen, geteilte Projekte und Elemente, wem etwas gehört, Benachrichtigungen je
+  Benutzer (wirkt auf das Datenmodell, deshalb Benutzer und Mandant von Anfang an trennen).
 - **Mandanten anlegen und löschen:** Ablauf (Schemas, Kafka-Daten, Graph), Export und Löschung nach DSGVO.
 - **Weitere Konfiguration je Mandant:** E-Mail-Konten (IMAP-Passwörter), fremde Kafka-Cluster, Outlook-Quelle (das Plugin
   schreibt heute in ein lokales Verzeichnis; für Dritte braucht es einen Upload-Endpunkt mit Token), Lebensbereiche.
@@ -52,6 +59,5 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
   Dauerlauf eines Mandanten auf Kosten der anderen).
 - **Betrieb:** Onboarding, Abrechnung und Tarife, Limits (Mails, Eingaben), Überwachung und Backups je Mandant,
   öffentliche TLS-Zertifikate statt step-ca, Datenschutz (AV-Vertrag, Hosting in der EU).
-- **Pilot:** Eine eigene Instanz je Kunde (ohne Code-Änderung) als Zwischenschritt, bis die Mandantenfähigkeit steht?
 - **Reihenfolge der Umsetzung:** zuerst Mandant im Token und im Event sowie das Schema-Routing im Service mit dem
   einfachsten Datenmodell (z. B. `andy-project`), dann die übrigen Services, dann KI-Konfiguration und Oberfläche.
