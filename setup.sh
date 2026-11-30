@@ -237,7 +237,7 @@ restart_outdated_services() {
 create_kafka_sources_secret() {
   local version=$1 yaml='app:
   sources:
-    clusters:' name servers area topic_pattern username password count=0
+    clusters:' name servers area topic_pattern username password mechanism module protocol choice count=0
   echo "Fremde Kafka-Cluster für andy-kafka (Warnungen aus deren dlt-Topics; leerer Name beendet die Eingabe):"
   while true; do
     read -r -p "  Name des Clusters (z. B. partner): " name
@@ -248,17 +248,33 @@ create_kafka_sources_secret() {
     read -r -p "  Lebensbereich (PERSONAL oder WORK): " area
     [[ "$area" =~ ^(PERSONAL|WORK)$ ]] || { echo "  Der Lebensbereich muss PERSONAL oder WORK sein."; continue; }
     read -r -p "  Topic-Muster (Regex, leer = alle Topics, die auf dlt enden): " topic_pattern
-    read -r -p "  Benutzer (SASL/PLAIN über TLS, leer = ohne Anmeldung): " username
+    read -r -p "  Benutzer (leer = ohne Anmeldung): " username
+    mechanism="" module="" protocol=""
+    if [[ -n "$username" ]]; then
+      read -r -p "  Anmeldeverfahren des Clusters (1 = SCRAM-SHA-512, 2 = SCRAM-SHA-256, 3 = PLAIN) [1]: " choice
+      case "${choice:-1}" in
+        1) mechanism=SCRAM-SHA-512 module=scram.ScramLoginModule ;;
+        2) mechanism=SCRAM-SHA-256 module=scram.ScramLoginModule ;;
+        3) mechanism=PLAIN module=plain.PlainLoginModule ;;
+        *) echo "  Bitte 1, 2 oder 3 eingeben."; continue ;;
+      esac
+      read -r -p "  Verbindung (1 = mit TLS, SASL_SSL; 2 = ohne TLS, SASL_PLAINTEXT) [1]: " choice
+      case "${choice:-1}" in
+        1) protocol=SASL_SSL ;;
+        2) protocol=SASL_PLAINTEXT ;;
+        *) echo "  Bitte 1 oder 2 eingeben."; continue ;;
+      esac
+      password="$(ask_secret "  Passwort")"
+    fi
     yaml+=$'\n'"      ${name}:"
     yaml+=$'\n'"        bootstrap-servers: \"$(json_escape "$servers")\""
     yaml+=$'\n'"        area: ${area}"
     [[ -n "$topic_pattern" ]] && yaml+=$'\n'"        topic-pattern: \"$(json_escape "$topic_pattern")\""
     if [[ -n "$username" ]]; then
-      password="$(ask_secret "  Passwort")"
       yaml+=$'\n'"        properties:"
-      yaml+=$'\n'"          security.protocol: SASL_SSL"
-      yaml+=$'\n'"          sasl.mechanism: PLAIN"
-      yaml+=$'\n'"          sasl.jaas.config: \"org.apache.kafka.common.security.plain.PlainLoginModule required username=\\\"$(json_escape "$username")\\\" password=\\\"$(json_escape "$password")\\\";\""
+      yaml+=$'\n'"          security.protocol: ${protocol}"
+      yaml+=$'\n'"          sasl.mechanism: ${mechanism}"
+      yaml+=$'\n'"          sasl.jaas.config: \"org.apache.kafka.common.security.${module} required username=\\\"$(json_escape "$(json_escape "$username")")\\\" password=\\\"$(json_escape "$(json_escape "$password")")\\\";\""
     fi
     count=$((count + 1))
   done
