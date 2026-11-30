@@ -33,7 +33,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 @Configuration
 @ConditionalOnProperty(prefix = "andy", name = "mode", havingValue = "server", matchIfMissing = true)
 @EnableKafka
-@EnableConfigurationProperties({TopicProperties.class, RetryProperties.class, GraphProperties.class, CorsProperties.class})
+@EnableConfigurationProperties(RetryProperties.class)
 public class KafkaConfig extends RetryTopicConfigurationSupport {
 
     private final TopicProperties topicProperties;
