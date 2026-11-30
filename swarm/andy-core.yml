@@ -1,6 +1,6 @@
 # andy-core backend.
 #
-# Build the image first (in andy-core/): ./mvnw package jib:dockerBuild
+# Build the image first (in the repository root): ./mvnw -pl andy-core -am package jib:dockerBuild
 # Deploy together with the other stack files:
 #   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml andy
 #

@@ -160,7 +160,7 @@ record TaskDataDto(String title, String description) {}
   (z. B. `andy-core/openapi.yaml`). Die Datei ist eingecheckt; aus ihr wird der Frontend-Wrapper generiert.
   - Der Test heißt **`GenerateOpenApiTest`** und liegt in einem **eigenen Quellverzeichnis `src/openapi/java`**
     (neben `src/main` und `src/test`).
-  - Er läuft **nur mit dem Maven-Profil `openapi`** (`./mvnw verify -Popenapi`); normale Testläufe verändern
+  - Er läuft **nur mit dem Maven-Profil `openapi`** (`./mvnw -pl <service> -am verify -Popenapi`); normale Testläufe verändern
     `openapi.yaml` nicht. Das Profil bindet `src/openapi/java` per `build-helper-maven-plugin` als Testquelle ein.
   - Titel, Version und Server stehen per `@OpenAPIDefinition` an `Application.java`: Titel z. B. `Andy Core API`,
     Version = Projekt-Version (`spring.application.version: @project.version@` in `application.yml`),
@@ -196,7 +196,7 @@ record TaskDataDto(String title, String description) {}
   KI-Anbieter liefert in Tests `ChatModelTestConfig` (ein gemocktes `ChatModel` für alle Bereiche).
 - **Zeitzone:** Tests dürfen nicht von der Zeitzone des Rechners abhängen (der Laptop läuft auf Europe/Berlin, CI und
   Container oft auf UTC). Erwartete Zeitpunkte in der Server-Zeitzone berechnen (`ZoneId.systemDefault()`) oder als
-  Instant vergleichen; prüfen mit `JAVA_TOOL_OPTIONS=-Duser.timezone=Europe/Berlin ./mvnw verify`.
+  Instant vergleichen; prüfen mit `JAVA_TOOL_OPTIONS=-Duser.timezone=Europe/Berlin ./mvnw -pl <service> -am verify`.
 - Jeder Test folgt den drei Sektionen **given / when / then**, jeweils als Kommentar markiert:
 
 ```java

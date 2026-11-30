@@ -151,8 +151,8 @@ Doppelpunkt macht die Datei kaputt.
 ## Entwicklung
 
 ```bash
-cd andy-mail
-./mvnw verify               # bauen, testen (GreenMail per Testcontainers), Coverage prüfen
-./mvnw verify -Popenapi     # openapi.yaml und kafka-api.yaml (samt Kopie für andy-core) neu erzeugen
-./mvnw package jib:dockerBuild
+# aus dem Hauptverzeichnis des Repositorys
+./mvnw -pl andy-mail -am verify               # bauen, testen (GreenMail per Testcontainers), Coverage prüfen
+./mvnw -pl andy-mail -am verify -Popenapi     # openapi.yaml und kafka-api.yaml (samt Kopie für andy-core) neu erzeugen
+./mvnw -pl andy-mail -am package jib:dockerBuild
 ```

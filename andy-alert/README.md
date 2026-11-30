@@ -82,8 +82,8 @@ Wird ein Projekt abgelehnt, verliert jedes Element es (ohne `edited`; archiviert
 ## Entwicklung
 
 ```bash
-cd andy-alert
-./mvnw verify               # bauen, testen, Coverage prüfen
-./mvnw verify -Popenapi     # openapi.yaml und kafka-api.yaml neu erzeugen
-./mvnw package jib:dockerBuild
+# aus dem Hauptverzeichnis des Repositorys
+./mvnw -pl andy-alert -am verify               # bauen, testen, Coverage prüfen
+./mvnw -pl andy-alert -am verify -Popenapi     # openapi.yaml und kafka-api.yaml neu erzeugen
+./mvnw -pl andy-alert -am package jib:dockerBuild
 ```

@@ -51,10 +51,10 @@ fi
 build_backend() {
   local backend=$1
   if [[ "$skip_tests" == true ]]; then
-    (cd "$backend" && ./mvnw -B package jib:dockerBuild -DskipTests)
+    ./mvnw -B -pl "$backend" -am package jib:dockerBuild -DskipTests
   else
     # verify also checks the coverage of 100 %.
-    (cd "$backend" && ./mvnw -B verify jib:dockerBuild)
+    ./mvnw -B -pl "$backend" -am verify jib:dockerBuild
   fi
 }
 

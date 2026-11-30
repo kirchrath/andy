@@ -202,11 +202,11 @@ sendet; die Abbildung erledigen `<Typ>ElementConverter`/`<Typ>ElementMapper`.
 **Kafka-Nachrichten:** je Typ `<Typ>EventDto(id, audit, data)` mit `data: <Typ>EventDataDto` (Felder wie oben,
 **ohne** Originaltext); `id` und `audit` stammen vom `OutboundEvent`. Alle Events implementieren das sealed
 Interface `ElementEventDto`. Die Schemas aller Nachrichten stehen in **`andy-core/kafka-api.yaml`** (erzeugt mit
-`./mvnw verify -Popenapi`). Topics `andy_core_task`, `andy_core_alert`,
+`./mvnw -pl andy-core -am verify -Popenapi`). Topics `andy_core_task`, `andy_core_alert`,
 `andy_core_appointment`, `andy_core_invoice`, `andy_core_contract`, `andy_core_note` (Anlage beim ersten
 Schreiben; ACL für `andy-core` auf `andy_core_*` besteht bereits).
 
-**Stack** (`swarm/andy-core.yml`, Image per `./mvnw package jib:dockerBuild`, Version über `ANDY_CORE_VERSION`):
+**Stack** (`swarm/andy-core.yml`, Image per `./mvnw -pl andy-core -am package jib:dockerBuild`, Version über `ANDY_CORE_VERSION`):
 
 - Erreichbar **nur über Traefik** unter `https://andy.internal/api/andy-core` (StripPrefix), kein veröffentlichter
   Port; Profil `prod`.

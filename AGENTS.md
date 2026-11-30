@@ -65,6 +65,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | `andy-project` | **Projekte:** Sammler je Lebensbereich (Status vorgeschlagen/aktiv/archiviert/abgelehnt); legt Projekte manuell an, bestätigt oder lehnt Vorschläge der KI ab und veröffentlicht jede Änderung auf `andy_project_project`; liest Vorschläge von `andy_core_project`. | [andy-project/README.md](andy-project/README.md) |
 | `andy-kafka` | **Quelle Kafka:** liest die `dlt`-Topics fremder Kafka-Cluster (mehrere, je Cluster ein Lebensbereich, im Frontend ein-/ausschaltbar) und veröffentlicht jede Nachricht auf `andy_kafka_alert`; `andy-alert` legt daraus **direkt** (ohne `andy-core`) Warnungen an. | [andy-kafka/README.md](andy-kafka/README.md) |
 | `andy-graph` | **Graph:** liest die Events der Element-Services und von `andy-project` und hält daraus einen Graphen (Knoten: Aufgaben, Notizen, Termine, Warnungen, Projekte, Tags und Tage je Lebensbereich; Kanten: Projekt, Tag, Tag des Datums); `GET /graph` mit Filtern und Knotenlimit; veröffentlicht nichts. | [andy-graph/README.md](andy-graph/README.md) |
+| `andy-platform` | **Bibliothek, kein Service:** gemeinsame Bausteine von Server- und lokaler Ausgabe (Modus, später Ereignisbus, Authentifizierung, Konfiguration); kein Port, kein Image. | [andy-platform/README.md](andy-platform/README.md) |
 | `andy-mail` | **Quelle E-Mail:** holt neue E-Mails der konfigurierten IMAP-Konten (TLS, nur lesend) und veröffentlicht sie auf `andy_mail_email`; keine REST-Endpunkte. | [andy-mail/README.md](andy-mail/README.md) |
 
 ## Grundprinzipien
@@ -91,7 +92,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 |---|---|
 | Sprache | Java **25** |
 | Framework | Spring Boot **4.1.1 oder neuer** |
-| Build-Tool | **Maven** (mit Maven Wrapper `mvnw`) |
+| Build-Tool | **Maven** (Maven Wrapper `mvnw` im Hauptverzeichnis, ein Reaktor aus `pom.xml` mit allen Modulen) |
 | Basispaket / groupId | `de.kirchrath.andy` |
 | Datenbank | **PostgreSQL** |
 | Persistenz / ORM | **Spring Data JDBC**, Entities sind **Records** |
@@ -113,8 +114,10 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
   - Jedes Backend liegt in einem **eigenen Ordner auf oberster Ebene**, benannt nach dem Service (z. B. `andy-core/`).
   - **Benennung:** `artifactId` = Ordnername (z. B. `andy-core`), Java-Paket = `de.kirchrath.andy.` + Service-Name
     ohne `andy-` (z. B. `de.kirchrath.andy.core`).
-  - Jedes Backend ist ein **unabhängiges Maven-Projekt** mit eigener `pom.xml` und eigenem `mvnw`
-    (keine Parent-POM, keine Multi-Modul-Struktur).
+  - Jedes Backend ist ein **Maven-Modul mit eigener `pom.xml`** (Parent ist Spring Boot, keine gemeinsame Parent-POM). Die
+    `pom.xml` im Hauptverzeichnis fasst alle Module zu einem **Reaktor** zusammen; gebaut wird mit dem **einen** `mvnw` im
+    Hauptverzeichnis: `./mvnw -pl andy-task -am verify` baut den Service und die Module, die er braucht (z. B. `andy-platform`,
+    das, was Server- und lokale Ausgabe gemeinsam haben, siehe [LOCAL.md](LOCAL.md)). Services haben keinen eigenen `mvnw`.
   - Jedes Backend bekommt einen **eigenen festen Port** (siehe [Services & Ports](#services--ports)),
     damit alle Services lokal gleichzeitig laufen können.
   - Neue Backends in der Port-Tabelle, der Repository-Struktur und im Stack eintragen.
@@ -302,6 +305,7 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ├── andy-mail/       # Quelle E-Mail: holt neue E-Mails per IMAP, Port 7086
 ├── andy-kafka/      # Quelle Kafka: liest dlt-Topics fremder Cluster, Port 7088
 ├── andy-graph/      # Graph: Elemente, Projekte, Tags und Tage als Knoten, aus den Events der Services, Port 7089
+├── andy-platform/   # Bibliothek (kein Service): Modus und Schnittstellen, die Server- und lokale Ausgabe gemeinsam haben
 ├── <backend-name>/  # Weitere Backends nach demselben Muster
 ├── e2e/             # E2E-Tests (Playwright) mit eigener Test-Umgebung (Docker Compose)
 └── frontend/        # React-Frontend (Vite, npm, nginx-Image: Dockerfile, nginx/)
@@ -325,16 +329,16 @@ dort in `BACKENDS` eintragen).
 Backends (Beispiel `andy-core`, benötigt Java 25 und Docker für Testcontainers):
 
 ```bash
-cd andy-core
+# im Hauptverzeichnis des Repositorys
 
-# Bauen, testen, Coverage prüfen
-./mvnw verify
+# Bauen, testen, Coverage prüfen (Service und die Module, die er braucht)
+./mvnw -pl andy-core -am verify
 
 # OpenAPI-Spezifikation neu erzeugen (schreibt andy-core/openapi.yaml)
-./mvnw verify -Popenapi
+./mvnw -pl andy-core -am verify -Popenapi
 
 # Docker-Image lokal bauen (Jib) -> andy-core:<version> und andy-core:latest
-./mvnw package jib:dockerBuild
+./mvnw -pl andy-core -am package jib:dockerBuild
 ```
 
 Lokal starten: Profil `local` ist Standard; das DB-Passwort kommt aus der Umgebungsvariable

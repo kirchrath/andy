@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+        Aggregates the modules for one build with the Maven wrapper of this directory, e.g.
+        ./mvnw -pl andy-task -am verify (the service and the modules it needs). It is no parent: every module has its own
+        pom.xml and version.
+    -->
+    <groupId>de.kirchrath.andy</groupId>
+    <artifactId>andy</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>andy</name>
+
+    <modules>
+        <module>andy-platform</module>
+        <module>andy-core</module>
+        <module>andy-task</module>
+        <module>andy-alert</module>
+        <module>andy-note</module>
+        <module>andy-appointment</module>
+        <module>andy-project</module>
+        <module>andy-mail</module>
+        <module>andy-kafka</module>
+        <module>andy-graph</module>
+    </modules>
+</project>

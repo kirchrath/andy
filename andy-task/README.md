@@ -92,7 +92,7 @@ Wird ein Projekt abgelehnt, verliert jedes Element es (ohne `edited`; archiviert
 ## Betrieb
 
 - **Stack:** [`swarm/andy-task.yml`](../swarm/andy-task.yml), Image `andy-task:${ANDY_TASK_VERSION}`
-  (`./mvnw package jib:dockerBuild`), Traefik leitet `/api/andy-task` (ohne Präfix) an Port 7082 weiter.
+  (`./mvnw -pl andy-task -am package jib:dockerBuild`), Traefik leitet `/api/andy-task` (ohne Präfix) an Port 7082 weiter.
   Schritte siehe [README](../README.md).
 - **Secrets:** `andy_db_password` (`spring.datasource.password`) und `kafka_andy_task_password` (`app.kafka.password`).
 - **Kafka:** Benutzer `andy-task`; liest `andy_core_task`, `andy_project_project` (Kopie der Projekte), `andy_task_project_retry`, `andy_task_task_retry` und `andy_task_dlt`, schreibt
@@ -102,10 +102,10 @@ Wird ein Projekt abgelehnt, verliert jedes Element es (ohne `edited`; archiviert
 ## Entwicklung
 
 ```bash
-cd andy-task
-./mvnw verify               # bauen, testen, Coverage prüfen
-./mvnw verify -Popenapi     # openapi.yaml und kafka-api.yaml neu erzeugen
-./mvnw package jib:dockerBuild
+# aus dem Hauptverzeichnis des Repositorys
+./mvnw -pl andy-task -am verify               # bauen, testen, Coverage prüfen
+./mvnw -pl andy-task -am verify -Popenapi     # openapi.yaml und kafka-api.yaml neu erzeugen
+./mvnw -pl andy-task -am package jib:dockerBuild
 ```
 
 ## Offen (_TODO_)
