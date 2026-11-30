@@ -18,6 +18,7 @@ export * from './ProjectCatalogStore';
 export * from './ProjectElementsStore';
 export * from './ProjectListStore';
 export * from './ProjectStore';
+export * from './SettingsStore';
 export * from './RootStore';
 export * from './StoresContext';
 export * from './StoresProvider';

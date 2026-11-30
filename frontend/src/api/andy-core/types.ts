@@ -11,3 +11,9 @@ export type AndyElementTypeDto = Schemas['AndyElementTypeDto'];
 export type InboundEventStatusDto = Schemas['InboundEventStatusDto'];
 export type InboundEventSourceDto = Schemas['InboundEventSourceDto'];
 export type LifeAreaDto = Schemas['LifeAreaDto'];
+
+export type AiSettingListDto = Schemas['AiSettingListDto'];
+export type AiSettingListItemDto = Schemas['AiSettingListItemDto'];
+export type AiSettingDataDto = Schemas['AiSettingDataDto'];
+export type AiProviderTypeDto = Schemas['AiProviderTypeDto'];
+export type AiTestResultDto = Schemas['AiTestResultDto'];

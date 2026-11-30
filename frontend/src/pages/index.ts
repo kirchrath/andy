@@ -24,3 +24,4 @@ export * from './SeverityTag';
 export * from './TaskDetailPage';
 export * from './TaskListPage';
 export * from './taskDates';
+export * from './SettingsPage';

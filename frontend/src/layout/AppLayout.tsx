@@ -5,6 +5,7 @@ import { useAuth } from 'react-oidc-context';
 import { Link, Outlet, useNavigate } from 'react-router';
 
 import { changeLanguage, LANGUAGES, type Language } from '../i18n';
+import { isLocalMode } from '../auth';
 import { alertPath, appointmentPath, AREAS, PATHS, QUICK_INPUT_ICON, taskPath } from '../navigation';
 import { readPreference, STORAGE_KEYS, writePreference } from '../services';
 import { useStores } from '../stores';
@@ -112,12 +113,14 @@ export function AppLayout() {
         },
         {
           title: t('navigation.areas'),
-          items: AREAS.map(({ area, icon: Icon, available }) => ({
-            to: PATHS[area],
-            label: t(`navigation.${area}`),
-            icon: <Icon size={ICON_SIZE} aria-hidden="true" />,
-            ...(available ? {} : { tag: t('navigation.soon') }),
-          })),
+          items: AREAS.filter(({ area }) => area !== 'settings' || isLocalMode()).map(
+            ({ area, icon: Icon, available }) => ({
+              to: PATHS[area],
+              label: t(`navigation.${area}`),
+              icon: <Icon size={ICON_SIZE} aria-hidden="true" />,
+              ...(available ? {} : { tag: t('navigation.soon') }),
+            }),
+          ),
         },
       ]}
       collapsed={collapsed}

@@ -7,6 +7,7 @@ import {
   createAndyCorePushConnector,
   createAndyGraphClient,
   createAndyKafkaClient,
+  createAndyMailClient,
   createAndyNoteClient,
   createAndyNotePushConnector,
   createAndyProjectClient,
@@ -15,7 +16,7 @@ import {
   createAndyTaskPushConnector,
   type TokenSource,
 } from '../api';
-import { browserNotifier } from '../services';
+import { browserNotifier, shellBridge } from '../services';
 import { RootStore } from './RootStore';
 import { translate } from './translate';
 
@@ -35,6 +36,8 @@ export function createRootStore(tokenSource: TokenSource, env: ImportMetaEnv = i
     connectAndyProjectPush: createAndyProjectPushConnector(env.VITE_ANDY_PROJECT_URL, tokenSource),
     andyKafkaClient: createAndyKafkaClient(env.VITE_ANDY_KAFKA_URL, tokenSource),
     andyGraphClient: createAndyGraphClient(env.VITE_ANDY_GRAPH_URL, tokenSource),
+    andyMailClient: createAndyMailClient(env.VITE_ANDY_MAIL_URL, tokenSource),
+    shell: shellBridge(),
     notifier: browserNotifier,
     translate,
   });

@@ -25,6 +25,7 @@ import {
   ProjectListPage,
   ProjectNewPage,
   QuickInputPage,
+  SettingsPage,
   TaskDetailPage,
   TaskListPage,
 } from './pages';
@@ -45,6 +46,7 @@ export const routes: RouteObject[] = [
       { path: ALERT_PATH, element: <AlertDetailPage /> },
       { path: PATHS.kafka, element: <KafkaSourcesPage /> },
       { path: PATHS.graph, element: <GraphPage /> },
+      { path: PATHS.settings, element: <SettingsPage /> },
       { path: PATHS.calendar, element: <AppointmentsPage /> },
       { path: APPOINTMENT_PATH, element: <AppointmentDetailPage /> },
       ...AREAS.filter(({ available }) => !available).map((definition) => ({

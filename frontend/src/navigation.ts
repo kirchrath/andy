@@ -4,6 +4,7 @@ import {
   FolderKanban,
   Network,
   RadioTower,
+  Settings,
   ShoppingCart,
   SquareCheck,
   SquarePen,
@@ -25,6 +26,7 @@ export const PATHS = {
   alerts: '/alerts',
   kafka: '/kafka',
   graph: '/graph',
+  settings: '/settings',
 } as const;
 
 export type Area = Exclude<keyof typeof PATHS, 'quickInput'>;
@@ -82,4 +84,6 @@ export const AREAS: readonly AreaDefinition[] = [
   { area: 'alerts', icon: TriangleAlert, available: true },
   { area: 'kafka', icon: RadioTower, available: true },
   { area: 'graph', icon: Network, available: true },
+  /** Only in the local edition (see `isLocalMode`): there the user sets up the AI and the email sources. */
+  { area: 'settings', icon: Settings, available: true },
 ];

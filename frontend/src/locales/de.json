@@ -20,7 +20,8 @@
     "alerts": "Warnungen",
     "kafka": "Kafka-Quellen",
     "projects": "Projekte",
-    "graph": "Graph"
+    "graph": "Graph",
+    "settings": "Einstellungen"
   },
   "language": {
     "label": "Sprache",
@@ -539,5 +540,62 @@
     "inactive": "nicht mehr aktuell",
     "open": "Details öffnen",
     "filterBy": "Nach diesem filtern"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "lead": "Einstellungen der lokalen Andy-Anwendung: die KI, die deine Eingaben auswertet, und die E-Mail-Quellen.",
+    "save": "Speichern",
+    "test": "Verbindung testen",
+    "testOk": "Die Verbindung funktioniert.",
+    "testFailed": "Die Verbindung schlägt fehl: {{reason}}",
+    "loadError": "Die Einstellungen konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "actionFailed": "Die Änderung konnte nicht gespeichert werden.",
+    "ai": {
+      "title": "KI",
+      "lead": "Welche KI wertet die Eingaben eines Lebensbereichs aus? Ein lokales Modell (Ollama) oder ein Anbieter mit eigenem Schlüssel.",
+      "noAnalysis": "Für mindestens einen Lebensbereich ist keine KI eingestellt. Ohne KI-Einstellung werden Eingaben dieses Bereichs nicht analysiert.",
+      "formLabel": "KI für {{area}}",
+      "missing": "Noch keine KI eingestellt.",
+      "type": "Anbieter",
+      "types": {
+        "OLLAMA": "Ollama (lokales Modell)",
+        "ANTHROPIC": "Anthropic",
+        "OPENAI": "OpenAI oder kompatibel"
+      },
+      "baseUrl": "Adresse",
+      "baseUrlHelp": "leer: Standardadresse des Anbieters",
+      "model": "Modell",
+      "modelMissing": "Bitte ein Modell angeben.",
+      "apiKey": "API-Schlüssel",
+      "apiKeySet": "gespeichert, leer lassen zum Behalten",
+      "apiKeyHelp": "Der Schlüssel wird im Schlüsselbund deines Systems abgelegt, nicht in Andys Datenbank."
+    },
+    "mail": {
+      "title": "E-Mail",
+      "lead": "Postfächer, die Andy per IMAP liest, und Ordner, aus denen Andy E-Mails als Textdateien übernimmt.",
+      "accounts": "Postfächer",
+      "noAccounts": "Es ist kein Postfach eingerichtet.",
+      "noPassword": "Kein Passwort hinterlegt",
+      "edit": "{{name}} bearbeiten",
+      "test": "{{name}} testen",
+      "delete": "{{name}} löschen",
+      "accountForm": "Postfach einrichten",
+      "name": "Name",
+      "nameHelp": "Buchstaben, Ziffern, - und _ (bis 50 Zeichen)",
+      "username": "Benutzer (Adresse)",
+      "host": "IMAP-Server",
+      "port": "Port",
+      "folder": "Ordner",
+      "password": "Passwort",
+      "passwordHelp": "Ein App-Passwort. Es wird im Schlüsselbund deines Systems abgelegt; leer lassen zum Behalten.",
+      "invalid": "Bitte Name, Benutzer, Server, Port und Ordner prüfen.",
+      "directories": "Eingangsordner",
+      "directoriesLead": "Textdateien (*.txt) in diesen Ordnern werden als E-Mails übernommen, z. B. vom Outlook-Plugin.",
+      "noDirectories": "Es ist kein Eingangsordner eingerichtet.",
+      "deleteDirectory": "Ordner {{name}} entfernen",
+      "directoryForm": "Eingangsordner einrichten",
+      "path": "Pfad"
+    }
   }
 }
