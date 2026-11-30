@@ -17,5 +17,12 @@
     "noUnusedParameters": true,
     "noPropertyAccessFromIndexSignature": true
   },
-  "include": ["environment", "tests", "playwright.config.ts", "eslint.config.js"]
+  "include": [
+    "environment",
+    "tests",
+    "tests-local",
+    "playwright.config.ts",
+    "playwright.local.config.ts",
+    "eslint.config.js"
+  ]
 }

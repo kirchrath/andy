@@ -11,7 +11,8 @@
     "env:up": "node environment/up.ts",
     "env:down": "node environment/down.ts",
     "lint": "tsc --noEmit && eslint . && prettier --check .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test:local": "playwright test -c playwright.local.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
