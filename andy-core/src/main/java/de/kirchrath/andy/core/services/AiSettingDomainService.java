@@ -15,6 +15,7 @@ import de.kirchrath.andy.core.dto.AiSettingListDto;
 import de.kirchrath.andy.core.dto.AiTestResultDto;
 import de.kirchrath.andy.core.dto.LifeAreaDto;
 import de.kirchrath.andy.core.data.entity.LifeArea;
+import de.kirchrath.andy.core.outbound.AiTestClient;
 import de.kirchrath.andy.core.outbound.AreaChatClients;
 
 /** The AI settings of the local edition: which provider analyzes the inputs of which life area. */
@@ -29,6 +30,7 @@ public class AiSettingDomainService {
     private final AiSecrets aiSecrets;
     private final AreaChatClients areaChatClients;
     private final AiTestProperties aiTestProperties;
+    private final AiTestClient aiTestClient;
 
     public AiSettingDomainService(
             AiSettingRepository aiSettingRepository,
@@ -36,13 +38,15 @@ public class AiSettingDomainService {
             LifeAreaConverter lifeAreaConverter,
             AiSecrets aiSecrets,
             AreaChatClients areaChatClients,
-            AiTestProperties aiTestProperties) {
+            AiTestProperties aiTestProperties,
+            AiTestClient aiTestClient) {
         this.aiSettingRepository = aiSettingRepository;
         this.aiSettingConverter = aiSettingConverter;
         this.lifeAreaConverter = lifeAreaConverter;
         this.aiSecrets = aiSecrets;
         this.areaChatClients = areaChatClients;
         this.aiTestProperties = aiTestProperties;
+        this.aiTestClient = aiTestClient;
     }
 
     @Transactional(readOnly = true)
@@ -72,12 +76,10 @@ public class AiSettingDomainService {
     /** Asks the provider of the area something small, to show the user whether the setting works. */
     public AiTestResultDto testAiSetting(LifeAreaDto areaDto) {
         try {
-            var answer = areaChatClients.of(lifeAreaConverter.toEntity(areaDto))
-                    .prompt()
-                    .user(aiTestProperties.prompt())
-                    .call()
-                    .content();
-            return new AiTestResultDto(true, answer == null ? "" : answer);
+            // The client is looked up here, inside the transaction; only the call itself waits for the provider.
+            var client = areaChatClients.of(lifeAreaConverter.toEntity(areaDto));
+            return new AiTestResultDto(
+                    true, aiTestClient.ask(client, aiTestProperties.prompt(), aiTestProperties.timeout()));
         } catch (RuntimeException exception) {
             return new AiTestResultDto(false, String.valueOf(exception.getMessage()));
         }

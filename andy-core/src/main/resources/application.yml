@@ -81,6 +81,7 @@ app:
   ai-test:
     # Sent by the connection test of an AI setting (local edition).
     prompt: Reply with the single word OK.
+    timeout: 20s
   cors:
     allowed-origins:
   websocket:
