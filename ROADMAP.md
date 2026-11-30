@@ -161,6 +161,9 @@ Weitere offene Punkte (_TODO_, nicht ohne Auftrag umsetzen):
 
 - **Firefox meldet „Nicht sicher“** für `https://andy.internal`, obwohl das Root-Zertifikat importiert ist und die
   Kette mit `openssl s_client` als `0 (ok)` geprüft wird. Ursache noch unklar.
+- **E-Mails stärker filtern:** Aus E-Mails entstehen sehr viele Notizen. Die Eingangs-Mails sollen sich gezielter filtern
+  lassen (z. B. nach Absender, Betreff oder Konto, auch ausschließen), bevor `andy-core` sie analysiert. Umfang und Ort des
+  Filters (`andy-mail`, `andy-core` oder Frontend-Einstellung) sind noch zu klären.
 
 Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschläge zur Auswahl vorlegen (siehe
 [Grundprinzip 3](AGENTS.md#grundprinzipien)).
