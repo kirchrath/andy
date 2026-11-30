@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { findEntry, loadAllEntries } from './findEntry.ts';
 import { openNavigation, signIn } from './signIn.ts';
 import { submitInput } from './submitInput.ts';
 
@@ -39,6 +40,8 @@ test('that choosing a life area should result into lists with the elements of th
   await submitInput(page, `Book the meeting room [${marker}-work]`, 'WORK');
   const tasks = page.getByRole('listitem').filter({ hasText: marker });
   // Both tasks appear through the push signal of andy-task while all areas are shown.
+  await findEntry(page, `${marker}-work`);
+  await loadAllEntries(page);
   await expect(tasks).toHaveCount(2);
   await expect(tasks.getByText(`E2E task (personal-stub) [${marker}-personal]`)).toBeVisible();
 
@@ -77,6 +80,8 @@ test('that hiding an area on this device should result into lists without its el
   await submitInput(page, `Buy flowers [${marker}-personal]`, 'PERSONAL');
   await submitInput(page, `Book the meeting room [${marker}-work]`, 'WORK');
   const tasks = page.getByRole('listitem').filter({ hasText: marker });
+  await findEntry(page, `${marker}-work`);
+  await loadAllEntries(page);
   await expect(tasks).toHaveCount(2);
 
   // when

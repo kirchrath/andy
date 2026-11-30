@@ -22,3 +22,14 @@ export async function findEntry(page: Page, marker: string): Promise<Locator> {
 export async function openEntry(entry: Locator): Promise<void> {
   await entry.getByRole('link').dispatchEvent('click');
 }
+
+/** Loads all pages of a list, e.g. before entries are counted. */
+export async function loadAllEntries(page: Page): Promise<void> {
+  const more = page.getByRole('button', { name: 'Mehr laden' });
+  await expect(async () => {
+    if (await more.isVisible()) {
+      await more.dispatchEvent('click');
+    }
+    await expect(more).toBeHidden({ timeout: 1000 });
+  }).toPass({ timeout: 20_000 });
+}
