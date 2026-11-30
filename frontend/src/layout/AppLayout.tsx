@@ -2,15 +2,16 @@ import { CircleUser, LogOut, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, useNavigate } from 'react-router';
 
 import { changeLanguage, LANGUAGES, type Language } from '../i18n';
-import { AREAS, PATHS, QUICK_INPUT_ICON } from '../navigation';
+import { alertPath, AREAS, PATHS, QUICK_INPUT_ICON } from '../navigation';
 import { readPreference, STORAGE_KEYS, writePreference } from '../services';
 import { useStores } from '../stores';
 import { AppShell, LanguageSwitch, Logo, UserMenu } from '../ui';
 import { LifeAreaSwitch } from './LifeAreaSwitch';
 import { LifeAreaVisibility } from './LifeAreaVisibility';
+import { NotificationSettings } from './NotificationSettings';
 
 const ICON_SIZE = 20;
 const COLLAPSED = 'true';
@@ -18,7 +19,8 @@ const COLLAPSED = 'true';
 export function AppLayout() {
   const { t, i18n } = useTranslation();
   const auth = useAuth();
-  const { projectCatalogStore } = useStores();
+  const { projectCatalogStore, alertNotificationStore } = useStores();
+  const navigate = useNavigate();
   const profile = auth.user?.profile;
   const userName = profile?.given_name ?? profile?.preferred_username ?? '';
   const [collapsed, setCollapsed] = useState(() => readPreference(STORAGE_KEYS.navigationCollapsed) === COLLAPSED);
@@ -31,6 +33,17 @@ export function AppLayout() {
       void projectCatalogStore.stop();
     };
   }, [projectCatalogStore]);
+
+  // New alerts are announced on every page; a click on the notification opens the alert.
+  useEffect(() => {
+    alertNotificationStore.start((id) => {
+      window.focus();
+      void navigate(alertPath(id));
+    });
+    return () => {
+      void alertNotificationStore.stop();
+    };
+  }, [alertNotificationStore, navigate]);
 
   const brand = (
     <Link to={PATHS.quickInput} className="brand">
@@ -66,6 +79,7 @@ export function AppLayout() {
             onLogout={() => void auth.signoutRedirect()}
           >
             <LifeAreaVisibility />
+            <NotificationSettings />
           </UserMenu>
         </>
       }

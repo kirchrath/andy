@@ -274,6 +274,22 @@ Umschalter der Lebensbereiche.
   „Aktualisieren“ neu.
 - **Herkunft von Warnungen aus Kafka:** „Aus einem Kafka-Topic angelegt“ mit Cluster und Topic.
 
+## Benachrichtigungen bei neuen Warnungen
+
+- **Wirkung:** Entsteht eine Warnung, zeigt der **Browser** eine Benachrichtigung des Betriebssystems (Titel der Warnung,
+  Text „System · Meldung“, gekürzt auf 120 Zeichen). Ein Klick darauf holt Andy in den Vordergrund und öffnet die Warnung.
+- **Schalter:** im Benutzermenü, **je Gerät** („Benachrichtigung bei neuen Warnungen“, im `localStorage`). Der Browser
+  verlangt die Freigabe als Reaktion auf einen Klick; der Schalter fragt sie an. Ohne Freigabe, bei Ablehnung (Hinweis:
+  in den Einstellungen der Website ändern) oder in einem Browser ohne Benachrichtigungen ist er gesperrt.
+- **Welche:** nur **neue** Warnungen (nie geänderte, auch nicht nach Bestätigen oder Aktualisieren durch `andy-core`),
+  die offen sind und in einem **auf diesem Gerät sichtbaren** Lebensbereich liegen; immer, auch wenn Andy im Vordergrund
+  ist. Je Warnung höchstens eine Meldung (`tag` = ID).
+- **Technik:** `AlertNotificationStore` lauscht auf jeder Seite auf das Push-Signal von `andy-alert` (`/topic/alerts`),
+  lädt die Warnung und entscheidet. Die Benachrichtigung selbst steckt hinter `Notifier` (`services/notifier.ts`).
+- **Grenze:** Es sind Benachrichtigungen des Browsers, solange Andy in einem Tab oder Fenster geöffnet ist. Eine Meldung
+  bei geschlossenem Browser bräuchte Web Push (Service Worker, Push-Dienst, Schlüssel auf dem Server) und ist nicht
+  umgesetzt.
+
 ## Offen (_TODO_)
 
 - Monitoring als ein Eintrag oder später mit Unterpunkten (Heimnetz & Server, Smart Home & Energie,

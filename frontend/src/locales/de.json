@@ -457,6 +457,11 @@
     "invalid": "Andy konnte das Projekt nicht annehmen. Prüfe die Eingaben und versuche es erneut.",
     "failed": "Anlegen fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal."
   },
+  "notifications": {
+    "alerts": "Benachrichtigung bei neuen Warnungen",
+    "unsupported": "Dieser Browser kann keine Benachrichtigungen anzeigen.",
+    "blocked": "Der Browser blockiert Benachrichtigungen für Andy. Das lässt sich in den Einstellungen der Website ändern."
+  },
   "kafkaSources": {
     "title": "Kafka-Quellen",
     "lead": "Fremde Kafka-Cluster, aus deren dlt-Topics Andy Warnungen anlegt. Abgeschaltete Cluster werden nicht gelesen und machen beim Einschalten dort weiter, wo sie aufgehört haben.",
