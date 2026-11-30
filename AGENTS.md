@@ -50,6 +50,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | [swarm/AGENTS.md](swarm/AGENTS.md) | Betrieb im Detail: Stack-Dateien, Secrets, Kafka-Sicherheit, Keycloak, Zertifikate |
 | `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project` (`<service>/AGENTS.md`) | Datenmodell und Besonderheiten des jeweiligen Services |
 | `<service>/README.md` | Zweck, Konfiguration, API und Betrieb des Services |
+| [TENANCY.md](TENANCY.md) | Entwurf zu Mandantenfähigkeit (Andy als Service für Dritte); **nur bei Fragen dazu lesen** |
 
 ### Backends und ihr Zweck
 
