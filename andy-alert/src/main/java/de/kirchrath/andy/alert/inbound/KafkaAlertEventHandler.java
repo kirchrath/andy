@@ -1,8 +1,8 @@
 package de.kirchrath.andy.alert.inbound;
 
-import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.events.EventHandler;
 import de.kirchrath.andy.alert.dto.kafka.KafkaAlertEventDto;
 import de.kirchrath.andy.alert.services.KafkaAlertApplicationService;
 
@@ -19,7 +19,7 @@ public class KafkaAlertEventHandler {
         this.kafkaAlertApplicationService = kafkaAlertApplicationService;
     }
 
-    @KafkaListener(
+    @EventHandler(
             topics = "${app.kafka.topics.kafka-alert}",
             properties = "spring.json.value.default.type=${app.kafka.value-types.kafka-alert}")
     public void handle(KafkaAlertEventDto event) {

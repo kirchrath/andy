@@ -1,8 +1,8 @@
 package de.kirchrath.andy.core.inbound;
 
-import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.events.EventHandler;
 import de.kirchrath.andy.core.dto.mail.EmailEventDto;
 import de.kirchrath.andy.core.services.InboundEventApplicationService;
 
@@ -16,7 +16,7 @@ public class MailEmailEventHandler {
         this.inboundEventApplicationService = inboundEventApplicationService;
     }
 
-    @KafkaListener(topics = "${app.kafka.topics.mail-email}")
+    @EventHandler(topics = "${app.kafka.topics.mail-email}")
     public void handle(EmailEventDto event) {
         inboundEventApplicationService.createMailInboundEvent(event);
     }

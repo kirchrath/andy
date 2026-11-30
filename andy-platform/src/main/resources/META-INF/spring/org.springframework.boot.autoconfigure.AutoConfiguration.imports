@@ -1,1 +1,2 @@
 de.kirchrath.andy.platform.config.AndyPlatformAutoConfiguration
+de.kirchrath.andy.platform.events.EventBusAutoConfiguration

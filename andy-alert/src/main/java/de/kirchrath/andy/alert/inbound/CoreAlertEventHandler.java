@@ -1,8 +1,8 @@
 package de.kirchrath.andy.alert.inbound;
 
-import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.events.EventHandler;
 import de.kirchrath.andy.alert.dto.core.AlertEventDto;
 import de.kirchrath.andy.alert.services.CoreAlertApplicationService;
 
@@ -16,7 +16,7 @@ public class CoreAlertEventHandler {
         this.coreAlertApplicationService = coreAlertApplicationService;
     }
 
-    @KafkaListener(topics = "${app.kafka.topics.core-alert}")
+    @EventHandler(topics = "${app.kafka.topics.core-alert}")
     public void handle(AlertEventDto event) {
         coreAlertApplicationService.process(event);
     }

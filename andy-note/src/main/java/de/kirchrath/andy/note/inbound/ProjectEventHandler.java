@@ -1,8 +1,8 @@
 package de.kirchrath.andy.note.inbound;
 
-import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.events.EventHandler;
 import de.kirchrath.andy.note.dto.project.ProjectEventDto;
 import de.kirchrath.andy.note.services.ProjectProjectionApplicationService;
 
@@ -16,7 +16,7 @@ public class ProjectEventHandler {
         this.projectProjectionApplicationService = projectProjectionApplicationService;
     }
 
-    @KafkaListener(
+    @EventHandler(
             topics = "${app.kafka.topics.project}",
             properties = "spring.json.value.default.type=${app.kafka.value-types.project}")
     public void handle(ProjectEventDto event) {

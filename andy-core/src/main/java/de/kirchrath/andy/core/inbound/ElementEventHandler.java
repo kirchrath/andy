@@ -1,8 +1,8 @@
 package de.kirchrath.andy.core.inbound;
 
-import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.events.EventHandler;
 import de.kirchrath.andy.core.dto.alert.AlertEventDto;
 import de.kirchrath.andy.core.dto.appointment.AppointmentEventDto;
 import de.kirchrath.andy.core.dto.note.NoteEventDto;
@@ -22,28 +22,28 @@ public class ElementEventHandler {
         this.elementTagApplicationService = elementTagApplicationService;
     }
 
-    @KafkaListener(
+    @EventHandler(
             topics = "${app.kafka.topics.task-changes}",
             properties = "spring.json.value.default.type=${app.kafka.value-types.task-changes}")
     public void handle(TaskEventDto event) {
         elementTagApplicationService.learn(event.getData().getArea().name(), event.getData().getTags());
     }
 
-    @KafkaListener(
+    @EventHandler(
             topics = "${app.kafka.topics.note-changes}",
             properties = "spring.json.value.default.type=${app.kafka.value-types.note-changes}")
     public void handle(NoteEventDto event) {
         elementTagApplicationService.learn(event.getData().getArea().name(), event.getData().getTags());
     }
 
-    @KafkaListener(
+    @EventHandler(
             topics = "${app.kafka.topics.appointment-changes}",
             properties = "spring.json.value.default.type=${app.kafka.value-types.appointment-changes}")
     public void handle(AppointmentEventDto event) {
         elementTagApplicationService.learn(event.getData().getArea().name(), event.getData().getTags());
     }
 
-    @KafkaListener(
+    @EventHandler(
             topics = "${app.kafka.topics.alert-changes}",
             properties = "spring.json.value.default.type=${app.kafka.value-types.alert-changes}")
     public void handle(AlertEventDto event) {

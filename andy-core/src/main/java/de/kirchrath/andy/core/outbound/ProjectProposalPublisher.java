@@ -1,26 +1,25 @@
 package de.kirchrath.andy.core.outbound;
 
-import java.util.UUID;
 
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.events.EventPublisher;
 import de.kirchrath.andy.core.config.TopicProperties;
 import de.kirchrath.andy.core.dto.ProjectProposalEventDto;
 
 @Component
 public class ProjectProposalPublisher {
 
-    private final KafkaTemplate<UUID, ProjectProposalEventDto> kafkaTemplate;
+    private final EventPublisher eventPublisher;
     private final TopicProperties topicProperties;
 
     public ProjectProposalPublisher(
-            KafkaTemplate<UUID, ProjectProposalEventDto> kafkaTemplate, TopicProperties topicProperties) {
-        this.kafkaTemplate = kafkaTemplate;
+            EventPublisher eventPublisher, TopicProperties topicProperties) {
+        this.eventPublisher = eventPublisher;
         this.topicProperties = topicProperties;
     }
 
     public void publish(ProjectProposalEventDto event) {
-        kafkaTemplate.send(topicProperties.projectProposal(), event.id(), event).join();
+        eventPublisher.publish(topicProperties.projectProposal(), event.id(), event);
     }
 }

@@ -1,1 +1,4 @@
 /home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/config/AndyPlatformAutoConfigurationTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/EventBusAutoConfigurationTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/EventHandlerTest.java
+/home/user/luna/andy-platform/src/test/java/de/kirchrath/andy/platform/events/KafkaEventPublisherTest.java
