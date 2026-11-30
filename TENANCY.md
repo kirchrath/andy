@@ -26,6 +26,10 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 | **Kafka-Quellen** | **Nur für den Betreiber-Mandanten** (`andy-kafka`); Dritte tragen keine beliebigen Server ein (SSRF, Netzscans). |
 | **Outlook-Plugin** | **Upload per HTTPS** an `andy-mail` mit einem **persönlichen, widerrufbaren Token** (nicht mit der Outlook-Anmeldung). |
 | **Schlüssel** | **Hauptschlüssel als Docker-Secret, je Mandant ein eigener Datenschlüssel** (Envelope-Verschlüsselung); die Löschung des Mandanten vernichtet auch dessen Schlüssel. |
+| **Hintergrundjobs** | **Arbeit über Kafka verteilen:** Jobs sind Nachrichten (Mailabruf je Konto, Analyse je Eingabe), mehrere Instanzen eines Services teilen sich die Last. |
+| **Fairness der KI-Analyse** | **Reihum je Mandant (Round-Robin)** und **Begrenzung gleichzeitiger KI-Aufrufe je Mandant**. |
+| **Mailabruf** | **Jede Minute je Konto, Starts versetzt** (Jitter), mit Verbindungsobergrenze und Zeitlimit. |
+| **Dauerhafte Fehler** | **Pausieren, Wartezeit steigern, Benutzer informieren**; andere Mandanten bleiben unberührt. |
 | **Einführung** | **Kein Pilot mit eigenen Instanzen:** gleich mandantenfähig bauen. |
 
 ## Folgen der Entscheidungen (zu klären und zu planen)
@@ -92,6 +96,30 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
   Hauptschlüssel) in der Datenbank. Rotation des Hauptschlüssels (neu verpacken), Sicherung des Hauptschlüssels (ohne ihn sind alle
   Zugangsdaten verloren) und ein späterer Wechsel zu KMS/Vault sind zu planen.
 
+- **Jobs über Kafka (Planer und Arbeiter):**
+  - Ein **Planer** je Service erzeugt die Jobs (z. B. „Konto X abrufen“ mit versetztem Start, „Eingabe Y analysieren“) und
+    veröffentlicht sie auf Job-Topics; **Arbeiter** (beliebig viele Instanzen) konsumieren sie. Die Job-Topics haben kurze
+    Aufbewahrung wie die übrigen Topics.
+  - **Spannung zu Kafka:** Kafka verteilt nach Partition, nicht fair nach Mandant; ein Mandant mit großem Rückstand würde andere
+    auf derselben Partition aufhalten (Head-of-Line-Blocking). Deshalb gibt der Planer die Arbeit **dosiert** in die Job-Topics
+    (Round-Robin über die Mandanten aus der Datenbank, je Mandant höchstens N Jobs gleichzeitig „in Arbeit“), statt alles sofort
+    einzustellen; der Rückstand bleibt in der Datenbank des Mandanten (z. B. Eingaben mit Status „empfangen“). Der Arbeiter meldet
+    das Ende, damit der Planer nachlegt.
+  - **Doppelte Ausführung vermeiden:** Jobs sind idempotent (Eingaben haben die eindeutige Quelle, Mails die Nachrichten-ID);
+    je Konto gibt es eine Markierung „läuft“ mit Zeitablauf, damit nicht zwei Instanzen dasselbe Konto gleichzeitig lesen.
+  - Neue oder wieder aktivierte Mandanten werden aus dem Register (Event von `andy-tenant`) aufgenommen; gesperrte oder
+    gelöschte nicht mehr bedient.
+- **Begrenzungen der KI-Analyse:** je Mandant höchstens N gleichzeitige Aufrufe (Standard z. B. 2; passt auch zu den
+  Rate-Limits der KI-Anbieter des Benutzers) und Reihum-Vergabe; die Rechenzeit der Plattform teilen sich alle, die Kosten und
+  Limits des KI-Anbieters trägt der Benutzer. Weitere Begrenzungen (Länge der Warteschlange, Tageskontingent je Tarif) sind noch
+  nicht entschieden, siehe offene Fragen.
+- **Mailabruf:** Die Konten werden über die Minute verteilt (Jitter) abgerufen, mit Zeitlimit je Verbindung und einer
+  Obergrenze gleichzeitiger IMAP-Verbindungen je Instanz.
+- **Fehler je Konto bzw. Job:** Nach wiederholten Fehlern (falsches Passwort, abgelaufenes Token, ungültiger KI-Schlüssel)
+  wird der Job **pausiert** mit steigender Wartezeit (z. B. 1, 2, 4 … bis höchstens eine Stunde), der Zustand ist im Frontend
+  sichtbar, und der Benutzer wird informiert (z. B. als Warnung in `andy-alert`). Ein Fehler eines Mandanten darf Jobs anderer
+  Mandanten nicht verzögern (eigene Zähler je Konto, kein gemeinsamer Wiederholungsstau).
+
 ## Offene Fragen
 
 - **Anmeldung über einen Realm je Mandant:**
@@ -115,8 +143,8 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 - **Lebensbereiche:** bleiben vorerst die beiden festen (Privat/Beruflich); eigene Bereiche je Mandant wären eine Erweiterung.
 - **Zeitzone je Mandant:** Wo wird sie eingestellt, und wirkt sie auch auf Fälligkeiten und Termine?
 - **OAuth:** Welche Anbieter zuerst (Gmail, Microsoft), und wer registriert die OAuth-Apps (Betreiber)?
-- **Hintergrundjobs:** Mailabruf, Kafka-Reader und Klassifizierung je Mandant mit fairer Verteilung (kein
-  Dauerlauf eines Mandanten auf Kosten der anderen).
+- **Hintergrundjobs:** Werte (gleichzeitige Aufrufe je Mandant, Wartezeiten, Obergrenzen), Aufbau der Job-Topics und Planer,
+  Warteschlangenlänge und Tageskontingent je Tarif, wie ein Rückstand im Frontend angezeigt wird.
 - **Betrieb:** Onboarding, Abrechnung und Tarife, Limits (Mails, Eingaben), Überwachung und Backups je Mandant,
   öffentliche TLS-Zertifikate statt step-ca, Datenschutz (AV-Vertrag, Hosting in der EU).
 - **Reihenfolge der Umsetzung:** zuerst Mandant im Token und im Event sowie das Schema-Routing im Service mit dem
