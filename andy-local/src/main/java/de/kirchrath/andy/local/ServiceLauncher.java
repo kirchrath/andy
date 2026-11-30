@@ -19,7 +19,13 @@ final class ServiceLauncher extends JarLauncher {
     }
 
     static void start(File jar, String... arguments) throws Exception {
-        new ServiceLauncher(Archive.create(jar)).launch(arguments);
+        // The launcher makes the class loader of the service the one of the thread; this process goes on with its own.
+        var own = Thread.currentThread().getContextClassLoader();
+        try {
+            new ServiceLauncher(Archive.create(jar)).launch(arguments);
+        } finally {
+            Thread.currentThread().setContextClassLoader(own);
+        }
     }
 
     @Override
