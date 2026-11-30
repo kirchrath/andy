@@ -33,6 +33,13 @@ npm run lint        # TypeScript, ESLint und Prettier
 Traces sind standardmäßig aus; für die Fehlersuche einzelne Tests mit `npx playwright test <datei> --trace on` erneut
 starten. Der HTML-Report liegt danach in `playwright-report/`.
 
+## Lokale Ausgabe (ohne Docker)
+
+`npm run test:local` startet `andy-local` (alle Services in einem Prozess, eingebettetes PostgreSQL, Port 7090) und prüft es mit
+Playwright: Seite mit Token ohne Anmeldung, 401 ohne Token und 403 bei fremdem Host, Projekt anlegen und im Graph sehen (Ereignisbus
+im Prozess). Voraussetzung: `./mvnw -pl andy-local -am package -DskipTests` und `cd ../frontend && npm run build -- --mode localedition`.
+Die Szenarien liegen in `tests-local/`, die Konfiguration in `playwright.local.config.ts`.
+
 ## Aufbau
 
 | Pfad                  | Inhalt                                                                                                                                                                                                                  |

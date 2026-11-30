@@ -106,6 +106,15 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
   (Windows Credential Manager, macOS Keychain, Linux Secret Service). Ohne Einstellung keine Analyse (Hinweis im Programm).
   Passt zur Konfiguration durch den Benutzer in TENANCY.md.
 
+## Stand der Umsetzung
+
+- **Stufe 1 (Schnittstellen):** umgesetzt in `andy-platform` (Ereignisbus, Authentifizierung) und in den Services (`AiProviders`,
+  `MailSources`); die Server-Ausgabe läuft unverändert.
+- **Stufe 2 (`andy-local`):** umgesetzt, siehe [andy-local/README.md](andy-local/README.md). Entscheidung: **ein Prozess, ein
+  Kontext je Service** (eigener Class Loader aus dem ausführbaren Jar), Gateway auf einem Port, eingebettetes PostgreSQL von
+  zonky; die Oberfläche kennt den Modus `local` (`VITE_AUTH_MODE=local`, Token aus der Adresse `#token=…`).
+- Offen: Stufe 3 (Einstellungen), 4 (Hülle), 5 (Paket).
+
 ## Reihenfolge der Umsetzung
 
 Jede Stufe wird mit dem Benutzer geplant und freigegeben; nichts davon ist ohne Auftrag umzusetzen.
