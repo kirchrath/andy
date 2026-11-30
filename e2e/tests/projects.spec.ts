@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { findEntry } from './findEntry.ts';
 import { openNavigation, signIn } from './signIn.ts';
 import { submitInput } from './submitInput.ts';
 
@@ -39,8 +40,7 @@ test('that a manually created project should result into a project that the inpu
 
   // then
   // The task appears through the push signal of andy-task; the manually chosen project wins over the AI.
-  const task = page.getByRole('listitem').filter({ hasText: marker });
-  await expect(task).toBeVisible();
+  const task = await findEntry(page, marker);
   await expect(task.getByText(projectName)).toBeVisible();
 
   // when
@@ -99,8 +99,8 @@ test('that a proposal of the AI should result into a project that can be confirm
   await openArea(page, isMobile, 'Aufgaben');
 
   // then
-  const confirmedTask = page.getByRole('listitem').filter({ hasText: `E2E task (personal-stub) ${confirmed}` });
-  const rejectedTask = page.getByRole('listitem').filter({ hasText: `E2E task (personal-stub) ${rejected}` });
+  const confirmedTask = await findEntry(page, `E2E task (personal-stub) ${confirmed}`);
+  const rejectedTask = await findEntry(page, `E2E task (personal-stub) ${rejected}`);
   await expect(confirmedTask.getByText(`E2E project ${confirmed}`)).toBeVisible();
   await expect(rejectedTask).toBeVisible();
   await expect(rejectedTask.getByText(`E2E project ${rejected}`)).toHaveCount(0);

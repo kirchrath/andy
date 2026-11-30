@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { findEntry, openEntry } from './findEntry.ts';
 import { openNavigation, signIn } from './signIn.ts';
 import { submitInput } from './submitInput.ts';
 
@@ -19,12 +20,11 @@ test('that an input should result into a task that can be edited and completed',
 
   // then
   // The task appears through the push signal of andy-task; the list is never polled.
-  const task = page.getByRole('listitem').filter({ hasText: marker });
-  await expect(task).toBeVisible();
+  const task = await findEntry(page, marker);
   await expect(task.getByText('ohne Fälligkeit')).toBeVisible();
 
   // when
-  await task.getByRole('link').click();
+  await openEntry(task);
   await page.getByLabel('Titel').fill(`Edited task ${marker}`);
   await page.getByRole('button', { name: 'Hoch' }).click();
   await page.getByRole('button', { name: 'Speichern' }).click();
@@ -62,9 +62,8 @@ test('that a task with a due date should result into a marked entry in the appoi
   await openNavigation(page, isMobile);
   await page.getByRole('link', { name: 'Aufgaben' }).click();
   await submitInput(page, `Send the report ${marker}`);
-  const task = page.getByRole('listitem').filter({ hasText: marker });
-  await expect(task).toBeVisible();
-  await task.getByRole('link').click();
+  const task = await findEntry(page, marker);
+  await openEntry(task);
   const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
   const date = `${String(tomorrow.getFullYear())}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
 
