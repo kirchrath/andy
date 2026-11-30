@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
         "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
         "de.kirchrath.andy.platform.events.EventBusAutoConfiguration",
         "de.kirchrath.andy.platform.events.local.LocalEventBusAutoConfiguration"})
-class SecurityTestApplication {
+public class SecurityTestApplication {
 
     @Bean
     JwtDecoder jwtDecoder() {
