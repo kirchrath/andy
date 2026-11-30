@@ -22,6 +22,9 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
 | **Paketform** | **Desktop-App mit eingebetteten Diensten**: ein Installer je System (Windows, macOS, Linux), eine Anwendung mit Fenster und Tray, die alles selbst startet. |
 | **Architektur** | **Ein Prozess (modularer Monolith)**: die Services laufen als Module in einem Prozess, **Ereignisbus im Speicher** statt Kafka, **eingebettete Datenbank**, **kein Keycloak**. |
 | **Outlook** | **Kein Plugin:** Mails per **Drag-and-drop** (`.eml`/`.msg`) in die Oberfläche, über einen **überwachten Ordner** oder durch **Weiterleiten an ein IMAP-Postfach**, das Andy liest. |
+| **Datenbank** | **Eingebettetes PostgreSQL** (mitgeliefert, startet mit der App); ein Code und dieselben Migrationen für Server und lokal. |
+| **Anmeldung** | **Keine Anmeldung**; die App hört nur auf `127.0.0.1`, die Oberfläche öffnet mit einem **zufälligen Token je Start** (Schutz vor Zugriffen fremder Webseiten und Programme auf localhost). |
+| **Codebasis** | **Eine Codebasis, zwei Ausgaben:** die Services bleiben Module, die Serverausgabe startet sie getrennt (Kafka, Keycloak), die lokale bündelt sie in einem Prozess. |
 | **KI** | **Eigener Schlüssel oder lokales Modell** (z. B. Ollama), **im Programm einstellbar** je Lebensbereich; Schlüssel im Schlüsselbund des Betriebssystems. |
 
 ## Folgen der Entscheidungen (zu klären und zu planen)
@@ -38,11 +41,31 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
   - Die STOMP-Push-Signale laufen im selben Prozess weiter.
   - Offen: **eine Codebasis mit zwei Ausgaben** (Server und lokal, z. B. über Maven-Profile und Starter) oder ein getrennter
     Zweig. Die Regel „jeder Service ist eigenständig“ ist dafür zu klären (vgl. `andy-tenancy` in TENANCY.md).
-- **Eingebettete Datenbank:** Der Code nutzt PostgreSQL-Eigenheiten (z. B. `TEXT[]`, `TIMESTAMP WITH TIME ZONE`, UUID,
-  Flyway-Skripte je Service). Eingebettetes PostgreSQL erhält die Kompatibilität, SQLite/H2 bräuchte Anpassungen der
-  Migrationen und Abfragen. Entscheidung offen.
-- **Kein Keycloak:** Einzelbenutzer; die Oberfläche hört nur auf `127.0.0.1` und schützt sich gegen fremde Seiten im Browser
-  (z. B. zufälliges Token je Start oder lokale Sitzung). Ob eine Anmeldung (PIN/Passwort) nötig ist: offen.
+- **Eingebettetes PostgreSQL:**
+  - Alle Migrationen (Schema je Service, `TEXT[]`, `TIMESTAMP WITH TIME ZONE`, UUID) und Abfragen bleiben unverändert.
+  - Kosten: Der Installer wird um das PostgreSQL-Paket je System größer, es ist ein weiterer Prozess (Start, RAM, sauberes
+    Beenden bei Absturz). Die App startet und überwacht ihn, legt das Datenverzeichnis an und wählt einen freien Port auf
+    `127.0.0.1`; Benutzer und Passwort werden zufällig erzeugt und nur der App bekannt.
+  - **Datei-Format und Updates:** Eine neue Hauptversion von PostgreSQL braucht Umzug der Daten (Dump und Einspielen);
+    deshalb Version festlegen und Update-Pfad planen. Sicherung: Dump der Schemas.
+- **Keine Anmeldung, Token je Start:**
+  - Kein Keycloak, keine Issuer-Prüfung; die lokale Ausgabe ersetzt die JWT-Prüfung durch einen Filter, der das Token der
+    laufenden App prüft (Header, auch für den WebSocket); ohne gültiges Token antwortet jeder Endpunkt mit `401`. Die
+    Oberfläche wird mit dem Token geöffnet (Fenster der Hülle bzw. Start-URL).
+  - **Schutz:** Nur `127.0.0.1` (kein Netz), strenge Prüfung von Herkunft (`Origin`/`Host`) gegen DNS-Rebinding und fremde
+    Webseiten, keine Cookies ohne `SameSite`. Die Daten liegen unverschlüsselt im Benutzerverzeichnis (Schutz durch die
+    Rechte des Systembenutzers); Verschlüsselung der Daten ist eine mögliche Erweiterung.
+  - Das Token der Serverausgabe (Keycloak) und das lokale sind zwei Umsetzungen derselben Schnittstelle
+    (Authentifizierung), siehe Codebasis.
+- **Eine Codebasis, zwei Ausgaben:**
+  - Die Fachlogik (Services) bleibt in Modulen; was sich unterscheidet, steht hinter **Schnittstellen** mit je zwei
+    Umsetzungen: **Ereignisbus** (Kafka / im Prozess), **Authentifizierung** (Keycloak-JWT / lokales Token), **Konfiguration der
+    KI** (Umgebung bzw. Secrets / Einstellungen im Programm), **Datenbank-Start** (extern / eingebettet).
+  - Maven-Profile oder Starter bündeln: Serverausgabe = bisherige Services (jede mit eigener `Application`), lokale Ausgabe = ein
+    Spring-Boot-Programm (`andy-local`), das alle Module einbindet. Die Regel „jeder Service ist eigenständig“ wird dafür
+    neu gefasst (gemeinsame Bausteine in eigenen Modulen, auch für `andy-tenancy` in TENANCY.md).
+  - Folge für die Tests: Die Ereignisbus-Schnittstelle bekommt Tests gegen beide Umsetzungen; die Ende-zu-Ende-Tests laufen
+    gegen die Serverausgabe und zusätzlich gegen die lokale Ausgabe (ohne Docker-Stack, mit eingebettetem PostgreSQL).
 - **Outlook ohne Plugin:**
   - Oberfläche mit **Ablegen** von `.eml`- und `.msg`-Dateien (Outlook-Format, z. B. mit Apache POI HSMF lesen), überwachter
     **Eingangsordner** und IMAP-Abruf wie bisher.
@@ -59,8 +82,9 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
 
 - **Hülle und Plattformen:** Welche Hülle (jpackage allein, Tauri, Electron) und welche Systeme zuerst; Installer, Signierung
   (Windows/macOS), Aktualisierung.
-- **Datenbank:** Eingebettetes PostgreSQL oder SQLite/H2.
-- **Anmeldung lokal:** keine, Token je Start oder PIN/Passwort.
+- **PostgreSQL-Version und Update** (Dump/Einspielen bei neuer Hauptversion), Größe des Installers.
+- **Token:** Wie öffnet die Hülle die Oberfläche mit dem Token (Fenster, Standardbrowser), und was passiert bei einem zweiten
+  Start der App (zweite Instanz verhindern).
 - **Daten:** Ort (Benutzerverzeichnis), Sicherung, Export und Import, Aktualisierung des Schemas beim Update, Umzug von der
   Serverinstallation in die lokale Ausgabe.
 - **Kafka-Quellen** (fremde Cluster): bleiben als Client im Prozess möglich; ob sie lokal angeboten werden.
