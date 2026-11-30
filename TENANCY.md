@@ -156,6 +156,10 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 
 ## Reihenfolge der Umsetzung
 
+> **Voraussetzung:** [LOCAL.md](LOCAL.md) kommt **zuerst** (Entscheidung: lokal zuerst, Mandantenfähigkeit danach). Die dort gebauten
+> Schnittstellen (Ereignisbus, Authentifizierung, Konfiguration der KI und der Konten) und gemeinsamen Module werden hier mit dem
+> Mandantenkontext erweitert; Stufe 1 unten baut darauf auf statt neu umzubauen.
+
 Jede Stufe wird mit dem Benutzer geplant und freigegeben; nichts davon ist ohne Auftrag umzusetzen.
 
 1. **Fundament in allen Services (auf einmal):**
