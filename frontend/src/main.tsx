@@ -5,10 +5,17 @@ import './styles/main.scss';
 import { configure } from 'mobx';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AuthProvider } from 'react-oidc-context';
+import { AuthContext, AuthProvider } from 'react-oidc-context';
 
 import { App } from './App';
-import { AuthGate, createUserManager, onSigninCallback } from './auth';
+import {
+  AuthGate,
+  createLocalAuth,
+  createLocalTokenSource,
+  createUserManager,
+  isLocalMode,
+  onSigninCallback,
+} from './auth';
 import { initI18n } from './i18n';
 import { createRootStore } from './stores';
 
@@ -21,10 +28,21 @@ if (root === null) {
   throw new Error(`Element #${ROOT_ELEMENT_ID} not found`);
 }
 
-const userManager = createUserManager();
-const rootStore = createRootStore(userManager);
-
 void initI18n().then(() => {
+  if (isLocalMode()) {
+    // The local edition has no sign-in: one user, the token comes with the address of the page.
+    const rootStore = createRootStore(createLocalTokenSource());
+    createRoot(root).render(
+      <StrictMode>
+        <AuthContext.Provider value={createLocalAuth()}>
+          <App rootStore={rootStore} />
+        </AuthContext.Provider>
+      </StrictMode>,
+    );
+    return;
+  }
+  const userManager = createUserManager();
+  const rootStore = createRootStore(userManager);
   createRoot(root).render(
     <StrictMode>
       <AuthProvider userManager={userManager} onSigninCallback={onSigninCallback}>
