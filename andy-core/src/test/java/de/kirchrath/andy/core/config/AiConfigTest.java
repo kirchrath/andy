@@ -14,12 +14,13 @@ import org.springframework.boot.validation.autoconfigure.ValidationAutoConfigura
 
 import de.kirchrath.andy.core.data.entity.LifeArea;
 import de.kirchrath.andy.core.outbound.AreaChatClients;
+import de.kirchrath.andy.platform.config.AndyPlatformAutoConfiguration;
 
 class AiConfigTest {
 
     private final ChatModelFactory chatModelFactory = chatModelFactory();
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(ValidationAutoConfiguration.class))
+            .withConfiguration(AutoConfigurations.of(ValidationAutoConfiguration.class, AndyPlatformAutoConfiguration.class))
             .withUserConfiguration(AiConfig.class)
             .withBean(ChatModelFactory.class, () -> chatModelFactory)
             .withPropertyValues(
@@ -43,6 +44,24 @@ class AiConfigTest {
             verify(chatModelFactory).create(
                     new AiProperties.Provider(AiProperties.Type.ANTHROPIC, null, "claude", "secret"));
         });
+    }
+
+    @Test
+    void thatTheLocalEditionShouldStartWithoutProvidersAndAskForThemOnUse() {
+        // when
+        contextRunner.withPropertyValues("andy.mode=local")
+                .withBean(AiProviders.class, () -> area -> {
+                    throw new IllegalStateException("not chosen yet");
+                })
+                .run(context -> {
+                    // then
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).doesNotHaveBean(PropertiesAiProviders.class);
+                    verify(chatModelFactory, org.mockito.Mockito.never()).create(any());
+                    var clients = context.getBean(AreaChatClients.class);
+                    org.assertj.core.api.Assertions.assertThatThrownBy(() -> clients.of(LifeArea.WORK))
+                            .hasMessage("not chosen yet");
+                });
     }
 
     @Test

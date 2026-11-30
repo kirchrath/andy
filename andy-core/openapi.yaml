@@ -5,6 +5,83 @@ info:
 servers:
 - url: /api/andy-core
 paths:
+  /settings/secrets/{name}:
+    put:
+      tags:
+      - secret-controller
+      operationId: put
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecretValueDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+    delete:
+      tags:
+      - secret-controller
+      operationId: delete
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+  /settings/ai/{area}:
+    put:
+      tags:
+      - AI settings
+      operationId: saveAiSetting
+      parameters:
+      - name: area
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/LifeAreaDto"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiSettingDataDto"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+  /settings/ai/{area}/test:
+    post:
+      tags:
+      - AI settings
+      operationId: testAiSetting
+      parameters:
+      - name: area
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/LifeAreaDto"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiTestResultDto"
+        "401":
+          description: Unauthorized
   /inbound-events/manual:
     post:
       tags:
@@ -25,6 +102,35 @@ paths:
                 $ref: "#/components/schemas/ResourceReferenceDto"
         "400":
           description: Bad Request
+        "401":
+          description: Unauthorized
+  /settings/secrets:
+    get:
+      tags:
+      - secret-controller
+      operationId: names
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: string
+                uniqueItems: true
+  /settings/ai:
+    get:
+      tags:
+      - AI settings
+      operationId: listAiSettings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiSettingListDto"
         "401":
           description: Unauthorized
   /inbound-events:
@@ -63,6 +169,48 @@ paths:
           description: Unauthorized
 components:
   schemas:
+    SecretValueDto:
+      type: object
+      properties:
+        value:
+          type: string
+          minLength: 1
+      required:
+      - value
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
+    AiProviderTypeDto:
+      type: string
+      enum:
+      - OLLAMA
+      - ANTHROPIC
+      - OPENAI
+    AiSettingDataDto:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/AiProviderTypeDto"
+        baseUrl:
+          type: string
+        model:
+          type: string
+          minLength: 1
+      required:
+      - model
+      - type
+    AiTestResultDto:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+      required:
+      - message
+      - ok
     AndyElementTypeDto:
       type: string
       enum:
@@ -72,11 +220,6 @@ components:
       - INVOICE
       - CONTRACT
       - NOTE
-    LifeAreaDto:
-      type: string
-      enum:
-      - PERSONAL
-      - WORK
     ManualInputDataDto:
       type: object
       properties:
@@ -102,6 +245,27 @@ components:
           format: uuid
       required:
       - id
+    AiSettingListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiSettingListItemDto"
+      required:
+      - items
+    AiSettingListItemDto:
+      type: object
+      properties:
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        data:
+          $ref: "#/components/schemas/AiSettingDataDto"
+        apiKeySet:
+          type: boolean
+      required:
+      - apiKeySet
+      - area
     ElementReferenceDto:
       type: object
       properties:

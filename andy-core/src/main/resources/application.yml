@@ -78,6 +78,9 @@ app:
     providers:
     # The provider of each life area (PERSONAL, WORK): every input is analyzed by the provider of its area only.
     areas:
+  ai-test:
+    # Sent by the connection test of an AI setting (local edition).
+    prompt: Reply with the single word OK.
   cors:
     allowed-origins:
   websocket:

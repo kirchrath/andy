@@ -126,7 +126,7 @@ public class AndySecurityAutoConfiguration {
                 @Value("${app.websocket.endpoint:}") String webSocketEndpoint) throws Exception {
             return http
                     .authorizeHttpRequests(requests -> requests
-                            .requestMatchers("/actuator/health").permitAll()
+                            .requestMatchers(OPEN_PATHS).permitAll()
                             .anyRequest().authenticated())
                     .cors(Customizer.withDefaults())
                     .csrf(AbstractHttpConfigurer::disable)

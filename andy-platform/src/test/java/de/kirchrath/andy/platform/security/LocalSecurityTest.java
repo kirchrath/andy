@@ -46,6 +46,11 @@ class LocalSecurityTest {
     }
 
     @Test
+    void givenNoToken_whenCallingTheApiDocs_thenTheyAreOpenLikeOnTheServer() throws Exception {
+        mvc.perform(get("/v3/api-docs").with(loopback())).andExpect(status().isNotFound());
+    }
+
+    @Test
     void givenTheTokenAsQueryParameter_whenCallingTheWebSocketPath_thenOk() throws Exception {
         mvc.perform(get("/ws").with(loopback()).with(request -> {
             request.setServletPath("/ws");
