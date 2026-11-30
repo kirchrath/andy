@@ -62,6 +62,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | `andy-appointment` | **Termine:** verarbeitet die Termin-Events von `andy-core` (`andy_core_appointment`); bearbeiten, absagen, wiederherstellen; Listen nach Zeitraum und Monat; veröffentlicht jede Änderung auf `andy_appointment_appointment`. | [andy-appointment/README.md](andy-appointment/README.md) |
 | `andy-project` | **Projekte:** Sammler je Lebensbereich (Status vorgeschlagen/aktiv/archiviert/abgelehnt); legt Projekte manuell an, bestätigt oder lehnt Vorschläge der KI ab und veröffentlicht jede Änderung auf `andy_project_project`; liest Vorschläge von `andy_core_project`. | [andy-project/README.md](andy-project/README.md) |
 | `andy-kafka` | **Quelle Kafka:** liest die `dlt`-Topics fremder Kafka-Cluster (mehrere, je Cluster ein Lebensbereich, im Frontend ein-/ausschaltbar) und veröffentlicht jede Nachricht auf `andy_kafka_alert`; `andy-alert` legt daraus **direkt** (ohne `andy-core`) Warnungen an. | [andy-kafka/README.md](andy-kafka/README.md) |
+| `andy-graph` | **Graph:** liest die Events der Element-Services und von `andy-project` und hält daraus einen Graphen (Knoten: Aufgaben, Notizen, Termine, Warnungen, Projekte, Tags und Tage je Lebensbereich; Kanten: Projekt, Tag, Tag des Datums); `GET /graph` mit Filtern und Knotenlimit; veröffentlicht nichts. | [andy-graph/README.md](andy-graph/README.md) |
 | `andy-mail` | **Quelle E-Mail:** holt neue E-Mails der konfigurierten IMAP-Konten (TLS, nur lesend) und veröffentlicht sie auf `andy_mail_email`; keine REST-Endpunkte. | [andy-mail/README.md](andy-mail/README.md) |
 
 ## Grundprinzipien
@@ -258,7 +259,8 @@ Ports für Backends werden **ab 7080 fortlaufend** vergeben (7080 ist durch Keyc
 | `andy-mail` | 7086 | `/api/andy-mail` |
 | `andy-project` | 7087 | `/api/andy-project` |
 | `andy-kafka` | 7088 | `/api/andy-kafka` |
-| _nächstes Backend_ | 7089 | `/api/<backend-name>` |
+| `andy-graph` | 7089 | `/api/andy-graph` |
+| _nächstes Backend_ | 7090 | `/api/<backend-name>` |
 
 ## Betrieb
 
@@ -297,6 +299,7 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ├── andy-project/    # Projekte: REST, Vorschläge von andy-core, Port 7087
 ├── andy-mail/       # Quelle E-Mail: holt neue E-Mails per IMAP, Port 7086
 ├── andy-kafka/      # Quelle Kafka: liest dlt-Topics fremder Cluster, Port 7088
+├── andy-graph/      # Graph: Elemente, Projekte, Tags und Tage als Knoten, aus den Events der Services, Port 7089
 ├── <backend-name>/  # Weitere Backends nach demselben Muster
 ├── e2e/             # E2E-Tests (Playwright) mit eigener Test-Umgebung (Docker Compose)
 └── frontend/        # React-Frontend (Vite, npm, nginx-Image: Dockerfile, nginx/)

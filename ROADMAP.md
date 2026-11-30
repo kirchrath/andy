@@ -98,7 +98,7 @@ Noch offen (bitte hier eintragen, sobald entschieden):
         analysiert.
       - 13d **Tags** (erledigt als Schritt 16): alle Elemente können Tags haben; `andy-core` ermittelt sie per KI (höchstens 5), im jeweiligen
         Element-Service sind sie erweiterbar.
-      - 13e **Graph:** ein System, das alle Daten als Graph darstellt; Beziehungen entstehen über Projekte, Daten
+      - 13e **Graph** (siehe Schritt 17): ein System, das alle Daten als Graph darstellt; Beziehungen entstehen über Projekte, Daten
         (Datum) und Tags.
   14. **Kafka-Quellen** (erledigt; Entscheidungen im Gespräch festgelegt): Neuer Service **`andy-kafka`** (Port 7088) liest
       die Topics fremder Kafka-Cluster, die auf `dlt` enden, und macht aus jeder Nachricht eine **Warnung**.
@@ -136,6 +136,24 @@ Noch offen (bitte hier eintragen, sobald entschieden):
       - **Frontend:** Tags in Listen und Details anzeigen, am Element hinzufügen und entfernen (Eingabe mit Vorschlägen),
         in allen vier Listen nach Tag filtern (Auswahl „Tag“ neben dem Projektfilter).
       - Nicht umgesetzt: Filter per Klick auf ein Tag, Tag in der Schnelleingabe, Tags für Projekte, Tag-Filter im Kalender (_TODO_ bei Bedarf).
+
+  17. **Graph** (Entscheidungen im Gespräch festgelegt; Idee 13e): Neuer Service **`andy-graph`** (Port 7089) und die Seite
+      „Graph“ im Frontend.
+      - **Service:** liest die Events von `andy-task`, `andy-note`, `andy-appointment`, `andy-alert` und `andy-project`
+        (Retry je Topic `andy_graph_<topic>_retry`, DLT `andy_graph_dlt`; die neue Consumer-Gruppe liest die vorhandene
+        Topic-Historie und baut den Graphen so selbst auf) und veröffentlicht nichts. Tabellen `graph_node` und `graph_edge`.
+      - **Knoten:** Aufgaben, Notizen, Termine, Warnungen, Projekte (ID des Elements) sowie **Tags** und **Tage** als Hubs je
+        Lebensbereich (nie bereichsübergreifend); **Kanten:** Element → Projekt, → Tag, → Tag des Datums. Datum: Aufgabe =
+        Fälligkeitstag (nur wenn gesetzt), Termin = Beginntag, Notiz und Warnung = Anlagetag (Zeitzone `app.graph.time-zone`,
+        Standard `Europe/Berlin`). Abgelehnte Projekte entfallen; Hubs ohne Kanten werden gelöscht.
+      - **`GET /graph`:** Filter Bereich, Art, Projekt, Tag, Zeitraum (`from`/`to`; Elemente ohne Datum bleiben erhalten),
+        `all=true` (sonst nur aktuelle: offene Aufgaben, aktive Notizen, kommende Termine, offene/bestätigte Warnungen, aktive
+        Projekte) und `limit` (100–100.000, Standard 1000). Es werden die zuletzt geänderten Elemente samt ihrer Knoten
+        genommen, bis das Limit erreicht ist (`truncated`).
+      - **Frontend:** Seite „Graph“ mit Cytoscape.js (Kraftlayout bis 5.000 Knoten, darüber ein statisches Layout), Steuerung
+        für Knotenzahl, Arten, Projekt, Tag, Zeitraum und „auch erledigte/archivierte“; Klick auf einen Knoten zeigt eine
+        Kurzinfo mit Link zu den Details bzw. „Nach diesem filtern“. Keine Live-Aktualisierung (Button „Aktualisieren“).
+      - Nicht umgesetzt: Bearbeiten im Graphen, Live-Aktualisierung, Pfad-/Nachbarschaftsabfragen (_TODO_ bei Bedarf).
 
   Keiner dieser Schritte ist ohne ausdrücklichen Auftrag umzusetzen.
 

@@ -10,6 +10,7 @@ interface ImportMetaEnv {
   readonly VITE_ANDY_APPOINTMENT_URL: string;
   readonly VITE_ANDY_PROJECT_URL: string;
   readonly VITE_ANDY_KAFKA_URL: string;
+  readonly VITE_ANDY_GRAPH_URL: string;
 }
 
 interface ImportMeta {

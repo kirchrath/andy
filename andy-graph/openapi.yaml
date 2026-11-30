@@ -112,6 +112,12 @@ components:
         shownElements:
           type: integer
           format: int64
+      required:
+      - edges
+      - matchingElements
+      - nodes
+      - shownElements
+      - truncated
     GraphEdgeDto:
       type: object
       properties:
@@ -127,6 +133,10 @@ components:
           - IN_PROJECT
           - HAS_TAG
           - ON_DAY
+      required:
+      - kind
+      - source
+      - target
     GraphNodeDto:
       type: object
       properties:
@@ -157,3 +167,9 @@ components:
         date:
           type: string
           format: date
+      required:
+      - active
+      - area
+      - id
+      - kind
+      - label

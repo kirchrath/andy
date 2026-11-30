@@ -10,11 +10,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
  * details are at {@code /<kind>/<id>}); tags carry the tag and days the date in {@code label}.
  */
 public record GraphNodeDto(
-        UUID id,
-        NodeKindDto kind,
-        LifeAreaDto area,
-        String label,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) NodeKindDto kind,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LifeAreaDto area,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String label,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) String status,
-        boolean active,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean active,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate date) {
 }
