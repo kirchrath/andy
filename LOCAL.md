@@ -29,6 +29,8 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
 | **Systeme** | **macOS zuerst** (Apple Silicon und Intel); Windows und Linux folgen. |
 | **Updates** | **Automatische Prüfung mit Bestätigung** (signierte Versionen über einen Update-Kanal, z. B. GitHub Releases); vor der Datenbank-Migration wird automatisch gesichert. |
 | **Umfang der ersten Version** | **Kern mit KI-Einstellungen, E-Mail, Graph und fremde Kafka-Cluster als Quelle.** Der Import von Daten einer Serverinstallation ist **nicht** Teil der ersten Version (Wunsch offen, siehe unten). |
+| **Reihenfolge** | **Von innen nach außen:** Schnittstellen, dann Monolith `andy-local`, dann Einstellungen, dann Hülle, dann Paket (siehe „Reihenfolge der Umsetzung“). |
+| **Verhältnis zur Mandantenfähigkeit** | **Lokal zuerst, Mandantenfähigkeit danach** (TENANCY.md): die Abstraktionen werden hier gebaut und dort mit dem Mandantenkontext wiederverwendet. |
 | **KI** | **Eigener Schlüssel oder lokales Modell** (z. B. Ollama), **im Programm einstellbar** je Lebensbereich; Schlüssel im Schlüsselbund des Betriebssystems. |
 
 ## Folgen der Entscheidungen (zu klären und zu planen)
@@ -98,6 +100,33 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
   (Windows Credential Manager, macOS Keychain, Linux Secret Service). Ohne Einstellung keine Analyse (Hinweis im Programm).
   Passt zur Konfiguration durch den Benutzer in TENANCY.md.
 
+## Reihenfolge der Umsetzung
+
+Jede Stufe wird mit dem Benutzer geplant und freigegeben; nichts davon ist ohne Auftrag umzusetzen.
+
+1. **Schnittstellen in allen Services (innen):**
+   - **Ereignisbus:** Erzeugen und Empfangen von Events hinter einer Schnittstelle (Kafka und im Prozess), Retry und Fehlerziel
+     (DLT) mit lokalem Gegenstück; Tests laufen gegen beide Umsetzungen. Die Event-DTOs bleiben.
+   - **Authentifizierung:** JWT-Prüfung (Keycloak) und lokales Token hinter einer Schnittstelle; **Konfiguration der KI** und der
+     Mail-Konten hinter einer Schnittstelle (Umgebung/Secrets bzw. Einstellungen in der Datenbank).
+   - Gemeinsame Bausteine in eigenen Modulen; Regel „jeder Service ist eigenständig“ in der AGENTS.md neu fassen. Die Serverausgabe
+     läuft die ganze Zeit unverändert weiter (E2E-Tests grün).
+2. **`andy-local` (Monolith):** alle Module in einem Spring-Boot-Programm, eingebettetes PostgreSQL, Ereignisbus im Prozess, lokales
+   Token, ein Port; im Browser lauffähig und mit Ende-zu-Ende-Tests (ohne Docker-Stack). Zusammenführen von Konfiguration,
+   Sicherheit, Bean-Namen und REST-Pfaden.
+3. **Einstellungen und Quellen:** Einstellungsseiten für KI (Anbieter, Modell, Schlüssel, Verbindungstest, lokale Modelle) und
+   IMAP-Konten, Ablegen von `.eml`/`.msg` und überwachter Eingangsordner, Hinweis „ohne KI-Einstellung keine Analyse“. Diese
+   Seiten dienen später auch der Mandantenfähigkeit.
+4. **Electron-Hülle:** Start und Überwachung von PostgreSQL und Java, Token im Header, Fenster, Tray, Benachrichtigungen,
+   Einzelinstanz, Beenden.
+5. **Paket:** macOS-Bau (Apple Silicon und Intel), Signierung und Notarisierung, Update-Kanal und automatische Prüfung mit
+   Bestätigung, Sicherung vor der Migration, Installation und Aktualisierung auf einem sauberen Mac testen.
+6. **Erste Version.** Danach: Windows und Linux, Import von Serverdaten, Datenverschlüsselung, weitere Quellen.
+
+Das Paket entsteht erst am Ende; die Risiken von Signierung, Notarisierung, Begleitprozessen und Updates werden dadurch spät
+sichtbar. Gegenmaßnahme: Vor Stufe 4 ein kleiner **Machbarkeitstest** (Electron mit einem Java-Programm und PostgreSQL, signiert und
+notarisiert auf einem Mac) als eigene, kurze Aufgabe.
+
 ## Offene Fragen
 
 - **macOS-Besonderheiten:** Apple-Entwicklerkonto, Signierung und Notarisierung in der Build-Kette; Intel und Apple Silicon (zwei
@@ -111,5 +140,6 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
   Serverinstallation in die lokale Ausgabe.
 - **Kafka-Quellen** (fremde Cluster): bleiben als Client im Prozess möglich; ob sie lokal angeboten werden.
 - **Graph:** `andy-graph` liest die Events im Prozess (Ereignisbus); Neuaufbau aus der Datenbank beim Start.
-- **Reihenfolge der Umsetzung** (zuerst die Schnittstellen Ereignisbus und Authentifizierung, dann `andy-local`, dann Hülle) und
-  Zuschnitt der ersten Version im Einzelnen.
+- **Zuschnitt der ersten Version im Einzelnen** (welche Seiten und Einstellungen genau) und der Machbarkeitstest für die Hülle.
+- **Verhältnis zu TENANCY.md:** wie die Schnittstellen (Ereignisbus, Authentifizierung, Konfiguration) später den Mandantenkontext
+  aufnehmen, damit die Mandantenfähigkeit keinen zweiten Umbau braucht.
