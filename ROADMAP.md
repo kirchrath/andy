@@ -127,8 +127,8 @@ Noch offen (bitte hier eintragen, sobald entschieden):
         liefert die benutzten Tags (Vorschläge). Die Listen werden dynamisch abgefragt (Spring Data Criteria), keine eigenen
         `@Query`; der Tag-Filter nutzt die IDs aus der Tag-Tabelle.
       - **Frontend:** Tags in Listen und Details anzeigen, am Element hinzufügen und entfernen (Eingabe mit Vorschlägen),
-        in allen vier Listen nach Tag filtern, auch per Klick auf ein Tag.
-      - Nicht umgesetzt: Tag in der Schnelleingabe, Tags für Projekte, Tag-Filter im Kalender (_TODO_ bei Bedarf).
+        in allen vier Listen nach Tag filtern (Auswahl „Tag“ neben dem Projektfilter).
+      - Nicht umgesetzt: Filter per Klick auf ein Tag, Tag in der Schnelleingabe, Tags für Projekte, Tag-Filter im Kalender (_TODO_ bei Bedarf).
 
   Keiner dieser Schritte ist ohne ausdrücklichen Auftrag umzusetzen.
 

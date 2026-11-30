@@ -258,6 +258,14 @@ Umschalter der Lebensbereiche.
 - **Details der Elemente:** Feld „Projekt (optional)“ mit den aktiven Projekten des Bereichs des Elements, Hinweis, dass
   eine Änderung als Bearbeitung zählt; in der Karte „Herkunft“ steht „Projekt: …“. Bei Warnungen entfällt das
   Formular, das Projekt lässt sich dort über eine eigene Auswahl setzen.
+- **Tags:** In den Listen stehen die Tags je Element als kleine Marken. Neben dem Projektfilter gibt es einen Filter „Tag“
+  (Standard „Alle Tags“) mit den Tags der angezeigten Bereiche (`GET /<elemente>/tags?area=`); im Kalender (Liste) blendet
+  ein gewählter Tag die fälligen Aufgaben aus, die Monatsansicht hat keinen Tag-Filter. In den Details steht das Feld
+  „Tags“: vorhandene Tags als Chips mit „×“, ein Eingabefeld (Enter, Komma oder Verlassen des Feldes fügt hinzu) mit
+  Vorschlägen der Tags des Bereichs. Tags werden wie im Backend normalisiert (klein, einfache Leerzeichen, ohne „#“,
+  höchstens 30 Zeichen, höchstens 20 je Element). Bei Aufgaben, Notizen und Terminen gehen sie mit „Speichern“ im
+  `PUT` mit und zählen als Bearbeitung; bei Warnungen wird sofort `PUT /alerts/{id}/tags` aufgerufen. Ein Klick auf ein Tag
+  filtert nicht (die Marken liegen im Link zur Detailseite).
 - **Smartphone:** Liste und Schnelleingabe wie gezeigt; die Details folgen dem Muster der anderen Detailseiten
   (eine Spalte, Elemente untereinander).
 
