@@ -18,6 +18,10 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 | **KI-Schnittstellen** | Konfiguriert der **Benutzer selbst** (Anbieter, Modell, Basis-URL, Schlüssel), nicht der Betreiber über Secrets. |
 | **Mandant** | **Erst Person, später Organisation:** zunächst ein Benutzer je Mandant, aber im Datenmodell sind **Benutzer und Mandant getrennt** (ein Mandant kann später mehrere Benutzer haben). |
 | **Anmeldung** | **Ein eigener Keycloak-Realm je Mandant.** Der Realm (Issuer des Tokens) bestimmt den Mandanten. |
+| **Mandant anlegen** | **Zuerst nur der Betreiber bzw. per Einladung**, keine öffentliche Registrierung (Selbstbedienung kann später folgen). |
+| **Ablauf** | Neuer Service **`andy-tenant`** (Mandantenverwaltung): führt das Register (ID, Realm, Status), legt den Realm per Keycloak-Admin-API an und veröffentlicht ein Event (z. B. `andy_tenant_tenant`); jeder Service legt daraufhin das Schema des Mandanten an und migriert es (Muster wie die Projekt-Kopie). |
+| **Löschen** | **Sperren, Frist, dann endgültig:** erst gesperrt (Anmeldung aus, Daten bleiben, z. B. 30 Tage Frist), danach endgültig (Schemas aller Services, Realm, Konfiguration, Schlüssel); die Löschung wird protokolliert. |
+| **Kafka-Daten beim Löschen** | **Kurze Aufbewahrung der Topics** (z. B. 7 Tage): Reste gemeinsamer Topics verschwinden von selbst. |
 | **Einführung** | **Kein Pilot mit eigenen Instanzen:** gleich mandantenfähig bauen. |
 
 ## Folgen der Entscheidungen (zu klären und zu planen)
@@ -43,6 +47,23 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
   - Bei fremden Anbietern gehen E-Mail- und Notizinhalte dorthin: der Benutzer verantwortet die Verträge mit seinem
     Anbieter; Hinweis in den Nutzungsbedingungen.
 
+- **Mandanten anlegen und löschen (`andy-tenant`):**
+  - Zustände eines Mandanten: z. B. `PROVISIONING`, `ACTIVE`, `SUSPENDED`, `DELETING`, `DELETED`. Anlegen und Löschen sind
+    mehrstufig und müssen **wiederholbar und fehlertolerant** sein (halb angelegter Mandant, Service gerade nicht erreichbar):
+    der Mandant gilt erst als `ACTIVE`, wenn alle Services das Schema melden; bei der Löschung ebenso rückwärts.
+  - Jeder Service reagiert auf die Mandanten-Events (anlegen, sperren, löschen), startet bzw. beendet dessen Hintergrundjobs
+    (Mailabruf, Kafka-Reader) und löscht beim endgültigen Löschen sein Schema. Neue Services müssen bestehende Mandanten
+    beim Start nachziehen (Register lesen).
+  - Das Anlegen setzt auch den ersten Benutzer des Realms (Einladung per E-Mail) und die Vorlage des Realms.
+  - **Löschung und Kafka:** Mit kurzer Aufbewahrung bleiben Inhalte gelöschter Mandanten höchstens so lange in den Topics (auch
+    Retry- und DLT-Topics), wie die Aufbewahrung dauert; das gehört in die Datenschutzerklärung. **Folge:** Ein Consumer, der neu
+    startet (z. B. `andy-graph`) oder ein neues Schema für einen Mandanten bekommt, kann seinen Bestand **nicht mehr aus den
+    Topics** aufbauen. Dafür braucht es je Service einen **Neuaufbau aus der eigenen Datenbank** (Events erneut senden, z. B. per
+    Admin-Endpunkt) oder der Service liest die Daten der Quelle (Datenbank der Produzenten) neu ein. Die Annahme
+    „Graph baut sich aus der Topic-Historie auf" gilt dann nicht mehr.
+  - **Export** vor der Löschung (Datenübertragbarkeit): je Service ein Export der Mandantendaten, gebündelt von `andy-tenant`
+    (Format und Umfang offen).
+
 ## Offene Fragen
 
 - **Anmeldung über einen Realm je Mandant:**
@@ -60,7 +81,9 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
     und eine Organisation mit mehreren Benutzern ist einfach ein Realm mit mehreren Konten.
 - **Organisationen später:** Rollen, Einladungen, geteilte Projekte und Elemente, wem etwas gehört, Benachrichtigungen je
   Benutzer (wirkt auf das Datenmodell, deshalb Benutzer und Mandant von Anfang an trennen).
-- **Mandanten anlegen und löschen:** Ablauf (Schemas, Kafka-Daten, Graph), Export und Löschung nach DSGVO.
+- **Mandanten anlegen und löschen:** Länge der Sperrfrist (30 Tage?), Aufbewahrung der Topics (7 Tage?), Export-Format, Neuaufbau
+  der Services aus der Datenbank (siehe oben), wer die Löschung auslösen darf (Mandant selbst, Betreiber, automatisch nach
+  Kündigung oder Zahlungsausfall).
 - **Weitere Konfiguration je Mandant:** E-Mail-Konten (IMAP-Passwörter), fremde Kafka-Cluster, Outlook-Quelle (das Plugin
   schreibt heute in ein lokales Verzeichnis; für Dritte braucht es einen Upload-Endpunkt mit Token), Lebensbereiche.
 - **Hintergrundjobs:** Mailabruf, Kafka-Reader und Klassifizierung je Mandant mit fairer Verteilung (kein
