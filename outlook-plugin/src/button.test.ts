@@ -1,4 +1,4 @@
-import { addButton, BUTTON_ID } from './button';
+import { addButton, addToggle, BUTTON_ID, TOGGLE_ID } from './button';
 
 describe('addButton', () => {
   beforeEach(() => {
@@ -35,5 +35,35 @@ describe('addButton', () => {
 
     // then
     expect(document.querySelectorAll(`#${BUTTON_ID}`)).toHaveLength(1);
+  });
+});
+
+describe('addToggle', () => {
+  beforeEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('that the toggle should show the status, call the action on click and be added once', () => {
+    // given
+    const onToggle = vi.fn();
+    addToggle(document, vi.fn(), 'off');
+
+    // when
+    const toggle = addToggle(document, onToggle, 'off');
+    const element = document.getElementById(TOGGLE_ID) as HTMLElement;
+    element.click();
+
+    // then
+    expect(document.querySelectorAll(`#${TOGGLE_ID}`)).toHaveLength(1);
+    expect(onToggle).toHaveBeenCalledOnce();
+    expect(element.textContent).toBe('Auto: aus');
+    expect(element.getAttribute('aria-pressed')).toBe('false');
+    toggle.setStatus('on');
+    expect(element.textContent).toBe('Auto: an');
+    expect(element.getAttribute('aria-pressed')).toBe('true');
+    toggle.setStatus('working');
+    expect(element.textContent).toBe('Auto: holt ab …');
+    toggle.setStatus('needs-permission');
+    expect(element.textContent).toBe('Auto: „An Andy“ klicken');
   });
 });

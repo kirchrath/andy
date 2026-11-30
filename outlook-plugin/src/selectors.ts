@@ -17,4 +17,12 @@ export const SELECTORS = {
     '[id^="UniqueMessageBody"]',
     '[data-testid="message-body"]',
   ],
+  /** The list of emails of the folder and its entries (for the automatic pickup of new emails). */
+  list: ['[aria-label="Nachrichtenliste"]', '[aria-label="Message list"]', '[role="listbox"][aria-label*="achricht"]'],
+  listItem: ['[role="option"][data-convid]', '[role="option"]'],
+  /** An entry is unread when it or a part of it says so. */
+  unread: ['[aria-label^="Ungelesen"]', '[aria-label^="Unread"]', '[data-is-unread="true"]'],
+  selected: ['[aria-selected="true"]'],
+  /** Where the user is typing: no emails are opened for the pickup then. */
+  editing: ['input', 'textarea', 'select', '[contenteditable=""]', '[contenteditable="true"]', '[role="textbox"]'],
 } as const;
