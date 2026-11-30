@@ -5,6 +5,37 @@ info:
 servers:
 - url: /api/andy-alert
 paths:
+  /alerts/{id}/tags:
+    put:
+      tags:
+      - Alerts
+      operationId: updateAlertTags
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlertTagsUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlertDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
   /alerts/{id}/project:
     put:
       tags:
@@ -148,6 +179,11 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
       responses:
         "200":
           description: OK
@@ -182,14 +218,44 @@ paths:
           description: Unauthorized
         "404":
           description: Not Found
+  /alerts/tags:
+    get:
+      tags:
+      - Alerts
+      operationId: listAlertTags
+      parameters:
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
 components:
   schemas:
-    AlertProjectUpdateDto:
+    AlertTagsUpdateDto:
       type: object
       properties:
-        projectId:
-          type: string
-          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+          minItems: 0
     AlertDataDto:
       type: object
       properties:
@@ -221,12 +287,17 @@ components:
           format: uuid
         origin:
           $ref: "#/components/schemas/ElementOriginDto"
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - area
       - message
       - severity
       - source
       - status
+      - tags
       - title
     AlertDto:
       type: object
@@ -293,6 +364,12 @@ components:
       - MANUAL
       - MAIL
       - KAFKA
+    AlertProjectUpdateDto:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
     AlertListDto:
       type: object
       properties:
@@ -332,12 +409,17 @@ components:
         createdDate:
           type: string
           format: date-time
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - area
       - createdDate
       - id
       - severity
       - status
+      - tags
       - title
     AlertChangedDto:
       type: object

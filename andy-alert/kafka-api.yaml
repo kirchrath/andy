@@ -37,12 +37,17 @@ components:
           format: uuid
         origin:
           $ref: "#/components/schemas/ElementOriginDto"
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - area
       - message
       - severity
       - source
       - status
+      - tags
       - title
     AlertEventDto:
       type: object

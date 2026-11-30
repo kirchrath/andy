@@ -42,6 +42,10 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - allDay
       - area
@@ -49,6 +53,7 @@ components:
       - source
       - start
       - status
+      - tags
       - title
     AppointmentEventDto:
       type: object

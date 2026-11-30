@@ -68,7 +68,7 @@ public class TaskDomainService {
     @Transactional(readOnly = true)
     public TaskListDto listTasks(
             TaskStatusDto status, List<LifeAreaDto> areas, UUID project, String tag, Pageable pageable) {
-        var pageRequest = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+        var pageRequest = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER);
         var criteria = Criteria.where("area").in(taskConverter.toAreas(areas));
         if (status != null) {
             criteria = criteria.and("status").is(taskConverter.toEntity(status));
@@ -83,7 +83,7 @@ public class TaskDomainService {
             }
             criteria = criteria.and("id").in(ids);
         }
-        var tasks = aggregateTemplate.findAll(Query.query(criteria).sort(LIST_ORDER), Task.class, pageRequest);
+        var tasks = aggregateTemplate.findAll(Query.query(criteria), Task.class, pageRequest);
         var items = taskTags.load(tasks.getContent()).stream().map(taskConverter::toListItemDto).toList();
         return new TaskListDto(items, tasks.getTotalPages(), tasks.getTotalElements());
     }

@@ -81,8 +81,8 @@ public class NoteDomainService {
             criteria = criteria.and("id").in(ids);
         }
         var notes = aggregateTemplate.findAll(
-                Query.query(criteria).sort(LIST_ORDER), Note.class,
-                PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
+                Query.query(criteria), Note.class,
+                PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER));
         var items = noteTags.load(notes.getContent()).stream().map(noteConverter::toListItemDto).toList();
         return new NoteListDto(items, notes.getTotalPages(), notes.getTotalElements());
     }

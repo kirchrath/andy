@@ -471,6 +471,8 @@ class AlertControllerTest {
                 .andExpect(jsonPath("$.items").isEmpty())
                 .andExpect(jsonPath("$.totalPages").value(0))
                 .andExpect(jsonPath("$.totalCount").value(0));
+        mockMvc.perform(get("/alerts").param("tag", "###").with(jwt()))
+                .andExpect(jsonPath("$.totalCount").value(0));
     }
 
     @Test

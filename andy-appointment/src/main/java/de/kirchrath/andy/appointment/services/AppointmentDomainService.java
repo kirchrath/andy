@@ -88,8 +88,9 @@ public class AppointmentDomainService {
             criteria = criteria.and("id").in(ids);
         }
         var appointments = aggregateTemplate.findAll(
-                Query.query(criteria).sort(period == AppointmentPeriodDto.PAST ? LATEST_FIRST : EARLIEST_FIRST),
-                Appointment.class, PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
+                Query.query(criteria), Appointment.class,
+                PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+                        period == AppointmentPeriodDto.PAST ? LATEST_FIRST : EARLIEST_FIRST));
         var items = appointmentTags.load(appointments.getContent()).stream()
                 .map(appointmentConverter::toListItemDto).toList();
         return new AppointmentListDto(items, appointments.getTotalPages(), appointments.getTotalElements());
@@ -152,10 +153,6 @@ public class AppointmentDomainService {
             return appointmentConverter.toDto(appointment);
         }
         return save(appointment.toBuilder().status(AppointmentStatus.SCHEDULED).cancelledDate(null).edited(true).build());
-    }
-
-    private PageRequest page(Pageable pageable, Sort sort) {
-        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }
 
     /** A project the appointment has already is always fine; a new one must be active and of its area. */

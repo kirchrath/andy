@@ -84,8 +84,8 @@ public class AlertDomainService {
             criteria = criteria.and("id").in(ids);
         }
         var alerts = aggregateTemplate.findAll(
-                Query.query(criteria).sort(LIST_ORDER), Alert.class,
-                PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()));
+                Query.query(criteria), Alert.class,
+                PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER));
         var items = alertTags.load(alerts.getContent()).stream().map(alertConverter::toListItemDto).toList();
         return new AlertListDto(items, alerts.getTotalPages(), alerts.getTotalElements());
     }

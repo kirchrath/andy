@@ -142,6 +142,11 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
       responses:
         "200":
           description: OK
@@ -149,6 +154,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NoteListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+  /notes/tags:
+    get:
+      tags:
+      - Notes
+      operationId: listNoteTags
+      parameters:
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
         "400":
           description: Bad Request
         "401":
@@ -169,6 +201,12 @@ components:
         projectId:
           type: string
           format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+          minItems: 0
         version:
           type: integer
           format: int64
@@ -234,12 +272,17 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - area
       - edited
       - source
       - status
       - summary
+      - tags
       - title
     NoteDto:
       type: object
@@ -304,6 +347,10 @@ components:
         createdDate:
           type: string
           format: date-time
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - area
       - createdDate
@@ -311,6 +358,7 @@ components:
       - id
       - status
       - summary
+      - tags
       - title
     NoteChangedDto:
       type: object
