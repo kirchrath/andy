@@ -46,6 +46,23 @@ public class ImapMailClient {
         }
     }
 
+    /** Signs in and opens the folder, to show the user whether the account works; fetches nothing. */
+    public void check(ImapAccount account) {
+        try {
+            var store = mailSessionProvider.session().getStore(PROTOCOL);
+            store.connect(account.host(), account.port(), account.username(), account.password());
+            try {
+                var folder = store.getFolder(account.folder());
+                folder.open(Folder.READ_ONLY);
+                folder.close();
+            } finally {
+                store.close();
+            }
+        } catch (MessagingException exception) {
+            throw new MailFetchException("Connecting to account " + account.name() + " failed", exception);
+        }
+    }
+
     private FetchResult read(Folder folder, Long knownUidValidity, Long lastUid)
             throws MessagingException, IOException {
         folder.open(Folder.READ_ONLY);

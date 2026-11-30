@@ -1,6 +1,6 @@
 package de.kirchrath.andy.mail.config;
 
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,9 +11,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableConfigurationProperties({MailProperties.class, TopicProperties.class})
 public class SchedulingConfig {
 
-    /** The server edition takes the accounts from the configuration; another edition defines its own bean. */
+    /** The server edition takes the accounts from the configuration; the local edition lets the user set them up. */
     @Bean
-    @ConditionalOnMissingBean(MailSources.class)
+    @ConditionalOnProperty(prefix = "andy", name = "mode", havingValue = "server", matchIfMissing = true)
     MailSources mailSources(MailProperties mailProperties) {
         return new PropertiesMailSources(mailProperties);
     }
