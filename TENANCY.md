@@ -30,6 +30,10 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 | **Fairness der KI-Analyse** | **Reihum je Mandant (Round-Robin)** und **Begrenzung gleichzeitiger KI-Aufrufe je Mandant**. |
 | **Mailabruf** | **Jede Minute je Konto, Starts versetzt** (Jitter), mit Verbindungsobergrenze und Zeitlimit. |
 | **Dauerhafte Fehler** | **Pausieren, Wartezeit steigern, Benutzer informieren**; andere Mandanten bleiben unberührt. |
+| **Plattform** | **Docker Swarm wie heute, Hosting in der EU**; Kubernetes erst, wenn es skalieren muss. |
+| **Abrechnung** | **Zuerst manuell (Rechnung), keine Zahlungsanbindung**; die Nutzung wird schon gezählt, um später Tarife und Limits zu ermöglichen. |
+| **Sicherung** | **Ganze Datenbank sichern, Wiederherstellung je Mandant aus der Sicherung** (Schemas einzeln zurückspielen). |
+| **Support-Zugriff** | **Kein Standardzugriff** des Betreibers auf Inhalte; nur mit **zeitlich begrenzter Freigabe des Mandanten** und **protokolliert** (Audit-Log); Logs ohne Inhalte. |
 | **Einführung** | **Kein Pilot mit eigenen Instanzen:** gleich mandantenfähig bauen. |
 
 ## Folgen der Entscheidungen (zu klären und zu planen)
@@ -120,6 +124,33 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
   sichtbar, und der Benutzer wird informiert (z. B. als Warnung in `andy-alert`). Ein Fehler eines Mandanten darf Jobs anderer
   Mandanten nicht verzögern (eigene Zähler je Konto, kein gemeinsamer Wiederholungsstau).
 
+- **Betrieb (Swarm, EU):**
+  - Mehrere Knoten, Anpassung von `swarm/` und `setup.sh` für den Mehrmandantenbetrieb (Mandanten-Register, Realm-Vorlage,
+    Hauptschlüssel als Secret, Job-Topics mit kurzer Aufbewahrung, mehrere Instanzen je Service). Öffentliche TLS-Zertifikate
+    (z. B. Let's Encrypt) statt step-ca für die Adressen der Mandanten; Adressen je Mandant (Subdomain) vorbereiten, weil das
+    Frontend den Realm vor der Anmeldung kennen muss.
+  - Überwachung und Alarme je Mandant (Fehlerraten, Rückstände der Jobs, pausierte Konten), Status-Seite; Betrieb der
+    Datenbank (Verbindungen bei vielen Schemas, Größe, Wartung).
+- **Abrechnung (zuerst manuell):** Preise je Mandant fest vereinbart, Rechnung manuell. Vorbereitet werden: **Nutzungszähler** je
+  Mandant (Eingaben, analysierte Mails, Speicher, Konten) und **Limits/Kontingente** (nicht erzwungen, nur gemessen), damit
+  Tarife, Zahlungsanbieter und Sperre bei Zahlungsausfall später ohne Umbau folgen können (der Ablauf „sperren, Frist, löschen“
+  steht schon).
+- **Sicherung und Wiederherstellung:** Tägliche Sicherung des Postgres-Servers; ein einzelner Mandant wird aus der Sicherung
+  durch Zurückspielen seiner Schemas (alle Services) wiederhergestellt, auch Keycloak (Realm) und der Datenschlüssel des
+  Mandanten (Hauptschlüssel getrennt und sicher aufbewahren). **Gelöschte Mandanten** verschwinden aus den Sicherungen mit deren
+  Aufbewahrungsfrist (z. B. 30 Tage); das steht in der Datenschutzerklärung (zusammen mit der Aufbewahrung der Kafka-Topics).
+  Wiederherstellung regelmäßig testen.
+- **Datenschutz und Recht** (mit Rechtsberatung zu klären, hier nur die Liste):
+  - Der Betreiber ist **Auftragsverarbeiter**: Auftragsverarbeitungsvertrag (AV) mit jedem Mandanten, Datenschutzerklärung,
+    Verzeichnis der Verarbeitungstätigkeiten, technische und organisatorische Maßnahmen (Isolation der Schemas, Verschlüsselung der
+    Zugangsdaten, Zugriffsprotokoll), Löschkonzept (Sperre, Frist, Topics, Sicherungen), Auskunft und Export.
+  - **KI-Anbieter:** Der Benutzer wählt und bezahlt sie selbst und verantwortet die Verträge; Hinweis in den Nutzungsbedingungen,
+    dass Inhalte dorthin gehen (die Plattform leitet nur weiter, speichert keine Antworten außer den angelegten Elementen).
+  - **Unterauftragsverarbeiter** des Betreibers (Hosting, Backup, E-Mail-Versand für Einladungen) benennen. Impressum,
+    Nutzungsbedingungen, Verfügbarkeit (SLA) und Haftung klären.
+  - **Support-Zugriff:** Freigabe durch den Mandanten (zeitlich begrenzt, Grund), Audit-Log mit Wer/Wann/Was, Logs und
+    Fehlermeldungen **ohne Inhalte** (keine Titel, Mailtexte, Schlüssel; nur IDs und Mandant).
+
 ## Offene Fragen
 
 - **Anmeldung über einen Realm je Mandant:**
@@ -145,7 +176,10 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 - **OAuth:** Welche Anbieter zuerst (Gmail, Microsoft), und wer registriert die OAuth-Apps (Betreiber)?
 - **Hintergrundjobs:** Werte (gleichzeitige Aufrufe je Mandant, Wartezeiten, Obergrenzen), Aufbau der Job-Topics und Planer,
   Warteschlangenlänge und Tageskontingent je Tarif, wie ein Rückstand im Frontend angezeigt wird.
-- **Betrieb:** Onboarding, Abrechnung und Tarife, Limits (Mails, Eingaben), Überwachung und Backups je Mandant,
-  öffentliche TLS-Zertifikate statt step-ca, Datenschutz (AV-Vertrag, Hosting in der EU).
+- **Betrieb:** Hosting-Anbieter und Knotenzahl, Adressschema je Mandant (Subdomain), Aufbewahrung der Sicherungen,
+  Überwachung je Mandant, Status-Seite.
+- **Abrechnung später:** Tarife, Zahlungsanbieter, Limits und ob sie erzwungen werden.
+- **Recht:** AV-Vertrag, Datenschutzerklärung, Nutzungsbedingungen, SLA und Haftung (Rechtsberatung).
+- **Onboarding:** Einladung, erster Benutzer, Einrichtung der KI-Konfiguration (ohne sie keine Analyse), Hilfe/Vorlage.
 - **Reihenfolge der Umsetzung:** zuerst Mandant im Token und im Event sowie das Schema-Routing im Service mit dem
   einfachsten Datenmodell (z. B. `andy-project`), dann die übrigen Services, dann KI-Konfiguration und Oberfläche.
