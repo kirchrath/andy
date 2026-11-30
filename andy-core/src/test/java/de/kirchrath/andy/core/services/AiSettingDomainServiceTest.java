@@ -43,7 +43,8 @@ class AiSettingDomainServiceTest {
             new LifeAreaConverter(new LifeAreaMapperImpl()),
             secrets,
             clients(),
-            new AiTestProperties("Say OK"));
+            new AiTestProperties("Say OK", java.time.Duration.ofSeconds(5)),
+            new de.kirchrath.andy.core.outbound.AiTestClient());
 
     private AreaChatClients clients() {
         ChatModelTestConfig.stubOptions(chatModel);

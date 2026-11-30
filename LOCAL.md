@@ -113,7 +113,14 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
 - **Stufe 2 (`andy-local`):** umgesetzt, siehe [andy-local/README.md](andy-local/README.md). Entscheidung: **ein Prozess, ein
   Kontext je Service** (eigener Class Loader aus dem ausführbaren Jar), Gateway auf einem Port, eingebettetes PostgreSQL von
   zonky; die Oberfläche kennt den Modus `local` (`VITE_AUTH_MODE=local`, Token aus der Adresse `#token=…`).
-- Offen: Stufe 3 (Einstellungen), 4 (Hülle), 5 (Paket).
+- **Stufe 3 (Einstellungen):** umgesetzt. KI je Lebensbereich (`/settings/ai` in `andy-core`: Anbieter, Adresse, Modell, Verbindungstest)
+  und E-Mail (`/settings/mail` in `andy-mail`: IMAP-Konten mit Verbindungstest, Eingangsordner); Seite „Einstellungen“ in der
+  Oberfläche (nur lokal). **Geheimnisse nur im Schlüsselbund:** die Services halten API-Schlüssel und Passwörter nur im Speicher
+  (`andy-platform`: `SecretStore`, `PUT /settings/secrets/{name}`), die Hülle übergibt sie nach jedem Start. Ohne Hülle (Browser)
+  gelten sie bis zum Neustart. Noch offen aus dem Entwurf: `.eml`/`.msg` ablegen (Drag-and-drop).
+- **Stufe 4 (Hülle):** Entwicklungsstand umgesetzt, siehe [desktop/README.md](desktop/README.md) (Prozess, Token, Fenster, Tray,
+  Einzelinstanz, Beenden, Geheimnisse). Noch offen: Machbarkeitstest signiert/notarisiert auf einem Mac.
+- Offen: Stufe 5 (Paket: jlink-Laufzeit, Installer, Signierung, Notarisierung, Updates).
 
 ## Reihenfolge der Umsetzung
 

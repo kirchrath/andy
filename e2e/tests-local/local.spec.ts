@@ -48,8 +48,8 @@ test('that a project created in the app should result into a node of the graph t
 });
 
 test('that the settings should keep an AI provider and an email account of the local edition', async ({ page }) => {
-  // The provider client retries a refused connection a few times before it gives up.
-  test.setTimeout(150_000);
+  // The test of a provider that does not answer ends after the timeout of the service.
+  test.setTimeout(120_000);
   // given
   await page.goto(`/#token=${TOKEN}`);
   await page.getByRole('link', { name: 'Einstellungen', exact: true }).click();
@@ -64,7 +64,7 @@ test('that the settings should keep an AI provider and an email account of the l
   // then: the setting is kept and the test of a not running Ollama says why not
   await expect(work.getByRole('button', { name: 'Verbindung testen' })).toBeEnabled();
   await work.getByRole('button', { name: 'Verbindung testen' }).click();
-  await expect(work.getByText(/Die Verbindung schlägt fehl/)).toBeVisible({ timeout: 100_000 });
+  await expect(work.getByText(/Die Verbindung schlägt fehl/)).toBeVisible({ timeout: 60_000 });
 
   // when: an email account
   const account = page.getByRole('form', { name: 'Postfach einrichten' });
