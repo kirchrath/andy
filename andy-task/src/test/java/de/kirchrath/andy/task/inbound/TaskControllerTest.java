@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -40,8 +41,10 @@ import de.kirchrath.andy.task.data.entity.ProjectProjection;
 import de.kirchrath.andy.task.data.entity.TaskPriority;
 import de.kirchrath.andy.task.data.entity.TaskSource;
 import de.kirchrath.andy.task.data.entity.TaskStatus;
+import de.kirchrath.andy.task.data.entity.TaskTag;
 import de.kirchrath.andy.task.data.repository.CoreTaskProjectionRepository;
 import de.kirchrath.andy.task.data.repository.TaskRepository;
+import de.kirchrath.andy.task.data.repository.TaskTagRepository;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -57,6 +60,12 @@ class TaskControllerTest {
     private TaskRepository taskRepository;
 
     @Autowired
+    private TaskTagRepository taskTagRepository;
+
+    @Autowired
+    private JdbcAggregateTemplate aggregateTemplate;
+
+    @Autowired
     private CoreTaskProjectionRepository projectionRepository;
 
     @Autowired
@@ -65,6 +74,7 @@ class TaskControllerTest {
     @BeforeEach
     void setUp() {
         projectProjectionRepository.deleteAll();
+        taskTagRepository.deleteAll();
         taskRepository.deleteAll();
         projectionRepository.deleteAll();
     }
@@ -201,6 +211,110 @@ class TaskControllerTest {
     void thatListingTasksDueInARangeWithoutTokenShouldResultIntoUnauthorized() throws Exception {
         // when / then
         mockMvc.perform(get("/tasks/due")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void thatListingTasksByTagShouldResultIntoTheTasksWithThisTagOnly() throws Exception {
+        // given
+        var tagged = save("Tagged", DUE_DATE, TaskStatus.OPEN);
+        tag(tagged, "tax", "home");
+        var other = save("Other", DUE_DATE, TaskStatus.OPEN);
+        tag(other, "home");
+        save("Untagged", DUE_DATE, TaskStatus.OPEN);
+
+        // when / then
+        mockMvc.perform(get("/tasks").param("tag", " #Tax ").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains(tagged.id().toString())))
+                .andExpect(jsonPath("$.items[0].tags").value(contains("home", "tax")))
+                .andExpect(jsonPath("$.totalCount").value(1));
+        mockMvc.perform(get("/tasks").param("tag", "home").with(jwt()))
+                .andExpect(jsonPath("$.totalCount").value(2));
+    }
+
+    @Test
+    void thatListingTasksByAnUnknownTagShouldResultIntoAnEmptyList() throws Exception {
+        // given
+        tag(save("Tagged", DUE_DATE, TaskStatus.OPEN), "tax");
+
+        // when / then
+        mockMvc.perform(get("/tasks").param("tag", "unknown").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.totalPages").value(0))
+                .andExpect(jsonPath("$.totalCount").value(0));
+        mockMvc.perform(get("/tasks").param("tag", "###").with(jwt()))
+                .andExpect(jsonPath("$.totalCount").value(0));
+    }
+
+    @Test
+    void thatListingTasksWithoutTagsShouldResultIntoEmptyTagLists() throws Exception {
+        // given
+        save("Untagged", DUE_DATE, TaskStatus.OPEN);
+
+        // when / then
+        mockMvc.perform(get("/tasks").with(jwt()))
+                .andExpect(jsonPath("$.items[0].tags").isEmpty())
+                .andExpect(content().string(not(containsString(":null"))));
+    }
+
+    @Test
+    void thatListingTheTagsShouldResultIntoTheSortedTagsOfTheShownAreas() throws Exception {
+        // given
+        tag(save("Personal", DUE_DATE, TaskStatus.OPEN, LifeArea.PERSONAL), "home", "garden");
+        tag(save("Work", DUE_DATE, TaskStatus.OPEN, LifeArea.WORK), "tax", "home");
+
+        // when / then
+        mockMvc.perform(get("/tasks/tags").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(contains("garden", "home", "tax")));
+        mockMvc.perform(get("/tasks/tags").param("area", "WORK").with(jwt()))
+                .andExpect(jsonPath("$").value(contains("home", "tax")));
+    }
+
+    @Test
+    void thatUpdatingTheTagsOfATaskShouldResultIntoTheNormalizedTags() throws Exception {
+        // given
+        var task = save("Pay the electricity bill", DUE_DATE, TaskStatus.OPEN);
+        tag(task, "old");
+
+        // when / then
+        mockMvc.perform(put("/tasks/{id}", task.id()).with(jwt()).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"title": "Pay the gas bill", "priority": "HIGH", "version": 0,
+                         "tags": [" #Tax ", "TAX", "Home Office", ""]}
+                        """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.tags").value(contains("home office", "tax")))
+                .andExpect(jsonPath("$.data.edited").value(true));
+        assertThat(taskTagRepository.findByTaskId(task.id())).extracting(tag -> tag.tag())
+                .containsExactlyInAnyOrder("tax", "home office");
+    }
+
+    @Test
+    void thatUpdatingATaskWithoutTagsShouldResultIntoNoTags() throws Exception {
+        // given
+        var task = save("Pay the electricity bill", DUE_DATE, TaskStatus.OPEN);
+        tag(task, "old");
+
+        // when / then
+        mockMvc.perform(put("/tasks/{id}", task.id()).with(jwt()).contentType(MediaType.APPLICATION_JSON).content("""
+                        {"title": "Pay the gas bill", "priority": "HIGH", "version": 0}
+                        """))
+                .andExpect(jsonPath("$.data.tags").isEmpty());
+        assertThat(taskTagRepository.findByTaskId(task.id())).isEmpty();
+    }
+
+    @Test
+    void thatCompletingATaskShouldKeepItsTags() throws Exception {
+        // given
+        var task = save("Pay the electricity bill", DUE_DATE, TaskStatus.OPEN);
+        tag(task, "tax");
+
+        // when / then
+        mockMvc.perform(post("/tasks/{id}/complete", task.id()).with(jwt()))
+                .andExpect(jsonPath("$.data.tags").value(contains("tax")));
+        mockMvc.perform(get("/tasks/{id}", task.id()).with(jwt()))
+                .andExpect(jsonPath("$.data.tags").value(contains("tax")));
     }
 
     @Test
@@ -360,6 +474,12 @@ class TaskControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("OPEN"))
                 .andExpect(jsonPath("$.audit.version").value(0));
+    }
+
+    private void tag(Task task, String... tags) {
+        for (var tag : tags) {
+            aggregateTemplate.insert(new TaskTag(null, task.id(), tag));
+        }
     }
 
     private Task save(String title, OffsetDateTime dueDate, TaskStatus status) {
