@@ -9,6 +9,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param project        projects of andy-project (consumed)
  * @param projectRetry   retry topic for failed projects of andy-project
  * @param projectProposal proposals of new projects (published)
+ * @param taskChanges    tasks of andy-task (consumed, to learn their tags), likewise {@code noteChanges},
+ *                       {@code appointmentChanges} and {@code alertChanges}
+ * @param elementRetry   retry topic for failed elements of these topics
  * @param dlt            dead letter topic of andy-core
  */
 @ConfigurationProperties("app.kafka.topics")
@@ -24,5 +27,10 @@ public record TopicProperties(
         String project,
         String projectRetry,
         String projectProposal,
+        String taskChanges,
+        String noteChanges,
+        String appointmentChanges,
+        String alertChanges,
+        String elementRetry,
         String dlt) {
 }

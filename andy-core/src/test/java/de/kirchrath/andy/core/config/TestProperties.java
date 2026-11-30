@@ -10,7 +10,8 @@ public final class TestProperties {
     public static TopicProperties topics() {
         return new TopicProperties("andy_core_task", "andy_core_alert", "andy_core_appointment", "andy_core_invoice",
                 "andy_core_contract", "andy_core_note", "andy_mail_email", "andy_core_email_retry", "andy_project_project",
-                "andy_core_project_retry", "andy_core_project", "andy_core_dlt");
+                "andy_core_project_retry", "andy_core_project", "andy_task_task", "andy_note_note",
+                "andy_appointment_appointment", "andy_alert_alert", "andy_core_element_retry", "andy_core_dlt");
     }
 
     public static PromptProperties prompts() {

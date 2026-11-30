@@ -63,7 +63,7 @@ services:
       # Every service may write to (and auto-create) topics starting with andy_<service without andy->_.
       # Each service needs the secret kafka_<service with _ instead of ->_password (declared below).
       ANDY_KAFKA_SERVICES: |
-        andy-core: andy_mail_email, andy_core_email_retry, andy_project_project, andy_core_project_retry, andy_core_dlt
+        andy-core: andy_mail_email, andy_core_email_retry, andy_project_project, andy_core_project_retry, andy_task_task, andy_note_note, andy_appointment_appointment, andy_alert_alert, andy_core_element_retry, andy_core_dlt
         andy-task: andy_core_task, andy_task_task_retry, andy_project_project, andy_task_project_retry, andy_task_dlt
         andy-alert: andy_core_alert, andy_alert_alert_retry, andy_project_project, andy_alert_project_retry, andy_kafka_alert, andy_alert_kafka_retry, andy_alert_dlt
         andy-note: andy_core_note, andy_note_note_retry, andy_project_project, andy_note_project_retry, andy_note_dlt

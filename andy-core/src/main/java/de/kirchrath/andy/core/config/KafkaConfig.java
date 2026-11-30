@@ -1,6 +1,7 @@
 package de.kirchrath.andy.core.config;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.kafka.common.serialization.ByteArraySerializer;
@@ -23,7 +24,7 @@ import org.springframework.kafka.support.serializer.DelegatingByTypeSerializer;
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 
 /**
- * Failed emails of andy-mail and projects of andy-project are retried on a retry topic each with a fixed delay and then
+ * Failed emails of andy-mail, projects of andy-project and elements of the element services are retried on a retry topic each with a fixed delay and then
  * go to the dead letter topic of andy-core. Topic names follow the Andy convention instead of Spring's suffixes.
  */
 @Configuration
@@ -51,9 +52,12 @@ public class KafkaConfig extends RetryTopicConfigurationSupport {
                         if (properties.isDltTopic()) {
                             return topicProperties.dlt();
                         }
-                        return topic.equals(topicProperties.project())
-                                ? topicProperties.projectRetry()
-                                : topicProperties.mailEmailRetry();
+                        if (topic.equals(topicProperties.project())) {
+                            return topicProperties.projectRetry();
+                        }
+                        return topic.equals(topicProperties.mailEmail())
+                                ? topicProperties.mailEmailRetry()
+                                : topicProperties.elementRetry();
                     }
                 };
             }
@@ -77,6 +81,20 @@ public class KafkaConfig extends RetryTopicConfigurationSupport {
                 .fixedBackOff(retryProperties.delay().toMillis())
                 .useSingleTopicForSameIntervals()
                 .includeTopic(topicProperties.project())
+                .create(retryKafkaTemplate(producerFactory));
+    }
+
+    @Bean
+    RetryTopicConfiguration elementRetryTopic(ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
+        return RetryTopicConfigurationBuilder.newInstance()
+                .maxAttempts(retryProperties.retries() + 1)
+                .fixedBackOff(retryProperties.delay().toMillis())
+                .useSingleTopicForSameIntervals()
+                .includeTopics(List.of(
+                        topicProperties.taskChanges(),
+                        topicProperties.noteChanges(),
+                        topicProperties.appointmentChanges(),
+                        topicProperties.alertChanges()))
                 .create(retryKafkaTemplate(producerFactory));
     }
 
