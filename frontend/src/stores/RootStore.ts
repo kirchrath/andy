@@ -7,6 +7,7 @@ import type {
   AndyCorePushConnector,
   AndyGraphClient,
   AndyKafkaClient,
+  AndyMailClient,
   AndyNoteClient,
   AndyNotePushConnector,
   AndyProjectClient,
@@ -14,7 +15,7 @@ import type {
   AndyTaskClient,
   AndyTaskPushConnector,
 } from '../api';
-import type { Notifier } from '../services';
+import type { Notifier, ShellBridge } from '../services';
 import { AlertListStore } from './AlertListStore';
 import { AlertNotificationStore } from './AlertNotificationStore';
 import { AppointmentReminderStore } from './AppointmentReminderStore';
@@ -34,6 +35,7 @@ import { ProjectCatalogStore } from './ProjectCatalogStore';
 import { ProjectElementsStore } from './ProjectElementsStore';
 import { ProjectListStore } from './ProjectListStore';
 import { ProjectStore } from './ProjectStore';
+import { SettingsStore } from './SettingsStore';
 import { TagSuggestionStore } from './TagSuggestionStore';
 import { TaskListStore } from './TaskListStore';
 import { TaskNotificationStore } from './TaskNotificationStore';
@@ -55,6 +57,9 @@ export interface RootStoreDependencies {
   connectAndyProjectPush: AndyProjectPushConnector;
   andyKafkaClient: AndyKafkaClient;
   andyGraphClient: AndyGraphClient;
+  andyMailClient: AndyMailClient;
+  /** The desktop shell, if the page runs inside it. */
+  shell?: ShellBridge | undefined;
   notifier: Notifier;
   translate: Translate;
 }
@@ -85,6 +90,7 @@ export class RootStore {
   readonly projectStore: ProjectStore;
   readonly projectElementsStore: ProjectElementsStore;
   readonly clusterListStore: ClusterListStore;
+  readonly settingsStore: SettingsStore;
   readonly graphStore: GraphStore;
   readonly tagSuggestionStore: TagSuggestionStore;
 
@@ -103,6 +109,8 @@ export class RootStore {
     connectAndyProjectPush,
     andyKafkaClient,
     andyGraphClient,
+    andyMailClient,
+    shell,
     notifier,
     translate,
   }: RootStoreDependencies) {
@@ -160,6 +168,7 @@ export class RootStore {
       andyAlertClient,
     );
     this.clusterListStore = new ClusterListStore(andyKafkaClient, this.lifeAreaStore);
+    this.settingsStore = new SettingsStore(andyCoreClient, andyMailClient, shell);
     this.graphStore = new GraphStore(andyGraphClient, this.lifeAreaStore);
     this.tagSuggestionStore = new TagSuggestionStore({
       taskClient: andyTaskClient,

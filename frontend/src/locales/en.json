@@ -20,7 +20,8 @@
     "alerts": "Alerts",
     "kafka": "Kafka sources",
     "projects": "Projects",
-    "graph": "Graph"
+    "graph": "Graph",
+    "settings": "Settings"
   },
   "language": {
     "label": "Language",
@@ -539,5 +540,62 @@
     "inactive": "no longer current",
     "open": "Open details",
     "filterBy": "Filter by this"
+  },
+  "settings": {
+    "title": "Settings",
+    "lead": "Settings of the local Andy application: the AI that analyzes your inputs and the email sources.",
+    "save": "Save",
+    "test": "Test connection",
+    "testOk": "The connection works.",
+    "testFailed": "The connection fails: {{reason}}",
+    "loadError": "The settings could not be loaded.",
+    "retry": "Try again",
+    "actionFailed": "The change could not be saved.",
+    "ai": {
+      "title": "AI",
+      "lead": "Which AI analyzes the inputs of a life area? A local model (Ollama) or a provider with your own key.",
+      "noAnalysis": "At least one life area has no AI. Inputs of such an area are not analyzed without an AI setting.",
+      "formLabel": "AI for {{area}}",
+      "missing": "No AI set yet.",
+      "type": "Provider",
+      "types": {
+        "OLLAMA": "Ollama (local model)",
+        "ANTHROPIC": "Anthropic",
+        "OPENAI": "OpenAI or compatible"
+      },
+      "baseUrl": "Address",
+      "baseUrlHelp": "empty: default address of the provider",
+      "model": "Model",
+      "modelMissing": "Please enter a model.",
+      "apiKey": "API key",
+      "apiKeySet": "saved, leave empty to keep it",
+      "apiKeyHelp": "The key is kept in the key chain of your system, not in Andy's database."
+    },
+    "mail": {
+      "title": "Email",
+      "lead": "Mailboxes that Andy reads via IMAP, and folders from which Andy takes over emails as text files.",
+      "accounts": "Mailboxes",
+      "noAccounts": "No mailbox is set up.",
+      "noPassword": "No password stored",
+      "edit": "Edit {{name}}",
+      "test": "Test {{name}}",
+      "delete": "Delete {{name}}",
+      "accountForm": "Set up a mailbox",
+      "name": "Name",
+      "nameHelp": "Letters, digits, - and _ (up to 50 characters)",
+      "username": "User (address)",
+      "host": "IMAP server",
+      "port": "Port",
+      "folder": "Folder",
+      "password": "Password",
+      "passwordHelp": "An app password. It is kept in the key chain of your system; leave empty to keep it.",
+      "invalid": "Please check name, user, server, port and folder.",
+      "directories": "Inbox folders",
+      "directoriesLead": "Text files (*.txt) in these folders are taken over as emails, e.g. from the Outlook plugin.",
+      "noDirectories": "No inbox folder is set up.",
+      "deleteDirectory": "Remove folder {{name}}",
+      "directoryForm": "Set up an inbox folder",
+      "path": "Path"
+    }
   }
 }

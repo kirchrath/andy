@@ -4,167 +4,427 @@
  */
 
 export interface paths {
-  '/inbound-events/manual': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/settings/secrets/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put"];
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get?: never;
-    put?: never;
-    post: operations['createManualInboundEvent'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/inbound-events': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    "/settings/ai/{area}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveAiSetting"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
     };
-    get: operations['listInboundEvents'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
+    "/settings/ai/{area}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["testAiSetting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inbound-events/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createManualInboundEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/secrets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["names"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/settings/ai": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAiSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inbound-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listInboundEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    /** @enum {string} */
-    AndyElementTypeDto: 'TASK' | 'ALERT' | 'APPOINTMENT' | 'INVOICE' | 'CONTRACT' | 'NOTE';
-    /** @enum {string} */
-    LifeAreaDto: 'PERSONAL' | 'WORK';
-    ManualInputDataDto: {
-      text: string;
-      area: components['schemas']['LifeAreaDto'];
-      /** Format: uuid */
-      projectId?: string;
-      typeHint?: components['schemas']['AndyElementTypeDto'];
+    schemas: {
+        SecretValueDto: {
+            value: string;
+        };
+        /** @enum {string} */
+        LifeAreaDto: "PERSONAL" | "WORK";
+        /** @enum {string} */
+        AiProviderTypeDto: "OLLAMA" | "ANTHROPIC" | "OPENAI";
+        AiSettingDataDto: {
+            type: components["schemas"]["AiProviderTypeDto"];
+            baseUrl?: string;
+            model: string;
+        };
+        AiTestResultDto: {
+            ok: boolean;
+            message: string;
+        };
+        /** @enum {string} */
+        AndyElementTypeDto: "TASK" | "ALERT" | "APPOINTMENT" | "INVOICE" | "CONTRACT" | "NOTE";
+        ManualInputDataDto: {
+            text: string;
+            area: components["schemas"]["LifeAreaDto"];
+            /** Format: uuid */
+            projectId?: string;
+            typeHint?: components["schemas"]["AndyElementTypeDto"];
+        };
+        ResourceReferenceDto: {
+            /** Format: uuid */
+            id: string;
+        };
+        AiSettingListDto: {
+            items: components["schemas"]["AiSettingListItemDto"][];
+        };
+        AiSettingListItemDto: {
+            area: components["schemas"]["LifeAreaDto"];
+            data?: components["schemas"]["AiSettingDataDto"];
+            apiKeySet: boolean;
+        };
+        ElementReferenceDto: {
+            /** Format: uuid */
+            id: string;
+            type: components["schemas"]["AndyElementTypeDto"];
+        };
+        InboundEventListDto: {
+            items: components["schemas"]["InboundEventListItemDto"][];
+            /** Format: int32 */
+            totalPages: number;
+            /** Format: int64 */
+            totalCount: number;
+        };
+        InboundEventListItemDto: {
+            /** Format: uuid */
+            id: string;
+            source: components["schemas"]["InboundEventSourceDto"];
+            area: components["schemas"]["LifeAreaDto"];
+            text?: string;
+            typeHint?: components["schemas"]["AndyElementTypeDto"];
+            subject?: string;
+            from?: string;
+            status: components["schemas"]["InboundEventStatusDto"];
+            /** Format: date-time */
+            createdDate: string;
+            elements: components["schemas"]["ElementReferenceDto"][];
+        };
+        /** @enum {string} */
+        InboundEventSourceDto: "MANUAL" | "MAIL";
+        /** @enum {string} */
+        InboundEventStatusDto: "RECEIVED" | "ANALYZED" | "FAILED";
+        InboundEventChangedDto: {
+            /** Format: uuid */
+            id: string;
+        };
     };
-    ResourceReferenceDto: {
-      /** Format: uuid */
-      id: string;
-    };
-    ElementReferenceDto: {
-      /** Format: uuid */
-      id: string;
-      type: components['schemas']['AndyElementTypeDto'];
-    };
-    InboundEventListDto: {
-      items: components['schemas']['InboundEventListItemDto'][];
-      /** Format: int32 */
-      totalPages: number;
-      /** Format: int64 */
-      totalCount: number;
-    };
-    InboundEventListItemDto: {
-      /** Format: uuid */
-      id: string;
-      source: components['schemas']['InboundEventSourceDto'];
-      area: components['schemas']['LifeAreaDto'];
-      text?: string;
-      typeHint?: components['schemas']['AndyElementTypeDto'];
-      subject?: string;
-      from?: string;
-      status: components['schemas']['InboundEventStatusDto'];
-      /** Format: date-time */
-      createdDate: string;
-      elements: components['schemas']['ElementReferenceDto'][];
-    };
-    /** @enum {string} */
-    InboundEventSourceDto: 'MANUAL' | 'MAIL';
-    /** @enum {string} */
-    InboundEventStatusDto: 'RECEIVED' | 'ANALYZED' | 'FAILED';
-    InboundEventChangedDto: {
-      /** Format: uuid */
-      id: string;
-    };
-  };
-  responses: never;
-  parameters: never;
-  requestBodies: never;
-  headers: never;
-  pathItems: never;
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  createManualInboundEvent: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
+    put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecretValueDto"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
     };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ManualInputDataDto'];
-      };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
     };
-    responses: {
-      /** @description Accepted */
-      202: {
-        headers: {
-          [name: string]: unknown;
+    saveAiSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                area: components["schemas"]["LifeAreaDto"];
+            };
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['ResourceReferenceDto'];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSettingDataDto"];
+            };
         };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
-        content?: never;
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
     };
-  };
-  listInboundEvents: {
-    parameters: {
-      query?: {
-        page?: number;
-        size?: number;
-        area?: components['schemas']['LifeAreaDto'][];
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
+    testAiSetting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                area: components["schemas"]["LifeAreaDto"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiTestResultDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
     };
-    requestBody?: never;
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown;
+    createManualInboundEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
         };
-        content: {
-          'application/json': components['schemas']['InboundEventListDto'];
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManualInputDataDto"];
+            };
         };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceReferenceDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
-        content?: never;
-      };
     };
-  };
+    names: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string[];
+                };
+            };
+        };
+    };
+    listAiSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiSettingListDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listInboundEvents: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                area?: components["schemas"]["LifeAreaDto"][];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboundEventListDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
 }

@@ -1,6 +1,8 @@
 import { vi } from 'vitest';
 
 import type {
+  AiSettingListDto,
+  AiTestResultDto,
   AlertDto,
   AlertListDto,
   AppointmentDto,
@@ -10,7 +12,10 @@ import type {
   AndyCoreClient,
   AndyGraphClient,
   AndyKafkaClient,
+  AndyMailClient,
   GraphDto,
+  MailSettingListDto,
+  MailTestResultDto,
   ClusterDto,
   ClusterListDto,
   AndyNoteClient,
@@ -82,10 +87,18 @@ function respond<T>(data: T | undefined, status = 200) {
   return Promise.resolve({ data, error: undefined, response: new Response(null, { status }) });
 }
 
-export function fakeAndyCoreClient(list: InboundEventListDto = EMPTY_LIST) {
-  const GET = vi.fn(() => respond(list));
-  const POST = vi.fn(() => respond({ id: 'new-id' }, 202));
-  return { GET, POST, client: { GET, POST } as unknown as AndyCoreClient };
+export function fakeAndyCoreClient(
+  list: InboundEventListDto = EMPTY_LIST,
+  aiSettings: AiSettingListDto = { items: [] },
+) {
+  const GET = vi.fn((path?: string): Promise<{ data: unknown; error: undefined; response: Response }> =>
+    path === '/settings/ai' ? respond(aiSettings) : respond(list),
+  );
+  const POST = vi.fn((path?: string) =>
+    path?.endsWith('/test') ? respond<AiTestResultDto>({ ok: true, message: 'OK' }) : respond({ id: 'new-id' }, 202),
+  );
+  const PUT = vi.fn(() => respond<undefined>(undefined, 204));
+  return { GET, POST, PUT, client: { GET, POST, PUT } as unknown as AndyCoreClient };
 }
 
 /** Answers list requests with the list and all other requests with the element (or 404 if it is null). */
@@ -217,6 +230,15 @@ export function fakeAndyKafkaClient(list: ClusterListDto = { items: [] }) {
   return { GET, PUT, client: { GET, PUT } as unknown as AndyKafkaClient };
 }
 
+/** The settings endpoints of andy-core (AI) and andy-mail: every call answers 200/204 with the given bodies. */
+export function fakeAndyMailClient(mail: MailSettingListDto = { accounts: [], directories: [] }) {
+  const GET = vi.fn(() => respond(mail));
+  const PUT = vi.fn(() => respond<undefined>(undefined, 204));
+  const POST = vi.fn(() => respond<MailTestResultDto>({ ok: true, message: '' }));
+  const DELETE = vi.fn(() => respond<undefined>(undefined, 204));
+  return { GET, PUT, POST, DELETE, client: { GET, PUT, POST, DELETE } as unknown as AndyMailClient };
+}
+
 export const GRAPH: GraphDto = {
   nodes: [
     { id: 'task-1', kind: 'TASK', area: 'PERSONAL', label: 'Pay the electricity bill', status: 'OPEN', active: true },
@@ -280,6 +302,8 @@ interface FakeRootStoreOptions {
   project?: ProjectDto | null;
   clusterList?: ClusterListDto;
   graph?: GraphDto;
+  aiSettings?: AiSettingListDto;
+  mailSettings?: MailSettingListDto;
   /** The tags in use, as the services list them for the filter and the suggestions. */
   taskTags?: string[];
   noteTags?: string[];
@@ -306,6 +330,8 @@ export function fakeRootStore(
     project,
     clusterList,
     graph,
+    aiSettings,
+    mailSettings,
     taskTags,
     noteTags,
     appointmentTags,
@@ -314,7 +340,7 @@ export function fakeRootStore(
     notifierAnswer,
   }: FakeRootStoreOptions = {},
 ) {
-  const andyCore = fakeAndyCoreClient(list);
+  const andyCore = fakeAndyCoreClient(list, aiSettings);
   const push = fakePushConnector();
   const andyTask = fakeAndyTaskClient(taskList, task, dueTaskList, taskTags);
   const taskPush = fakePushConnector();
@@ -328,6 +354,7 @@ export function fakeRootStore(
   const projectPush = fakePushConnector();
   const andyKafka = fakeAndyKafkaClient(clusterList);
   const andyGraph = fakeAndyGraphClient(graph);
+  const andyMail = fakeAndyMailClient(mailSettings);
   const notifier = fakeNotifier(notifierPermission, notifierAnswer);
   return {
     rootStore: new RootStore({
@@ -345,6 +372,7 @@ export function fakeRootStore(
       connectAndyProjectPush: projectPush.connect,
       andyKafkaClient: andyKafka.client,
       andyGraphClient: andyGraph.client,
+      andyMailClient: andyMail.client,
       notifier: notifier.notifier,
       translate,
     }),
@@ -362,6 +390,7 @@ export function fakeRootStore(
     projectPush,
     andyKafka,
     andyGraph,
+    andyMail,
     notifier,
   };
 }

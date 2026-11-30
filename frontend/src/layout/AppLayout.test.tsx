@@ -1,11 +1,34 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { readPreference, STORAGE_KEYS, writePreference } from '../services';
 import { fakeAuth, fakeUser, renderApp } from '../test';
 
 describe('AppLayout', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('that the settings should be in the navigation of the local edition only', async () => {
+    // when
+    await renderApp('/');
+
+    // then
+    expect(screen.queryByRole('link', { name: 'Einstellungen' })).not.toBeInTheDocument();
+  });
+
+  it('that the local edition should offer the settings in the navigation', async () => {
+    // given
+    vi.stubEnv('VITE_AUTH_MODE', 'local');
+
+    // when
+    await renderApp('/');
+
+    // then
+    expect(screen.getByRole('link', { name: 'Einstellungen' })).toBeInTheDocument();
+  });
+
   it('that opening the start page should result into the quick input with all areas in the navigation', async () => {
     // given
     const path = '/';
