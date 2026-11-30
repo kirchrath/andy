@@ -478,6 +478,7 @@ html {
 
 .task-due {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.3125rem;
   font-size: 0.8125rem;
@@ -1055,6 +1056,13 @@ html {
 .tag-mark {
   gap: 0.25rem;
   margin-bottom: 0;
+}
+
+.tag-marks .tag-mark {
+  height: auto;
+  padding: 0.0625rem 0.5rem;
+  font-size: 0.6875rem;
+  line-height: 1.5;
 }
 
 .tag-editor-chips {

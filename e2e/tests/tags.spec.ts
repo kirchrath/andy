@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { findEntry, openEntry } from './findEntry.ts';
 import { openNavigation, signIn } from './signIn.ts';
 import { submitInput } from './submitInput.ts';
 
@@ -20,15 +21,14 @@ test('that tags of the analysis should be shown, own tags added and the list fil
 
   // then
   // The stub sends "E2E-KI" and "errands"; the tags are stored in lowercase.
-  const task = page.getByRole('listitem').filter({ hasText: marker });
-  await expect(task).toBeVisible();
+  const task = await findEntry(page, marker);
   await expect(task.getByText('e2e-ki')).toBeVisible();
   await expect(task.getByText('errands')).toBeVisible();
 
   // when
-  await task.getByRole('link').click();
-  await page.getByLabel('Tags').fill(ownTag);
-  await page.getByLabel('Tags').press('Enter');
+  await openEntry(task);
+  await page.getByRole('combobox', { name: 'Tags', exact: true }).fill(ownTag);
+  await page.getByRole('combobox', { name: 'Tags', exact: true }).press('Enter');
   await page.getByRole('button', { name: 'Tag errands entfernen' }).click();
   await page.getByRole('button', { name: 'Speichern' }).click();
 
@@ -41,13 +41,18 @@ test('that tags of the analysis should be shown, own tags added and the list fil
 
   // when
   await page.getByRole('main').getByRole('link', { name: 'Aufgaben' }).click();
-  await page.getByRole('combobox', { name: 'Tag' }).selectOption(ownTag);
+  await page.getByRole('combobox', { name: 'Tag', exact: true }).selectOption(ownTag);
 
   // then
   const filtered = page.getByRole('listitem').filter({ hasText: marker });
   await expect(filtered).toBeVisible();
   await expect(filtered.getByText(ownTag)).toBeVisible();
   await expect(filtered.getByText('errands')).toBeHidden();
+
+  // The list shows only the first 20 open tasks; a finished task keeps it short for the other tests.
+  await openEntry(filtered);
+  await page.getByRole('button', { name: 'Erledigen' }).click();
+  await expect(page.getByRole('button', { name: 'Wieder öffnen' })).toBeVisible();
 });
 
 test('that the tags of an alert should be saved at once and be listed', async ({ page, isMobile }, testInfo) => {
@@ -63,8 +68,8 @@ test('that the tags of an alert should be saved at once and be listed', async ({
 
   // when
   await alert.getByRole('link').click();
-  await page.getByLabel('Tags').fill('night shift');
-  await page.getByLabel('Tags').press('Enter');
+  await page.getByRole('combobox', { name: 'Tags', exact: true }).fill('night shift');
+  await page.getByRole('combobox', { name: 'Tags', exact: true }).press('Enter');
 
   // then
   await expect(page.getByRole('button', { name: 'Tag night shift entfernen' })).toBeVisible();

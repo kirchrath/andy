@@ -102,6 +102,23 @@ class TaskControllerTest {
     }
 
     @Test
+    void thatListingTheSecondPageShouldResultIntoTheRemainingTasks() throws Exception {
+        // given
+        var first = save("First", DUE_DATE, TaskStatus.OPEN);
+        var second = save("Second", DUE_DATE.plusDays(1), TaskStatus.OPEN);
+        var third = save("Third", null, TaskStatus.OPEN);
+
+        // when / then
+        mockMvc.perform(get("/tasks").param("page", "1").param("size", "2").with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].id").value(contains(third.id().toString())))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.totalCount").value(3));
+        mockMvc.perform(get("/tasks").param("page", "0").param("size", "2").with(jwt()))
+                .andExpect(jsonPath("$.items[*].id").value(contains(first.id().toString(), second.id().toString())));
+    }
+
+    @Test
     void thatListingTasksByStatusShouldResultIntoTheMatchingTasksOnly() throws Exception {
         // given
         save("Open", DUE_DATE, TaskStatus.OPEN);
