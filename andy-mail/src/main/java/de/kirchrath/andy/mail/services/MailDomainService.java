@@ -8,7 +8,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import de.kirchrath.andy.mail.config.MailProperties;
+import de.kirchrath.andy.mail.config.MailSources;
 import de.kirchrath.andy.mail.converter.EmailConverter;
 import de.kirchrath.andy.mail.data.entity.Mailbox;
 import de.kirchrath.andy.mail.data.entity.MailboxStatus;
@@ -30,7 +30,7 @@ public class MailDomainService {
 
     private static final long DIRECTORY_UID_VALIDITY = 1;
 
-    private final MailProperties mailProperties;
+    private final MailSources mailSources;
     private final MailboxRepository mailboxRepository;
     private final EmailRepository emailRepository;
     private final ImapMailClient imapMailClient;
@@ -41,7 +41,7 @@ public class MailDomainService {
     private final ApplicationEventPublisher eventPublisher;
 
     public MailDomainService(
-            MailProperties mailProperties,
+            MailSources mailSources,
             MailboxRepository mailboxRepository,
             EmailRepository emailRepository,
             ImapMailClient imapMailClient,
@@ -50,7 +50,7 @@ public class MailDomainService {
             EmailConverter emailConverter,
             TimeProvider timeProvider,
             ApplicationEventPublisher eventPublisher) {
-        this.mailProperties = mailProperties;
+        this.mailSources = mailSources;
         this.mailboxRepository = mailboxRepository;
         this.emailRepository = emailRepository;
         this.imapMailClient = imapMailClient;
@@ -63,12 +63,12 @@ public class MailDomainService {
 
     @Transactional(readOnly = true)
     public List<String> findAccountNames() {
-        return mailProperties.accounts().keySet().stream().sorted().toList();
+        return mailSources.accounts().keySet().stream().sorted().toList();
     }
 
     @Transactional(readOnly = true)
     public List<String> findDirectoryNames() {
-        return mailProperties.directories().keySet().stream().sorted().toList();
+        return mailSources.directories().keySet().stream().sorted().toList();
     }
 
     /**
@@ -77,7 +77,7 @@ public class MailDomainService {
      * A file that cannot be read stays, is logged and does not stop the other files.
      */
     public void pollDirectory(String name) {
-        var directory = mailProperties.directories().get(name);
+        var directory = mailSources.directories().get(name);
         var mailbox = mailboxRepository.findByAccount(name)
                 .orElseGet(() -> mailboxRepository.save(Mailbox.builder()
                         .account(name)
@@ -151,7 +151,7 @@ public class MailDomainService {
             }
             for (var fetched : result.emails()) {
                 var email = emailRepository.save(emailConverter.toEmail(
-                        mailbox.id(), mailProperties.accounts().get(accountName).area(), result.uidValidity(), fetched));
+                        mailbox.id(), mailSources.accounts().get(accountName).area(), result.uidValidity(), fetched));
                 eventPublisher.publishEvent(new EmailSavedEvent(emailConverter.toEvent(email, mailbox)));
             }
             mailbox = mailbox.toBuilder()
@@ -178,8 +178,8 @@ public class MailDomainService {
     }
 
     private ImapAccount account(String name) {
-        var account = mailProperties.accounts().get(name);
-        var defaults = mailProperties.defaults();
+        var account = mailSources.accounts().get(name);
+        var defaults = mailSources.defaults();
         return new ImapAccount(
                 name,
                 account.username(),
