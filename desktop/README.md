@@ -25,6 +25,9 @@ Stufe 5.
 
 ## Starten (Entwicklung)
 
+Alles in einem Schritt (Services, Oberfläche und Hülle bauen, optional starten): `./build-desktop.sh [--skip-tests] [--start]`
+im Hauptverzeichnis. Einzeln:
+
 ```bash
 ./mvnw -pl andy-local -am package -DskipTests               # andy-local und die Services bauen
 (cd frontend && npm ci && npm run build -- --mode localedition)  # Oberfläche der lokalen Ausgabe
