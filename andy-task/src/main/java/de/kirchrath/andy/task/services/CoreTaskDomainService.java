@@ -28,6 +28,7 @@ public class CoreTaskDomainService {
     private final ProjectProjectionRepository projectProjectionRepository;
     private final TaskRepository taskRepository;
     private final JdbcAggregateTemplate aggregateTemplate;
+    private final TaskTags taskTags;
     private final TaskConverter taskConverter;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -36,12 +37,14 @@ public class CoreTaskDomainService {
             ProjectProjectionRepository projectProjectionRepository,
             TaskRepository taskRepository,
             JdbcAggregateTemplate aggregateTemplate,
+            TaskTags taskTags,
             TaskConverter taskConverter,
             ApplicationEventPublisher eventPublisher) {
         this.projectionRepository = projectionRepository;
         this.projectProjectionRepository = projectProjectionRepository;
         this.taskRepository = taskRepository;
         this.aggregateTemplate = aggregateTemplate;
+        this.taskTags = taskTags;
         this.taskConverter = taskConverter;
         this.eventPublisher = eventPublisher;
     }
@@ -52,7 +55,8 @@ public class CoreTaskDomainService {
         if (projection.isEmpty()) {
             // The projection has no optimistic lock, so Spring Data cannot tell a new one from an existing one.
             aggregateTemplate.insert(new CoreTaskProjection(null, event.getId(), coreVersion));
-            publish(taskRepository.save(taskConverter.fromCore(event, usableProject(event))));
+            publish(taskTags.replace(
+                    taskRepository.save(taskConverter.fromCore(event, usableProject(event))), event.getData().getTags()));
             return;
         }
         if (projection.get().version() >= coreVersion) {
@@ -61,13 +65,14 @@ public class CoreTaskDomainService {
             return;
         }
         projectionRepository.save(projection.get().withVersion(coreVersion));
-        var task = taskRepository.findBySourceAndSourceId(TaskSource.CORE, event.getId()).orElseThrow();
+        var task = taskTags.load(taskRepository.findBySourceAndSourceId(TaskSource.CORE, event.getId()).orElseThrow());
         if (task.edited()) {
             log.debug("Kept edited task {}; core task {} version {} is not applied", task.id(), event.getId(),
                     coreVersion);
             return;
         }
-        publish(taskRepository.save(taskConverter.applyCore(task, event, usableProject(event))));
+        publish(taskTags.replace(
+                taskRepository.save(taskConverter.applyCore(task, event, usableProject(event))), event.getData().getTags()));
     }
 
     /** A project that was rejected already (its event can overtake the one of the task) is not assigned. */

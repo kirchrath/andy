@@ -1,5 +1,6 @@
 package de.kirchrath.andy.core.services;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.core.ParameterizedTypeReference;
@@ -33,10 +34,11 @@ public class NoteElementProcessor extends ElementProcessor<NoteEventDataDto, Not
             ElementQualificationClient elementQualificationClient,
             ElementEventPublisher elementEventPublisher,
             Validator validator,
+            ElementTags elementTags,
             NoteElementRepository noteElementRepository,
             NoteElementConverter noteElementConverter) {
         super(AndyElementType.NOTE, topicProperties.note(), promptProperties.note(), new ParameterizedTypeReference<>() {
-        }, elementQualificationClient, elementEventPublisher, validator);
+        }, elementQualificationClient, elementEventPublisher, validator, elementTags);
         this.noteElementRepository = noteElementRepository;
         this.noteElementConverter = noteElementConverter;
     }
@@ -54,5 +56,15 @@ public class NoteElementProcessor extends ElementProcessor<NoteEventDataDto, Not
     @Override
     protected NoteEventDto toEventDto(OutboundEvent outboundEvent, NoteElement element) {
         return noteElementConverter.toEventDto(outboundEvent, element);
+    }
+
+    @Override
+    protected NoteEventDataDto withNormalizedTags(NoteEventDataDto data) {
+        return new NoteEventDataDto(data.title(), data.summary(), elementTags().normalize(data.tags()));
+    }
+
+    @Override
+    protected List<String> tagsOf(NoteEventDataDto data) {
+        return data.tags();
     }
 }

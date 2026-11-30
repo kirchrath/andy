@@ -1,5 +1,6 @@
 package de.kirchrath.andy.core.services;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.core.ParameterizedTypeReference;
@@ -33,10 +34,11 @@ public class TaskElementProcessor extends ElementProcessor<TaskEventDataDto, Tas
             ElementQualificationClient elementQualificationClient,
             ElementEventPublisher elementEventPublisher,
             Validator validator,
+            ElementTags elementTags,
             TaskElementRepository taskElementRepository,
             TaskElementConverter taskElementConverter) {
         super(AndyElementType.TASK, topicProperties.task(), promptProperties.task(), new ParameterizedTypeReference<>() {
-        }, elementQualificationClient, elementEventPublisher, validator);
+        }, elementQualificationClient, elementEventPublisher, validator, elementTags);
         this.taskElementRepository = taskElementRepository;
         this.taskElementConverter = taskElementConverter;
     }
@@ -54,5 +56,16 @@ public class TaskElementProcessor extends ElementProcessor<TaskEventDataDto, Tas
     @Override
     protected TaskEventDto toEventDto(OutboundEvent outboundEvent, TaskElement element) {
         return taskElementConverter.toEventDto(outboundEvent, element);
+    }
+
+    @Override
+    protected TaskEventDataDto withNormalizedTags(TaskEventDataDto data) {
+        return new TaskEventDataDto(data.title(), data.description(), data.dueDate(), data.priority(),
+                elementTags().normalize(data.tags()));
+    }
+
+    @Override
+    protected List<String> tagsOf(TaskEventDataDto data) {
+        return data.tags();
     }
 }

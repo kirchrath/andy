@@ -24,6 +24,7 @@ public class ProjectProjectionDomainService {
 
     private final ProjectProjectionRepository projectProjectionRepository;
     private final TaskRepository taskRepository;
+    private final TaskTags taskTags;
     private final JdbcAggregateTemplate aggregateTemplate;
     private final ProjectProjectionConverter projectProjectionConverter;
     private final TaskConverter taskConverter;
@@ -32,12 +33,14 @@ public class ProjectProjectionDomainService {
     public ProjectProjectionDomainService(
             ProjectProjectionRepository projectProjectionRepository,
             TaskRepository taskRepository,
+            TaskTags taskTags,
             JdbcAggregateTemplate aggregateTemplate,
             ProjectProjectionConverter projectProjectionConverter,
             TaskConverter taskConverter,
             ApplicationEventPublisher eventPublisher) {
         this.projectProjectionRepository = projectProjectionRepository;
         this.taskRepository = taskRepository;
+        this.taskTags = taskTags;
         this.aggregateTemplate = aggregateTemplate;
         this.projectProjectionConverter = projectProjectionConverter;
         this.taskConverter = taskConverter;
@@ -62,8 +65,8 @@ public class ProjectProjectionDomainService {
     }
 
     private void removeFromTasks(ProjectEventDto event) {
-        taskRepository.findByProjectId(event.getId()).forEach(task -> {
-            var saved = taskRepository.save(task.toBuilder().projectId(null).build());
+        taskTags.load(taskRepository.findByProjectId(event.getId())).forEach(task -> {
+            var saved = taskRepository.save(task.toBuilder().projectId(null).build()).toBuilder().tags(task.tags()).build();
             eventPublisher.publishEvent(new TaskChangedEvent(taskConverter.toEventDto(saved)));
         });
     }

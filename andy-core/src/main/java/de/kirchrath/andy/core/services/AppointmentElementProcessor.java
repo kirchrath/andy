@@ -1,5 +1,6 @@
 package de.kirchrath.andy.core.services;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.core.ParameterizedTypeReference;
@@ -33,10 +34,11 @@ public class AppointmentElementProcessor extends ElementProcessor<AppointmentEve
             ElementQualificationClient elementQualificationClient,
             ElementEventPublisher elementEventPublisher,
             Validator validator,
+            ElementTags elementTags,
             AppointmentElementRepository appointmentElementRepository,
             AppointmentElementConverter appointmentElementConverter) {
         super(AndyElementType.APPOINTMENT, topicProperties.appointment(), promptProperties.appointment(), new ParameterizedTypeReference<>() {
-        }, elementQualificationClient, elementEventPublisher, validator);
+        }, elementQualificationClient, elementEventPublisher, validator, elementTags);
         this.appointmentElementRepository = appointmentElementRepository;
         this.appointmentElementConverter = appointmentElementConverter;
     }
@@ -54,5 +56,16 @@ public class AppointmentElementProcessor extends ElementProcessor<AppointmentEve
     @Override
     protected AppointmentEventDto toEventDto(OutboundEvent outboundEvent, AppointmentElement element) {
         return appointmentElementConverter.toEventDto(outboundEvent, element);
+    }
+
+    @Override
+    protected AppointmentEventDataDto withNormalizedTags(AppointmentEventDataDto data) {
+        return new AppointmentEventDataDto(data.title(), data.start(), data.end(), data.allDay(), data.location(),
+                data.description(), elementTags().normalize(data.tags()));
+    }
+
+    @Override
+    protected List<String> tagsOf(AppointmentEventDataDto data) {
+        return data.tags();
     }
 }

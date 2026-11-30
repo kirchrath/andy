@@ -7,6 +7,9 @@ point in time and use its UTC offset. Leave optional fields empty (null) if the 
 Fields of each item:
 - title (required): short title describing the content
 - summary (required): concise summary of the content
+- tags: up to 5 short lowercase tags (one or two words each, in the language of the input) that make it easy to find the
+  note again; prefer these existing tags if they fit: {knownTags}; use a new tag only if none of them fits;
+  leave the list empty if no tag fits
 
 Input:
 {text}

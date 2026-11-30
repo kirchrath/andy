@@ -9,6 +9,9 @@ Fields of each item:
 - message (required): what happened and why it matters
 - severity (required): INFO, WARNING or CRITICAL
 - affectedSystem: the affected system or service, e.g. a mail server
+- tags: up to 5 short lowercase tags (one or two words each, in the language of the input) that make it easy to find the
+  alert again; prefer these existing tags if they fit: {knownTags}; use a new tag only if none of them fits;
+  leave the list empty if no tag fits
 
 Input:
 {text}
