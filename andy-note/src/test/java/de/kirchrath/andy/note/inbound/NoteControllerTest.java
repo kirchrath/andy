@@ -455,6 +455,8 @@ class NoteControllerTest {
                 .andExpect(jsonPath("$.items").isEmpty())
                 .andExpect(jsonPath("$.totalPages").value(0))
                 .andExpect(jsonPath("$.totalCount").value(0));
+        mockMvc.perform(get("/notes").param("tag", "###").with(jwt()))
+                .andExpect(jsonPath("$.totalCount").value(0));
     }
 
     @Test

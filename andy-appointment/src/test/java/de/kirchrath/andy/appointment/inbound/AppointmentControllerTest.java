@@ -546,6 +546,8 @@ class AppointmentControllerTest {
                 .andExpect(jsonPath("$.items").isEmpty())
                 .andExpect(jsonPath("$.totalPages").value(0))
                 .andExpect(jsonPath("$.totalCount").value(0));
+        mockMvc.perform(get("/appointments").param("tag", "###").with(jwt()))
+                .andExpect(jsonPath("$.totalCount").value(0));
     }
 
     @Test

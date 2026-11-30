@@ -4,7 +4,7 @@ The classification prompt asks for element types, the qualification prompts for 
 task, so the tests can rely on a predictable result; a marker like [e2e-alert-123], [e2e-note-123] or
 [e2e-appointment-123] makes it an alert, a note or an appointment (tomorrow 10:00-11:00 UTC) instead. The project prompt answers
 with no project; a marker like [e2e-propose-123] makes the stub propose a new project. The marker is copied into the title, so that a test finds its own element among those of
-other tests. The requested model is added to the title as well, so that a test sees which provider analyzed an input.
+other tests. Every element gets the tag e2e-ki (tasks and alerts a second one; the task tags are sent in capitals to see them normalized). The requested model is added to the title as well, so that a test sees which provider analyzed an input.
 """
 import json
 import re
@@ -46,15 +46,15 @@ def project_decision(body):
 def qualification(body):
     if ALERT_PROMPT in body:
         return {"items": [{"title": title("E2E alert", body), "message": "Disk almost full",
-                           "severity": "CRITICAL", "affectedSystem": "nas01"}]}
+                           "severity": "CRITICAL", "affectedSystem": "nas01", "tags": ["e2e-ki", "disk"]}]}
     if APPOINTMENT_PROMPT in body:
         start = (datetime.now(timezone.utc) + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
         return {"items": [{"title": title("E2E appointment", body), "start": start.isoformat(),
                            "end": (start + timedelta(hours=1)).isoformat(), "allDay": False,
-                           "location": "Practice at the market"}]}
+                           "location": "Practice at the market", "tags": ["e2e-ki"]}]}
     if NOTE_PROMPT in body:
-        return {"items": [{"title": title("E2E note", body), "summary": "Roof will be renovated in May"}]}
-    return {"items": [{"title": title("E2E task", body), "priority": "NORMAL"}]}
+        return {"items": [{"title": title("E2E note", body), "summary": "Roof will be renovated in May", "tags": ["e2e-ki"]}]}
+    return {"items": [{"title": title("E2E task", body), "priority": "NORMAL", "tags": ["E2E-KI", "errands"]}]}
 
 
 class Handler(BaseHTTPRequestHandler):

@@ -64,12 +64,17 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - area
       - edited
       - source
       - status
       - summary
+      - tags
       - title
     NoteEventDto:
       type: object

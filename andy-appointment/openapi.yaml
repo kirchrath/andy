@@ -143,6 +143,11 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
       responses:
         "200":
           description: OK
@@ -150,6 +155,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AppointmentListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+  /appointments/tags:
+    get:
+      tags:
+      - Appointments
+      operationId: listAppointmentTags
+      parameters:
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
         "400":
           description: Bad Request
         "401":
@@ -225,6 +257,12 @@ components:
         projectId:
           type: string
           format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+          minItems: 0
         version:
           type: integer
           format: int64
@@ -269,6 +307,10 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - allDay
       - area
@@ -276,6 +318,7 @@ components:
       - source
       - start
       - status
+      - tags
       - title
     AppointmentDto:
       type: object
@@ -383,6 +426,10 @@ components:
           $ref: "#/components/schemas/AppointmentStatusDto"
         edited:
           type: boolean
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - allDay
       - area
@@ -390,6 +437,7 @@ components:
       - id
       - start
       - status
+      - tags
       - title
     AppointmentChangedDto:
       type: object
