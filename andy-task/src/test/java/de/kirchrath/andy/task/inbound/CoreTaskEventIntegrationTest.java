@@ -39,6 +39,7 @@ import de.kirchrath.andy.task.data.entity.ProjectProjection;
 import de.kirchrath.andy.task.data.entity.ProjectStatus;
 import de.kirchrath.andy.task.data.repository.CoreTaskProjectionRepository;
 import de.kirchrath.andy.task.data.repository.TaskRepository;
+import de.kirchrath.andy.task.data.repository.TaskTagRepository;
 import de.kirchrath.andy.task.data.repository.ProjectProjectionRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -59,6 +60,9 @@ class CoreTaskEventIntegrationTest {
     private TaskRepository taskRepository;
 
     @Autowired
+    private TaskTagRepository taskTagRepository;
+
+    @Autowired
     private CoreTaskProjectionRepository projectionRepository;
 
     @Autowired
@@ -72,6 +76,7 @@ class CoreTaskEventIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        taskTagRepository.deleteAll();
         taskRepository.deleteAll();
         projectionRepository.deleteAll();
         projectProjectionRepository.deleteAll();
@@ -161,6 +166,46 @@ class CoreTaskEventIntegrationTest {
         var task = taskRepository.findBySourceAndSourceId(TaskSource.CORE, coreTaskId).orElseThrow();
         assertThat(task.version()).isEqualTo(1L);
         assertThat(projectionRepository.findByCoreTaskId(coreTaskId).orElseThrow().version()).isEqualTo(3L);
+    }
+
+    @Test
+    void thatACoreTaskWithTagsShouldResultIntoATaskWithTheNormalizedTagsInItsEvent() {
+        // given
+        var coreTaskId = UUID.randomUUID();
+
+        // when
+        sendCoreTask(coreTaskId, 0, "Pay the electricity bill", "HIGH", null, null, List.of("Tax", " #home ", "tax"));
+
+        // then
+        var event = awaitRecord(TASK_TOPIC);
+        var task = taskRepository.findBySourceAndSourceId(TaskSource.CORE, coreTaskId).orElseThrow();
+        assertThat(taskTagRepository.findByTaskId(task.id())).extracting(tag -> tag.tag())
+                .containsExactlyInAnyOrder("tax", "home");
+        assertThat(event.get("data").get("tags")).extracting(tag -> tag.asString()).containsExactly("home", "tax");
+    }
+
+    @Test
+    void thatANewerVersionOfACoreTaskShouldReplaceTheTagsUnlessTheTaskWasEdited() {
+        // given
+        var replaced = UUID.randomUUID();
+        var edited = UUID.randomUUID();
+        sendCoreTask(replaced, 0, "Pay the electricity bill", "HIGH", null, null, List.of("tax"));
+        sendCoreTask(edited, 0, "Pay the gas bill", "HIGH", null, null, List.of("tax"));
+        awaitRecords(TASK_TOPIC, 2);
+        var editedTask = taskRepository.findBySourceAndSourceId(TaskSource.CORE, edited).orElseThrow();
+        taskRepository.save(editedTask.toBuilder().edited(true).build());
+
+        // when
+        sendCoreTask(replaced, 1, "Pay the electricity bill", "HIGH", null, null, List.of("home"));
+        sendCoreTask(edited, 1, "Pay the gas bill", "HIGH", null, null, List.of("home"));
+
+        // then
+        awaitRecord(TASK_TOPIC);
+        var replacedTask = taskRepository.findBySourceAndSourceId(TaskSource.CORE, replaced).orElseThrow();
+        assertThat(taskTagRepository.findByTaskId(replacedTask.id())).extracting(tag -> tag.tag())
+                .containsExactly("home");
+        assertThat(taskTagRepository.findByTaskId(editedTask.id())).extracting(tag -> tag.tag())
+                .containsExactly("tax");
     }
 
     @Test
@@ -301,7 +346,14 @@ class CoreTaskEventIntegrationTest {
     }
 
     private void sendCoreTask(UUID coreTaskId, long version, String title, String priority, UUID projectId, Map<String, Object> origin) {
+        sendCoreTask(coreTaskId, version, title, priority, projectId, origin, null);
+    }
+
+    private void sendCoreTask(UUID coreTaskId, long version, String title, String priority, UUID projectId, Map<String, Object> origin, List<String> tags) {
         var data = new java.util.LinkedHashMap<String, Object>();
+        if (tags != null) {
+            data.put("tags", tags);
+        }
         data.put("title", title);
         data.put("description", "Before the end of the month");
         data.put("dueDate", "2026-11-30T12:00:00+01:00");
