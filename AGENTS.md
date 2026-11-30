@@ -65,7 +65,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | `andy-project` | **Projekte:** Sammler je Lebensbereich (Status vorgeschlagen/aktiv/archiviert/abgelehnt); legt Projekte manuell an, bestätigt oder lehnt Vorschläge der KI ab und veröffentlicht jede Änderung auf `andy_project_project`; liest Vorschläge von `andy_core_project`. | [andy-project/README.md](andy-project/README.md) |
 | `andy-kafka` | **Quelle Kafka:** liest die `dlt`-Topics fremder Kafka-Cluster (mehrere, je Cluster ein Lebensbereich, im Frontend ein-/ausschaltbar) und veröffentlicht jede Nachricht auf `andy_kafka_alert`; `andy-alert` legt daraus **direkt** (ohne `andy-core`) Warnungen an. | [andy-kafka/README.md](andy-kafka/README.md) |
 | `andy-graph` | **Graph:** liest die Events der Element-Services und von `andy-project` und hält daraus einen Graphen (Knoten: Aufgaben, Notizen, Termine, Warnungen, Projekte, Tags und Tage je Lebensbereich; Kanten: Projekt, Tag, Tag des Datums); `GET /graph` mit Filtern und Knotenlimit; veröffentlicht nichts. | [andy-graph/README.md](andy-graph/README.md) |
-| `andy-platform` | **Bibliothek, kein Service:** gemeinsame Bausteine von Server- und lokaler Ausgabe (Modus, später Ereignisbus, Authentifizierung, Konfiguration); kein Port, kein Image. | [andy-platform/README.md](andy-platform/README.md) |
+| `andy-platform` | **Bibliothek, kein Service:** gemeinsame Bausteine von Server- und lokaler Ausgabe (Modus, Ereignisbus, Authentifizierung); kein Port, kein Image. | [andy-platform/README.md](andy-platform/README.md) |
 | `andy-mail` | **Quelle E-Mail:** holt neue E-Mails der konfigurierten IMAP-Konten (TLS, nur lesend) und veröffentlicht sie auf `andy_mail_email`; keine REST-Endpunkte. | [andy-mail/README.md](andy-mail/README.md) |
 
 ## Grundprinzipien
@@ -121,6 +121,14 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
   - Jedes Backend bekommt einen **eigenen festen Port** (siehe [Services & Ports](#services--ports)),
     damit alle Services lokal gleichzeitig laufen können.
   - Neue Backends in der Port-Tabelle, der Repository-Struktur und im Stack eintragen.
+  - **Services bleiben eigenständig, Gemeinsames liegt in `andy-platform`:** Jeder Service hat weiterhin eigene `Application`,
+    eigene Konfiguration, eigenes Schema, eigenen Port und eigenes Image und hängt **nur von `andy-platform`**, nie von einem anderen
+    Service ab (Kommunikation weiter ausschließlich über Events, siehe unten). Was die Server- und die lokale Ausgabe
+    unterscheidet, steht **hinter einer Schnittstelle** mit einer Umsetzung je Ausgabe und gehört nicht in die Fachlogik: Ereignisbus
+    (`EventPublisher`, `@EventHandler`) und Authentifizierung (`AndySecurityAutoConfiguration`) liefert `andy-platform`; die
+    Anbieter der KI (`AiProviders`, `andy-core`) und die Mail-Konten (`MailSources`, `andy-mail`) liegen im jeweiligen Service.
+    Services schreiben **keine eigene `SecurityConfig`**, es sei denn, sie brauchen Besonderes. Neue Bausteine, die beide Ausgaben
+    brauchen, kommen mit Tests gegen beide Umsetzungen nach `andy-platform`.
 - **Kommunikation zwischen Services:** Backends kommunizieren untereinander **immer und ausschließlich
   über Kafka**. Keine direkten REST- oder sonstigen synchronen Aufrufe zwischen Backends.
   Das Frontend ruft die Backends weiterhin über den generierten REST-Wrapper auf (siehe [Frontend](frontend/AGENTS.md)).

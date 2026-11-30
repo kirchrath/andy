@@ -67,7 +67,8 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
     lokal ein Gegenstück (Wiederholung in der Datenbank oder im Speicher, Liste fehlgeschlagener Events).
   - Die STOMP-Push-Signale laufen im selben Prozess weiter.
   - Offen: **eine Codebasis mit zwei Ausgaben** (Server und lokal, z. B. über Maven-Profile und Starter) oder ein getrennter
-    Zweig. Die Regel „jeder Service ist eigenständig“ ist dafür zu klären (vgl. `andy-tenancy` in TENANCY.md).
+    Zweig. Die Regel „jeder Service ist eigenständig“ ist geklärt (AGENTS.md): Services bleiben eigenständig und hängen nur von
+    `andy-platform` ab (vgl. `andy-tenancy` in TENANCY.md).
 - **Eingebettetes PostgreSQL:**
   - Alle Migrationen (Schema je Service, `TEXT[]`, `TIMESTAMP WITH TIME ZONE`, UUID) und Abfragen bleiben unverändert.
   - Kosten: Der Installer wird um das PostgreSQL-Paket je System größer, es ist ein weiterer Prozess (Start, RAM, sauberes

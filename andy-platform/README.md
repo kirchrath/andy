@@ -33,8 +33,21 @@ Hintergrund und Plan: [LOCAL.md](../LOCAL.md) (nur bei Fragen zur lokalen Ausgab
     hat seinen eigenen Abnehmer; zwei Handler auf demselben Topic bekommen beide jedes Event (bei Kafka teilen sie sich eine Gruppe).
 - **Tests:** `EventBusContract` (Veröffentlichen, Themen, Reihenfolge) läuft gegen **beide** Umsetzungen
   (`KafkaEventBusContractTest` mit Kafka, `LocalEventBusContractTest` mit PostgreSQL, jeweils per Testcontainers).
-- Geplant (siehe LOCAL.md, Stufe 1): **Authentifizierung** (JWT/Keycloak und lokales Token), **Konfiguration der KI und der
-  Mail-Konten**.
+- **Authentifizierung** (`de.kirchrath.andy.platform.security`, Auto-Konfiguration `AndySecurityAutoConfiguration`): Die Services
+  haben keine eigene `SecurityConfig` mehr.
+  - `andy.mode=server`: JWT von Keycloak (Resource Server), Regeln wie bisher: `/v3/api-docs*`, Swagger und `/actuator/health`
+    offen, alles andere angemeldet, CORS aus `app.cors.allowed-origins`, ohne CSRF und Sitzung; hat der Service `app.websocket.endpoint`,
+    wird das Token **nur dort** auch als Query-Parameter `access_token` gelesen.
+  - `andy.mode=local`: ein Benutzer, das Token der laufenden Anwendung (`andy.security.local-token`, von der Hülle je Start
+    vergeben; ohne Angabe denkt sich die Anwendung eines aus und schreibt es ins Log, nur für die Entwicklung) im Header
+    `Authorization: Bearer …` (am WebSocket auch als `access_token`); ohne Token `401`. Zusätzlich lässt `LocalHostFilter` nur
+    Anfragen mit `Host` des eigenen Rechners und eigener oder erlaubter `Origin` durch (sonst `403`: Schutz vor DNS-Rebinding und
+    fremden Webseiten).
+  - Ein Service mit besonderen Regeln definiert seine eigene `SecurityFilterChain` (die der Plattform tritt dann zurück).
+- **Konfiguration der KI und der Mail-Konten** liegt in den Services selbst hinter je einer Schnittstelle (nicht hier, da nur
+  `andy-core` und `andy-mail` sie brauchen): `AiProviders` (`andy-core`, Anbieter je Lebensbereich) und `MailSources`
+  (`andy-mail`, IMAP-Konten und Verzeichnisse). Die Server-Ausgabe liest sie aus der Konfiguration (`PropertiesAiProviders`,
+  `PropertiesMailSources`); die lokale Ausgabe bringt eigene Beans mit (Einstellungen im Programm, Stufe 3 in LOCAL.md).
 
 ## Verwendung
 
