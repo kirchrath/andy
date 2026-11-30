@@ -1,27 +1,24 @@
 import { makeAutoObservable } from 'mobx';
 
 import type { AndyAlertClient, AndyAlertPushConnector, PushConnection } from '../api';
-import { readPreference, STORAGE_KEYS, writePreference, type Notifier, type NotifierPermission } from '../services';
+import type { Notifier } from '../services';
 import type { LifeAreaStore } from './LifeAreaStore';
+import type { NotificationSettingsStore } from './NotificationSettingsStore';
 
 const ALERT_PATH = '/alerts/{id}';
-const ENABLED = 'true';
 const BODY_LENGTH = 120;
 
 /**
  * Shows a notification of the operating system for every new alert in a shown life area, as long as Andy is open in a
- * browser. It listens to the push signals of andy-alert on every page. Switched on or off per device; the browser has
- * to allow it, which only works as a reaction to a click.
- * State lives in private `_` fields; every change goes through a setter, which MobX turns into an action.
+ * browser. It listens to the push signals of andy-alert on every page; whether it shows anything is up to the common
+ * notification switch.
  */
 export class AlertNotificationStore {
-  private _wanted = readPreference(STORAGE_KEYS.alertNotifications) === ENABLED;
-  private _permission: NotifierPermission;
-
   private readonly client: AndyAlertClient;
   private readonly connectPush: AndyAlertPushConnector;
   private readonly lifeAreaStore: LifeAreaStore;
   private readonly notifier: Notifier;
+  private readonly settings: NotificationSettingsStore;
   private pushConnection: PushConnection | null = null;
 
   constructor(
@@ -29,51 +26,24 @@ export class AlertNotificationStore {
     connectPush: AndyAlertPushConnector,
     lifeAreaStore: LifeAreaStore,
     notifier: Notifier,
+    settings: NotificationSettingsStore,
   ) {
     this.client = client;
     this.connectPush = connectPush;
     this.lifeAreaStore = lifeAreaStore;
     this.notifier = notifier;
-    this._permission = notifier.permission();
+    this.settings = settings;
     makeAutoObservable<
       AlertNotificationStore,
-      'client' | 'connectPush' | 'lifeAreaStore' | 'notifier' | 'pushConnection'
-    >(this, { client: false, connectPush: false, lifeAreaStore: false, notifier: false, pushConnection: false });
-  }
-
-  /** Whether the browser can show notifications at all. */
-  get supported(): boolean {
-    return this._permission !== 'unsupported';
-  }
-
-  /** The user refused notifications for Andy in the browser; only its site settings can change that. */
-  get blocked(): boolean {
-    return this._permission === 'denied';
-  }
-
-  /** Switched on on this device and allowed by the browser. */
-  get active(): boolean {
-    return this._wanted && this._permission === 'granted';
-  }
-
-  private set permission(permission: NotifierPermission) {
-    this._permission = permission;
-  }
-
-  private set wanted(wanted: boolean) {
-    this._wanted = wanted;
-  }
-
-  /** Asks the browser for its permission and switches the notifications on if it is given. */
-  async enable(): Promise<void> {
-    this.permission = await this.notifier.request();
-    this.wanted = this._permission === 'granted';
-    writePreference(STORAGE_KEYS.alertNotifications, String(this._wanted));
-  }
-
-  disable(): void {
-    this.wanted = false;
-    writePreference(STORAGE_KEYS.alertNotifications, String(false));
+      'client' | 'connectPush' | 'lifeAreaStore' | 'notifier' | 'settings' | 'pushConnection'
+    >(this, {
+      client: false,
+      connectPush: false,
+      lifeAreaStore: false,
+      notifier: false,
+      settings: false,
+      pushConnection: false,
+    });
   }
 
   /** Starts listening; {@code onOpen} is called with the id of the alert when its notification is clicked. */
@@ -93,7 +63,7 @@ export class AlertNotificationStore {
 
   /** Only a new (never changed), open alert of a shown area is announced; later changes of it are not. */
   private async notify(id: string, onOpen: (id: string) => void): Promise<void> {
-    if (!this.active) {
+    if (!this.settings.active) {
       return;
     }
     try {

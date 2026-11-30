@@ -113,10 +113,11 @@ Noch offen (bitte hier eintragen, sobald entschieden):
       - **andy-alert** liest `andy_kafka_alert` **direkt** (ohne `andy-core`, bewusste Abweichung vom Grundsatz „alles läuft
         über `andy-core`“) und legt je Nachricht eine Warnung an: Titel = Topic, Meldung = Fehler + Inhalt, betroffenes System
         = Cluster, Schwere `WARNING`, Herkunft `KAFKA` (Cluster und Topic); Quelle `KAFKA`.
-  15. **Benachrichtigungen bei neuen Warnungen** (erledigt): Das Frontend zeigt für jede **neue** Warnung in einem sichtbaren
-      Lebensbereich eine Benachrichtigung des Betriebssystems (Browser-Benachrichtigung, solange Andy geöffnet ist; auch im
-      Vordergrund). Schalter im Benutzermenü je Gerät, die Freigabe fragt der Browser per Klick ab. Details in
-      [frontend/docs](frontend/docs/README.md#benachrichtigungen-bei-neuen-warnungen). Web Push bei geschlossenem
+  15. **Benachrichtigungen** (erledigt): Das Frontend zeigt für jede **neue** Warnung und jede **neue** Aufgabe in einem sichtbaren
+      Lebensbereich sowie **5 Minuten vor dem Beginn** eines Termins mit Uhrzeit eine Benachrichtigung des Betriebssystems
+      (Browser-Benachrichtigung, solange Andy geöffnet ist; auch im Vordergrund). Ein gemeinsamer Schalter im Benutzermenü je
+      Gerät, die Freigabe fragt der Browser per Klick ab. Details in
+      [frontend/docs](frontend/docs/README.md#benachrichtigungen-warnungen-neue-aufgaben-termine). Web Push bei geschlossenem
       Browser ist nicht umgesetzt (_TODO_, braucht Service Worker, Push-Dienst und Schlüssel auf dem Server).
   16. **Tags** (erledigt; Entscheidungen im Gespräch festgelegt): Aufgaben, Notizen, Termine und Warnungen haben Tags
       (siehe [Tags](AGENTS.md#tags)).

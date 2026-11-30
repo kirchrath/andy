@@ -458,9 +458,12 @@
     "failed": "Creating failed. Your input is kept – try again in a moment."
   },
   "notifications": {
-    "alerts": "Notify about new alerts",
+    "alerts": "Notifications (alerts, appointments, new tasks)",
     "unsupported": "This browser cannot show notifications.",
-    "blocked": "The browser blocks notifications for Andy. This can be changed in the site settings."
+    "blocked": "The browser blocks notifications for Andy. This can be changed in the site settings.",
+    "taskTitle": "New task: {{title}}",
+    "taskDue": "due {{date}}",
+    "appointmentTitle": "In {{minutes}} min: {{title}}"
   },
   "kafkaSources": {
     "title": "Kafka sources",

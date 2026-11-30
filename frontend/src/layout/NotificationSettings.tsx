@@ -6,10 +6,10 @@ import { useStores } from '../stores';
 
 const ICON_SIZE = 16;
 
-/** Switches the notifications of the operating system for new alerts on or off on this device. */
+/** Switches the notifications of the operating system for new alerts, new tasks and appointments about to begin on or off on this device. */
 export const NotificationSettings = observer(function NotificationSettings() {
   const { t } = useTranslation();
-  const { alertNotificationStore: store } = useStores();
+  const { notificationSettingsStore: store } = useStores();
   const unavailable = !store.supported || store.blocked;
 
   return (
