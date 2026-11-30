@@ -1,0 +1,92 @@
+# Betrieb (`swarm/`)
+
+Andy läuft im **Heimnetz** als **Docker Stack**. Diese Datei beschreibt Stack-Dateien, Secrets, Kafka-Sicherheit,
+Keycloak und Zertifikate. Allgemeine Arbeitsregeln stehen in [../AGENTS.md](../AGENTS.md).
+
+| Thema | Entscheidung |
+|---|---|
+| Orchestrierung | Docker Stack (Swarm), **ein Knoten** |
+| Architektur | nur **`linux/amd64`** |
+| Container-Registry | **keine** – Images werden lokal auf dem Knoten gebaut |
+| Reverse Proxy | **Traefik** im Stack (Routing über Service-Labels; `/api/<backend-name>` an das jeweilige Backend **mit StripPrefix**, alles andere ans Frontend) |
+| Domain | **`andy.internal`** (nur im Heimnetz) |
+| Namensauflösung | vorerst über die **hosts-Datei** der einzelnen Geräte |
+| HTTPS | eigene CA mit **step-ca** im Stack; Traefik bezieht und erneuert Zertifikate per **ACME** von step-ca |
+| Identity Provider | **Keycloak** läuft im Andy-Stack |
+| Datenbank | **eine PostgreSQL-Instanz**; getrennte Datenbanken für Andy und Keycloak; in der Andy-Datenbank **ein Schema pro Backend** |
+
+Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images), Keycloak, PostgreSQL, Kafka.
+
+- **Stack-Dateien** liegen unter `swarm/`. Ein Stack `andy`, mehrere Dateien:
+  `swarm/infrastructure.yml` (Traefik, step-ca, PostgreSQL, Keycloak), `swarm/kafka.yml` (Kafka und `kafka-init`),
+  `swarm/andy-core.yml` (Backend `andy-core`), `swarm/andy-task.yml`, `swarm/andy-alert.yml`, `swarm/andy-note.yml`,
+  `swarm/andy-appointment.yml`
+  (Element-Services), `swarm/andy-project.yml` (Projekte), `swarm/andy-mail.yml` (E-Mail-Abruf), `swarm/andy-kafka.yml` (Kafka-Quellen), `swarm/frontend.yml` (Frontend), weitere Backends je eine Datei `swarm/<backend>.yml`.
+  Deploy gemeinsam: `docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml -c swarm/andy-task.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/frontend.yml [-c …] andy`
+  (Pflichtvariablen siehe [README](../README.md)).
+  Kafka steht in einer eigenen Datei, weil sein Zertifikat erst erzeugt werden kann, wenn step-ca läuft.
+- **Image-Versionen** sind **exakt gepinnt** (aktuell Traefik `v3.7.19`, step-ca `0.30.2`, PostgreSQL `18.7`,
+  Keycloak `26.8.2`, Kafka `apache/kafka:4.4.0`). Updates nur bewusst per Commit.
+- **Secrets** sind **externe Docker Secrets** (`docker secret create` auf dem Server).
+  Backends lesen sie per **`spring.config.import=optional:configtree:/run/secrets/`** (Profil `prod`); das Secret
+  wird dazu mit dem **Property-Namen als Ziel** eingebunden (z. B. `target: spring.datasource.password`).
+- **Eigene Images** (Backends und Frontend) werden im Stack über eine Versions-Variable referenziert
+  (z. B. `andy-core:${ANDY_CORE_VERSION}`, `andy-frontend:${ANDY_FRONTEND_VERSION}`), nie über `latest`.
+  Pflichtvariablen als `${VAR:?Meldung}` – die Meldung **ohne Bindestrich**, sonst liest Docker ihn als
+  Standardwert-Operator. Mit `docker stack config -c …` prüfen.
+- Die Infrastruktur-Datei dient **auch der lokalen Entwicklung**; PostgreSQL (7432) und Keycloak (7080) sind
+  daher auch auf dem Server veröffentlicht. Die Keycloak-URL (Issuer) ist über `ANDY_KEYCLOAK_URL` umschaltbar – **nur** für den Vite-Dev-Server auf
+  `http://localhost:7080/auth`; mit dem Frontend-Image im Stack (auch lokal unter `andy.internal`) bleibt sie auf dem
+  Standard, sonst schlägt die Anmeldung nach dem Login fehl (Issuer passt nicht).
+- **Kafka** (`apache/kafka`, KRaft-Modus, ein Knoten) läuft in `swarm/kafka.yml`, ist wie PostgreSQL und
+  Keycloak auch auf dem Server unter **7094** veröffentlicht (lokale Entwicklung) und speichert seine Daten im
+  Volume `kafka-data`. Backends im Stack nutzen `kafka:9094`; die für externe Clients mitgeteilte Adresse ist über
+  `ANDY_KAFKA_HOST` umschaltbar (Standard `localhost:7094`, auf dem Server z. B. `andy.internal:7094`).
+- **Kafka-Sicherheit:** **immer TLS** und **SASL/SCRAM-SHA-512** (auch lokal); nur der Controller-Listener lauscht
+  ohne TLS auf `localhost` im Container.
+  - Zertifikat von step-ca, **1 Jahr** gültig, über einen eigenen Provisioner `kafka`; erzeugt per
+    `swarm/kafka/create-certificate.sh <n>` als **versionierte Secrets** `kafka_keystore_v<n>` /
+    `kafka_keystore_password_v<n>`, ausgewählt über `ANDY_KAFKA_CERT_VERSION`.
+  - **Ein Kafka-Benutzer je Service** (Name = Service-Name, Passwort-Secret `kafka_<service mit _>_password`),
+    Superuser `admin` (`kafka_admin_password`).
+  - **ACLs je Service:** schreiben (inkl. automatischer Topic-Anlage beim ersten Schreiben) nur auf Topics mit dem
+    eigenen Präfix `andy_<service ohne andy->_`; lesen nur **ausdrücklich freigegebene** Topics (inkl. eigenem
+    Retry-Topic und DLT, deren Listener ebenfalls lesen); Consumer-Gruppe = Service-Name.
+  - Fremde Topics darf ein Leser nicht anlegen. Damit ein Consumer auch vor dem ersten Event des Erzeugers startet,
+    legt **`kafka-init` alle lesbaren Topics** an (`--if-not-exists`). Consumer setzen zusätzlich
+    `spring.kafka.listener.auth-exception-retry-interval` (z. B. `10s`), damit sie bei fehlenden Rechten oder Topics
+    (z. B. während `kafka-init` noch läuft) nicht endgültig stoppen.
+  - Benutzer und ACLs pflegt der Init-Service **`kafka-init`** idempotent bei jedem Deploy aus `ANDY_KAFKA_SERVICES`
+    in `swarm/kafka.yml`.
+  - Kafka-Tests (Testcontainers) laufen **ohne** TLS/SASL.
+- **Zeitzone:** **Alle** Container (Infrastruktur und Backends) binden `/etc/localtime:/etc/localtime:ro`
+  vom Host ein; Logs und `TimeProvider` nutzen so die Zeitzone des Servers.
+- Traefik leitet HTTP auf HTTPS um; **kein Traefik-Dashboard**.
+- PostgreSQL legt beim ersten Start per Init-Skript die Datenbanken `keycloak` und `andy` mit je einem Benutzer an.
+- Der **Keycloak-Realm** für Andy heißt **`andy`** (Issuer lokal `http://localhost:7080/auth/realms/andy`,
+  im Stack `https://andy.internal/auth/realms/andy`). Er wird aus **`swarm/keycloak/andy-realm.json`** per
+  `--import-realm` angelegt – **nur wenn er noch nicht existiert**; spätere Änderungen an der Datei zusätzlich in der
+  Admin-Konsole nachziehen. Der Import enthält **keine Benutzer und keine Secrets**.
+  - Client **`andy-frontend`**: öffentlich, nur Authorization Code mit **PKCE (S256)**, Weiterleitungen nur an
+    `https://andy.internal/*` und `http://localhost:5173/*`.
+  - Realm: Anmeldeseite Deutsch (Standard) und Englisch, „Angemeldet bleiben“, keine Registrierung.
+- **Schema-Namen** in der Andy-Datenbank: Service-Name mit `_` statt `-` (z. B. `andy_core`).
+- Traefik entfernt das Pfad-Präfix vor der Weiterleitung; Backends kennen ihr Präfix nicht und haben
+  lokal und in Produktion dieselben Pfade.
+
+- Das Root-Zertifikat von step-ca muss auf jedem Gerät installiert werden, das Andy nutzt.
+- **Backends → Keycloak:** Im Stack holen Backends die Schlüssel **intern per HTTP**
+  (`jwk-set-uri: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs`); die `issuer-uri` bleibt
+  `https://andy.internal/auth/realms/andy` und wird im Token geprüft. Dafür ist kein Truststore nötig.
+- **Backends → Kafka:** TLS mit dem Root-Zertifikat von step-ca, das **zur Laufzeit** aus dem read-only
+  eingebundenen step-ca-Volume gelesen wird (`/step/certs/root_ca.crt`, PEM). Kein eingechecktes Zertifikat,
+  kein Truststore im Image.
+- Innerhalb des Stacks löst `andy.internal` über einen **Netzwerk-Alias am Traefik-Service** auf Traefik auf.
+- **Lokale Entwicklung:** Backends erreichen Keycloak direkt unter `http://localhost:7080/auth` (ohne Traefik/TLS).
+  Die Keycloak-/Issuer-URL ist daher je Umgebung konfigurierbar und nie fest im Code.
+- Secrets (DB-Passwörter, Keycloak-Admin, Kafka-Passwörter und -Keystore, CA-Schlüssel und -Passwort) als **Docker Secrets** bzw. außerhalb des Repos
+  bereitstellen – nie im Stack-File oder Repo.
+- **Spätere Ausbaustufe (nicht umsetzen, solange nicht beauftragt):** Umstieg auf eine Unterdomain der echten
+  Domain (Registrar domainprovider.de, Nameserver bei **deSEC**) mit **Let's Encrypt** per DNS-Challenge.
+- Sollte später ein zweiter Knoten oder eine zweite Architektur dazukommen, wird eine Registry nötig –
+  dann zuerst Vorschläge vorlegen.

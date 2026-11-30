@@ -1,0 +1,97 @@
+# Frontend (`frontend/`)
+
+Regeln für das React-Frontend. Allgemeine Arbeitsregeln und die Architektur stehen in [../AGENTS.md](../AGENTS.md),
+die visuelle Planung in [docs/README.md](docs/README.md).
+
+| Thema | Entscheidung |
+|---|---|
+| Framework | **React** |
+| Routing | **React Router** |
+| Sprache | **TypeScript**, `strict` plus Zusatzprüfungen (u. a. `noUncheckedIndexedAccess`) |
+| Build-Tool | **Vite** |
+| Paketmanager | **npm** |
+| Node.js | aktuelle **LTS (Node 24)**, festgehalten in `.nvmrc` und `engines` |
+| CSS | **Bulma 1.x** über **Sass** (Anpassung über Sass-Variablen) |
+| UI-Komponenten | **keine UI-Bibliothek** – eigene Komponenten in `src/ui` |
+| API-Zugriff | generierter Wrapper in `src/api/<backend>/` (**openapi-typescript** + **openapi-fetch**) |
+| State | **MobX** mit **mobx-react-lite**; Stores unter `src/stores/`, ein `RootStore` per React-Context (`StoresProvider`, `useStores()`) |
+| i18n | **react-i18next**; Sprachen **Deutsch (Standard/Fallback)** und **Englisch** |
+| Tests | **Vitest** + **Testing Library**; E2E mit **Playwright** |
+| Testabdeckung | **100 %** (Statements, Branches, Functions, Lines), per Vitest-Coverage (v8) erzwungen; ausgenommen `main.tsx`, Typdefinitionen und der generierte API-Wrapper |
+| Codequalität | **ESLint** (typescript-eslint `strictTypeChecked`, React-Hooks) und **Prettier** (`npm run lint`) |
+| Icons | **lucide-react**; Logo als eigene Komponente |
+| Schriften | **Inter** und **Space Grotesk** (Überschriften), lokal über `@fontsource-variable` |
+| Design | Ruhige, graue Oberfläche: Hintergrund **`#f3f4f6`** (Bulma `--bulma-background`), Primärfarbe **`#4a5260`** (Bulma `$primary`); kräftige Farbe nur für Highlights: Petrol **`#1f7a8c`** (Bulma `$link`), für Überfälliges und kritische Warnungen Orange **`#d9822b`** (`$andy-overdue`); dunkler Modus automatisch nach Geräteeinstellung |
+| Install-Skripte | npm 11 führt Install-Skripte von Abhängigkeiten nur nach Freigabe aus (`allowScripts` in `package.json`). Jedes neue Skript **prüfen** und bewusst freigeben (`true`) oder ablehnen (`false`); abgelehnt sind `@parcel/watcher` und `fsevents` (bringen fertige Binaries mit, die Skripte würden nur nativ kompilieren) |
+| Versionen | in `package.json` **exakt gepinnt** (`.npmrc`: `save-exact`), `package-lock.json` eingecheckt; TypeScript **5.9.x** (neuere Versionen werden von typescript-eslint und openapi-typescript noch nicht unterstützt) |
+
+- **Keine UI-Komponentenbibliothek** (kein MUI, Ant Design, Chakra, shadcn o. ä.).
+  Wiederverwendbare Komponenten werden im Projekt erstellt und unter **`src/ui`** abgelegt.
+  - Vor dem Bau einer neuen Komponente prüfen, ob in `src/ui` bereits eine passende existiert oder erweitert werden kann.
+  - Komponenten in `src/ui` sind fachneutral (keine Geschäftslogik, keine API-Aufrufe) und nutzen Bulma-Klassen.
+- **Backend-Zugriff:** Eigene Backends werden **ausschließlich** über den aus der OpenAPI-Spec generierten
+  TypeScript-Wrapper unter **`src/api`** aufgerufen.
+  - **Ein Unterordner pro Backend** (z. B. `src/api/andy-core/`) mit eigenem Client und eigenen Typen;
+    jedes Backend wird separat generiert.
+  - Die **Basis-URL jedes Backends ist konfigurierbar** (Vite-Umgebungsvariable pro Backend):
+    lokal direkt der Backend-Port (z. B. `http://localhost:7081`), in Produktion das Pfad-Präfix
+    (z. B. `/api/andy-core`). Keine URLs fest im Code.
+  - Keine direkten `fetch`/`axios`-Aufrufe an eigene Backends außerhalb von `src/api`.
+  - **Jede Kommunikation mit einem Backend läuft über MobX-Stores** (ausgenommen die OIDC-Anmeldung).
+    Komponenten rufen den API-Wrapper nie direkt auf, sondern lesen Daten und Ladezustand aus Stores
+    (`observer`) und lösen Aktionen über Store-Methoden aus. Alle Stores erzeugt der `RootStore`.
+  - Reiner UI-Zustand (z. B. Sprache, eingeklappte Navigation) bleibt in React-State bzw. i18next. Ausnahme: der
+    globale Lebensbereich und die auf dem Gerät ausgeblendeten Bereiche (`LifeAreaStore`), da sie die Anfragen aller
+    Listen-Stores bestimmen; diese laden per MobX-`reaction` neu, solange sie verbunden (sichtbar) sind.
+  - MobX läuft mit **`enforceActions: 'always'`**. Zustand eines Stores liegt in **privaten `_`-Feldern** mit
+    öffentlichem Getter und **privatem Setter** (`makeAutoObservable` macht Setter zu Actions); Änderungen laufen
+    immer über den Setter, auch nach `await`. **`runInAction` wird nie verwendet** (leicht vergessen); ESLint
+    verbietet den Import.
+  - Stores bekommen ihre Abhängigkeiten (API-Client, Push-Verbindung) im Konstruktor; `createRootStore` baut sie
+    aus den Vite-Variablen. In Tests liefert `fakeRootStore()` (`src/test`) gemockte Clients.
+  - `src/api/shared/` enthält den gemeinsamen Code aller Backends: `createAuthorizedClient` (`openapi-fetch` mit
+    Token-Middleware, Token aus dem gemeinsamen `UserManager`) und `createPushConnector` (`@stomp/stompjs`, ein Topic
+    je Verbindung). `src/api/<backend>/` enthält das generierte `schema.d.ts`, dünne Fabriken
+    (`createAndyCoreClient`, `createAndyCorePushConnector` …) mit dem Push-Topic des Backends und Typ-Aliase.
+    Das `schema.d.ts` wird nicht über `index.ts` exportiert (die Namen `paths`/`components` kollidieren sonst).
+    Push-DTOs nimmt der springdoc-`OpenApiCustomizer` des Backends (`config/OpenApiConfig`) als Schemas in die
+    OpenAPI-Definition auf, damit auch ihre Typen generiert werden.
+  - Basis-URL je Backend in `.env.development`/`.env.production`/`.env.e2e` (`VITE_ANDY_CORE_URL`,
+    `VITE_ANDY_TASK_URL`, `VITE_ANDY_ALERT_URL`, `VITE_ANDY_NOTE_URL`, `VITE_ANDY_APPOINTMENT_URL`, `VITE_ANDY_PROJECT_URL`).
+  - Generierter Code wird **eingecheckt** und nie von Hand geändert (auch nicht von Prettier: `schema.d.ts` steht in
+    `.prettierignore`). Bei API-Änderungen: Backend anpassen,
+    Spec erzeugen, Wrapper neu generieren und im selben Commit mit einchecken.
+- **Docker-Image:** Das Frontend wird als eigenes **nginx-Image** ausgeliefert (Dockerfile im Frontend-Projekt,
+  nur `linux/amd64`, lokal gebaut). nginx liefert ausschließlich die statischen Dateien aus;
+  API-Aufrufe routet **Traefik direkt an das jeweilige Backend**.
+  - Image **`andy-frontend:<version>`** (Version aus `frontend/package.json`), gebaut per
+    `docker build --platform linux/amd64 -t andy-frontend:<version> frontend`.
+  - **Multi-Stage:** `node:24.22.3-alpine` baut (`npm ci`, `npm run build`), ausgeliefert wird
+    **`nginxinc/nginx-unprivileged:1.30.6-alpine`** (ohne Root, Port **8080**). Die Plattform kommt vom Build-Befehl,
+    nicht aus den `FROM`-Zeilen.
+  - `frontend/nginx/`: SPA-Fallback auf `index.html`, `index.html` mit `no-cache`, `/assets/` ein Jahr `immutable`,
+    Sicherheits-Header (`X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`) und eine
+    **Content-Security-Policy nur für die eigene Origin** (`'self'`; App, API, Keycloak und WebSocket laufen alle unter
+    `andy.internal`). Neue externe Quellen erfordern eine Anpassung der CSP. `/healthz` für den Healthcheck.
+- **Texte:** Keine fest codierten UI-Texte; alle Texte über react-i18next. Neue Schlüssel immer in
+  **Deutsch und Englisch** anlegen.
+- **Barrel-Dateien:** Jeder Ordner unter `src/` hat ein `index.ts`, das alle Dateien und Unterordner exportiert.
+  Von außen wird ein Ordner **nur über sein `index.ts`** importiert (z. B. `from '../ui'`); innerhalb eines Ordners
+  importieren sich Dateien **direkt** (z. B. `from './Sidebar'`), damit keine zirkulären Importe entstehen.
+  ESLint (`no-restricted-imports`) verbietet Importe an einem `index.ts` vorbei; ausgenommen sind Stylesheets.
+- **Anmeldung (OIDC):** `oidc-client-ts` + `react-oidc-context` gegen den Keycloak-Client `andy-frontend`.
+  - Die ganze App ist geschützt: Ohne Anmeldung leitet `AuthGate` sofort zu Keycloak weiter und kehrt danach zur
+    angeforderten Seite zurück (Pfad im OIDC-`state`). Abmelden beendet auch die Keycloak-Sitzung.
+  - Tokens im **sessionStorage**, Erneuerung automatisch per Refresh-Token.
+  - Konfiguration über `VITE_OIDC_AUTHORITY` und `VITE_OIDC_CLIENT_ID` in **`.env.development`**,
+    **`.env.production`** und **`.env.e2e`** (Modus der E2E-Tests, Image-Build mit `--build-arg MODE=e2e`). Diese beiden Dateien sind **eingecheckt** und enthalten **nur öffentliche Werte** – eine
+    bewusste Ausnahme von der Regel „keine `.env`-Dateien committen“; Secrets gehören nie hinein.
+  - Router und Stores entstehen erst nach der Anmeldung (`App`), damit der Router die wiederhergestellte Adresse liest.
+  - In Tests ersetzt `fakeAuth()` (`src/test`) den `AuthContext`; `react-oidc-context` wird nicht gemockt.
+- **Routen** sind englisch (`/`, `/projects`, `/tasks`, `/notes`, `/calendar`, `/shopping`, `/finance`, `/monitoring`, `/alerts`;
+  Details unter `/<bereich>/:id`) und stehen in
+  `src/navigation.ts`.
+- **Sprache:** Start auf Deutsch; die Wahl im DE/EN-Umschalter wird im `localStorage` gemerkt.
+- **Tests** folgen denselben Konventionen wie im Backend: Namen `that … should result into …`, Abschnitte
+  `// given`, `// when`, `// then`.
+
