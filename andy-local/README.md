@@ -29,7 +29,7 @@ Fragen zur lokalen Ausgabe lesen).
 
 ```bash
 ./mvnw -pl andy-local -am package -DskipTests        # Services bauen, Jars nach andy-local/target/services kopieren
-(cd frontend && npm run build -- --mode localedition) # Oberfläche für die lokale Ausgabe (.env.localedition)
+(cd frontend && npm ci && npm run build -- --mode localedition) # Oberfläche (.env.localedition); npm ci einmalig, sonst fehlt tsc
 java -jar andy-local/target/andy-local-0.0.1-SNAPSHOT.jar \
   --data=./andy-data --services=andy-local/target/services --frontend=frontend/dist --token=geheim
 # Oberfläche: http://127.0.0.1:7090/#token=geheim   (das Token steht danach nur noch im sessionStorage des Tabs)
