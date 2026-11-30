@@ -19,7 +19,8 @@
     "monitoring": "Monitoring",
     "alerts": "Alerts",
     "kafka": "Kafka sources",
-    "projects": "Projects"
+    "projects": "Projects",
+    "graph": "Graph"
   },
   "language": {
     "label": "Language",
@@ -505,5 +506,38 @@
     "help": "Up to {{max}} tags. Tags you set stay; Andy replaces its own only while you have not edited the element.",
     "alertHint": "Saved at once.",
     "saveFailed": "The tags could not be saved. Try again in a moment."
+  },
+  "graph": {
+    "title": "Graph",
+    "lead": "Tasks, notes, appointments, alerts and projects as nodes; tags and days connect them.",
+    "refresh": "Refresh",
+    "controls": "Graph filters",
+    "kindsLabel": "Show",
+    "kind": {
+      "TASK": "Tasks",
+      "NOTE": "Notes",
+      "APPOINTMENT": "Appointments",
+      "ALERT": "Alerts",
+      "PROJECT": "Projects",
+      "TAG": "Tags",
+      "DAY": "Days"
+    },
+    "from": "From",
+    "to": "To",
+    "limit": "Nodes ({{min}}–{{max}})",
+    "all": "Include finished, archived and past",
+    "summary": "{{nodes}} nodes, {{edges}} edges",
+    "truncated": "Showing {{shown}} of {{matching}} matching elements (the most recently changed). More nodes or narrower filters change that.",
+    "simpleLayout": "More than {{count}} nodes: Andy only arranges them simply, because a force calculation would take too long in the browser.",
+    "empty": "There is nothing to show for these filters.",
+    "loadError": "The graph could not be loaded.",
+    "retry": "Try again",
+    "canvasLabel": "Graph",
+    "legend": "Legend",
+    "selectHint": "Click a node to see its details.",
+    "info": "Selected node",
+    "inactive": "no longer current",
+    "open": "Open details",
+    "filterBy": "Filter by this"
   }
 }

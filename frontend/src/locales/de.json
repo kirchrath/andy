@@ -19,7 +19,8 @@
     "monitoring": "Monitoring",
     "alerts": "Warnungen",
     "kafka": "Kafka-Quellen",
-    "projects": "Projekte"
+    "projects": "Projekte",
+    "graph": "Graph"
   },
   "language": {
     "label": "Sprache",
@@ -505,5 +506,38 @@
     "help": "Bis zu {{max}} Tags. Eigene Tags bleiben erhalten; Andy ersetzt seine eigenen nur, solange du das Element nicht bearbeitet hast.",
     "alertHint": "Wird sofort gespeichert.",
     "saveFailed": "Die Tags konnten nicht gespeichert werden. Versuche es gleich noch einmal."
+  },
+  "graph": {
+    "title": "Graph",
+    "lead": "Aufgaben, Notizen, Termine, Warnungen und Projekte als Knoten; Tags und Tage verbinden sie.",
+    "refresh": "Aktualisieren",
+    "controls": "Filter des Graphen",
+    "kindsLabel": "Anzeigen",
+    "kind": {
+      "TASK": "Aufgaben",
+      "NOTE": "Notizen",
+      "APPOINTMENT": "Termine",
+      "ALERT": "Warnungen",
+      "PROJECT": "Projekte",
+      "TAG": "Tags",
+      "DAY": "Tage"
+    },
+    "from": "Von",
+    "to": "Bis",
+    "limit": "Knoten ({{min}}–{{max}})",
+    "all": "Auch erledigte, archivierte und vergangene",
+    "summary": "{{nodes}} Knoten, {{edges}} Kanten",
+    "truncated": "Gezeigt werden {{shown}} von {{matching}} passenden Elementen (die zuletzt geänderten). Mehr Knoten oder engere Filter ändern das.",
+    "simpleLayout": "Über {{count}} Knoten: Andy ordnet sie nur einfach an, weil eine Kräfteberechnung im Browser zu lange dauern würde.",
+    "empty": "Für diese Filter gibt es nichts zu zeigen.",
+    "loadError": "Der Graph konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "canvasLabel": "Graph",
+    "legend": "Legende",
+    "selectHint": "Ein Klick auf einen Knoten zeigt Einzelheiten.",
+    "info": "Ausgewählter Knoten",
+    "inactive": "nicht mehr aktuell",
+    "open": "Details öffnen",
+    "filterBy": "Nach diesem filtern"
   }
 }

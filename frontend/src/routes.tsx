@@ -17,6 +17,7 @@ import {
   AppointmentDetailPage,
   AppointmentsPage,
   ComingSoonPage,
+  GraphPage,
   KafkaSourcesPage,
   NoteDetailPage,
   NoteListPage,
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
       { path: PATHS.alerts, element: <AlertListPage /> },
       { path: ALERT_PATH, element: <AlertDetailPage /> },
       { path: PATHS.kafka, element: <KafkaSourcesPage /> },
+      { path: PATHS.graph, element: <GraphPage /> },
       { path: PATHS.calendar, element: <AppointmentsPage /> },
       { path: APPOINTMENT_PATH, element: <AppointmentDetailPage /> },
       ...AREAS.filter(({ available }) => !available).map((definition) => ({

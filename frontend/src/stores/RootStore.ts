@@ -5,6 +5,7 @@ import type {
   AndyAppointmentPushConnector,
   AndyCoreClient,
   AndyCorePushConnector,
+  AndyGraphClient,
   AndyKafkaClient,
   AndyNoteClient,
   AndyNotePushConnector,
@@ -23,6 +24,7 @@ import { AppointmentMonthStore } from './AppointmentMonthStore';
 import { AppointmentStore } from './AppointmentStore';
 import { ClusterListStore } from './ClusterListStore';
 import { DueTaskStore } from './DueTaskStore';
+import { GraphStore } from './GraphStore';
 import { InboundEventStore } from './InboundEventStore';
 import { LifeAreaStore } from './LifeAreaStore';
 import { NoteListStore } from './NoteListStore';
@@ -52,6 +54,7 @@ export interface RootStoreDependencies {
   andyProjectClient: AndyProjectClient;
   connectAndyProjectPush: AndyProjectPushConnector;
   andyKafkaClient: AndyKafkaClient;
+  andyGraphClient: AndyGraphClient;
   notifier: Notifier;
   translate: Translate;
 }
@@ -82,6 +85,7 @@ export class RootStore {
   readonly projectStore: ProjectStore;
   readonly projectElementsStore: ProjectElementsStore;
   readonly clusterListStore: ClusterListStore;
+  readonly graphStore: GraphStore;
   readonly tagSuggestionStore: TagSuggestionStore;
 
   constructor({
@@ -98,6 +102,7 @@ export class RootStore {
     andyProjectClient,
     connectAndyProjectPush,
     andyKafkaClient,
+    andyGraphClient,
     notifier,
     translate,
   }: RootStoreDependencies) {
@@ -155,6 +160,7 @@ export class RootStore {
       andyAlertClient,
     );
     this.clusterListStore = new ClusterListStore(andyKafkaClient, this.lifeAreaStore);
+    this.graphStore = new GraphStore(andyGraphClient, this.lifeAreaStore);
     this.tagSuggestionStore = new TagSuggestionStore({
       taskClient: andyTaskClient,
       noteClient: andyNoteClient,
