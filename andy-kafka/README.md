@@ -26,6 +26,22 @@ schon eine Fehlermeldung und braucht keine KI-Einordnung. `andy-alert` liest `an
 4. Fehler (Cluster nicht erreichbar, Anmeldung abgelehnt, Veröffentlichen fehlgeschlagen) stehen am Cluster:
    `status = FAILED`, `failures` und `lastError`; die nächste erfolgreiche Abfrage setzt `OK`.
 
+## Warum ein eigener Consumer und kein `@KafkaListener`
+
+Die Nachrichten werden nicht mit einem Spring-Kafka-Listener-Container verarbeitet (so wie in den übrigen Services),
+sondern mit einem eigenen `KafkaConsumer` je Cluster, den der `ClusterScheduler` abfragt. Entschieden und bewusst so
+gelassen, weil:
+
+- die Cluster erst zur Laufzeit in der Konfiguration stehen, jeder mit eigener Adresse und eigenen Zugangsdaten; ein
+  `@KafkaListener` ist an die eine statische Spring-Kafka-Verbindung gebunden,
+- jeder Cluster im Frontend ein- und ausgeschaltet werden kann und seinen Zustand (`OK`/`FAILED`, letzter Fehler) in der
+  Datenbank hat, und
+- die Leseposition erst nach dem Veröffentlichen auf `andy_kafka_alert` bestätigt wird.
+
+**Wichtig beim Ändern:** Ein Kafka-Consumer darf nur von **einem** Thread benutzt werden. Deshalb öffnen, abfragen,
+bestätigen und schließen nur der Scheduler-Thread (`ClusterClient`); das Ausschalten per REST ändert nur den Schalter in
+der Datenbank, der nächste Abruf schließt dann den Consumer.
+
 ## Ein- und ausschalten
 
 Jeder Cluster lässt sich im Frontend (**Kafka-Quellen**) ein- und ausschalten (`PUT /clusters/{name}/enabled`). Der
