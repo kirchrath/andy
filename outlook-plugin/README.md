@@ -30,6 +30,25 @@ npm run build          # erzeugt dist/ (content.js und manifest.json)
 Andy läuft dafür auf **demselben Rechner** wie Chrome (Docker Desktop); das Verzeichnis wird in den Container
 eingebunden.
 
+## Neue Mails automatisch abholen
+
+Über dem Button steht der Schalter **„Auto: aus“**. Ein Klick schaltet das automatische Abholen ein („Auto: an“, der Zustand
+bleibt im Browser erhalten):
+
+- Beim Einschalten gelten die **bereits ungelesenen** Mails der Liste als bekannt; abgeholt wird nur, was danach eintrifft
+  (oder bei geschlossenem Tab eintraf und beim nächsten Öffnen noch ungelesen ist).
+- Das Plugin beobachtet die Liste des Posteingangs und prüft zusätzlich jede Minute. Neue ungelesene Mails öffnet es
+  **nacheinander** (älteste zuerst), liest sie wie der Button, sendet sie und öffnet danach wieder die Mail, die vorher
+  geöffnet war. Outlook zeigt die Mails dadurch je nach Einstellung als gelesen an.
+- Es arbeitet **nur bei geöffnetem Outlook-Tab** und nicht, solange du in einem Eingabefeld tippst (z. B. eine Antwort).
+- Das Plugin kann die Verzeichnisfreigabe nicht selbst erfragen: Nach einem Browser-Neustart steht auf dem Schalter
+  „Auto: „An Andy“ klicken“, bis du einmal den Button „An Andy“ geklickt und die Freigabe bestätigt hast.
+- Jede gesendete Mail wird (bis 500 Stück) gemerkt; eine Mail, die sich nicht öffnen lässt, wird nach drei Versuchen
+  aufgegeben. Doppelte Dateien erkennt `andy-mail` ohnehin am Inhalt.
+
+> Auch die **Fundstellen der Liste** (`list`, `listItem`, `unread`, `selected` in [`src/selectors.ts`](src/selectors.ts)) sind
+> nicht gegen ein echtes Konto geprüft. Findet das Plugin keine neuen Mails, dort anpassen.
+
 ## Was es liest
 
 Absender, Empfänger, Betreff, Text und Anhangsnamen aus dem Lesebereich; das Datum nur, wenn Outlook es
@@ -52,11 +71,13 @@ npm run coverage       # Vitest mit 100 % Abdeckung (ohne src/content.ts, der nu
 npm run build
 ```
 
-| Datei | Aufgabe |
-|---|---|
-| `src/content.ts` | Verdrahtung im Browser (Button, Verzeichnisauswahl, IndexedDB) |
-| `src/button.ts` | Button und Rückmeldung |
-| `src/send.ts` | Ablauf: lesen, Verzeichnis sichern, schreiben |
-| `src/extract.ts`, `src/selectors.ts` | E-Mail aus der Seite lesen |
-| `src/mail.ts` | Dateiformat und Dateiname |
-| `src/directory.ts`, `src/handleStore.ts` | File System Access und gemerktes Verzeichnis |
+| Datei                                    | Aufgabe                                                        |
+| ---------------------------------------- | -------------------------------------------------------------- |
+| `src/content.ts`                         | Verdrahtung im Browser (Button, Verzeichnisauswahl, IndexedDB) |
+| `src/button.ts`                          | Button und Rückmeldung                                         |
+| `src/send.ts`                            | Ablauf: lesen, Verzeichnis sichern, schreiben                  |
+| `src/extract.ts`, `src/selectors.ts`     | E-Mail aus der Seite lesen                                     |
+| `src/mail.ts`                            | Dateiformat und Dateiname                                      |
+| `src/directory.ts`, `src/handleStore.ts` | File System Access und gemerktes Verzeichnis                   |
+| `src/autoPickup.ts`                      | Automatisches Abholen (Beobachten, Öffnen, Senden)             |
+| `src/inbox.ts`, `src/settings.ts`        | Liste des Posteingangs lesen; Schalter und gesendete Mails     |

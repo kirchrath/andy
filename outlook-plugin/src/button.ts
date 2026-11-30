@@ -1,3 +1,4 @@
+import type { PickupStatus } from './autoPickup';
 import type { SendResult } from './send';
 
 const MESSAGES: Record<SendResult, string> = {
@@ -44,4 +45,46 @@ export function addButton(document: Document, send: () => Promise<SendResult>): 
   });
   document.body.append(button);
   return button;
+}
+
+export const TOGGLE_ID = 'andy-auto-toggle';
+
+const STATUS_LABELS: Record<PickupStatus, string> = {
+  off: 'Auto: aus',
+  on: 'Auto: an',
+  working: 'Auto: holt ab …',
+  'needs-permission': 'Auto: „An Andy“ klicken',
+};
+
+export interface AutoToggle {
+  setStatus(status: PickupStatus): void;
+}
+
+/** A small switch above the button that turns the automatic pickup of new emails on and off. */
+export function addToggle(document: Document, onToggle: () => void, initial: PickupStatus): AutoToggle {
+  document.getElementById(TOGGLE_ID)?.remove();
+  const toggle = document.createElement('button');
+  toggle.id = TOGGLE_ID;
+  toggle.type = 'button';
+  Object.assign(toggle.style, {
+    position: 'fixed',
+    right: '16px',
+    bottom: '60px',
+    zIndex: '2147483647',
+    padding: '4px 12px',
+    border: '1px solid #3b5bdb',
+    borderRadius: '8px',
+    background: '#fff',
+    color: '#3b5bdb',
+    font: '600 12px system-ui, sans-serif',
+    cursor: 'pointer',
+  });
+  const setStatus = (status: PickupStatus) => {
+    toggle.textContent = STATUS_LABELS[status];
+    toggle.setAttribute('aria-pressed', String(status !== 'off'));
+  };
+  setStatus(initial);
+  toggle.addEventListener('click', onToggle);
+  document.body.append(toggle);
+  return { setStatus };
 }

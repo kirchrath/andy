@@ -46,6 +46,11 @@ Noch offen (bitte hier eintragen, sobald entschieden):
        Textdatei in ein Verzeichnis dieses Rechners; `andy-mail` nimmt sie dort ab (Verzeichnis-Adapter, Format in
        [andy-mail/README.md](andy-mail/README.md#verzeichnis-outlook-plugin)), veröffentlicht sie wie jede E-Mail und
        löscht die Datei.
+     - 8c **Automatisches Abholen im Outlook-Plugin** (erledigt): Der Schalter „Auto“ über dem Button schaltet das Abholen neuer
+       Mails ein: Das Plugin beobachtet die Liste des Posteingangs (und prüft jede Minute), öffnet neue ungelesene Mails
+       nacheinander, liest sie wie der Button, sendet sie und öffnet danach wieder die zuvor gewählte Mail. Es arbeitet nur
+       bei geöffnetem Outlook-Tab, nur ab dem Einschalten (Bestand gilt als bekannt) und nicht, während getippt wird. Die
+       Fundstellen der Liste sind wie die übrigen nicht gegen ein echtes Konto geprüft.
   9. **Zurückgestellt bis zum Schluss:** `andy-invoice` und `andy-contract` nach demselben Muster
      (Namen, Felder und Endpunkte je Service vor der Umsetzung klären).
   10. **Lebensbereiche** (siehe [Lebensbereiche](AGENTS.md#lebensbereiche)):

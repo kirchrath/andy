@@ -1,4 +1,4 @@
-import { type DirectoryHandle, type HandleStore, writableDirectory, writeFile } from './directory';
+import { type DirectoryHandle, type HandleStore, hasPermission, writableDirectory, writeFile } from './directory';
 
 function handle(query: PermissionState, request: PermissionState = 'denied', onRequest = vi.fn()): DirectoryHandle {
   return {
@@ -85,5 +85,21 @@ describe('writeFile', () => {
     expect(getFileHandle).toHaveBeenCalledWith('a.txt', { create: true });
     expect(writable.write).toHaveBeenCalledWith('content');
     expect(writable.close).toHaveBeenCalled();
+  });
+});
+
+describe('hasPermission', () => {
+  it('that a remembered directory with permission should result into true without asking', async () => {
+    // given
+    const onRequest = vi.fn();
+
+    // when / then
+    expect(await hasPermission(store(handle('granted', 'granted', onRequest)))).toBe(true);
+    expect(onRequest).not.toHaveBeenCalled();
+  });
+
+  it('that no permission or no remembered directory should result into false', async () => {
+    expect(await hasPermission(store(handle('prompt', 'granted')))).toBe(false);
+    expect(await hasPermission(store(undefined))).toBe(false);
   });
 });

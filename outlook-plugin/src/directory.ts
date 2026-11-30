@@ -48,3 +48,9 @@ export async function writeFile(directory: DirectoryHandle, name: string, conten
   await writable.write(content);
   await writable.close();
 }
+
+/** Whether the remembered directory can be written to without asking (the pickup has no click to ask with). */
+export async function hasPermission(store: HandleStore): Promise<boolean> {
+  const handle = await store.load();
+  return handle !== undefined && (await handle.queryPermission({ mode: 'readwrite' })) === 'granted';
+}
