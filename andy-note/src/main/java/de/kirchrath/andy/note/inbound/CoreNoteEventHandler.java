@@ -1,8 +1,8 @@
 package de.kirchrath.andy.note.inbound;
 
-import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.events.EventHandler;
 import de.kirchrath.andy.note.dto.core.NoteEventDto;
 import de.kirchrath.andy.note.services.CoreNoteApplicationService;
 
@@ -16,7 +16,7 @@ public class CoreNoteEventHandler {
         this.coreNoteApplicationService = coreNoteApplicationService;
     }
 
-    @KafkaListener(topics = "${app.kafka.topics.core-note}")
+    @EventHandler(topics = "${app.kafka.topics.core-note}")
     public void handle(NoteEventDto event) {
         coreNoteApplicationService.process(event);
     }

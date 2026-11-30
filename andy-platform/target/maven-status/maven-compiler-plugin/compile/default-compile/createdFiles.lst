@@ -1,3 +1,7 @@
+de/kirchrath/andy/platform/events/EventHandler.class
 de/kirchrath/andy/platform/config/AndyMode.class
+de/kirchrath/andy/platform/events/EventPublisher.class
+de/kirchrath/andy/platform/events/EventBusAutoConfiguration.class
 de/kirchrath/andy/platform/config/AndyProperties.class
+de/kirchrath/andy/platform/events/KafkaEventPublisher.class
 de/kirchrath/andy/platform/config/AndyPlatformAutoConfiguration.class

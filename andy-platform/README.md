@@ -8,8 +8,15 @@ Hintergrund und Plan: [LOCAL.md](../LOCAL.md) (nur bei Fragen zur lokalen Ausgab
 - **Modus** (`andy.mode`, `server` oder `local`; Standard `server`): `AndyMode` und `AndyProperties`, registriert über die
   Auto-Konfiguration `AndyPlatformAutoConfiguration`. Die Implementierungen von Ereignisbus, Authentifizierung und Konfiguration
   richten sich danach.
-- Geplant (siehe LOCAL.md, Stufe 1): **Ereignisbus** (`EventPublisher`, `@EventHandler`; Kafka und im Prozess),
-  **Authentifizierung** (JWT/Keycloak und lokales Token), **Konfiguration der KI und der Mail-Konten**.
+- **Ereignisbus** (`de.kirchrath.andy.platform.events`):
+  - `EventPublisher.publish(topic, key, event)` sendet ein Event und kehrt zurück, wenn es angenommen ist; ein Fehler erreicht
+    den Aufrufer. Server-Ausgabe: `KafkaEventPublisher` (Standard bei `andy.mode=server`, über die Auto-Konfiguration
+    `EventBusAutoConfiguration`, wenn der Service keinen eigenen `EventPublisher` hat). Die lokale Ausgabe bringt ihren eigenen mit.
+  - `@EventHandler(topics = …, properties = …)` an einer Methode, deren Parameter das Event ist. In der Server-Ausgabe ist es ein
+    `@KafkaListener` (zusammengesetzte Annotation; Retry- und Dead-Letter-Topics bleiben je Service in `KafkaConfig`); `properties`
+    sind Verbraucher-Eigenschaften wie der Java-Typ der Events und gelten nur dort.
+- Geplant (siehe LOCAL.md, Stufe 1): **Ereignisbus im Prozess** (lokale Ausgabe, dauerhaft in der Datenbank), **Authentifizierung**
+  (JWT/Keycloak und lokales Token), **Konfiguration der KI und der Mail-Konten**.
 
 ## Verwendung
 

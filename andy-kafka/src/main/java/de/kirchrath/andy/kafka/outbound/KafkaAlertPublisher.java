@@ -1,10 +1,9 @@
 package de.kirchrath.andy.kafka.outbound;
 
-import java.util.UUID;
 
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.events.EventPublisher;
 import de.kirchrath.andy.kafka.config.TopicProperties;
 import de.kirchrath.andy.kafka.dto.KafkaAlertEventDto;
 import lombok.extern.slf4j.Slf4j;
@@ -14,16 +13,16 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class KafkaAlertPublisher {
 
-    private final KafkaTemplate<UUID, KafkaAlertEventDto> kafkaTemplate;
+    private final EventPublisher eventPublisher;
     private final TopicProperties topicProperties;
 
-    public KafkaAlertPublisher(KafkaTemplate<UUID, KafkaAlertEventDto> kafkaTemplate, TopicProperties topicProperties) {
-        this.kafkaTemplate = kafkaTemplate;
+    public KafkaAlertPublisher(EventPublisher eventPublisher, TopicProperties topicProperties) {
+        this.eventPublisher = eventPublisher;
         this.topicProperties = topicProperties;
     }
 
     public void publish(KafkaAlertEventDto event) {
-        kafkaTemplate.send(topicProperties.alert(), event.id(), event).join();
+        eventPublisher.publish(topicProperties.alert(), event.id(), event);
         log.debug("Published alert {} of cluster {}", event.id(), event.data().cluster());
     }
 }

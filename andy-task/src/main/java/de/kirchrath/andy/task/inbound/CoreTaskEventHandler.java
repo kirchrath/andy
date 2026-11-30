@@ -1,8 +1,8 @@
 package de.kirchrath.andy.task.inbound;
 
-import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.events.EventHandler;
 import de.kirchrath.andy.task.dto.core.TaskEventDto;
 import de.kirchrath.andy.task.services.CoreTaskApplicationService;
 
@@ -16,7 +16,7 @@ public class CoreTaskEventHandler {
         this.coreTaskApplicationService = coreTaskApplicationService;
     }
 
-    @KafkaListener(topics = "${app.kafka.topics.core-task}")
+    @EventHandler(topics = "${app.kafka.topics.core-task}")
     public void handle(TaskEventDto event) {
         coreTaskApplicationService.process(event);
     }

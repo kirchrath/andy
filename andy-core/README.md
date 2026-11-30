@@ -169,7 +169,7 @@ Transaktion**:
    **Eingangszeitpunkt** des Events. Fehlen Pflichtfelder (Bean Validation), gilt der Versuch als fehlgeschlagen.
 3. Je Element ein `OutboundEvent` (Status **`PUBLISHED`**) und ein `<Typ>Element` mit allen Feldern speichern.
 4. Je Element ein `<Typ>EventDto` **synchron** an das Topic aus `app.kafka.topics.<typ>` senden
-   (`KafkaTemplate<UUID, ElementEventDto>`, Kafka-Key = ID des `OutboundEvent`).
+   (`EventPublisher` von `andy-platform`, Kafka-Key = ID des `OutboundEvent`).
 5. Eingehendes Event auf `ANALYZED`.
 
 Die KI-Aufrufe laufen vor allen Schreibzugriffen; schlägt einer fehl, wird `attempts` erhöht und das Event später

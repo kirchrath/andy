@@ -1,1 +1,5 @@
+de/kirchrath/andy/platform/events/KafkaEventPublisherTest.class
+de/kirchrath/andy/platform/events/EventHandlerTest$Handlers.class
+de/kirchrath/andy/platform/events/EventBusAutoConfigurationTest.class
 de/kirchrath/andy/platform/config/AndyPlatformAutoConfigurationTest.class
+de/kirchrath/andy/platform/events/EventHandlerTest.class

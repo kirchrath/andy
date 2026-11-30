@@ -1,8 +1,8 @@
 package de.kirchrath.andy.project.inbound;
 
-import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.events.EventHandler;
 import de.kirchrath.andy.project.dto.core.ProjectProposalEventDto;
 import de.kirchrath.andy.project.services.CoreProjectProposalApplicationService;
 
@@ -16,7 +16,7 @@ public class CoreProjectProposalHandler {
         this.coreProjectProposalApplicationService = coreProjectProposalApplicationService;
     }
 
-    @KafkaListener(topics = "${app.kafka.topics.core-project}")
+    @EventHandler(topics = "${app.kafka.topics.core-project}")
     public void handle(ProjectProposalEventDto event) {
         coreProjectProposalApplicationService.process(event);
     }

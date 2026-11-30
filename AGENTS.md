@@ -130,14 +130,18 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
     Retry-Topics: `andy_<konsument>_<inhalt>_retry` (z. B. `andy_core_email_retry`), Dead-Letter-Topic je Service:
     `andy_<konsument>_dlt` (z. B. `andy_core_dlt`).
   - **Topic-Namen kommen immer aus der `application.yml`** (z. B. `app.kafka.topics.<inhalt>`), nie aus dem Code.
-  - **Typisiert senden:** `KafkaTemplate<UUID, <Basis-Event>>` mit UUID-Key-Serializer und JSON-Value-Serializer
+  - **Über den Ereignisbus von `andy-platform`:** Services senden mit `EventPublisher.publish(topic, key, event)` und
+    empfangen mit `@EventHandler(topics = …)`; sie nutzen weder `KafkaTemplate` noch `@KafkaListener` direkt. Die Server-Ausgabe
+    setzt das auf Kafka um (`@EventHandler` ist ein `@KafkaListener`, Retry- und Dead-Letter-Topics bleiben je Service in
+    `KafkaConfig`), die lokale Ausgabe (siehe [LOCAL.md](LOCAL.md)) auf einen Ereignisbus im Prozess.
+  - **Typisiert senden:** Kafka-Key ist die ID, Value-Serializer JSON
     (ohne Typ-Header; der Typ ergibt sich aus dem Topic und der Property `type`). Alle veröffentlichten Events implementieren ein
     **sealed Interface** (z. B. `ElementEventDto`) mit `UUID id()`; der Kafka-Key ist immer `id()` des Events.
     Das Interface trägt den Discriminator **`type`** (Werte = Namen des zugehörigen DTO-Enums, als Konstanten in
     `<Enum>.Constants`) per `@JsonTypeInfo`/`@JsonSubTypes` sowie `@Schema(oneOf, discriminatorProperty,
     discriminatorMapping)`, damit Typ und Untertypen in `kafka-api.yaml` veröffentlicht werden.
     **Ausnahme:** Veröffentlicht ein Service nur **eine Event-Art je Topic** (z. B. `andy-task` mit `TaskEventDto` auf
-    `andy_task_task`), entfallen sealed Interface und `type`; gesendet wird dann `KafkaTemplate<UUID, <Event>Dto>`.
+    `andy_task_task`), entfallen sealed Interface und `type`; gesendet wird dann das `<Event>Dto` selbst.
   - **Kafka-API:** Jeder Service, der per Kafka veröffentlicht, erzeugt im `GenerateOpenApiTest` zusätzlich
     **`<backend>/kafka-api.yaml`** (OpenAPI) mit allen veröffentlichten DTOs und dem Topic je Event (eingecheckt).
     Jedes Feld dieser DTOs trägt `@Schema(requiredMode = …)` (`REQUIRED` bzw. `NOT_REQUIRED`).
