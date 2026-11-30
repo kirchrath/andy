@@ -34,6 +34,9 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 | **Abrechnung** | **Zuerst manuell (Rechnung), keine Zahlungsanbindung**; die Nutzung wird schon gezählt, um später Tarife und Limits zu ermöglichen. |
 | **Sicherung** | **Ganze Datenbank sichern, Wiederherstellung je Mandant aus der Sicherung** (Schemas einzeln zurückspielen). |
 | **Support-Zugriff** | **Kein Standardzugriff** des Betreibers auf Inhalte; nur mit **zeitlich begrenzter Freigabe des Mandanten** und **protokolliert** (Audit-Log); Logs ohne Inhalte. |
+| **Reihenfolge** | **Fundament für alle Services auf einmal**, danach Mandantenverwaltung, Konfiguration, Jobs und Betrieb (siehe „Reihenfolge der Umsetzung“). |
+| **Gemeinsamer Code** | **Gemeinsame Bibliothek** (Maven-Modul `andy-tenancy`, Spring-Boot-Starter) statt Kopien je Service. |
+| **Mindestumfang vor dem ersten externen Mandanten** | Datentrennung, Realm, Löschen/Export; KI-Konfiguration und IMAP-Konten in der Oberfläche; faire Jobs, Backups, Zähler, rechtliche Dokumente. **Später:** OAuth und Outlook-Upload. |
 | **Einführung** | **Kein Pilot mit eigenen Instanzen:** gleich mandantenfähig bauen. |
 
 ## Folgen der Entscheidungen (zu klären und zu planen)
@@ -151,6 +154,33 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
   - **Support-Zugriff:** Freigabe durch den Mandanten (zeitlich begrenzt, Grund), Audit-Log mit Wer/Wann/Was, Logs und
     Fehlermeldungen **ohne Inhalte** (keine Titel, Mailtexte, Schlüssel; nur IDs und Mandant).
 
+## Reihenfolge der Umsetzung
+
+Jede Stufe wird mit dem Benutzer geplant und freigegeben; nichts davon ist ohne Auftrag umzusetzen.
+
+1. **Fundament in allen Services (auf einmal):**
+   - Neues Maven-Modul **`andy-tenancy`** (Spring-Boot-Starter): `TenantContext`, Routing-DataSource bzw. `search_path` je
+     Mandant, Prüfung von Tokens **mehrerer Issuer** (Realm = Mandant), Mandant als Header oder Feld in jedem Kafka-Event
+     (Producer setzt, Consumer stellt den Kontext her), Flyway je Mandantenschema, Test-Hilfen (zwei Mandanten, Isolationstests) und
+     ArchUnit-Regeln (keine Abfrage ohne Mandant).
+   - Alle Services nutzen es: Schema je Mandant und Service, Mandant in den Events, Push-Kanäle je Mandant,
+     `andy-graph` (Knoten je Mandant). Das Modul wird vor den Services gebaut (`build.sh`, Reihenfolge) und ersetzt die Regel
+     „jeder Service ist eigenständig“ für diesen Teil (Doku in AGENTS.md anpassen).
+   - **Bestand:** Das bisherige Schema wird der erste Mandant („Betreiber“); Migration der vorhandenen Daten und der Konfiguration.
+   - **Risiko:** großer Umbau ohne lauffähigen Zwischenstand für Dritte. Gegenmaßnahmen: Modul zuerst mit eigenen Tests, ein
+     Mandant („Betreiber“) läuft die ganze Zeit weiter, Umbau Service für Service in kleinen PRs auf einem gemeinsamen Branch,
+     erst gemeinsam freigegeben.
+2. **Mandantenverwaltung:** `andy-tenant` (Register, Zustände, Realm-Vorlage und Anlegen per Keycloak-Admin-API, Mandanten-Events
+   mit Nachziehen neuer Services), Frontend-Anmeldung am Mandanten-Realm (Adresse je Mandant), Sperren, Löschen und Export.
+3. **Konfiguration durch den Benutzer:** Schlüsselverwaltung (Hauptschlüssel, Datenschlüssel je Mandant), KI-Konfiguration mit
+   Verbindungstest, IMAP-Konten in der Oberfläche, Hinweis „ohne KI-Konfiguration keine Analyse“, Onboarding.
+4. **Jobs:** Planer und Arbeiter über Kafka mit Round-Robin und Begrenzungen, Pausieren bei Fehlern, Neuaufbau der Services aus der
+   Datenbank (wegen kurzer Aufbewahrung der Topics), kurze Aufbewahrung einführen.
+5. **Betrieb und Recht:** Backups mit getesteter Wiederherstellung je Mandant, Nutzungszähler, Überwachung und Status-Seite,
+   öffentliche TLS-Zertifikate und Adressen je Mandant, mehrere Knoten, AV-Vertrag, Datenschutzerklärung, Nutzungsbedingungen.
+6. **Erster externer Mandant.** Danach: OAuth (Gmail/Microsoft), Outlook-Upload mit Token, Tarife und Zahlungsanbieter,
+   Kubernetes, Organisationen mit mehreren Benutzern.
+
 ## Offene Fragen
 
 - **Anmeldung über einen Realm je Mandant:**
@@ -181,5 +211,6 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 - **Abrechnung später:** Tarife, Zahlungsanbieter, Limits und ob sie erzwungen werden.
 - **Recht:** AV-Vertrag, Datenschutzerklärung, Nutzungsbedingungen, SLA und Haftung (Rechtsberatung).
 - **Onboarding:** Einladung, erster Benutzer, Einrichtung der KI-Konfiguration (ohne sie keine Analyse), Hilfe/Vorlage.
-- **Reihenfolge der Umsetzung:** zuerst Mandant im Token und im Event sowie das Schema-Routing im Service mit dem
-  einfachsten Datenmodell (z. B. `andy-project`), dann die übrigen Services, dann KI-Konfiguration und Oberfläche.
+- **Umsetzung:** Zuschnitt der Bibliothek `andy-tenancy` (Kontext, Routing, Issuer, Event-Header), Weg der Bestandsdaten in den
+  ersten Mandanten, Namensschema für Schemas (`andy_<service>_<mandant>`) und Länge/Zeichen der Mandanten-ID, wie viele Mandanten
+  eine Datenbank verträgt.
