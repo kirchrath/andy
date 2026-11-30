@@ -13,6 +13,7 @@ const TO = new Date(2026, 11, 1);
 function task(id: string): TaskListItemDto {
   return {
     area: 'PERSONAL',
+    tags: [],
     id,
     title: `Task ${id}`,
     dueDate: '2026-11-30T09:00:00Z',

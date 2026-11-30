@@ -14,6 +14,7 @@ function local(month: number, day: number, hours = 0, minutes = 0): string {
 
 const DENTIST: AppointmentListItemDto = {
   area: 'PERSONAL',
+  tags: [],
   id: 'dentist',
   title: 'Dentist',
   start: local(11, 26, 14),
@@ -25,6 +26,7 @@ const DENTIST: AppointmentListItemDto = {
 };
 const YOGA: AppointmentListItemDto = {
   area: 'PERSONAL',
+  tags: [],
   id: 'yoga',
   title: 'Yoga',
   start: local(11, 27, 18),
@@ -34,6 +36,7 @@ const YOGA: AppointmentListItemDto = {
 };
 const TRIP: AppointmentListItemDto = {
   area: 'PERSONAL',
+  tags: [],
   id: 'trip',
   title: 'Trip to the coast',
   start: local(11, 28),
@@ -44,6 +47,7 @@ const TRIP: AppointmentListItemDto = {
 };
 const CONFERENCE: AppointmentListItemDto = {
   area: 'PERSONAL',
+  tags: [],
   id: 'conference',
   title: 'Conference',
   start: local(12, 2, 9),
@@ -55,6 +59,7 @@ const CONFERENCE: AppointmentListItemDto = {
 
 const REPORT: TaskListItemDto = {
   area: 'PERSONAL',
+  tags: [],
   id: 'report',
   title: 'Send the report',
   dueDate: local(11, 26, 17, 30),
@@ -64,6 +69,7 @@ const REPORT: TaskListItemDto = {
 };
 const RENT: TaskListItemDto = {
   area: 'PERSONAL',
+  tags: [],
   id: 'rent',
   title: 'Pay the rent',
   dueDate: local(11, 27),

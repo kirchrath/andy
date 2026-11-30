@@ -26,6 +26,8 @@ import { type CalendarDay, type CalendarEntry, type DueTask, withTasks } from '.
 import { LifeAreaIcon } from './LifeArea';
 import { ProjectFilter } from './ProjectFilter';
 import { ProjectTag } from './ProjectTag';
+import { TagFilter } from './TagFilter';
+import { TagMarks } from './TagMarks';
 
 type View = 'list' | 'month';
 const MONTH: View = 'month';
@@ -131,6 +133,7 @@ function AppointmentEntry({ entry }: { entry: AppointmentDay<AppointmentListItem
             <span className="element-title">{appointment.title}</span>
             <LifeAreaIcon area={appointment.area} />
             <ProjectTag projectId={appointment.projectId} />
+            <TagMarks tags={appointment.tags} />
             {cancelled && <span className="tag is-rounded">{t('appointments.cancelled')}</span>}
           </span>
           {(appointment.location !== undefined || dayCount > 1) && (
@@ -169,6 +172,7 @@ function TaskEntry({ task }: { task: DueTask }) {
             <span className="element-title">{task.title}</span>
             <LifeAreaIcon area={task.area} />
             <ProjectTag projectId={task.projectId} />
+            <TagMarks tags={task.tags} />
             <span className="tag is-rounded">{done ? t('appointments.taskDone') : t('appointments.task')}</span>
           </span>
         </span>
@@ -230,7 +234,8 @@ const AppointmentAgenda = observer(function AppointmentAgenda({
 
   // Upcoming multi-day appointments that already started are only shown from today on.
   const from = store.filter === 'UPCOMING' ? new Date() : undefined;
-  const groups = withTasks(groupByDay(store.items, from), dueTaskStore.items);
+  // Due tasks have no tag filter; they are hidden while a tag is chosen.
+  const groups = withTasks(groupByDay(store.items, from), store.tag === null ? dueTaskStore.items : []);
   const ordered = store.filter === 'PAST' ? [...groups].reverse() : groups;
 
   return (
@@ -243,6 +248,7 @@ const AppointmentAgenda = observer(function AppointmentAgenda({
           onChange={(period) => void store.changeFilter(period)}
         />
         <ProjectFilter value={store.project} onChange={(project) => void store.changeProject(project)} />
+        <TagFilter kind="appointments" value={store.tag} onChange={(tag) => void store.changeTag(tag)} />
         <ViewToggle view={LIST} onChange={onViewChange} />
       </div>
       <section className="box element-list" aria-label={t('appointments.title')}>

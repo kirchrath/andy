@@ -491,5 +491,16 @@
     "unknown": "Recognised by Andy from an input",
     "from": "From: {{from}}",
     "subject": "Subject: {{subject}}"
+  },
+  "tags": {
+    "label": "Tags",
+    "filterLabel": "Tag",
+    "all": "All tags",
+    "fieldLabel": "Tags",
+    "placeholder": "Add a tag and press Enter",
+    "remove": "Remove tag {{tag}}",
+    "help": "Up to {{max}} tags. Tags you set stay; Andy replaces its own only while you have not edited the element.",
+    "alertHint": "Saved at once.",
+    "saveFailed": "The tags could not be saved. Try again in a moment."
   }
 }

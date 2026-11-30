@@ -13,6 +13,7 @@ const LIST: TaskListDto = {
   items: [
     {
       area: 'PERSONAL',
+      tags: [],
       id: 'overdue',
       title: 'Pay the electricity bill',
       dueDate: new Date(2026, 10, 24).toISOString(),
@@ -22,6 +23,7 @@ const LIST: TaskListDto = {
     },
     {
       area: 'PERSONAL',
+      tags: [],
       id: 'timed',
       title: 'Get the bonus booklet stamped',
       dueDate: new Date(2026, 11, 1, 10).toISOString(),
@@ -29,7 +31,15 @@ const LIST: TaskListDto = {
       status: 'OPEN',
       edited: true,
     },
-    { area: 'PERSONAL', id: 'someday', title: 'Plant the balcony', priority: 'LOW', status: 'OPEN', edited: false },
+    {
+      area: 'PERSONAL',
+      tags: [],
+      id: 'someday',
+      title: 'Plant the balcony',
+      priority: 'LOW',
+      status: 'OPEN',
+      edited: false,
+    },
   ],
 };
 
@@ -100,6 +110,7 @@ describe('TaskListPage', () => {
         items: [
           {
             area: 'PERSONAL',
+            tags: [],
             id: 'done',
             title: 'Renew the passport',
             dueDate: new Date(2026, 10, 1).toISOString(),

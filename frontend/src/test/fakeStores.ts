@@ -34,6 +34,7 @@ const EMPTY_PAGE = { items: [], totalPages: 0, totalCount: 0 };
 export const TASK: TaskDto = {
   data: {
     area: 'PERSONAL',
+    tags: [],
     title: 'Pay the electricity bill',
     description: 'Customer number 4711',
     dueDate: '2026-11-30T09:00:00Z',
@@ -49,6 +50,7 @@ export const TASK: TaskDto = {
 export const ALERT: AlertDto = {
   data: {
     area: 'PERSONAL',
+    tags: [],
     title: 'NAS disk almost full',
     message: 'Volume 1 is 94 % full',
     severity: 'CRITICAL',
@@ -63,6 +65,7 @@ export const ALERT: AlertDto = {
 export const NOTE: NoteDto = {
   data: {
     area: 'PERSONAL',
+    tags: [],
     title: 'Owners meeting',
     summary: 'Roof will be renovated in May',
     status: 'ACTIVE',
@@ -84,34 +87,57 @@ export function fakeAndyCoreClient(list: InboundEventListDto = EMPTY_LIST) {
 }
 
 /** Answers list requests with the list and all other requests with the element (or 404 if it is null). */
-function fakeElementClient<List, Element>(listPath: string, list: List, element: Element | null) {
+function fakeElementClient<List, Element>(listPath: string, list: List, element: Element | null, tags: string[] = []) {
   const answer = () => (element === null ? respond<Element>(undefined, 404) : respond(element));
   const GET = vi.fn((path: string) => (path === listPath ? respond<List | Element>(list) : answer()));
   const POST = vi.fn(answer);
   const PUT = vi.fn(answer);
-  return { GET, POST, PUT, client: { GET, POST, PUT } };
+  return { GET, POST, PUT, client: { GET: withTags(GET, `${listPath}/tags`, tags), POST, PUT } };
+}
+
+/**
+ * The tag suggestions are answered beside the mock of the lists, so that tests of the lists neither count nor consume
+ * these calls.
+ */
+function withTags<Args extends unknown[], Answer>(
+  GET: (path: string, ...rest: Args) => Promise<Answer>,
+  tagsPath: string,
+  tags: string[],
+) {
+  return (path: string, ...rest: Args) =>
+    path === tagsPath ? (respond<string[]>(tags) as Promise<Answer>) : GET(path, ...rest);
 }
 
 export function fakeAndyTaskClient(
   list: TaskListDto = EMPTY_PAGE,
   task: TaskDto | null = TASK,
   dueList: TaskListDto = EMPTY_PAGE,
+  tags: string[] = [],
 ) {
-  const fake = fakeElementClient<TaskListDto, TaskDto>('/tasks', list, task);
+  const fake = fakeElementClient<TaskListDto, TaskDto>('/tasks', list, task, tags);
   const GET = vi.fn((path: string) =>
     path === '/tasks/due' ? respond<TaskListDto | TaskDto>(dueList) : fake.GET(path),
   );
-  return { ...fake, GET, client: { ...fake.client, GET } as unknown as AndyTaskClient };
+  return {
+    ...fake,
+    GET,
+    client: { ...fake.client, GET: withTags(GET, '/tasks/tags', tags) } as unknown as AndyTaskClient,
+  };
 }
 
-export function fakeAndyAlertClient(list: AlertListDto = EMPTY_PAGE, alert: AlertDto | null = ALERT) {
-  const fake = fakeElementClient<AlertListDto, AlertDto>('/alerts', list, alert);
+export function fakeAndyAlertClient(
+  list: AlertListDto = EMPTY_PAGE,
+  alert: AlertDto | null = ALERT,
+  tags: string[] = [],
+) {
+  const fake = fakeElementClient<AlertListDto, AlertDto>('/alerts', list, alert, tags);
   return { ...fake, client: fake.client as unknown as AndyAlertClient };
 }
 
 export const APPOINTMENT: AppointmentDto = {
   data: {
     area: 'PERSONAL',
+    tags: [],
     title: 'Dentist Dr. Weber',
     start: '2026-12-01T09:00:00Z',
     end: '2026-12-01T10:00:00Z',
@@ -129,16 +155,21 @@ export const APPOINTMENT: AppointmentDto = {
 export function fakeAndyAppointmentClient(
   list: AppointmentListDto = EMPTY_PAGE,
   appointment: AppointmentDto | null = APPOINTMENT,
+  tags: string[] = [],
 ) {
-  const fake = fakeElementClient<AppointmentListDto, AppointmentDto>('/appointments', list, appointment);
+  const fake = fakeElementClient<AppointmentListDto, AppointmentDto>('/appointments', list, appointment, tags);
   const GET = vi.fn((path: string) =>
     path === '/appointments/range' ? respond<AppointmentListDto | AppointmentDto>(list) : fake.GET(path),
   );
-  return { ...fake, GET, client: { ...fake.client, GET } as unknown as AndyAppointmentClient };
+  return {
+    ...fake,
+    GET,
+    client: { ...fake.client, GET: withTags(GET, '/appointments/tags', tags) } as unknown as AndyAppointmentClient,
+  };
 }
 
-export function fakeAndyNoteClient(list: NoteListDto = EMPTY_PAGE, note: NoteDto | null = NOTE) {
-  const fake = fakeElementClient<NoteListDto, NoteDto>('/notes', list, note);
+export function fakeAndyNoteClient(list: NoteListDto = EMPTY_PAGE, note: NoteDto | null = NOTE, tags: string[] = []) {
+  const fake = fakeElementClient<NoteListDto, NoteDto>('/notes', list, note, tags);
   return { ...fake, client: fake.client as unknown as AndyNoteClient };
 }
 
@@ -220,6 +251,11 @@ interface FakeRootStoreOptions {
   projectList?: ProjectListDto;
   project?: ProjectDto | null;
   clusterList?: ClusterListDto;
+  /** The tags in use, as the services list them for the filter and the suggestions. */
+  taskTags?: string[];
+  noteTags?: string[];
+  appointmentTags?: string[];
+  alertTags?: string[];
   /** What the browser says about notifications at the start, and what the user answers when asked. */
   notifierPermission?: NotifierPermission;
   notifierAnswer?: NotifierPermission;
@@ -240,19 +276,23 @@ export function fakeRootStore(
     projectList,
     project,
     clusterList,
+    taskTags,
+    noteTags,
+    appointmentTags,
+    alertTags,
     notifierPermission,
     notifierAnswer,
   }: FakeRootStoreOptions = {},
 ) {
   const andyCore = fakeAndyCoreClient(list);
   const push = fakePushConnector();
-  const andyTask = fakeAndyTaskClient(taskList, task, dueTaskList);
+  const andyTask = fakeAndyTaskClient(taskList, task, dueTaskList, taskTags);
   const taskPush = fakePushConnector();
-  const andyAlert = fakeAndyAlertClient(alertList, alert);
+  const andyAlert = fakeAndyAlertClient(alertList, alert, alertTags);
   const alertPush = fakePushConnector();
-  const andyNote = fakeAndyNoteClient(noteList, note);
+  const andyNote = fakeAndyNoteClient(noteList, note, noteTags);
   const notePush = fakePushConnector();
-  const andyAppointment = fakeAndyAppointmentClient(appointmentList, appointment);
+  const andyAppointment = fakeAndyAppointmentClient(appointmentList, appointment, appointmentTags);
   const appointmentPush = fakePushConnector();
   const andyProject = fakeAndyProjectClient(projectList, project);
   const projectPush = fakePushConnector();

@@ -12,6 +12,8 @@ import { SeverityTag } from './SeverityTag';
 import { LifeAreaIcon } from './LifeArea';
 import { ProjectFilter } from './ProjectFilter';
 import { ProjectTag } from './ProjectTag';
+import { TagFilter } from './TagFilter';
+import { TagMarks } from './TagMarks';
 
 const ICON_SIZE = 14;
 const CHEVRON_SIZE = 18;
@@ -41,6 +43,7 @@ export const AlertListPage = observer(function AlertListPage() {
           onChange={(filter) => void store.changeFilter(filter)}
         />
         <ProjectFilter value={store.project} onChange={(project) => void store.changeProject(project)} />
+        <TagFilter kind="alerts" value={store.tag} onChange={(tag) => void store.changeTag(tag)} />
         <span className="is-size-7 has-text-grey">
           {t(`alerts.count.${store.filter}`, { count: store.totalCount })}
         </span>
@@ -102,6 +105,7 @@ const AlertListEntry = observer(function AlertListEntry({ item }: { item: AlertL
             {item.affectedSystem !== undefined && <span>{item.affectedSystem} ·</span>}
             <RelativeTime dateTime={item.createdDate} locale={i18n.language} />
             <ProjectTag projectId={item.projectId} />
+            <TagMarks tags={item.tags} />
           </span>
         </span>
         <span className={item.status === 'OPEN' ? 'tag is-rounded' : 'tag is-rounded status-tag-muted'}>

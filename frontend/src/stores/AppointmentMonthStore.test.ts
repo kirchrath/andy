@@ -12,6 +12,7 @@ const TODAY = new Date(2026, 10, 26, 15, 30);
 function item(id: string): AppointmentListItemDto {
   return {
     area: 'PERSONAL',
+    tags: [],
     id,
     title: `Appointment ${id}`,
     start: '2026-11-27T09:00:00Z',

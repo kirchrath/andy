@@ -33,6 +33,7 @@ describe('project filter and mark of the lists', () => {
         {
           id: 'boxes',
           area: 'PERSONAL',
+          tags: [],
           title: 'Order boxes',
           priority: 'NORMAL',
           status: 'OPEN',
@@ -100,6 +101,7 @@ describe('project filter and mark of the lists', () => {
         {
           id: 'a',
           area: 'PERSONAL',
+          tags: [],
           title: 'Disk',
           severity: 'INFO',
           status: 'OPEN',
@@ -130,6 +132,7 @@ describe('project filter and mark of the lists', () => {
         {
           id: 'd',
           area: 'PERSONAL',
+          tags: [],
           title: 'Dentist',
           start: '2026-12-01T09:00:00Z',
           allDay: false,

@@ -56,7 +56,7 @@ describe('NoteDetailPage', () => {
     // then
     expect(andyNote.PUT).toHaveBeenCalledWith('/notes/{id}', {
       params: { path: { id: 'note-1' } },
-      body: { title: 'Owners meeting 2026', summary: 'Roof will be renovated in May', version: 2 },
+      body: { title: 'Owners meeting 2026', summary: 'Roof will be renovated in May', tags: [], version: 2 },
     });
     expect(await screen.findByRole('heading', { level: 1, name: 'Owners meeting 2026' })).toBeInTheDocument();
     expect(

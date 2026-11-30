@@ -13,6 +13,7 @@ import { ElementOrigin } from './ElementOrigin';
 import { LifeAreaDetail } from './LifeArea';
 import { ProjectOrigin } from './ProjectTag';
 import { ProjectSelect } from './ProjectSelect';
+import { TagEditor } from './TagEditor';
 
 export const MAX_TITLE_LENGTH = 500;
 export const MAX_DESCRIPTION_LENGTH = 10_000;
@@ -159,6 +160,7 @@ const TaskForm = observer(function TaskForm({ task }: { task: TaskDto }) {
   const [dueTime, setDueTime] = useState(initialDue.time);
   const [priority, setPriority] = useState<TaskPriorityDto>(task.data.priority);
   const [projectId, setProjectId] = useState(task.data.projectId);
+  const [tags, setTags] = useState<string[]>(task.data.tags);
   const [titleMissing, setTitleMissing] = useState(false);
 
   const discard = () => {
@@ -168,6 +170,7 @@ const TaskForm = observer(function TaskForm({ task }: { task: TaskDto }) {
     setDueTime(initialDue.time);
     setPriority(task.data.priority);
     setProjectId(task.data.projectId);
+    setTags(task.data.tags);
     setTitleMissing(false);
   };
 
@@ -186,6 +189,7 @@ const TaskForm = observer(function TaskForm({ task }: { task: TaskDto }) {
       ...(trimmedDescription === '' ? {} : { description: trimmedDescription }),
       ...(due === undefined ? {} : { dueDate: due }),
       ...(projectId === undefined ? {} : { projectId }),
+      tags,
     });
   };
 
@@ -290,6 +294,7 @@ const TaskForm = observer(function TaskForm({ task }: { task: TaskDto }) {
         onChange={setProjectId}
         help={t('projects.editHint')}
       />
+      <TagEditor id="task-tags" kind="tasks" area={task.data.area} value={tags} onChange={setTags} />
       {store.saveError === 'invalid' && (
         <p className="notification is-danger is-light" role="alert">
           {t('taskDetail.invalid')}

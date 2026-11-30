@@ -9,12 +9,22 @@ function local(day: number, hours = 0): string {
 }
 
 function appointment(id: string, day: number): AppointmentListItemDto {
-  return { area: 'PERSONAL', id, title: id, start: local(day, 9), allDay: false, status: 'SCHEDULED', edited: false };
+  return {
+    area: 'PERSONAL',
+    tags: [],
+    id,
+    title: id,
+    start: local(day, 9),
+    allDay: false,
+    status: 'SCHEDULED',
+    edited: false,
+  };
 }
 
 function task(id: string, dueDate: string | undefined): TaskListItemDto {
   return {
     area: 'PERSONAL',
+    tags: [],
     id,
     title: id,
     ...(dueDate === undefined ? {} : { dueDate }),

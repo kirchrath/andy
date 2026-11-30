@@ -10,6 +10,7 @@ type ListResponse = Awaited<ReturnType<ReturnType<typeof fakeAndyAlertClient>['G
 function item(id: string, status: AlertListItemDto['status'] = 'OPEN'): AlertListItemDto {
   return {
     area: 'PERSONAL',
+    tags: [],
     id,
     title: `Alert ${id}`,
     severity: 'WARNING',
@@ -382,6 +383,30 @@ describe('AlertListStore', () => {
     expect(store.project).toBeNull();
     expect(andyAlert.GET).toHaveBeenCalledWith('/alerts', {
       params: { query: expect.not.objectContaining({ project: expect.anything() as unknown }) as unknown },
+    });
+  });
+
+  it('that choosing a tag should result into a reload for this tag once and removing it into all tags', async () => {
+    // given
+    const { store, andyAlert } = createStore();
+    await store.loadInitial();
+    andyAlert.GET.mockClear();
+
+    // when
+    await store.changeTag('urgent');
+    await store.changeTag('urgent');
+    const chosen = store.tag;
+    await store.changeTag(null);
+
+    // then
+    expect(chosen).toBe('urgent');
+    expect(store.tag).toBeNull();
+    expect(andyAlert.GET).toHaveBeenCalledTimes(2);
+    expect(andyAlert.GET).toHaveBeenNthCalledWith(1, expect.any(String), {
+      params: { query: expect.objectContaining({ tag: 'urgent' }) as unknown },
+    });
+    expect(andyAlert.GET).toHaveBeenNthCalledWith(2, expect.any(String), {
+      params: { query: expect.not.objectContaining({ tag: expect.anything() as unknown }) as unknown },
     });
   });
 });

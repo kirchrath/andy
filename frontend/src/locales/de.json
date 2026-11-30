@@ -491,5 +491,16 @@
     "unknown": "Von Andy aus einer Eingabe erkannt",
     "from": "Von: {{from}}",
     "subject": "Betreff: {{subject}}"
+  },
+  "tags": {
+    "label": "Tags",
+    "filterLabel": "Tag",
+    "all": "Alle Tags",
+    "fieldLabel": "Tags",
+    "placeholder": "Tag eingeben und Enter drücken",
+    "remove": "Tag {{tag}} entfernen",
+    "help": "Bis zu {{max}} Tags. Eigene Tags bleiben erhalten; Andy ersetzt seine eigenen nur, solange du das Element nicht bearbeitet hast.",
+    "alertHint": "Wird sofort gespeichert.",
+    "saveFailed": "Die Tags konnten nicht gespeichert werden. Versuche es gleich noch einmal."
   }
 }
