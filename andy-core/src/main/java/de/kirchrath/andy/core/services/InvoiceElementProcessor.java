@@ -33,10 +33,11 @@ public class InvoiceElementProcessor extends ElementProcessor<InvoiceEventDataDt
             ElementQualificationClient elementQualificationClient,
             ElementEventPublisher elementEventPublisher,
             Validator validator,
+            ElementTags elementTags,
             InvoiceElementRepository invoiceElementRepository,
             InvoiceElementConverter invoiceElementConverter) {
         super(AndyElementType.INVOICE, topicProperties.invoice(), promptProperties.invoice(), new ParameterizedTypeReference<>() {
-        }, elementQualificationClient, elementEventPublisher, validator);
+        }, elementQualificationClient, elementEventPublisher, validator, elementTags);
         this.invoiceElementRepository = invoiceElementRepository;
         this.invoiceElementConverter = invoiceElementConverter;
     }

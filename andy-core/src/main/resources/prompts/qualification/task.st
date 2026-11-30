@@ -9,6 +9,9 @@ Fields of each item:
 - description: further details
 - dueDate: date and time the task is due
 - priority (required): LOW, NORMAL or HIGH; use NORMAL unless the input clearly indicates otherwise
+- tags: up to 5 short lowercase tags (one or two words each, in the language of the input) that make it easy to find the
+  task again; prefer these existing tags if they fit: {knownTags}; use a new tag only if none of them fits;
+  leave the list empty if no tag fits
 
 Input:
 {text}

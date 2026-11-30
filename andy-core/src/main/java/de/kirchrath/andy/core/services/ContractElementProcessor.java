@@ -33,10 +33,11 @@ public class ContractElementProcessor extends ElementProcessor<ContractEventData
             ElementQualificationClient elementQualificationClient,
             ElementEventPublisher elementEventPublisher,
             Validator validator,
+            ElementTags elementTags,
             ContractElementRepository contractElementRepository,
             ContractElementConverter contractElementConverter) {
         super(AndyElementType.CONTRACT, topicProperties.contract(), promptProperties.contract(), new ParameterizedTypeReference<>() {
-        }, elementQualificationClient, elementEventPublisher, validator);
+        }, elementQualificationClient, elementEventPublisher, validator, elementTags);
         this.contractElementRepository = contractElementRepository;
         this.contractElementConverter = contractElementConverter;
     }

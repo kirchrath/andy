@@ -15,6 +15,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -34,6 +35,7 @@ import de.kirchrath.andy.core.converter.NoteElementConverter;
 import de.kirchrath.andy.core.converter.NoteElementMapperImpl;
 import de.kirchrath.andy.core.converter.TaskElementConverter;
 import de.kirchrath.andy.core.converter.TaskElementMapperImpl;
+import de.kirchrath.andy.core.data.entity.CoreTag;
 import de.kirchrath.andy.core.data.entity.EntityWithId;
 import de.kirchrath.andy.core.data.entity.LifeArea;
 import de.kirchrath.andy.core.data.entity.AndyElementType;
@@ -41,6 +43,7 @@ import de.kirchrath.andy.core.data.entity.EventSource;
 import de.kirchrath.andy.core.data.entity.OutboundEvent;
 import de.kirchrath.andy.core.data.entity.OutboundEventStatus;
 import de.kirchrath.andy.core.data.repository.AlertElementRepository;
+import de.kirchrath.andy.core.data.repository.CoreTagRepository;
 import de.kirchrath.andy.core.data.repository.AppointmentElementRepository;
 import de.kirchrath.andy.core.data.repository.ContractElementRepository;
 import de.kirchrath.andy.core.data.repository.InvoiceElementRepository;
@@ -73,6 +76,9 @@ class ElementProcessorTest {
             null, EventSource.MANUAL, null, null, OutboundEventStatus.PUBLISHED, NOW, NOW, 0L);
     private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
 
+    private static final CoreTagRepository CORE_TAG_REPOSITORY = mock(CoreTagRepository.class);
+    private static final ElementTags ELEMENT_TAGS = new ElementTags(CORE_TAG_REPOSITORY);
+
     private final ElementQualificationClient elementQualificationClient = mock(ElementQualificationClient.class);
     private final ElementEventPublisher elementEventPublisher = mock(ElementEventPublisher.class);
 
@@ -97,40 +103,40 @@ class ElementProcessorTest {
     static Stream<Case<?>> cases() {
         return Stream.of(
                 new Case<>(AndyElementType.TASK, "andy_core_task", "prompts/qualification/task.st",
-                        new TaskEventDataDto("Pay bill", "Electricity", NOW, TaskPriorityDto.HIGH),
-                        new TaskEventDataDto(" ", null, null, null),
+                        new TaskEventDataDto("Pay bill", "Electricity", NOW, TaskPriorityDto.HIGH, List.of("tax")),
+                        new TaskEventDataDto(" ", null, null, null, null),
                         fixture -> new TaskElementProcessor(TestProperties.topics(), TestProperties.prompts(),
-                                fixture.client(), fixture.publisher(), VALIDATOR, (TaskElementRepository) fixture.repository(),
+                                fixture.client(), fixture.publisher(), VALIDATOR, ELEMENT_TAGS, (TaskElementRepository) fixture.repository(),
                                 new TaskElementConverter(new TaskElementMapperImpl()))),
                 new Case<>(AndyElementType.ALERT, "andy_core_alert", "prompts/qualification/alert.st",
-                        new AlertEventDataDto("Mail bounced", "Mailbox full", AlertSeverityDto.WARNING, "Mailserver"),
-                        new AlertEventDataDto("Mail bounced", null, null, null),
+                        new AlertEventDataDto("Mail bounced", "Mailbox full", AlertSeverityDto.WARNING, "Mailserver", List.of("mail")),
+                        new AlertEventDataDto("Mail bounced", null, null, null, null),
                         fixture -> new AlertElementProcessor(TestProperties.topics(), TestProperties.prompts(),
-                                fixture.client(), fixture.publisher(), VALIDATOR, (AlertElementRepository) fixture.repository(),
+                                fixture.client(), fixture.publisher(), VALIDATOR, ELEMENT_TAGS, (AlertElementRepository) fixture.repository(),
                                 new AlertElementConverter(new AlertElementMapperImpl()))),
                 new Case<>(AndyElementType.APPOINTMENT, "andy_core_appointment", "prompts/qualification/appointment.st",
-                        new AppointmentEventDataDto("Dentist", NOW, NOW.plusHours(1), false, "Main street", null),
-                        new AppointmentEventDataDto("Dentist", null, null, null, null, null),
+                        new AppointmentEventDataDto("Dentist", NOW, NOW.plusHours(1), false, "Main street", null, List.of("health")),
+                        new AppointmentEventDataDto("Dentist", null, null, null, null, null, null),
                         fixture -> new AppointmentElementProcessor(TestProperties.topics(), TestProperties.prompts(),
-                                fixture.client(), fixture.publisher(), VALIDATOR, (AppointmentElementRepository) fixture.repository(),
+                                fixture.client(), fixture.publisher(), VALIDATOR, ELEMENT_TAGS, (AppointmentElementRepository) fixture.repository(),
                                 new AppointmentElementConverter(new AppointmentElementMapperImpl()))),
                 new Case<>(AndyElementType.INVOICE, "andy_core_invoice", "prompts/qualification/invoice.st",
                         new InvoiceEventDataDto("Power Ltd", "R-1", new BigDecimal("42.50"), "EUR", NOW, null),
                         new InvoiceEventDataDto("Power Ltd", null, null, null, null, null),
                         fixture -> new InvoiceElementProcessor(TestProperties.topics(), TestProperties.prompts(),
-                                fixture.client(), fixture.publisher(), VALIDATOR, (InvoiceElementRepository) fixture.repository(),
+                                fixture.client(), fixture.publisher(), VALIDATOR, ELEMENT_TAGS, (InvoiceElementRepository) fixture.repository(),
                                 new InvoiceElementConverter(new InvoiceElementMapperImpl()))),
                 new Case<>(AndyElementType.CONTRACT, "andy_core_contract", "prompts/qualification/contract.st",
                         new ContractEventDataDto("Power Ltd", "Electricity", NOW, null, NOW.plusMonths(1), null),
                         new ContractEventDataDto(null, "Electricity", null, null, null, null),
                         fixture -> new ContractElementProcessor(TestProperties.topics(), TestProperties.prompts(),
-                                fixture.client(), fixture.publisher(), VALIDATOR, (ContractElementRepository) fixture.repository(),
+                                fixture.client(), fixture.publisher(), VALIDATOR, ELEMENT_TAGS, (ContractElementRepository) fixture.repository(),
                                 new ContractElementConverter(new ContractElementMapperImpl()))),
                 new Case<>(AndyElementType.NOTE, "andy_core_note", "prompts/qualification/note.st",
-                        new NoteEventDataDto("Minutes", "Budget approved"),
-                        new NoteEventDataDto("Minutes", ""),
+                        new NoteEventDataDto("Minutes", "Budget approved", List.of("budget")),
+                        new NoteEventDataDto("Minutes", "", null),
                         fixture -> new NoteElementProcessor(TestProperties.topics(), TestProperties.prompts(),
-                                fixture.client(), fixture.publisher(), VALIDATOR, (NoteElementRepository) fixture.repository(),
+                                fixture.client(), fixture.publisher(), VALIDATOR, ELEMENT_TAGS, (NoteElementRepository) fixture.repository(),
                                 new NoteElementConverter(new NoteElementMapperImpl()))));
     }
 
@@ -139,7 +145,7 @@ class ElementProcessorTest {
     <D> void thatQualifyingValidDataShouldResultIntoTheData(Case<D> testCase) {
         // given
         var processor = processor(testCase, mock(repositoryType(testCase.type())));
-        when(elementQualificationClient.<D>qualify(eq(LifeArea.WORK), any(), eq("Some input"), eq(NOW), any()))
+        when(elementQualificationClient.<D>qualify(eq(LifeArea.WORK), any(), eq("Some input"), eq(NOW), any(), any()))
                 .thenReturn(new QualificationResultDto<>(List.of(testCase.validData(), testCase.validData())));
 
         // when
@@ -149,7 +155,7 @@ class ElementProcessorTest {
         assertThat(data).containsExactly(testCase.validData(), testCase.validData());
         assertThat(processor.type()).isEqualTo(testCase.type());
         verify(elementQualificationClient).qualify(eq(LifeArea.WORK), eq(new ClassPathResource(testCase.prompt())), eq("Some input"),
-                eq(NOW), any());
+                eq(NOW), any(), any());
     }
 
     @ParameterizedTest
@@ -157,7 +163,7 @@ class ElementProcessorTest {
     <D> void thatQualifyingDataWithoutRequiredFieldsShouldResultIntoAConstraintViolation(Case<D> testCase) {
         // given
         var processor = processor(testCase, mock(repositoryType(testCase.type())));
-        when(elementQualificationClient.<D>qualify(any(), any(), any(), any(), any()))
+        when(elementQualificationClient.<D>qualify(any(), any(), any(), any(), any(), any()))
                 .thenReturn(new QualificationResultDto<>(List.of(testCase.validData(), testCase.invalidData())));
 
         // when / then
@@ -181,7 +187,7 @@ class ElementProcessorTest {
     <D> void thatQualifyingWithoutItemsShouldResultIntoAnError(Case<D> testCase) {
         // given
         var processor = processor(testCase, mock(repositoryType(testCase.type())));
-        when(elementQualificationClient.<D>qualify(any(), any(), any(), any(), any()))
+        when(elementQualificationClient.<D>qualify(any(), any(), any(), any(), any(), any()))
                 .thenReturn(new QualificationResultDto<>(null));
 
         // when / then
@@ -193,7 +199,7 @@ class ElementProcessorTest {
     <D> void thatQualifyingWithAnEmptyItemListShouldResultIntoAnError(Case<D> testCase) {
         // given
         var processor = processor(testCase, mock(repositoryType(testCase.type())));
-        when(elementQualificationClient.<D>qualify(any(), any(), any(), any(), any()))
+        when(elementQualificationClient.<D>qualify(any(), any(), any(), any(), any(), any()))
                 .thenReturn(new QualificationResultDto<>(List.of()));
 
         // when / then
@@ -220,6 +226,51 @@ class ElementProcessorTest {
         assertThat(event).hasFieldOrPropertyWithValue("id", OUTBOUND_EVENT_ID)
                 .hasFieldOrPropertyWithValue("audit", new AuditDto(NOW, NOW, 0L))
                 .hasFieldOrPropertyWithValue("data", testCase.validData());
+    }
+
+    @Test
+    void thatQualifyingTagsShouldResultIntoNormalizedTagsAndTheKnownTagsOfTheAreaForTheModel() {
+        // given
+        var repository = mock(CoreTagRepository.class);
+        when(repository.findByAreaOrderByCreatedDateDesc(any(), any())).thenReturn(
+                List.of(new CoreTag(null, LifeArea.WORK, "tax", null, null, null)));
+        var processor = new TaskElementProcessor(TestProperties.topics(), TestProperties.prompts(),
+                elementQualificationClient, elementEventPublisher, VALIDATOR, new ElementTags(repository),
+                mock(TaskElementRepository.class), new TaskElementConverter(new TaskElementMapperImpl()));
+        when(elementQualificationClient.<TaskEventDataDto>qualify(any(), any(), any(), any(), any(), any()))
+                .thenReturn(new QualificationResultDto<>(List.of(
+                        new TaskEventDataDto("Pay bill", null, null, TaskPriorityDto.NORMAL, List.of(" #Tax ", "TAX", "Home")))));
+
+        // when
+        var data = processor.qualify(LifeArea.WORK, "Some input", NOW);
+
+        // then
+        assertThat(data).singleElement().satisfies(item -> assertThat(item.tags()).containsExactly("tax", "home"));
+        verify(elementQualificationClient).qualify(eq(LifeArea.WORK), any(), eq("Some input"), eq(NOW),
+                eq(List.of("tax")), any());
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void thatStoringAnElementShouldTeachItsTagsToTheCatalogOfTheArea() {
+        // given
+        var repository = mock(CoreTagRepository.class);
+        var elementRepository = mock(TaskElementRepository.class);
+        when(elementRepository.save(any())).thenAnswer(invocation -> ((EntityWithId<?>) invocation.getArgument(0))
+                .withId(UUID.fromString("0b8f3a52-5a0e-4d7f-9f43-2f1c7f0f4a11")));
+        var processor = new TaskElementProcessor(TestProperties.topics(), TestProperties.prompts(),
+                elementQualificationClient, elementEventPublisher, VALIDATOR, new ElementTags(repository),
+                elementRepository, new TaskElementConverter(new TaskElementMapperImpl()));
+
+        // when
+        processor.storeAndPublish(OUTBOUND_EVENT, new TaskEventDataDto("Pay bill", null, null, TaskPriorityDto.NORMAL,
+                List.of("tax")));
+
+        // then
+        var saved = ArgumentCaptor.forClass(CoreTag.class);
+        verify(repository).save(saved.capture());
+        assertThat(saved.getValue().area()).isEqualTo(LifeArea.PERSONAL);
+        assertThat(saved.getValue().name()).isEqualTo("tax");
     }
 
     private <D> ElementProcessor<D, ?, ?> processor(Case<D> testCase, CrudRepository<?, UUID> repository) {

@@ -40,23 +40,43 @@ class ElementQualificationClientTest {
     void thatQualifyingATextShouldResultIntoTheItemsOfTheModel() {
         // given
         when(chatModel.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage(
-                "{\"items\": [{\"title\": \"Minutes\", \"summary\": \"Budget approved\"}]}")))));
+                "{\"items\": [{\"title\": \"Minutes\", \"summary\": \"Budget approved\", \"tags\": [\"budget\"]}]}")))));
         var referenceTime = OffsetDateTime.parse("2026-11-24T10:00:00+01:00");
 
         // when
         var result = elementQualificationClient.qualify(LifeArea.WORK, new ClassPathResource("prompts/qualification/note.st"),
-                "Minutes of the meeting: the budget was approved", referenceTime,
+                "Minutes of the meeting: the budget was approved", referenceTime, List.of("tax", "work trip"),
                 new ParameterizedTypeReference<QualificationResultDto<NoteEventDataDto>>() {
                 });
 
         // then
-        assertThat(result.items()).containsExactly(new NoteEventDataDto("Minutes", "Budget approved"));
+        assertThat(result.items()).containsExactly(new NoteEventDataDto("Minutes", "Budget approved", List.of("budget")));
         var captor = ArgumentCaptor.forClass(Prompt.class);
         verify(chatModel).call(captor.capture());
         assertThat(captor.getValue().getContents())
                 .contains("Minutes of the meeting: the budget was approved")
-                .contains("2026-11-24T10:00+01:00");
+                .contains("2026-11-24T10:00+01:00")
+                .contains("tax, work trip");
         verifyNoInteractions(personalChatModel);
+    }
+
+    @Test
+    void thatNoKnownTagsShouldResultIntoAHintInThePrompt() {
+        // given
+        when(chatModel.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage(
+                "{\"items\": [{\"title\": \"Minutes\", \"summary\": \"Budget approved\"}]}")))));
+
+        // when
+        var result = elementQualificationClient.qualify(LifeArea.WORK, new ClassPathResource("prompts/qualification/note.st"),
+                "Minutes", OffsetDateTime.parse("2026-11-24T10:00:00+01:00"), List.of(),
+                new ParameterizedTypeReference<QualificationResultDto<NoteEventDataDto>>() {
+                });
+
+        // then
+        assertThat(result.items()).singleElement().satisfies(item -> assertThat(item.tags()).isNull());
+        var captor = ArgumentCaptor.forClass(Prompt.class);
+        verify(chatModel).call(captor.capture());
+        assertThat(captor.getValue().getContents()).contains("(none yet)");
     }
 
     private static ChatModel chatModel() {

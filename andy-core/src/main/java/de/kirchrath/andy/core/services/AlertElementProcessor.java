@@ -1,5 +1,6 @@
 package de.kirchrath.andy.core.services;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.core.ParameterizedTypeReference;
@@ -33,10 +34,11 @@ public class AlertElementProcessor extends ElementProcessor<AlertEventDataDto, A
             ElementQualificationClient elementQualificationClient,
             ElementEventPublisher elementEventPublisher,
             Validator validator,
+            ElementTags elementTags,
             AlertElementRepository alertElementRepository,
             AlertElementConverter alertElementConverter) {
         super(AndyElementType.ALERT, topicProperties.alert(), promptProperties.alert(), new ParameterizedTypeReference<>() {
-        }, elementQualificationClient, elementEventPublisher, validator);
+        }, elementQualificationClient, elementEventPublisher, validator, elementTags);
         this.alertElementRepository = alertElementRepository;
         this.alertElementConverter = alertElementConverter;
     }
@@ -54,5 +56,16 @@ public class AlertElementProcessor extends ElementProcessor<AlertEventDataDto, A
     @Override
     protected AlertEventDto toEventDto(OutboundEvent outboundEvent, AlertElement element) {
         return alertElementConverter.toEventDto(outboundEvent, element);
+    }
+
+    @Override
+    protected AlertEventDataDto withNormalizedTags(AlertEventDataDto data) {
+        return new AlertEventDataDto(data.title(), data.message(), data.severity(), data.affectedSystem(),
+                elementTags().normalize(data.tags()));
+    }
+
+    @Override
+    protected List<String> tagsOf(AlertEventDataDto data) {
+        return data.tags();
     }
 }

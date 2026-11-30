@@ -22,8 +22,13 @@ public class TaskApplicationService {
         this.taskDomainService = taskDomainService;
     }
 
-    public TaskListDto listTasks(TaskStatusDto status, List<LifeAreaDto> areas, UUID project, Pageable pageable) {
-        return taskDomainService.listTasks(status, areas, project, pageable);
+    public TaskListDto listTasks(
+            TaskStatusDto status, List<LifeAreaDto> areas, UUID project, String tag, Pageable pageable) {
+        return taskDomainService.listTasks(status, areas, project, tag, pageable);
+    }
+
+    public List<String> listTags(List<LifeAreaDto> areas) {
+        return taskDomainService.listTags(areas);
     }
 
     public TaskListDto listTasksDueInRange(OffsetDateTime from, OffsetDateTime to, List<LifeAreaDto> areas, UUID project) {

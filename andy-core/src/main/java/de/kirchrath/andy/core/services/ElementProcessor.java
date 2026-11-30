@@ -30,6 +30,7 @@ public abstract class ElementProcessor<D, E extends EntityWithId<E>, V extends E
     private final ElementQualificationClient elementQualificationClient;
     private final ElementEventPublisher elementEventPublisher;
     private final Validator validator;
+    private final ElementTags elementTags;
 
     protected ElementProcessor(
             AndyElementType type,
@@ -38,7 +39,8 @@ public abstract class ElementProcessor<D, E extends EntityWithId<E>, V extends E
             ParameterizedTypeReference<QualificationResultDto<D>> resultType,
             ElementQualificationClient elementQualificationClient,
             ElementEventPublisher elementEventPublisher,
-            Validator validator) {
+            Validator validator,
+            ElementTags elementTags) {
         this.type = type;
         this.topic = topic;
         this.prompt = prompt;
@@ -46,6 +48,7 @@ public abstract class ElementProcessor<D, E extends EntityWithId<E>, V extends E
         this.elementQualificationClient = elementQualificationClient;
         this.elementEventPublisher = elementEventPublisher;
         this.validator = validator;
+        this.elementTags = elementTags;
     }
 
     @Transactional(propagation = Propagation.SUPPORTS)
@@ -54,17 +57,29 @@ public abstract class ElementProcessor<D, E extends EntityWithId<E>, V extends E
     }
 
     public List<D> qualify(LifeArea area, String text, OffsetDateTime referenceTime) {
-        var result = elementQualificationClient.qualify(area, prompt, text, referenceTime, resultType);
+        var result = elementQualificationClient.qualify(
+                area, prompt, text, referenceTime, elementTags.known(area), resultType);
         if (result == null || result.items() == null || result.items().isEmpty()) {
             throw new IllegalStateException("No " + type + " data could be extracted");
         }
-        result.items().forEach(this::validate);
-        return result.items();
+        var items = result.items().stream().map(this::withNormalizedTags).toList();
+        items.forEach(this::validate);
+        return items;
     }
 
     public void storeAndPublish(OutboundEvent outboundEvent, D data) {
         var element = save(toEntity(outboundEvent.id(), data));
+        elementTags.learn(outboundEvent.area(), tagsOf(data));
         elementEventPublisher.publish(topic, toEventDto(outboundEvent, element));
+    }
+
+    /** The data with its tags normalized by {@link ElementTags#normalize}; element types without tags keep it as is. */
+    protected D withNormalizedTags(D data) {
+        return data;
+    }
+
+    protected List<String> tagsOf(D data) {
+        return List.of();
     }
 
     protected abstract E toEntity(UUID outboundEventId, D data);
@@ -72,6 +87,10 @@ public abstract class ElementProcessor<D, E extends EntityWithId<E>, V extends E
     protected abstract E save(E element);
 
     protected abstract V toEventDto(OutboundEvent outboundEvent, E element);
+
+    protected ElementTags elementTags() {
+        return elementTags;
+    }
 
     private void validate(D data) {
         var violations = validator.validate(data);
