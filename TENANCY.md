@@ -17,6 +17,7 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 | **Datentrennung** | **Eigenes Postgres-Schema je Mandant und Service** (z. B. `andy_task_<tenant>`). Kein gemeinsames Schema mit `tenant_id`. |
 | **KI-Schnittstellen** | Konfiguriert der **Benutzer selbst** (Anbieter, Modell, Basis-URL, Schlüssel), nicht der Betreiber über Secrets. |
 | **Mandant** | **Erst Person, später Organisation:** zunächst ein Benutzer je Mandant, aber im Datenmodell sind **Benutzer und Mandant getrennt** (ein Mandant kann später mehrere Benutzer haben). |
+| **Anmeldung** | **Ein eigener Keycloak-Realm je Mandant.** Der Realm (Issuer des Tokens) bestimmt den Mandanten. |
 | **Einführung** | **Kein Pilot mit eigenen Instanzen:** gleich mandantenfähig bauen. |
 
 ## Folgen der Entscheidungen (zu klären und zu planen)
@@ -44,12 +45,19 @@ Konfiguration (Docker-Secrets für KI-Anbieter, E-Mail-Konten, Kafka-Quellen) si
 
 ## Offene Fragen
 
-- **Anmeldung:** ein Keycloak-Realm mit Mandanten-Claim, Keycloak Organizations oder ein Realm je Mandant. Tendenz:
-  **Organizations**, weil ein Benutzer dort (als nicht verwaltetes Mitglied) in **mehreren** Organisationen sein kann; jede
-  Person bekäme beim Registrieren eine eigene Organisation als persönlichen Mandanten und könnte später in weitere
-  eingeladen werden. Die Organisation steht im Token (Scope `organization:<alias>` wählt eine aus); ein Mandantenwechsel im
-  Frontend ist eine neue Token-Anforderung. Noch zu prüfen: Verhalten und Claim-Format in der eingesetzten Keycloak-Version
-  (26.8.2).
+- **Anmeldung über einen Realm je Mandant:**
+  - Die Services müssen Tokens **mehrerer Issuer** prüfen (Issuer-Auflösung über die Liste der Mandanten, JWKS je Realm
+    zwischengespeichert). Der Mandant ergibt sich aus dem Issuer (Realm-Name); ein eigener Claim ist nicht nötig. Der
+    Realm-Name sollte zugleich die Mandanten-ID für Schema-Namen und Events sein (Zeichen und Länge dafür festlegen).
+  - Das Frontend muss vor der Anmeldung wissen, **welcher Realm** gemeint ist (Eingabe des Mandanten, eigene Adresse/Subdomain
+    je Mandant oder Einstiegsseite) und den OIDC-Client danach auf diesen Realm einstellen. Redirect-URIs, CORS und Traefik-Routen
+    passen dazu.
+  - Beim Anlegen eines Mandanten wird der Realm aus einer **Vorlage** erzeugt (Client `andy-frontend`, Rollen, Einstellungen,
+    erster Benutzer) über die Keycloak-Admin-API; Änderungen der Vorlage müssen auf bestehende Realms übertragen werden.
+  - **Grenzen:** Sehr viele Realms belasten Keycloak (Start, Speicher); die Obergrenze ist zu messen. Eine Person, die zu
+    mehreren Mandanten gehört, hat dort **getrennte Konten** (kein gemeinsames Konto über Realms). Dafür sind Benutzer,
+    Anmeldeeinstellungen (z. B. Single Sign-on zu einem Firmen-Identity-Provider) und Passwortregeln je Mandant frei wählbar
+    und eine Organisation mit mehreren Benutzern ist einfach ein Realm mit mehreren Konten.
 - **Organisationen später:** Rollen, Einladungen, geteilte Projekte und Elemente, wem etwas gehört, Benachrichtigungen je
   Benutzer (wirkt auf das Datenmodell, deshalb Benutzer und Mandant von Anfang an trennen).
 - **Mandanten anlegen und löschen:** Ablauf (Schemas, Kafka-Daten, Graph), Export und Löschung nach DSGVO.
