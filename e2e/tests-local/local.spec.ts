@@ -46,3 +46,35 @@ test('that a project created in the app should result into a node of the graph t
     })
     .toContain(name);
 });
+
+test('that the settings should keep an AI provider and an email account of the local edition', async ({ page }) => {
+  // The provider client retries a refused connection a few times before it gives up.
+  test.setTimeout(150_000);
+  // given
+  await page.goto(`/#token=${TOKEN}`);
+  await page.getByRole('link', { name: 'Einstellungen', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
+  await expect(page.getByText('Ohne KI-Einstellung')).toBeVisible();
+
+  // when: the AI of the area work (a local model, no key needed)
+  const work = page.getByRole('form', { name: 'KI für Beruflich' });
+  await work.getByLabel('Modell').fill('llama3.2');
+  await work.getByRole('button', { name: 'Speichern' }).click();
+
+  // then: the setting is kept and the test of a not running Ollama says why not
+  await expect(work.getByRole('button', { name: 'Verbindung testen' })).toBeEnabled();
+  await work.getByRole('button', { name: 'Verbindung testen' }).click();
+  await expect(work.getByText(/Die Verbindung schlägt fehl/)).toBeVisible({ timeout: 100_000 });
+
+  // when: an email account
+  const account = page.getByRole('form', { name: 'Postfach einrichten' });
+  await account.getByLabel('Name').fill('work');
+  await account.getByLabel('Benutzer (Adresse)').fill('me@example.org');
+  await account.getByLabel('IMAP-Server').fill('imap.example.org');
+  await account.getByRole('button', { name: 'Speichern' }).click();
+
+  // then
+  await expect(page.getByText('me@example.org · imap.example.org:993 · INBOX')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('me@example.org · imap.example.org:993 · INBOX')).toBeVisible();
+});
