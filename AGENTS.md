@@ -177,7 +177,9 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
   `<Element>Tags`, `@Transient`-Liste an der Entität), ersetzen sie bei einer neueren Core-Version nur bei unbearbeiteten
   Elementen (Warnungen immer), ändern sie über `PUT` (Aufgaben, Notizen, Termine: Feld `tags`, zählt als Bearbeitung;
   Warnungen: `PUT /alerts/{id}/tags`) und filtern ihre Listen per `?tag=` (dynamische Abfrage mit Spring Data Criteria, keine
-  eigene `@Query`); `GET /<elemente>/tags` liefert die benutzten Tags des Bereichs.
+  eigene `@Query`); `GET /<elemente>/tags` liefert die benutzten Tags des Bereichs. `andy-core` konsumiert die Events der vier Element-Services
+  (`andy_task_task`, `andy_note_note`, `andy_appointment_appointment`, `andy_alert_alert`, Handler `ElementEventHandler`) und lernt daraus alle
+  Tags je Lebensbereich, auch die eigenen des Benutzers (Retry-Topic `andy_core_element_retry`).
 - **Projekte:** <a id="projekte"></a> Sammler je Lebensbereich (`PROPOSED`, `ACTIVE`, `ARCHIVED`, `REJECTED`), ein Element hat höchstens ein
   Projekt seines Bereichs; Regeln und Ablauf in [`andy-project/AGENTS.md`](andy-project/AGENTS.md).
 - **Herkunft der Elemente:** `andy-core` veröffentlicht im Element-Event `origin` (`ElementOriginDto`: `source` =

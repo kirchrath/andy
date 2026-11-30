@@ -119,7 +119,8 @@ Noch offen (bitte hier eintragen, sobald entschieden):
         Lebensbereich** (die KI sieht nur die Tags ihres Bereichs; Tag-Namen gehen nur an den KI-Anbieter desselben Bereichs).
       - **KI-Tags:** `andy-core` bekommt sie im **bestehenden Analyse-Aufruf** (Feld `tags` im Ergebnis, höchstens 5,
         keine zusätzliche Wartezeit); die bekannten Tags des Bereichs (`core_tag`, die zuletzt vergebenen 50) stehen im Prompt,
-        damit die KI sie wiederverwendet. Kenntnis hat `andy-core` nur von den Tags, die es selbst vergeben hat.
+        damit die KI sie wiederverwendet. `andy-core` lernt auch die eigenen Tags des Benutzers: es konsumiert die Events der vier Element-Services
+        (`andy_task_task` usw.) und übernimmt deren Tags je Bereich in `core_tag`.
       - **Eigene Tags:** Der Benutzer fügt Tags hinzu und entfernt sie (Aufgaben, Notizen, Termine: `PUT` mit `tags`, zählt
         als Bearbeitung wie beim Projekt; Warnungen: `PUT /alerts/{id}/tags`, ohne `edited`). Höchstens 20 Tags je Element.
         Neuere Core-Versionen ersetzen die Tags nur bei unbearbeiteten Elementen (Warnungen: immer).

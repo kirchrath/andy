@@ -3,6 +3,7 @@ package de.kirchrath.andy.core.services;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Component;
@@ -35,17 +36,19 @@ public class ElementTags {
     /** Trimmed, lowercase, single spaces, without a leading "#", cut to the maximum length, no duplicates, at most 5. */
     @Transactional(propagation = Propagation.SUPPORTS)
     public List<String> normalize(List<String> tags) {
+        return normalizeAll(tags).limit(MAX_TAGS).toList();
+    }
+
+    private Stream<String> normalizeAll(List<String> tags) {
         if (tags == null) {
-            return List.of();
+            return Stream.empty();
         }
         return tags.stream()
                 .filter(Objects::nonNull)
                 .map(tag -> tag.strip().replaceFirst("^#+", "").strip().toLowerCase(Locale.ROOT).replaceAll("\\s+", " "))
                 .map(tag -> tag.length() > MAX_LENGTH ? tag.substring(0, MAX_LENGTH).strip() : tag)
                 .filter(tag -> !tag.isEmpty())
-                .distinct()
-                .limit(MAX_TAGS)
-                .toList();
+                .distinct();
     }
 
     /** The tags that were assigned in the life area, the newest first. */
@@ -55,8 +58,12 @@ public class ElementTags {
                 .toList();
     }
 
+    /**
+     * Remembers the tags of the area, however many there are: the tags of the element services include those the user
+     * added, not only the (at most 5) of the AI.
+     */
     public void learn(LifeArea area, List<String> tags) {
-        tags.stream()
+        normalizeAll(tags)
                 .filter(tag -> !coreTagRepository.existsByAreaAndName(area, tag))
                 .forEach(tag -> coreTagRepository.save(new CoreTag(null, area, tag, null, null, null)));
     }

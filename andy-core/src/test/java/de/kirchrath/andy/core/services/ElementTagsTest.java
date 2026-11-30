@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -89,6 +90,30 @@ class ElementTagsTest {
     void thatLearningNoTagsShouldSaveNothing() {
         // when
         elementTags.learn(LifeArea.WORK, List.of());
+
+        // then
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void thatLearningMoreThanTheMaximumOfTagsShouldSaveAllNormalizedOnes() {
+        // given
+        var tags = List.of(" #Tax ", "budget", "one", "two", "three", "four", "five", "Tax");
+
+        // when
+        elementTags.learn(LifeArea.PERSONAL, tags);
+
+        // then
+        var saved = ArgumentCaptor.forClass(CoreTag.class);
+        verify(repository, times(7)).save(saved.capture());
+        assertThat(saved.getAllValues()).extracting(CoreTag::name)
+                .containsExactly("tax", "budget", "one", "two", "three", "four", "five");
+    }
+
+    @Test
+    void thatLearningNullShouldSaveNothing() {
+        // when
+        elementTags.learn(LifeArea.WORK, null);
 
         // then
         verify(repository, never()).save(any());
