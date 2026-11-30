@@ -15,8 +15,26 @@ Hintergrund und Plan: [LOCAL.md](../LOCAL.md) (nur bei Fragen zur lokalen Ausgab
   - `@EventHandler(topics = …, properties = …)` an einer Methode, deren Parameter das Event ist. In der Server-Ausgabe ist es ein
     `@KafkaListener` (zusammengesetzte Annotation; Retry- und Dead-Letter-Topics bleiben je Service in `KafkaConfig`); `properties`
     sind Verbraucher-Eigenschaften wie der Java-Typ der Events und gelten nur dort.
-- Geplant (siehe LOCAL.md, Stufe 1): **Ereignisbus im Prozess** (lokale Ausgabe, dauerhaft in der Datenbank), **Authentifizierung**
-  (JWT/Keycloak und lokales Token), **Konfiguration der KI und der Mail-Konten**.
+- **Ereignisbus im Prozess** (`de.kirchrath.andy.platform.events.local`, nur bei `andy.mode=local` und mit einer `DataSource`;
+  Auto-Konfiguration `LocalEventBusAutoConfiguration`):
+  - **Dauerhaft in der Datenbank:** Das Log liegt im eigenen Schema `andy_events` (Tabellen `event_log`, `event_offset`,
+    `event_dead_letter`, beim Start angelegt, unabhängig vom Schema der Services). `LocalEventPublisher` schreibt jedes Event als
+    Zeile (in einer eigenen Transaktion) und weckt die Handler.
+  - **Handler:** `EventHandlerRegistrar` findet die Methoden mit `@EventHandler` aller Beans; je Methode läuft ein Handler
+    (`LocalEventConsumer`, virtueller Thread im `LocalEventDispatcher`), der die Events seiner Topics **in der Reihenfolge des
+    Veröffentlichens** abarbeitet und seine Position merkt. Der Name (`<Bean>#<Methode>(<Ereignis>)`) bleibt zwischen Starts
+    gleich; ein **neuer Handler liest das ganze Log von vorn** (z. B. `andy-graph` baut sich so neu auf).
+  - **Zustellung:** mindestens einmal (nach einem Absturz zwischen Verarbeiten und Merken kommt das Event erneut; die Services
+    prüfen die Version des Elements). Ein Handler, der fehlschlägt, wird wiederholt (`andy.events.retries`, Standard 10, Wartezeit
+    `andy.events.retry-delay`, Standard 10 s, wie die Retry-Topics des Servers); danach landet das Event in `event_dead_letter` und der
+    Handler macht mit dem nächsten weiter. `andy.events.poll-interval` (Standard 1 s) ist die längste Wartezeit ohne Weckruf.
+  - **Grenzen:** Die Services veröffentlichen nach dem Commit ihrer Änderung; stürzt der Prozess zwischen Commit und Schreiben des
+    Events ab, geht dieses Event verloren (kein Outbox in derselben Transaktion). Das Log wird noch nicht aufgeräumt. Jeder Handler
+    hat seinen eigenen Abnehmer; zwei Handler auf demselben Topic bekommen beide jedes Event (bei Kafka teilen sie sich eine Gruppe).
+- **Tests:** `EventBusContract` (Veröffentlichen, Themen, Reihenfolge) läuft gegen **beide** Umsetzungen
+  (`KafkaEventBusContractTest` mit Kafka, `LocalEventBusContractTest` mit PostgreSQL, jeweils per Testcontainers).
+- Geplant (siehe LOCAL.md, Stufe 1): **Authentifizierung** (JWT/Keycloak und lokales Token), **Konfiguration der KI und der
+  Mail-Konten**.
 
 ## Verwendung
 
