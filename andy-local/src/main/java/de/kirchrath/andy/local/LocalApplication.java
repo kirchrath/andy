@@ -13,6 +13,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.boot.builder.SpringApplicationBuilder;
+
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 
 /**
@@ -53,15 +55,28 @@ public final class LocalApplication {
         }));
         System.out.println("Andy local: token " + token);
 
+        var started = new LinkedHashMap<String, Integer>();
         for (var service : SERVICES) {
             if (!only.contains(service)) {
                 continue;
             }
             var port = freePort();
+            started.put(service, port);
             var arguments = arguments(service, port, token, postgres.getPostgresDatabase().getConnection().getMetaData().getURL());
             System.out.println("Andy local: starting andy-" + service + " on port " + port);
             ServiceLauncher.start(new File(services.toFile(), "andy-" + service + ".jar"), arguments.toArray(String[]::new));
         }
+
+        var gateway = new SpringApplicationBuilder(GatewayApplication.class)
+                .bannerMode(org.springframework.boot.Banner.Mode.OFF)
+                .properties(
+                        "server.port=" + options.getOrDefault("port", "7090"),
+                        "server.address=127.0.0.1",
+                        "spring.application.name=andy-local",
+                        "andy.local.frontend=" + options.getOrDefault("frontend", ""))
+                .initializers(context -> context.getBeanFactory().registerSingleton("servicePorts", new ServicePorts(started)))
+                .run();
+        gateway.registerShutdownHook();
     }
 
     static List<String> arguments(String service, int port, String token, String jdbcUrl) {
