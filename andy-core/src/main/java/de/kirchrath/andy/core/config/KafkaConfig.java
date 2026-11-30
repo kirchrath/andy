@@ -7,6 +7,7 @@ import java.util.Map;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.Serializer;
 import org.apache.kafka.common.serialization.UUIDSerializer;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,6 +29,7 @@ import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
  * go to the dead letter topic of andy-core. Topic names follow the Andy convention instead of Spring's suffixes.
  */
 @Configuration
+@ConditionalOnProperty(prefix = "andy", name = "mode", havingValue = "server", matchIfMissing = true)
 @EnableKafka
 @EnableConfigurationProperties({TopicProperties.class, RetryProperties.class})
 public class KafkaConfig extends RetryTopicConfigurationSupport {
