@@ -64,14 +64,20 @@ app:
         area: WORK
         properties:
           security.protocol: SASL_SSL
-          sasl.mechanism: PLAIN
-          sasl.jaas.config: "org.apache.kafka.common.security.plain.PlainLoginModule required username=\"andy\" password=\"<passwort>\";"
+          sasl.mechanism: SCRAM-SHA-512
+          sasl.jaas.config: "org.apache.kafka.common.security.scram.ScramLoginModule required username=\"andy\" password=\"<passwort>\";"
       daheim:
         bootstrap-servers: "nas.example:9092"
         area: PERSONAL
         topic-pattern: "errors-.*"
 ```
 
+- **Anmeldung:** Das Verfahren (`sasl.mechanism`) und das Anmeldemodul müssen zu dem passen, was der fremde Cluster erlaubt:
+  `SCRAM-SHA-512` und `SCRAM-SHA-256` mit `ScramLoginModule`, `PLAIN` mit `PlainLoginModule`. `setup.sh` fragt
+  Verfahren (Standard `SCRAM-SHA-512`) und Verbindung ab (mit TLS = `SASL_SSL`, Standard, oder ohne TLS = `SASL_PLAINTEXT`).
+  Meldet der Cluster, dass das Verfahren nicht erlaubt ist (z. B. „mechanism PLAIN not enabled … enabled mechanisms are
+  [SCRAM-SHA-512]“), steht das als Fehler am Cluster; dann mit `./setup.sh --reconfigure` eine neue Version der Cluster
+  anlegen. Ein privates Zertifikat des fremden Clusters (TLS) muss über `properties` (`ssl.truststore.*`) bekannt gemacht werden.
 - **Produktion:** Die Datei ist das Docker Secret `kafka_sources_v<n>` (Auswahl über `ANDY_KAFKA_SOURCES_VERSION`),
   eingebunden als `/run/secrets/kafka-sources.yml`. `setup.sh` fragt die Cluster ab und legt das Secret an
   (ohne Cluster: `clusters: {}`, der Service liest dann nichts). Ein neuer oder geänderter Cluster: neue Version
