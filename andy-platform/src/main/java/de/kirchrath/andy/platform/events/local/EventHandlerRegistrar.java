@@ -15,6 +15,9 @@ import de.kirchrath.andy.platform.events.EventHandler;
 /** Finds the methods with {@code @EventHandler} of all beans (local edition; in the server edition Kafka does that). */
 public class EventHandlerRegistrar implements BeanPostProcessor {
 
+    private static final String APPLICATION_NAME = "spring.application.name";
+    private static final String UNNAMED = "application";
+
     private final Environment environment;
     private final List<LocalSubscription> subscriptions = new CopyOnWriteArrayList<>();
 
@@ -40,7 +43,10 @@ public class EventHandlerRegistrar implements BeanPostProcessor {
         var topics = List.of(handler.topics()).stream().map(environment::resolveRequiredPlaceholders).toList();
         var eventType = method.getParameterTypes()[0];
         var invocable = AopUtils.selectInvocableMethod(method, bean.getClass());
-        var consumer = beanName + "#" + method.getName() + "(" + eventType.getSimpleName() + ")";
+        // All services of the local edition share one log and its positions; their handlers often have the same bean, method and
+        // event names (andy-core and andy-graph both have an ElementEventHandler), so the name of the service is part of the name.
+        var consumer = environment.getProperty(APPLICATION_NAME, UNNAMED) + "/" + beanName + "#" + method.getName() + "("
+                + eventType.getSimpleName() + ")";
         return new LocalSubscription(consumer, topics, bean, invocable, eventType);
     }
 }
