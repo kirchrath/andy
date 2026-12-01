@@ -38,7 +38,8 @@ if [[ "$skip_tests" == true ]]; then
   maven_goal=package
   maven_options=(-DskipTests)
 fi
-./mvnw -B -pl andy-local -am "$maven_goal" "${maven_options[@]}"
+# ${array[@]+…}: an empty array is "unbound" with set -u in bash 3.2 (macOS)
+./mvnw -B -pl andy-local -am "$maven_goal" ${maven_options[@]+"${maven_options[@]}"}
 
 echo "==> User interface (mode localedition)"
 (
