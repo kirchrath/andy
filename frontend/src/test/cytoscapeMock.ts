@@ -17,6 +17,8 @@ export function createFakeCytoscape() {
   const select = vi.fn();
   const add = vi.fn();
   const destroy = vi.fn();
+  let zoomLevel = 1;
+  const style = vi.fn();
   const getElementById = vi.fn(() => ({ select }));
   const core = {
     on: vi.fn((event: string, ...rest: unknown[]) => {
@@ -30,6 +32,8 @@ export function createFakeCytoscape() {
     add,
     layout: vi.fn(() => ({ run })),
     getElementById,
+    zoom: vi.fn(() => zoomLevel),
+    style,
   };
   const factory = vi.fn(() => core);
   return {
@@ -44,6 +48,14 @@ export function createFakeCytoscape() {
     getElementById,
     addClass,
     removeClass,
+    style,
+    /** Plays a zoom of the graph to the given level (the style follows with the next frame). */
+    zoomTo: (level: number) => {
+      zoomLevel = level;
+      handlers.get('zoom')?.forEach((handler) => {
+        handler({ target: core });
+      });
+    },
     tapNode: (id: string) => {
       handlers.get('tap')?.forEach((handler) => {
         handler({ target: { id: () => id } });

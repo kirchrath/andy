@@ -1,10 +1,47 @@
 import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeCytoscape, GRAPH } from '../test';
 import { GraphCanvas } from './GraphCanvas';
 
+type StyleRule = { selector: string; style: Record<string, unknown> };
+
+function rule(call: unknown, selector: string): Record<string, unknown> | undefined {
+  return (call as StyleRule[]).find((entry) => entry.selector === selector)?.style;
+}
+
 describe('GraphCanvas', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('that zooming should keep the size of nodes, labels and edges on the screen', () => {
+    // given
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] });
+    fakeCytoscape.style.mockClear();
+    render(<GraphCanvas graph={GRAPH} selectedId={null} onSelect={vi.fn()} label="Graph" />);
+
+    // when: several zoom events of one wheel turn
+    fakeCytoscape.zoomTo(1.5);
+    fakeCytoscape.zoomTo(2);
+    vi.advanceTimersByTime(20);
+
+    // then: one new style, sizes divided by the zoom
+    expect(fakeCytoscape.style).toHaveBeenCalledOnce();
+    const [stylesheet] = fakeCytoscape.style.mock.calls[0] as [unknown];
+    expect(rule(stylesheet, 'node')).toMatchObject({ width: 7, height: 7, 'font-size': 5 });
+    expect(rule(stylesheet, 'node:selected')).toMatchObject({ 'border-width': 1.5 });
+    expect(rule(stylesheet, 'edge')).toMatchObject({ width: 0.5 });
+
+    // when: the next wheel turn
+    fakeCytoscape.zoomTo(0.5);
+    vi.advanceTimersByTime(20);
+
+    // then
+    expect(fakeCytoscape.style).toHaveBeenCalledTimes(2);
+    expect(rule((fakeCytoscape.style.mock.calls[1] as [unknown])[0], 'node')).toMatchObject({ width: 28 });
+  });
+
   it('that a graph should result into its elements and a layout, and unmounting into a destroyed graph', () => {
     // given
     fakeCytoscape.factory.mockClear();
