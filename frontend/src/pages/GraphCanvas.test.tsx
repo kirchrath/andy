@@ -42,6 +42,26 @@ describe('GraphCanvas', () => {
     expect(onSelect).toHaveBeenNthCalledWith(2, null);
   });
 
+  it('that the label of a node should be shown only while the mouse is over it', () => {
+    // given
+    fakeCytoscape.addClass.mockClear();
+    fakeCytoscape.removeClass.mockClear();
+    render(<GraphCanvas graph={GRAPH} selectedId={null} onSelect={vi.fn()} label="Graph" />);
+
+    // when
+    fakeCytoscape.hoverNode();
+    fakeCytoscape.leaveNode();
+
+    // then
+    expect(fakeCytoscape.addClass).toHaveBeenCalledWith('hover');
+    expect(fakeCytoscape.removeClass).toHaveBeenCalledWith('hover');
+    const [{ style }] = fakeCytoscape.factory.mock.calls.at(-1) as unknown as [
+      { style: { selector: string; style: Record<string, unknown> }[] },
+    ];
+    expect(style.find(({ selector }) => selector === 'node')?.style['label']).toBe('');
+    expect(style.find(({ selector }) => selector === 'node.hover')?.style['label']).toBe('data(label)');
+  });
+
   it('that a selected node should result into its selection in the graph', () => {
     // given
     fakeCytoscape.select.mockClear();

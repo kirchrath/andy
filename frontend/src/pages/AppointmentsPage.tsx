@@ -56,7 +56,7 @@ export function AppointmentsPage() {
   };
 
   return (
-    <section className="page">
+    <section className="page is-wide">
       <h1 className="title">{t('appointments.title')}</h1>
       <p className="subtitle is-6 has-text-grey">{t('appointments.lead')}</p>
       {view === LIST ? <AppointmentAgenda onViewChange={changeView} /> : <AppointmentMonth onViewChange={changeView} />}

@@ -31,7 +31,7 @@ export const NoteListPage = observer(function NoteListPage() {
   }, [store]);
 
   return (
-    <section className="page">
+    <section className="page is-wide">
       <h1 className="title">{t('notes.title')}</h1>
       <p className="subtitle is-6 has-text-grey">{t('notes.lead')}</p>
       <div className="element-list-toolbar">

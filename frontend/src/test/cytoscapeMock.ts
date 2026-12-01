@@ -1,13 +1,16 @@
 import { vi } from 'vitest';
 
-type TapHandler = (event: { target: unknown }) => void;
+type EventHandler = (event: { target: unknown }) => void;
 
 /**
  * A stand-in for Cytoscape.js, which needs a canvas that jsdom does not have. It records what the graph canvas asks for;
- * `tap` plays a tap on a node or on the background.
+ * `tapNode` and `tapBackground` play a tap on a node or on the background, `hoverNode` and `leaveNode` the mouse over and out of a
+ * node (the label of a node is shown only then).
  */
 export function createFakeCytoscape() {
-  const handlers: TapHandler[] = [];
+  const handlers = new Map<string, EventHandler[]>();
+  const addClass = vi.fn();
+  const removeClass = vi.fn();
   const unselect = vi.fn();
   const remove = vi.fn();
   const run = vi.fn();
@@ -16,8 +19,8 @@ export function createFakeCytoscape() {
   const destroy = vi.fn();
   const getElementById = vi.fn(() => ({ select }));
   const core = {
-    on: vi.fn((_event: string, handler: TapHandler) => {
-      handlers.push(handler);
+    on: vi.fn((event: string, ...rest: unknown[]) => {
+      handlers.set(event, [...(handlers.get(event) ?? []), rest.at(-1) as EventHandler]);
     }),
     destroy,
     batch: vi.fn((action: () => void) => {
@@ -39,14 +42,26 @@ export function createFakeCytoscape() {
     unselect,
     remove,
     getElementById,
+    addClass,
+    removeClass,
     tapNode: (id: string) => {
-      handlers.forEach((handler) => {
+      handlers.get('tap')?.forEach((handler) => {
         handler({ target: { id: () => id } });
       });
     },
     tapBackground: () => {
-      handlers.forEach((handler) => {
+      handlers.get('tap')?.forEach((handler) => {
         handler({ target: core });
+      });
+    },
+    hoverNode: () => {
+      handlers.get('mouseover')?.forEach((handler) => {
+        handler({ target: { addClass, removeClass } });
+      });
+    },
+    leaveNode: () => {
+      handlers.get('mouseout')?.forEach((handler) => {
+        handler({ target: { addClass, removeClass } });
       });
     },
   };

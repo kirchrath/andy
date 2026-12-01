@@ -29,7 +29,7 @@ export const ProjectListPage = observer(function ProjectListPage() {
   }, [store]);
 
   return (
-    <section className="page">
+    <section className="page is-wide">
       <div className="element-heading">
         <h1 className="title">{t('projects.title')}</h1>
         <Link className="button is-primary" to={NEW_PROJECT_PATH}>

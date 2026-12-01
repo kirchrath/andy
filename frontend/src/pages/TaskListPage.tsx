@@ -32,7 +32,7 @@ export const TaskListPage = observer(function TaskListPage() {
   }, [store]);
 
   return (
-    <section className="page">
+    <section className="page is-wide">
       <h1 className="title">{t('tasks.title')}</h1>
       <p className="subtitle is-6 has-text-grey">{t('tasks.lead')}</p>
       <div className="task-list-toolbar">
