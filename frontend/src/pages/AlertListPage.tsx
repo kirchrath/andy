@@ -32,7 +32,7 @@ export const AlertListPage = observer(function AlertListPage() {
   }, [store]);
 
   return (
-    <section className="page">
+    <section className="page is-wide">
       <h1 className="title">{t('alerts.title')}</h1>
       <p className="subtitle is-6 has-text-grey">{t('alerts.lead')}</p>
       <div className="element-list-toolbar">

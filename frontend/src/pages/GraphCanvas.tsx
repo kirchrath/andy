@@ -6,12 +6,13 @@ import { KIND_COLORS, KIND_SHAPES, layoutFor, toElements } from './graphElements
 
 const KINDS = Object.keys(KIND_COLORS) as NodeKindDto[];
 const SELECTED_COLOR = '#f59f00';
+const HOVER_CLASS = 'hover';
 
 const STYLE: StylesheetJson = [
   {
     selector: 'node',
     style: {
-      label: 'data(label)',
+      label: '',
       'font-size': 10,
       'text-valign': 'bottom',
       'text-margin-y': 3,
@@ -23,6 +24,18 @@ const STYLE: StylesheetJson = [
     selector: `node[kind = "${kind}"]`,
     style: { 'background-color': KIND_COLORS[kind], shape: KIND_SHAPES[kind] as never },
   })),
+  // The label of a node is shown only while the mouse is over it, so that many nodes do not cover each other with text.
+  {
+    selector: `node.${HOVER_CLASS}`,
+    style: {
+      label: 'data(label)',
+      'z-index': 10,
+      'text-background-color': '#ffffff',
+      'text-background-opacity': 0.9,
+      'text-background-padding': '3px',
+      'text-background-shape': 'roundrectangle',
+    },
+  },
   { selector: 'node[?active = false]', style: { opacity: 0.45 } },
   { selector: 'node:selected', style: { 'border-width': 3, 'border-color': SELECTED_COLOR } },
   { selector: 'edge', style: { width: 1, 'line-color': '#ced4da', 'curve-style': 'haystack' } },
@@ -50,6 +63,12 @@ export function GraphCanvas({ graph, selectedId, onSelect, label }: GraphCanvasP
     created.on('tap', (event) => {
       const target = event.target as Core | NodeSingular;
       select.current(target === created ? null : (target as NodeSingular).id());
+    });
+    created.on('mouseover', 'node', (event) => {
+      (event.target as NodeSingular).addClass(HOVER_CLASS);
+    });
+    created.on('mouseout', 'node', (event) => {
+      (event.target as NodeSingular).removeClass(HOVER_CLASS);
     });
     setCore(created);
     return () => {

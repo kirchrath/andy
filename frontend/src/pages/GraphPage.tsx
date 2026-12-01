@@ -58,7 +58,7 @@ export const GraphPage = observer(function GraphPage() {
   const tagOptions = store.tag === null || tags.includes(store.tag) ? tags : [store.tag, ...tags];
 
   return (
-    <section className="page">
+    <section className="page is-wide is-graph">
       <div className="element-heading">
         <h1 className="title">{t('graph.title')}</h1>
         <button type="button" className="button" onClick={() => void store.load()}>

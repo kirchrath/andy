@@ -26,7 +26,7 @@ export const KafkaSourcesPage = observer(function KafkaSourcesPage() {
   }, [store]);
 
   return (
-    <section className="page">
+    <section className="page is-wide">
       <div className="element-heading">
         <h1 className="title">{t('kafkaSources.title')}</h1>
         <button type="button" className="button" onClick={() => void store.load()}>
