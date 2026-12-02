@@ -23,6 +23,7 @@ public record TopicProperties(
         String appointment,
         String invoice,
         String contract,
+        String shoppingItem,
         String note,
         String mailEmail,
         String mailEmailRetry,

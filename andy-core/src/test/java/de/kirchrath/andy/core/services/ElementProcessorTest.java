@@ -30,6 +30,8 @@ import de.kirchrath.andy.core.converter.AppointmentElementMapperImpl;
 import de.kirchrath.andy.core.converter.ContractElementConverter;
 import de.kirchrath.andy.core.converter.ContractElementMapperImpl;
 import de.kirchrath.andy.core.converter.InvoiceElementConverter;
+import de.kirchrath.andy.core.converter.ShoppingItemElementConverter;
+import de.kirchrath.andy.core.converter.ShoppingItemElementMapperImpl;
 import de.kirchrath.andy.core.converter.InvoiceElementMapperImpl;
 import de.kirchrath.andy.core.converter.NoteElementConverter;
 import de.kirchrath.andy.core.converter.NoteElementMapperImpl;
@@ -47,6 +49,7 @@ import de.kirchrath.andy.core.data.repository.CoreTagRepository;
 import de.kirchrath.andy.core.data.repository.AppointmentElementRepository;
 import de.kirchrath.andy.core.data.repository.ContractElementRepository;
 import de.kirchrath.andy.core.data.repository.InvoiceElementRepository;
+import de.kirchrath.andy.core.data.repository.ShoppingItemElementRepository;
 import de.kirchrath.andy.core.data.repository.NoteElementRepository;
 import de.kirchrath.andy.core.data.repository.TaskElementRepository;
 import de.kirchrath.andy.core.dto.AlertEventDataDto;
@@ -56,6 +59,7 @@ import de.kirchrath.andy.core.dto.AuditDto;
 import de.kirchrath.andy.core.dto.ContractEventDataDto;
 import de.kirchrath.andy.core.dto.ElementEventDto;
 import de.kirchrath.andy.core.dto.InvoiceEventDataDto;
+import de.kirchrath.andy.core.dto.ShoppingItemEventDataDto;
 import de.kirchrath.andy.core.dto.NoteEventDataDto;
 import de.kirchrath.andy.core.dto.QualificationResultDto;
 import de.kirchrath.andy.core.dto.TaskEventDataDto;
@@ -132,6 +136,12 @@ class ElementProcessorTest {
                         fixture -> new ContractElementProcessor(TestProperties.topics(), TestProperties.prompts(),
                                 fixture.client(), fixture.publisher(), VALIDATOR, ELEMENT_TAGS, (ContractElementRepository) fixture.repository(),
                                 new ContractElementConverter(new ContractElementMapperImpl()))),
+                new Case<>(AndyElementType.SHOPPING_ITEM, "andy_core_shopping_item", "prompts/qualification/shopping-item.st",
+                        new ShoppingItemEventDataDto("Milk", new BigDecimal("2"), "l", "Dairy", "organic"),
+                        new ShoppingItemEventDataDto(" ", null, null, null, null),
+                        fixture -> new ShoppingItemElementProcessor(TestProperties.topics(), TestProperties.prompts(),
+                                fixture.client(), fixture.publisher(), VALIDATOR, ELEMENT_TAGS, (ShoppingItemElementRepository) fixture.repository(),
+                                new ShoppingItemElementConverter(new ShoppingItemElementMapperImpl()))),
                 new Case<>(AndyElementType.NOTE, "andy_core_note", "prompts/qualification/note.st",
                         new NoteEventDataDto("Minutes", "Budget approved", List.of("budget")),
                         new NoteEventDataDto("Minutes", "", null),
@@ -282,6 +292,7 @@ class ElementProcessorTest {
             case APPOINTMENT -> AppointmentElementRepository.class;
             case INVOICE -> InvoiceElementRepository.class;
             case CONTRACT -> ContractElementRepository.class;
+            case SHOPPING_ITEM -> ShoppingItemElementRepository.class;
             case NOTE -> NoteElementRepository.class;
         };
     }

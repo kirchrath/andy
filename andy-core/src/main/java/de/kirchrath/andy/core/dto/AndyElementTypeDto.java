@@ -9,6 +9,7 @@ public enum AndyElementTypeDto {
     APPOINTMENT,
     INVOICE,
     CONTRACT,
+    SHOPPING_ITEM,
     NOTE;
 
     /**
@@ -21,6 +22,7 @@ public enum AndyElementTypeDto {
         public static final String APPOINTMENT = "APPOINTMENT";
         public static final String INVOICE = "INVOICE";
         public static final String CONTRACT = "CONTRACT";
+        public static final String SHOPPING_ITEM = "SHOPPING_ITEM";
         public static final String NOTE = "NOTE";
 
         private Constants() {

@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
         @JsonSubTypes.Type(name = AndyElementTypeDto.Constants.APPOINTMENT, value = AppointmentEventDto.class),
         @JsonSubTypes.Type(name = AndyElementTypeDto.Constants.INVOICE, value = InvoiceEventDto.class),
         @JsonSubTypes.Type(name = AndyElementTypeDto.Constants.CONTRACT, value = ContractEventDto.class),
+        @JsonSubTypes.Type(name = AndyElementTypeDto.Constants.SHOPPING_ITEM, value = ShoppingItemEventDto.class),
         @JsonSubTypes.Type(name = AndyElementTypeDto.Constants.NOTE, value = NoteEventDto.class),
 })
 @Schema(
@@ -24,6 +25,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
                 AppointmentEventDto.class,
                 InvoiceEventDto.class,
                 ContractEventDto.class,
+                ShoppingItemEventDto.class,
                 NoteEventDto.class,
         },
         discriminatorProperty = ElementEventDto.TYPE_PROPERTY,
@@ -33,10 +35,12 @@ import io.swagger.v3.oas.annotations.media.Schema;
                 @DiscriminatorMapping(value = AndyElementTypeDto.Constants.APPOINTMENT, schema = AppointmentEventDto.class),
                 @DiscriminatorMapping(value = AndyElementTypeDto.Constants.INVOICE, schema = InvoiceEventDto.class),
                 @DiscriminatorMapping(value = AndyElementTypeDto.Constants.CONTRACT, schema = ContractEventDto.class),
+                @DiscriminatorMapping(value = AndyElementTypeDto.Constants.SHOPPING_ITEM, schema = ShoppingItemEventDto.class),
                 @DiscriminatorMapping(value = AndyElementTypeDto.Constants.NOTE, schema = NoteEventDto.class),
         })
 public sealed interface ElementEventDto
-        permits TaskEventDto, AlertEventDto, AppointmentEventDto, InvoiceEventDto, ContractEventDto, NoteEventDto {
+        permits TaskEventDto, AlertEventDto, AppointmentEventDto, InvoiceEventDto, ContractEventDto, ShoppingItemEventDto,
+                NoteEventDto {
 
     String TYPE_PROPERTY = "type";
 

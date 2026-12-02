@@ -6,5 +6,6 @@ public enum AndyElementType {
     APPOINTMENT,
     INVOICE,
     CONTRACT,
+    SHOPPING_ITEM,
     NOTE
 }
