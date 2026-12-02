@@ -46,6 +46,32 @@ class ElementSnapshotConverterTest {
     }
 
     @Test
+    void givenItemsToBuy_whenConverting_thenTheAmountCategoryAndNoteAreTheTextAndOnlyOpenOnesAreCurrent() {
+        // when
+        var full = converter.fromShoppingItem(
+                events.shoppingItem(UUID.randomUUID(), 0, "PERSONAL", "Milk", "OPEN", "2.50", "l", "Dairy", "organic"));
+        var unitOnly = converter.fromShoppingItem(
+                events.shoppingItem(UUID.randomUUID(), 0, "PERSONAL", "Salt", "BOUGHT", null, "pack", null, null));
+        var quantityOnly = converter.fromShoppingItem(
+                events.shoppingItem(UUID.randomUUID(), 0, "PERSONAL", "Eggs", "OPEN", "6", null, null, null));
+        var bare = converter.fromShoppingItem(
+                events.shoppingItem(UUID.randomUUID(), 0, "PERSONAL", "Bread", "REMOVED", null, null, null, null));
+
+        // then
+        assertThat(full.kind()).isEqualTo(ElementKind.SHOPPING_ITEM);
+        assertThat(full.element().title()).isEqualTo("Milk");
+        assertThat(full.element().body()).isEqualTo("quantity: 2.5 l; category: Dairy; note: organic");
+        assertThat(full.element().active()).isTrue();
+        assertThat(full.element().tags()).isEmpty();
+        assertThat(full.rejected()).isFalse();
+        assertThat(unitOnly.element().body()).isEqualTo("unit: pack");
+        assertThat(unitOnly.element().active()).isFalse();
+        assertThat(quantityOnly.element().body()).isEqualTo("quantity: 6");
+        assertThat(bare.element().body()).isNull();
+        assertThat(bare.rejected()).isTrue();
+    }
+
+    @Test
     void givenNotesAndAlerts_whenConverting_thenTheStatusDecidesWhetherTheyAreCurrent() {
         // given
         var created = "2026-11-30T23:30:00Z";

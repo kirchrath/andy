@@ -5,5 +5,6 @@ public enum ElementKind {
     NOTE,
     APPOINTMENT,
     ALERT,
+    SHOPPING_ITEM,
     PROJECT
 }

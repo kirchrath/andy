@@ -3,17 +3,19 @@ import type {
   AndyAppointmentClient,
   AndyCoreClient,
   AndyNoteClient,
+  AndyShoppingClient,
   AndyTaskClient,
   AskProposalDto,
   LifeAreaDto,
 } from '../api';
-import { PATHS, alertPath, appointmentPath, notePath, taskPath } from '../navigation';
+import { PATHS, alertPath, appointmentPath, notePath, shoppingItemPath, taskPath } from '../navigation';
 
 const HTTP_CONFLICT = 409;
 const MANUAL_PATH = '/inbound-events/manual';
 const TASK_PATH = '/tasks/{id}';
 const NOTE_PATH = '/notes/{id}';
 const APPOINTMENT_PATH = '/appointments/{id}';
+const SHOPPING_ITEM_PATH = '/shopping-items/{id}';
 const ALERT_TAGS_PATH = '/alerts/{id}/tags';
 const ALERT_PROJECT_PATH = '/alerts/{id}/project';
 
@@ -26,6 +28,7 @@ export interface ProposalClients {
   note: AndyNoteClient;
   appointment: AndyAppointmentClient;
   alert: AndyAlertClient;
+  shopping: AndyShoppingClient;
 }
 
 function failed(status: number | undefined): ProposalResult {
@@ -69,6 +72,9 @@ export class AskProposalExecutor {
       case 'COMPLETE_TASK':
       case 'REOPEN_TASK':
         return elementId === undefined ? failed(undefined) : this.changeTask(proposal.type, elementId);
+      case 'BUY_SHOPPING_ITEM':
+      case 'REOPEN_SHOPPING_ITEM':
+        return elementId === undefined ? failed(undefined) : this.changeShoppingItem(proposal.type, elementId);
       case 'CHANGE_TAGS':
       case 'SET_PROJECT':
         return elementId === undefined || proposal.elementKind === undefined
@@ -90,6 +96,15 @@ export class AskProposalExecutor {
     return response.ok ? { ok: true, path: taskPath(id) } : failed(response.status);
   }
 
+  private async changeShoppingItem(
+    type: 'BUY_SHOPPING_ITEM' | 'REOPEN_SHOPPING_ITEM',
+    id: string,
+  ): Promise<ProposalResult> {
+    const path = type === 'BUY_SHOPPING_ITEM' ? '/shopping-items/{id}/buy' : '/shopping-items/{id}/reopen';
+    const { response } = await this.clients.shopping.POST(path, { params: { path: { id } } });
+    return response.ok ? { ok: true, path: shoppingItemPath(id) } : failed(response.status);
+  }
+
   private async change(proposal: AskProposalDto, id: string): Promise<ProposalResult> {
     const changeTags = proposal.type === 'CHANGE_TAGS';
     const tags = (current: readonly string[]): string[] =>
@@ -102,6 +117,8 @@ export class AskProposalExecutor {
         return this.changeNote(id, tags, projectId);
       case 'APPOINTMENT':
         return this.changeAppointment(id, tags, projectId);
+      case 'SHOPPING_ITEM':
+        return this.changeShoppingItemProject(id, proposal.projectId);
       case 'ALERT':
         return this.changeAlert(id, changeTags, tags, proposal.projectId);
       default:
@@ -185,6 +202,29 @@ export class AskProposalExecutor {
       },
     });
     return this.saved(saved.response, appointmentPath(id));
+  }
+
+  /** Items to buy have no tags, so only their project changes. */
+  private async changeShoppingItemProject(id: string, projectId: string | undefined): Promise<ProposalResult> {
+    const client = this.clients.shopping;
+    const loaded = await client.GET(SHOPPING_ITEM_PATH, { params: { path: { id } } });
+    if (loaded.data === undefined) {
+      return failed(loaded.response.status);
+    }
+    const { data, audit } = loaded.data;
+    const saved = await client.PUT(SHOPPING_ITEM_PATH, {
+      params: { path: { id } },
+      body: {
+        name: data.name,
+        ...(data.quantity === undefined ? {} : { quantity: data.quantity }),
+        ...(data.unit === undefined ? {} : { unit: data.unit }),
+        ...(data.category === undefined ? {} : { category: data.category }),
+        ...(data.note === undefined ? {} : { note: data.note }),
+        ...withProject(projectId),
+        version: audit.version,
+      },
+    });
+    return this.saved(saved.response, shoppingItemPath(id));
   }
 
   private async changeAlert(

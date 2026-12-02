@@ -657,6 +657,7 @@
       "NOTE": "Note",
       "APPOINTMENT": "Appointment",
       "ALERT": "Alert",
+      "SHOPPING_ITEM": "Shopping",
       "PROJECT": "Project"
     },
     "tool": {
@@ -667,6 +668,8 @@
       "proposeCreate": "Proposal: create",
       "proposeCompleteTask": "Proposal: complete",
       "proposeReopenTask": "Proposal: reopen",
+      "proposeBuyShoppingItem": "Proposal: tick off",
+      "proposeReopenShoppingItem": "Proposal: back on the list",
       "proposeChangeTags": "Proposal: change tags",
       "proposeSetProject": "Proposal: change project"
     },
@@ -674,6 +677,8 @@
       "CREATE": "Andy proposes to create something:",
       "COMPLETE_TASK": "Andy proposes to complete this task:",
       "REOPEN_TASK": "Andy proposes to reopen this task:",
+      "BUY_SHOPPING_ITEM": "Andy proposes to tick off this item:",
+      "REOPEN_SHOPPING_ITEM": "Andy proposes to put this item back on the list:",
       "CHANGE_TAGS": "Andy proposes to change the tags of:",
       "SET_PROJECT": "Andy proposes to change the project of:",
       "text": "Input",

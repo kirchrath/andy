@@ -256,6 +256,7 @@ export class RootStore {
         note: andyNoteClient,
         appointment: andyAppointmentClient,
         alert: andyAlertClient,
+      shopping: andyShoppingClient,
       }),
       this.lifeAreaStore,
     );

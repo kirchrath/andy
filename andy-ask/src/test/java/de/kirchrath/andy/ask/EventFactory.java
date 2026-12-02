@@ -5,6 +5,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import de.kirchrath.andy.ask.dto.alert.AlertEventDto;
+import de.kirchrath.andy.ask.dto.shopping.ShoppingItemEventDto;
 import de.kirchrath.andy.ask.dto.appointment.AppointmentEventDto;
 import de.kirchrath.andy.ask.dto.note.NoteEventDto;
 import de.kirchrath.andy.ask.dto.project.ProjectEventDto;
@@ -71,6 +72,16 @@ public class EventFactory {
                 "tags": %s""".formatted(area, title, status,
                 optional("projectId", projectId == null ? null : projectId.toString()), tagsJson(tags))),
                 AlertEventDto.class);
+    }
+
+    /** An item to buy; the quantity, unit, category and note are left out when they are null. */
+    public ShoppingItemEventDto shoppingItem(UUID id, long version, String area, String name, String status,
+            String quantity, String unit, String category, String note) {
+        return read(event(id, version, CREATED, modified, """
+                "area": "%s", "name": "%s", "status": "%s", "source": "CORE", "edited": false%s%s%s%s"""
+                .formatted(area, name, status, quantity == null ? "" : ", \"quantity\": " + quantity,
+                        optional("unit", unit), optional("category", category), optional("note", note))),
+                ShoppingItemEventDto.class);
     }
 
     public ProjectEventDto project(UUID id, long version, String area, String name, String status) {

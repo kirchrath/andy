@@ -657,6 +657,7 @@
       "NOTE": "Notiz",
       "APPOINTMENT": "Termin",
       "ALERT": "Warnung",
+      "SHOPPING_ITEM": "Einkauf",
       "PROJECT": "Projekt"
     },
     "tool": {
@@ -667,6 +668,8 @@
       "proposeCreate": "Vorschlag: anlegen",
       "proposeCompleteTask": "Vorschlag: erledigen",
       "proposeReopenTask": "Vorschlag: wieder öffnen",
+      "proposeBuyShoppingItem": "Vorschlag: abhaken",
+      "proposeReopenShoppingItem": "Vorschlag: zurück auf die Liste",
       "proposeChangeTags": "Vorschlag: Tags ändern",
       "proposeSetProject": "Vorschlag: Projekt ändern"
     },
@@ -674,6 +677,8 @@
       "CREATE": "Andy schlägt vor, etwas anzulegen:",
       "COMPLETE_TASK": "Andy schlägt vor, diese Aufgabe zu erledigen:",
       "REOPEN_TASK": "Andy schlägt vor, diese Aufgabe wieder zu öffnen:",
+      "BUY_SHOPPING_ITEM": "Andy schlägt vor, diesen Artikel abzuhaken:",
+      "REOPEN_SHOPPING_ITEM": "Andy schlägt vor, diesen Artikel wieder auf die Liste zu setzen:",
       "CHANGE_TAGS": "Andy schlägt vor, Tags zu ändern bei:",
       "SET_PROJECT": "Andy schlägt vor, das Projekt zu ändern bei:",
       "text": "Eingabe",

@@ -16,6 +16,8 @@ public record TopicProperties(
         String appointmentRetry,
         String alert,
         String alertRetry,
+        String shoppingItem,
+        String shoppingItemRetry,
         String project,
         String projectRetry,
         String dlt) {
