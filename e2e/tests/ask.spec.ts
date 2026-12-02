@@ -21,7 +21,7 @@ test('that asking Andy should find the task of the read model and show the answe
 
   // then: the task reaches andy-ask through the events first, so the question is repeated until the answer cites it
   await expect(async () => {
-    await page.getByLabel('Frage').fill(`Which tasks mention ${marker}?`);
+    await page.getByRole('textbox', { name: 'Frage' }).fill(`Which tasks mention ${marker}?`);
     await page.getByRole('button', { name: 'Fragen', exact: true }).click();
     await expect(page.getByText(/One hit/)).toBeVisible({ timeout: 10_000 });
     await expect(
@@ -48,7 +48,7 @@ test('that Andy should propose to create something and apply it only after the c
   await page.getByRole('group', { name: 'Lebensbereich der Frage' }).getByRole('button', { name: 'Privat' }).click();
 
   // when
-  await page.getByLabel('Frage').fill(`Remind me ${marker}`);
+  await page.getByRole('textbox', { name: 'Frage' }).fill(`Remind me ${marker}`);
   await page.getByRole('button', { name: 'Fragen', exact: true }).click();
   const card = page.getByRole('group', { name: 'Andy schlägt vor, etwas anzulegen:' });
   await expect(card).toBeVisible();

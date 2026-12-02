@@ -47,4 +47,14 @@ class PropertiesAiProvidersTest {
         // when / then
         assertThat(providers.isConfigured("WORK")).isTrue();
     }
+
+    @Test
+    void thatAreasFromEnvironmentVariablesInLowerCaseShouldBeFound() {
+        // given
+        var properties = new AiProperties(Map.of("local", local), Map.of("work", "local"));
+
+        // when / then
+        assertThat(properties.areas()).containsOnlyKeys("WORK");
+        assertThat(new PropertiesAiProviders(properties).providerFor("WORK")).isEqualTo(local);
+    }
 }

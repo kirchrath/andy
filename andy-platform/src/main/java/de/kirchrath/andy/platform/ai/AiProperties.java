@@ -1,7 +1,9 @@
 package de.kirchrath.andy.platform.ai;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
@@ -21,6 +23,10 @@ public record AiProperties(Map<String, @Valid AiProvider> providers, Map<String,
 
     public AiProperties {
         providers = providers == null ? Map.of() : Map.copyOf(providers);
-        areas = areas == null ? Map.of() : Map.copyOf(areas);
+        // Environment variables (APP_AI_AREAS_WORK) arrive in lower case; the areas are named in upper case.
+        areas = areas == null
+                ? Map.of()
+                : areas.entrySet().stream().collect(Collectors.toUnmodifiableMap(
+                        entry -> entry.getKey().toUpperCase(Locale.ROOT), Map.Entry::getValue));
     }
 }
