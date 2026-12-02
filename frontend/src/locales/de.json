@@ -62,7 +62,20 @@
     "projectLabel": "Projekt (optional)",
     "projectHelp": "Ohne Auswahl ordnet Andy zu oder schlägt ein Projekt vor.",
     "retryAnalysis": "Erneut analysieren",
-    "retryFailed": "Die Eingabe konnte nicht erneut eingereiht werden."
+    "retryFailed": "Die Eingabe konnte nicht erneut eingereiht werden.",
+    "drop": {
+      "title": "E-Mails ablegen",
+      "hint": "Dateien (.eml, .msg) hierher ziehen oder auswählen. Sie werden im Bereich {{area}} übernommen.",
+      "choose": "Dateien wählen",
+      "close": "Meldung schließen",
+      "result": "{{imported}} übernommen, {{known}} schon bekannt.",
+      "unreadable": "Nicht lesbar: {{names}}",
+      "errors": {
+        "unsupported": "Nur .eml- und .msg-Dateien werden übernommen.",
+        "tooLarge": "Die Dateien sind zu groß (höchstens 10 MB je Datei, 50 MB zusammen).",
+        "failed": "Die Dateien konnten nicht übernommen werden."
+      }
+    }
   },
   "tasks": {
     "title": "Aufgaben",

@@ -8,6 +8,7 @@ export * from './AppointmentStore';
 export * from './ClusterListStore';
 export * from './createRootStore';
 export * from './DueTaskStore';
+export * from './EmailImportStore';
 export * from './GraphStore';
 export * from './InboundEventStore';
 export * from './LifeAreaStore';

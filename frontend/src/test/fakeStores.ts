@@ -14,6 +14,7 @@ import type {
   AndyKafkaClient,
   AndyMailClient,
   GraphDto,
+  MailImportResultDto,
   MailSettingListDto,
   MailTestResultDto,
   ClusterDto,
@@ -234,7 +235,11 @@ export function fakeAndyKafkaClient(list: ClusterListDto = { items: [] }) {
 export function fakeAndyMailClient(mail: MailSettingListDto = { accounts: [], directories: [] }) {
   const GET = vi.fn(() => respond(mail));
   const PUT = vi.fn(() => respond<undefined>(undefined, 204));
-  const POST = vi.fn(() => respond<MailTestResultDto>({ ok: true, message: '' }));
+  const POST = vi.fn((path?: string) =>
+    path === '/emails/files'
+      ? respond<MailImportResultDto>({ imported: 1, alreadyKnown: 0, failed: [] })
+      : respond<MailTestResultDto>({ ok: true, message: '' }),
+  );
   const DELETE = vi.fn(() => respond<undefined>(undefined, 204));
   return { GET, PUT, POST, DELETE, client: { GET, PUT, POST, DELETE } as unknown as AndyMailClient };
 }

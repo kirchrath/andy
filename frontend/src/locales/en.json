@@ -62,7 +62,20 @@
     "projectLabel": "Project (optional)",
     "projectHelp": "Without a choice Andy assigns one or proposes a project.",
     "retryAnalysis": "Analyze again",
-    "retryFailed": "The input could not be queued again."
+    "retryFailed": "The input could not be queued again.",
+    "drop": {
+      "title": "Drop emails",
+      "hint": "Drag files (.eml, .msg) here or choose them. They are taken over in the area {{area}}.",
+      "choose": "Choose files",
+      "close": "Close message",
+      "result": "{{imported}} taken over, {{known}} already known.",
+      "unreadable": "Unreadable: {{names}}",
+      "errors": {
+        "unsupported": "Only .eml and .msg files are taken over.",
+        "tooLarge": "The files are too large (up to 10 MB each, 50 MB together).",
+        "failed": "The files could not be taken over."
+      }
+    }
   },
   "tasks": {
     "title": "Tasks",
