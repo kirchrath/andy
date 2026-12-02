@@ -117,7 +117,7 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
   und E-Mail (`/settings/mail` in `andy-mail`: IMAP-Konten mit Verbindungstest, Eingangsordner); Seite „Einstellungen“ in der
   Oberfläche (nur lokal). **Geheimnisse nur im Schlüsselbund:** die Services halten API-Schlüssel und Passwörter nur im Speicher
   (`andy-platform`: `SecretStore`, `PUT /settings/secrets/{name}`), die Hülle übergibt sie nach jedem Start. Ohne Hülle (Browser)
-  gelten sie bis zum Neustart. Noch offen aus dem Entwurf: `.eml`/`.msg` ablegen (Drag-and-drop).
+  gelten sie bis zum Neustart. E-Mail-Dateien (`.eml`, `.msg`) lassen sich auf der Schnelleingabe ablegen (`andy-mail`, `POST /emails/files`).
 - **Stufe 4 (Hülle):** Entwicklungsstand umgesetzt, siehe [desktop/README.md](desktop/README.md) (Prozess, Token, Fenster, Tray,
   Einzelinstanz, Beenden, Geheimnisse). Noch offen: Machbarkeitstest signiert/notarisiert auf einem Mac.
 - Offen: Stufe 5 (Paket: jlink-Laufzeit, Installer, Signierung, Notarisierung, Updates).
