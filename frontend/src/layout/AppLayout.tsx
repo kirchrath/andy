@@ -91,9 +91,15 @@ export function AppLayout() {
             label={t('user.menu')}
             name={userName}
             icon={<CircleUser size={ICON_SIZE} aria-hidden="true" />}
-            logoutLabel={t('auth.logout')}
-            logoutIcon={<LogOut size={16} aria-hidden="true" />}
-            onLogout={() => void auth.signoutRedirect()}
+            {...(isLocalMode()
+              ? {}
+              : {
+                  logout: {
+                    label: t('auth.logout'),
+                    icon: <LogOut size={16} aria-hidden="true" />,
+                    onLogout: () => void auth.signoutRedirect(),
+                  },
+                })}
           >
             <LifeAreaVisibility />
             <NotificationSettings />
