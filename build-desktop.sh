@@ -5,7 +5,7 @@
 #   ./build-desktop.sh --skip-tests   build without running the tests
 #   ./build-desktop.sh --start        start the application after the build (Electron window, needs a display)
 #
-# Needs Java 25 (and Docker for the Testcontainers of the tests) and Node.js 24. The result stays in the project folders:
+# Needs Java 25 or newer (and Docker for the Testcontainers of the tests) and Node.js 24. The result stays in the project folders:
 #   andy-local/target/andy-local-0.0.1-SNAPSHOT.jar + andy-local/target/services/   the services in one program
 #   frontend/dist/                                                                  the user interface (mode "localedition")
 #   desktop/dist/                                                                   the Electron shell
@@ -31,9 +31,11 @@ for argument in "$@"; do
   esac
 done
 
-# The versions the projects require (pom.xml: Java 25, frontend/package.json and desktop/package.json: Node 24).
-if ! java -version 2>&1 | head -1 | grep -q '"25'; then
-  echo "Java 25 is required (JAVA_HOME or the path), found: $(java -version 2>&1 | head -1)" >&2
+# The versions the projects require: Java 25 or newer (pom.xml compiles for Java 25), Node.js 24 (frontend/package.json and
+# desktop/package.json).
+java_major="$(java -version 2>&1 | sed -n 's/.* version "\([0-9][0-9]*\).*/\1/p' | head -1)"
+if [[ -z "$java_major" || "$java_major" -lt 25 ]]; then
+  echo "Java 25 or newer is required (JAVA_HOME or the path), found: $(java -version 2>&1 | head -1)" >&2
   exit 1
 fi
 if [[ "$(node -p 'process.versions.node.split(".")[0]')" != "24" ]]; then
