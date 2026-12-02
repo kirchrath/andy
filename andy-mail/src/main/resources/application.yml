@@ -4,6 +4,11 @@ spring:
     version: @project.version@
   profiles:
     default: local
+  servlet:
+    multipart:
+      # Email files dropped into the user interface (local edition): one file up to 10 MB, a drop up to 50 MB.
+      max-file-size: 10MB
+      max-request-size: 50MB
   datasource:
     url:
     username:

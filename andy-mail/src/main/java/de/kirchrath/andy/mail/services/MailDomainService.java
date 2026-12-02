@@ -21,6 +21,11 @@ import de.kirchrath.andy.mail.outbound.MailDirectoryClient;
 import de.kirchrath.andy.mail.outbound.FetchedEmail;
 import de.kirchrath.andy.mail.outbound.ImapAccount;
 import de.kirchrath.andy.mail.outbound.ImapMailClient;
+import de.kirchrath.andy.mail.outbound.UploadedMailParser;
+import de.kirchrath.andy.mail.dto.LifeAreaDto;
+import de.kirchrath.andy.mail.dto.MailImportResultDto;
+import de.kirchrath.andy.mail.dto.UploadedMailFileDto;
+import de.kirchrath.andy.mail.data.entity.LifeArea;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
@@ -29,6 +34,8 @@ import lombok.extern.slf4j.Slf4j;
 public class MailDomainService {
 
     private static final long DIRECTORY_UID_VALIDITY = 1;
+    /** The state of the emails dropped into the user interface; the space keeps the name from any account or directory. */
+    static final String DROPPED_MAILBOX = "dropped files";
 
     private final MailSources mailSources;
     private final MailboxRepository mailboxRepository;
@@ -39,6 +46,7 @@ public class MailDomainService {
     private final EmailConverter emailConverter;
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
+    private final UploadedMailParser uploadedMailParser;
 
     public MailDomainService(
             MailSources mailSources,
@@ -49,7 +57,8 @@ public class MailDomainService {
             EmailFileParser emailFileParser,
             EmailConverter emailConverter,
             TimeProvider timeProvider,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            UploadedMailParser uploadedMailParser) {
         this.mailSources = mailSources;
         this.mailboxRepository = mailboxRepository;
         this.emailRepository = emailRepository;
@@ -59,6 +68,7 @@ public class MailDomainService {
         this.emailConverter = emailConverter;
         this.timeProvider = timeProvider;
         this.eventPublisher = eventPublisher;
+        this.uploadedMailParser = uploadedMailParser;
     }
 
     @Transactional(readOnly = true)
@@ -123,6 +133,46 @@ public class MailDomainService {
                 .folder(directory.path().toString())
                 .lastPolledDate(timeProvider.now())
                 .build());
+    }
+
+    /**
+     * Takes over the emails the user dropped into the user interface, like the files of a mail directory: each is saved and
+     * published once (the same Message-Id or content is "already known"); a file that cannot be read is named in the result.
+     */
+    public MailImportResultDto importFiles(List<UploadedMailFileDto> files, LifeAreaDto areaDto) {
+        var area = LifeArea.valueOf(areaDto.name());
+        var mailbox = mailboxRepository.findByAccount(DROPPED_MAILBOX)
+                .orElseGet(() -> mailboxRepository.save(Mailbox.builder()
+                        .account(DROPPED_MAILBOX)
+                        .address(DROPPED_MAILBOX)
+                        .folder(DROPPED_MAILBOX)
+                        .uidValidity(DIRECTORY_UID_VALIDITY)
+                        .lastUid(0L)
+                        .status(MailboxStatus.OK)
+                        .build()));
+        var lastUid = mailbox.lastUid();
+        var imported = 0;
+        var alreadyKnown = 0;
+        var failed = new java.util.ArrayList<String>();
+        for (var file : files) {
+            try {
+                var fetched = uploadedMailParser.parse(file.filename(), file.content());
+                var id = directoryEmailId(DROPPED_MAILBOX, fetched, file.content());
+                if (emailRepository.existsById(id)) {
+                    alreadyKnown++;
+                } else {
+                    var email = emailRepository.save(emailConverter.toEmail(
+                            mailbox.id(), area, DIRECTORY_UID_VALIDITY, fetched.withUid(++lastUid)).withId(id));
+                    eventPublisher.publishEvent(new EmailSavedEvent(emailConverter.toEvent(email, mailbox)));
+                    imported++;
+                }
+            } catch (MailFileException exception) {
+                log.warn("The dropped file {} is left unread", file.filename(), exception);
+                failed.add(file.filename());
+            }
+        }
+        mailboxRepository.save(mailbox.toBuilder().lastUid(lastUid).lastPolledDate(timeProvider.now()).build());
+        return new MailImportResultDto(imported, alreadyKnown, List.copyOf(failed));
     }
 
     /** The same email always gets the same id: from the Message-Id, without one from the whole content of the file. */

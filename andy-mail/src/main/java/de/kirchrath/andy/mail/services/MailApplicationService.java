@@ -4,6 +4,10 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import de.kirchrath.andy.mail.dto.LifeAreaDto;
+import de.kirchrath.andy.mail.dto.MailImportResultDto;
+import de.kirchrath.andy.mail.dto.UploadedMailFileDto;
+
 @Service
 public class MailApplicationService {
 
@@ -27,5 +31,9 @@ public class MailApplicationService {
 
     public void pollDirectory(String name) {
         mailDomainService.pollDirectory(name);
+    }
+
+    public MailImportResultDto importFiles(List<UploadedMailFileDto> files, LifeAreaDto area) {
+        return mailDomainService.importFiles(files, area);
     }
 }
