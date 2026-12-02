@@ -51,6 +51,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project` (`<service>/AGENTS.md`) | Datenmodell und Besonderheiten des jeweiligen Services |
 | `<service>/README.md` | Zweck, Konfiguration, API und Betrieb des Services |
 | [TENANCY.md](TENANCY.md) | Entwurf zu Mandantenfähigkeit (Andy als Service für Dritte); **nur bei Fragen dazu lesen** |
+| [ASK.md](ASK.md) | Entwurf „Fragen an Andy“ (neuer Service `andy-ask`, KI beantwortet Fragen mit den vorhandenen Daten); **nur bei Fragen dazu lesen** |
 | [LOCAL.md](LOCAL.md) | Entwurf zur lokalen Ausgabe (Andy als Desktop-Paket ohne Server); **nur bei Fragen dazu lesen** |
 
 ### Backends und ihr Zweck
