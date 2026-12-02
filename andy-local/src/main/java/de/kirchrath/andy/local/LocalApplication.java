@@ -39,18 +39,24 @@ public final class LocalApplication {
         var only = services(options);
 
         Files.createDirectories(data);
+        var postgresDirectory = data.resolve("postgres");
+        var password = DatabasePassword.load(data.resolve("postgres.password"));
+        DatabasePassword.allowStart(postgresDirectory);
         var postgres = EmbeddedPostgres.builder()
-                .setDataDirectory(data.resolve("postgres"))
+                .setDataDirectory(postgresDirectory)
                 .setCleanDataDirectory(false)
                 .setPort(0)
                 .start();
+        try (var connection = postgres.getPostgresDatabase().getConnection()) {
+            DatabasePassword.secure(connection, postgresDirectory, password);
+        }
         System.out.println("Andy local: token " + token);
 
         var started = new LinkedHashMap<String, Integer>();
         for (var service : only) {
             var port = freePort();
             started.put(service, port);
-            var arguments = arguments(service, port, token, postgres.getJdbcUrl("postgres", "postgres"));
+            var arguments = arguments(service, port, token, postgres.getJdbcUrl(DatabasePassword.user(), "postgres"), password);
             System.out.println("Andy local: starting andy-" + service + " on port " + port);
             ServiceLauncher.start(new File(services.toFile(), "andy-" + service + ".jar"), arguments.toArray(String[]::new));
         }
@@ -68,7 +74,7 @@ public final class LocalApplication {
         return options.containsKey("only") ? List.of(options.get("only").split(",")) : SERVICES;
     }
 
-    static List<String> arguments(String service, int port, String token, String jdbcUrl) {
+    static List<String> arguments(String service, int port, String token, String jdbcUrl, String databasePassword) {
         var arguments = new ArrayList<String>();
         arguments.add("--server.port=" + port);
         arguments.add("--server.address=127.0.0.1");
@@ -77,8 +83,8 @@ public final class LocalApplication {
         // Spring Boot would start Kafka listeners for the event handlers and wait for a broker; the event bus runs in the process.
         arguments.add("--spring.autoconfigure.exclude=org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration");
         arguments.add("--spring.datasource.url=" + jdbcUrl + (jdbcUrl.contains("?") ? "&" : "?") + "currentSchema=andy_" + service);
-        arguments.add("--spring.datasource.username=postgres");
-        arguments.add("--spring.datasource.password=postgres");
+        arguments.add("--spring.datasource.username=" + DatabasePassword.user());
+        arguments.add("--spring.datasource.password=" + databasePassword);
         return arguments;
     }
 
