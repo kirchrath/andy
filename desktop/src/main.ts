@@ -67,6 +67,9 @@ function createWindow(address: string, token: string): BrowserWindow {
 }
 
 async function start(): Promise<void> {
+  // The name of the application (menus, notifications) is Andy; the data stays where it is (the folder is named after the package).
+  app.setPath('userData', app.getPath('userData'));
+  app.setName('Andy');
   if (!app.requestSingleInstanceLock()) {
     app.quit();
     return;
