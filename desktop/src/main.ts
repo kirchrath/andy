@@ -33,7 +33,7 @@ function createWindow(address: string, token: string): BrowserWindow {
     height: 860,
     title: 'Andy',
     webPreferences: {
-      preload: join(import.meta.dirname, 'preload.js'),
+      preload: join(import.meta.dirname, 'preload.cjs'),
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
