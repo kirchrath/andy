@@ -8,6 +8,7 @@ import de.kirchrath.andy.ask.converter.ElementSnapshot;
 import de.kirchrath.andy.ask.converter.ElementSnapshotConverter;
 import de.kirchrath.andy.ask.data.repository.AskElementRepository;
 import de.kirchrath.andy.ask.dto.alert.AlertEventDto;
+import de.kirchrath.andy.ask.dto.shopping.ShoppingItemEventDto;
 import de.kirchrath.andy.ask.dto.appointment.AppointmentEventDto;
 import de.kirchrath.andy.ask.dto.note.NoteEventDto;
 import de.kirchrath.andy.ask.dto.project.ProjectEventDto;
@@ -50,6 +51,10 @@ public class AskProjectionDomainService {
 
     public void process(AlertEventDto event) {
         apply(converter.fromAlert(event));
+    }
+
+    public void process(ShoppingItemEventDto event) {
+        apply(converter.fromShoppingItem(event));
     }
 
     public void process(ProjectEventDto event) {

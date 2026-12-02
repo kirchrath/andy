@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.platform.events.EventHandler;
 import de.kirchrath.andy.ask.dto.alert.AlertEventDto;
+import de.kirchrath.andy.ask.dto.shopping.ShoppingItemEventDto;
 import de.kirchrath.andy.ask.dto.appointment.AppointmentEventDto;
 import de.kirchrath.andy.ask.dto.note.NoteEventDto;
 import de.kirchrath.andy.ask.dto.project.ProjectEventDto;
@@ -46,6 +47,13 @@ public class ElementEventHandler {
             topics = "${app.kafka.topics.alert}",
             properties = "spring.json.value.default.type=${app.kafka.value-types.alert}")
     public void handle(AlertEventDto event) {
+        askProjectionApplicationService.process(event);
+    }
+
+    @EventHandler(
+            topics = "${app.kafka.topics.shopping-item}",
+            properties = "spring.json.value.default.type=${app.kafka.value-types.shopping-item}")
+    public void handle(ShoppingItemEventDto event) {
         askProjectionApplicationService.process(event);
     }
 

@@ -53,6 +53,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | [TENANCY.md](TENANCY.md) | Entwurf zu Mandantenfähigkeit (Andy als Service für Dritte); **nur bei Fragen dazu lesen** |
 | [ASK.md](ASK.md) | Entwurf „Fragen an Andy“ (neuer Service `andy-ask`, KI beantwortet Fragen mit den vorhandenen Daten); **nur bei Fragen dazu lesen** |
 | [FINANCE.md](FINANCE.md) | Plan „Finanzen & Verträge“ (`andy-invoice`, `andy-contract`); **nur bei Fragen dazu lesen** |
+| [SHOPPING.md](SHOPPING.md) | Plan „Einkauf & Haushalt“ (`andy-shopping`, Einkaufsliste); **nur bei Fragen dazu lesen** |
 | [LOCAL.md](LOCAL.md) | Entwurf zur lokalen Ausgabe (Andy als Desktop-Paket ohne Server); **nur bei Fragen dazu lesen** |
 
 ### Backends und ihr Zweck
@@ -66,10 +67,11 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | `andy-appointment` | **Termine:** verarbeitet die Termin-Events von `andy-core` (`andy_core_appointment`); bearbeiten, absagen, wiederherstellen; Listen nach Zeitraum und Monat; veröffentlicht jede Änderung auf `andy_appointment_appointment`. | [andy-appointment/README.md](andy-appointment/README.md) |
 | `andy-project` | **Projekte:** Sammler je Lebensbereich (Status vorgeschlagen/aktiv/archiviert/abgelehnt); legt Projekte manuell an, bestätigt oder lehnt Vorschläge der KI ab und veröffentlicht jede Änderung auf `andy_project_project`; liest Vorschläge von `andy_core_project`. | [andy-project/README.md](andy-project/README.md) |
 | `andy-kafka` | **Quelle Kafka:** liest die `dlt`-Topics fremder Kafka-Cluster (mehrere, je Cluster ein Lebensbereich, im Frontend ein-/ausschaltbar) und veröffentlicht jede Nachricht auf `andy_kafka_alert`; `andy-alert` legt daraus **direkt** (ohne `andy-core`) Warnungen an. | [andy-kafka/README.md](andy-kafka/README.md) |
-| `andy-graph` | **Graph:** liest die Events der Element-Services und von `andy-project` und hält daraus einen Graphen (Knoten: Aufgaben, Notizen, Termine, Warnungen, Rechnungen, Verträge, Projekte, Tags und Tage je Lebensbereich; Kanten: Projekt, Tag, Tag des Datums); `GET /graph` mit Filtern und Knotenlimit; veröffentlicht nichts. | [andy-graph/README.md](andy-graph/README.md) |
+| `andy-graph` | **Graph:** liest die Events der Element-Services und von `andy-project` und hält daraus einen Graphen (Knoten: Aufgaben, Notizen, Termine, Warnungen, Rechnungen, Verträge, Einkaufsartikel, Projekte, Tags und Tage je Lebensbereich; Kanten: Projekt, Tag, Tag des Datums); `GET /graph` mit Filtern und Knotenlimit; veröffentlicht nichts. | [andy-graph/README.md](andy-graph/README.md) |
 | `andy-ask` | **Fragen an Andy:** liest die Events der Element-Services und von `andy-project` in ein Lesemodell und beantwortet Fragen zu genau einem Lebensbereich mit dem KI-Anbieter dieses Bereichs (Werkzeug-Aufrufe der KI über das Lesemodell, höchstens 8 je Frage, Antwort als Server-Sent Events); schlägt Änderungen nur vor, schreibt selbst nie; veröffentlicht nichts. Plan: [ASK.md](ASK.md). | [andy-ask/README.md](andy-ask/README.md) |
 | `andy-invoice` | **Rechnungen:** verarbeitet die Rechnungs-Events von `andy-core` (`andy_core_invoice`); Status offen/bezahlt/storniert, alle Felder bearbeitbar; veröffentlicht jede Änderung auf `andy_invoice_invoice`. Plan: [FINANCE.md](FINANCE.md). | [andy-invoice/README.md](andy-invoice/README.md) |
 | `andy-contract` | **Verträge:** verarbeitet die Vertrags-Events von `andy-core` (`andy_core_contract`); Status aktiv/gekündigt/beendet, alle Felder bearbeitbar, Kündigungsfristen; veröffentlicht jede Änderung auf `andy_contract_contract`. Plan: [FINANCE.md](FINANCE.md). | [andy-contract/README.md](andy-contract/README.md) |
+| `andy-shopping` | **Einkaufsliste:** verarbeitet die Artikel-Events von `andy-core` (`andy_core_shopping_item`) und manuell eingegebene Artikel; eine Liste je Lebensbereich, Status offen/gekauft/entfernt, gleiche offene Artikel werden zusammengeführt (Menge addiert); veröffentlicht jede Änderung auf `andy_shopping_item`. | [andy-shopping/README.md](andy-shopping/README.md) |
 | `desktop` | **Hülle der lokalen Ausgabe (Electron), gebaut mit `./build-desktop.sh`:** startet `andy-local`, Fenster mit Token, Tray, Benachrichtigungen, Geheimnisse im Schlüsselbund; kein Backend. | [desktop/README.md](desktop/README.md) |
 | `andy-local` | **Lokale Ausgabe:** startet alle Services in einem Prozess (je Service ein Class Loader) mit eingebettetem PostgreSQL und einem Port (Gateway, 7090); kein Image. | [andy-local/README.md](andy-local/README.md) |
 | `andy-platform` | **Bibliothek, kein Service:** gemeinsame Bausteine von Server- und lokaler Ausgabe (Modus, Ereignisbus, Authentifizierung); kein Port, kein Image. | [andy-platform/README.md](andy-platform/README.md) |
@@ -287,6 +289,7 @@ Ports für Backends werden **ab 7080 fortlaufend** vergeben (7080 ist durch Keyc
 | `andy-ask` | 7091 | `/api/andy-ask` |
 | `andy-invoice` | 7092 | `/api/andy-invoice` |
 | `andy-contract` | 7093 | `/api/andy-contract` |
+| `andy-shopping` | 7094 | `/api/andy-shopping` |
 | `andy-local` (Gateway der lokalen Ausgabe) | 7090 | `/api/andy-<service>` (ein Port für alle Services) |
 | _nächstes Backend_ | 7090 | `/api/<backend-name>` |
 
@@ -331,6 +334,7 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ├── andy-ask/        # Fragen an Andy: Lesemodell der Elemente, KI mit Werkzeugen, Antwort per SSE, Port 7091
 ├── andy-invoice/    # Rechnungen: verarbeitet Rechnungs-Events von andy-core, Port 7092
 ├── andy-contract/   # Verträge: verarbeitet Vertrags-Events von andy-core, Port 7093
+├── andy-shopping/   # Einkaufsliste: Artikel aus andy-core und von Hand, Port 7094
 ├── desktop/         # Hülle der lokalen Ausgabe (Electron), startet andy-local
 ├── andy-local/      # Lokale Ausgabe: alle Services in einem Prozess, eingebettetes PostgreSQL, ein Port (7090)
 ├── andy-platform/   # Bibliothek (kein Service): Modus und Schnittstellen, die Server- und lokale Ausgabe gemeinsam haben

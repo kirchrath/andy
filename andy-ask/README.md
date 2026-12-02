@@ -10,11 +10,11 @@ Umgesetzt (alle Stufen aus ASK.md): **Lesemodell**, **Werkzeuge der KI** samt Pr
 ## Lesemodell
 
 ```
-andy_task_task, andy_note_note, andy_appointment_appointment, andy_alert_alert, andy_project_project (Kafka)
+andy_task_task, andy_note_note, andy_appointment_appointment, andy_alert_alert, andy_shopping_item, andy_project_project (Kafka)
    ──► ask_element (Postgres)
 ```
 
-Je aufgenommenem Element eine Zeile (`ask_element`): `kind` (`TASK`, `NOTE`, `APPOINTMENT`, `ALERT`, `PROJECT`), `area`, `title`,
+Je aufgenommenem Element eine Zeile (`ask_element`): `kind` (`TASK`, `NOTE`, `APPOINTMENT`, `ALERT`, `SHOPPING_ITEM`, `PROJECT`), `area`, `title`,
 `body` (Beschreibung, Zusammenfassung, Meldung), `status`, `active` (aktuell: offene Aufgabe, aktive Notiz, geplanter Termin,
 offene oder bestätigte Warnung, aktives Projekt), `due_date` (Aufgabe), `start_date`/`end_date`/`all_day`/`location` (Termin; nach
 `end_date` ist er vorbei), `project_id`, `tags`, `element_version` sowie Anlage- und Änderungszeit. Es zählt nur eine **neuere
@@ -72,3 +72,5 @@ Der Browser kann mit `EventSource` weder POSTen noch einen Authorization-Header 
 Stack: [swarm/andy-ask.yml](../swarm/andy-ask.yml) (nutzt die externen Secrets `andy_core_ai_<bereich>_api_key` von `andy-core` mit), Kafka-Benutzer
 `andy-ask` (`kafka_andy_ask_password`, liest die fünf Element-Topics). Lokal: `andy-local` startet `ask` als letzten Service; das Gateway
 reicht den Antwortstrom ohne Pufferung durch. Der KI-Stub der E2E-Umgebung beantwortet Fragen mit einem Werkzeugaufruf und dann einem Text.
+
+**Einkaufsartikel (`SHOPPING_ITEM`):** Menge, Einheit, Kategorie und Notiz stehen im Text des Elements (`quantity: 2 l; category: Dairy; note: …`); ein entfernter Artikel verschwindet. Vorschläge: `proposeBuyShoppingItem`, `proposeReopenShoppingItem` (`BUY_SHOPPING_ITEM`, `REOPEN_SHOPPING_ITEM`), Projekt per `proposeSetProject`; Tags gibt es für Artikel nicht.

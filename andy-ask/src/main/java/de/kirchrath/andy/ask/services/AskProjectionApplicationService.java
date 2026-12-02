@@ -3,6 +3,7 @@ package de.kirchrath.andy.ask.services;
 import org.springframework.stereotype.Service;
 
 import de.kirchrath.andy.ask.dto.alert.AlertEventDto;
+import de.kirchrath.andy.ask.dto.shopping.ShoppingItemEventDto;
 import de.kirchrath.andy.ask.dto.appointment.AppointmentEventDto;
 import de.kirchrath.andy.ask.dto.note.NoteEventDto;
 import de.kirchrath.andy.ask.dto.project.ProjectEventDto;
@@ -30,6 +31,10 @@ public class AskProjectionApplicationService {
     }
 
     public void process(AlertEventDto event) {
+        askProjectionDomainService.process(event);
+    }
+
+    public void process(ShoppingItemEventDto event) {
         askProjectionDomainService.process(event);
     }
 

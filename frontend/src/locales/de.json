@@ -285,7 +285,8 @@
     "INVOICE": "Rechnung",
     "CONTRACT": "Vertrag",
     "ALERT": "Warnung",
-    "NOTE": "Notiz"
+    "NOTE": "Notiz",
+    "SHOPPING_ITEM": "Einkauf"
   },
   "appointments": {
     "title": "Termine",
@@ -541,6 +542,7 @@
       "ALERT": "Warnungen",
       "INVOICE": "Rechnungen",
       "CONTRACT": "Verträge",
+      "SHOPPING_ITEM": "Einkauf",
       "PROJECT": "Projekte",
       "TAG": "Tags",
       "DAY": "Tage"
@@ -655,6 +657,7 @@
       "NOTE": "Notiz",
       "APPOINTMENT": "Termin",
       "ALERT": "Warnung",
+      "SHOPPING_ITEM": "Einkauf",
       "PROJECT": "Projekt"
     },
     "tool": {
@@ -665,6 +668,8 @@
       "proposeCreate": "Vorschlag: anlegen",
       "proposeCompleteTask": "Vorschlag: erledigen",
       "proposeReopenTask": "Vorschlag: wieder öffnen",
+      "proposeBuyShoppingItem": "Vorschlag: abhaken",
+      "proposeReopenShoppingItem": "Vorschlag: zurück auf die Liste",
       "proposeChangeTags": "Vorschlag: Tags ändern",
       "proposeSetProject": "Vorschlag: Projekt ändern"
     },
@@ -672,6 +677,8 @@
       "CREATE": "Andy schlägt vor, etwas anzulegen:",
       "COMPLETE_TASK": "Andy schlägt vor, diese Aufgabe zu erledigen:",
       "REOPEN_TASK": "Andy schlägt vor, diese Aufgabe wieder zu öffnen:",
+      "BUY_SHOPPING_ITEM": "Andy schlägt vor, diesen Artikel abzuhaken:",
+      "REOPEN_SHOPPING_ITEM": "Andy schlägt vor, diesen Artikel wieder auf die Liste zu setzen:",
       "CHANGE_TAGS": "Andy schlägt vor, Tags zu ändern bei:",
       "SET_PROJECT": "Andy schlägt vor, das Projekt zu ändern bei:",
       "text": "Eingabe",
@@ -835,5 +842,67 @@
     "created": "Angelegt {{date}}",
     "modified": "Geändert {{date}}",
     "cancelledOn": "gekündigt {{date}}"
+  },
+  "shopping": {
+    "lead": "Alles, was du kaufen willst – aus deinen Eingaben erkannt oder direkt hier hinzugefügt.",
+    "addLabel": "Artikel hinzufügen",
+    "nameLabel": "Artikel",
+    "nameMissing": "Bitte gib einen Artikel ein.",
+    "quantityLabel": "Menge",
+    "quantityInvalid": "Bitte gib eine Menge (0 oder mehr) als Zahl ein.",
+    "unitLabel": "Einheit",
+    "categoryLabel": "Kategorie",
+    "areaLabel": "Lebensbereich des Artikels",
+    "add": "Hinzufügen",
+    "count": "{{open}} offen · {{bought}} gekauft",
+    "removeBought": "Gekaufte entfernen",
+    "uncategorized": "Ohne Kategorie",
+    "empty": "Die Liste ist leer. Artikel entstehen aus der Schnelleingabe oder hier.",
+    "buy": "{{name}} als gekauft markieren",
+    "reopen": "{{name}} wieder auf die Liste",
+    "edited": "bearbeitet",
+    "loadError": "Die Einkaufsliste konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "actionFailed": "Das hat nicht geklappt. Versuche es gleich noch einmal.",
+    "liveInterrupted": "Live-Aktualisierung unterbrochen – Andy verbindet sich neu."
+  },
+  "shoppingDetail": {
+    "back": "Einkauf & Haushalt",
+    "version": "Version {{version}}",
+    "changed": "zuletzt geändert",
+    "buy": "Gekauft",
+    "reopen": "Wieder auf die Liste",
+    "remove": "Entfernen",
+    "status": {
+      "OPEN": "Offen",
+      "BOUGHT": "Gekauft",
+      "REMOVED": "Entfernt"
+    },
+    "statusFailed": "Der Status konnte nicht geändert werden. Versuche es gleich noch einmal.",
+    "formLabel": "Artikel bearbeiten",
+    "nameLabel": "Artikel",
+    "nameMissing": "Bitte gib einen Artikel ein.",
+    "quantityLabel": "Menge",
+    "quantityInvalid": "Bitte gib eine Menge (0 oder mehr) als Zahl ein.",
+    "unitLabel": "Einheit",
+    "categoryLabel": "Kategorie",
+    "noteLabel": "Notiz",
+    "save": "Speichern",
+    "discard": "Verwerfen",
+    "conflict": "Der Artikel wurde inzwischen geändert.",
+    "conflictText": "Deine Eingaben sind nicht gespeichert.",
+    "reload": "Neu laden",
+    "invalid": "Andy konnte die Änderungen nicht annehmen. Prüfe die Eingaben und versuche es erneut.",
+    "saveFailed": "Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal.",
+    "notFound": "Artikel nicht gefunden",
+    "notFoundText": "Diesen Artikel gibt es nicht (mehr).",
+    "loadError": "Der Artikel konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "info": "Angaben",
+    "editedHint": "Bearbeitet: Neue Analyse-Ergebnisse überschreiben deine Änderungen nicht mehr.",
+    "uneditedHint": "Neue Analyse-Ergebnisse aktualisieren diesen Artikel, bis du ihn bearbeitest.",
+    "created": "Angelegt {{date}}",
+    "modified": "Geändert {{date}}",
+    "bought": "gekauft {{date}}"
   }
 }

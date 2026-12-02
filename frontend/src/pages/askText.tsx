@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
 import type { AskElementKindDto, AskSourceDto } from '../api';
-import { alertPath, appointmentPath, notePath, projectPath, taskPath } from '../navigation';
+import { alertPath, appointmentPath, notePath, projectPath, shoppingItemPath, taskPath } from '../navigation';
 
 const MARKER = /\[src:([0-9a-fA-F-]{36})]/g;
 const TAG_SEPARATOR = /[,\n]/;
@@ -12,6 +12,7 @@ export const ELEMENT_PATHS: Record<AskElementKindDto, (id: string) => string> = 
   NOTE: notePath,
   APPOINTMENT: appointmentPath,
   ALERT: alertPath,
+  SHOPPING_ITEM: shoppingItemPath,
   PROJECT: projectPath,
 };
 

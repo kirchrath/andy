@@ -183,6 +183,7 @@ components:
           APPOINTMENT: "#/components/schemas/AppointmentEventDto"
           INVOICE: "#/components/schemas/InvoiceEventDto"
           CONTRACT: "#/components/schemas/ContractEventDto"
+          SHOPPING_ITEM: "#/components/schemas/ShoppingItemEventDto"
           NOTE: "#/components/schemas/NoteEventDto"
       oneOf:
       - $ref: "#/components/schemas/TaskEventDto"
@@ -190,6 +191,7 @@ components:
       - $ref: "#/components/schemas/AppointmentEventDto"
       - $ref: "#/components/schemas/InvoiceEventDto"
       - $ref: "#/components/schemas/ContractEventDto"
+      - $ref: "#/components/schemas/ShoppingItemEventDto"
       - $ref: "#/components/schemas/NoteEventDto"
       properties:
         type:
@@ -302,6 +304,44 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         data:
           $ref: "#/components/schemas/NoteEventDataDto"
+      required:
+      - area
+      - audit
+      - data
+      - id
+    ShoppingItemEventDataDto:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        quantity:
+          type: number
+        unit:
+          type: string
+        category:
+          type: string
+        note:
+          type: string
+      required:
+      - name
+    ShoppingItemEventDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        data:
+          $ref: "#/components/schemas/ShoppingItemEventDataDto"
       required:
       - area
       - audit

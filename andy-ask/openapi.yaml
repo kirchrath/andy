@@ -100,6 +100,8 @@ components:
           - CREATE
           - COMPLETE_TASK
           - REOPEN_TASK
+          - BUY_SHOPPING_ITEM
+          - REOPEN_SHOPPING_ITEM
           - CHANGE_TAGS
           - SET_PROJECT
         text:
@@ -114,6 +116,7 @@ components:
           - NOTE
           - APPOINTMENT
           - ALERT
+          - SHOPPING_ITEM
           - PROJECT
         elementTitle:
           type: string
@@ -152,6 +155,7 @@ components:
           - NOTE
           - APPOINTMENT
           - ALERT
+          - SHOPPING_ITEM
           - PROJECT
         title:
           type: string

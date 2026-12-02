@@ -11,6 +11,8 @@ export * from './ClusterListStore';
 export * from './ContractListStore';
 export * from './ContractNotificationStore';
 export * from './ContractStore';
+export * from './ShoppingItemStore';
+export * from './ShoppingListStore';
 export * from './createRootStore';
 export * from './DueTaskStore';
 export * from './EmailImportStore';

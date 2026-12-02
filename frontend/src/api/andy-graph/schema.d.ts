@@ -46,7 +46,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "TASK" | "NOTE" | "APPOINTMENT" | "ALERT" | "INVOICE" | "CONTRACT" | "PROJECT" | "TAG" | "DAY";
+            kind: "TASK" | "NOTE" | "APPOINTMENT" | "ALERT" | "INVOICE" | "CONTRACT" | "SHOPPING_ITEM" | "PROJECT" | "TAG" | "DAY";
             /** @enum {string} */
             area: "PERSONAL" | "WORK";
             label: string;
@@ -68,7 +68,7 @@ export interface operations {
         parameters: {
             query?: {
                 area?: ("PERSONAL" | "WORK")[];
-                kind?: ("TASK" | "NOTE" | "APPOINTMENT" | "ALERT" | "INVOICE" | "CONTRACT" | "PROJECT" | "TAG" | "DAY")[];
+                kind?: ("TASK" | "NOTE" | "APPOINTMENT" | "ALERT" | "INVOICE" | "CONTRACT" | "SHOPPING_ITEM" | "PROJECT" | "TAG" | "DAY")[];
                 project?: string;
                 tag?: string;
                 from?: string;

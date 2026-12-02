@@ -49,7 +49,7 @@ java -jar andy-local/target/andy-local-0.0.1-SNAPSHOT.jar \
 | `--frontend` | Ordner der gebauten Oberfläche | keiner (nur API) |
 | `--token` | Token dieses Starts | zufällig, im Log |
 | `--port` | Port des Gateways | `7090` |
-| `--only=a,b` | nur diese Services (Reihenfolge wie angegeben) | alle: core, task, alert, note, appointment, project, mail, kafka, graph, ask, invoice, contract |
+| `--only=a,b` | nur diese Services (Reihenfolge wie angegeben) | alle: core, task, alert, note, appointment, project, mail, kafka, graph, ask, invoice, contract, shopping |
 
 Ein fehlgeschlagener Start eines Services beendet den Prozess nicht von selbst (die schon laufenden Services halten ihn am Leben);
 die Hülle (Stufe 4) überwacht den Prozess und beendet ihn.

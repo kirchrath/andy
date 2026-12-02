@@ -243,6 +243,46 @@ class AskToolsTest {
     }
 
     @Test
+    void givenItemsToBuy_whenProposingToBuyOrReopen_thenOnlyTheMatchingStateIsAccepted() {
+        // given
+        var open = exists(ElementKindDto.SHOPPING_ITEM, "Milk", true);
+        var bought = exists(ElementKindDto.SHOPPING_ITEM, "Bread", false);
+        var task = exists(ElementKindDto.TASK, "Pay", true);
+
+        // when
+        var buy = tools.proposeBuyShoppingItem(open.id().toString());
+        var buyBought = tools.proposeBuyShoppingItem(bought.id().toString());
+        var reopen = tools.proposeReopenShoppingItem(bought.id().toString());
+        var reopenOpen = tools.proposeReopenShoppingItem(open.id().toString());
+        var notAnItem = tools.proposeBuyShoppingItem(task.id().toString());
+        var missing = tools.proposeReopenShoppingItem(UUID.randomUUID().toString());
+
+        // then
+        assertThat(proposals()).containsExactly(
+                new AskProposalDto(AskProposalTypeDto.BUY_SHOPPING_ITEM, null, open.id(), ElementKindDto.SHOPPING_ITEM, "Milk", null, null, null, null),
+                new AskProposalDto(AskProposalTypeDto.REOPEN_SHOPPING_ITEM, null, bought.id(), ElementKindDto.SHOPPING_ITEM, "Bread", null, null, null, null));
+        assertThat(buy).isNotNull();
+        assertThat(reopen).isNotNull();
+        assertThat(((Map<?, ?>) buyBought).get("error")).isEqualTo("The item is not on the list any more");
+        assertThat(((Map<?, ?>) reopenOpen).get("error")).isEqualTo("The item is still on the list");
+        assertThat(((Map<?, ?>) notAnItem).get("error")).isEqualTo("No item to buy with this id in this life area");
+        assertThat(((Map<?, ?>) missing).get("error")).isEqualTo("No item to buy with this id in this life area");
+    }
+
+    @Test
+    void givenAnItemToBuy_whenProposingToChangeTags_thenItHasNoTags() {
+        // given
+        var item = exists(ElementKindDto.SHOPPING_ITEM, "Milk", true);
+
+        // when
+        var result = tools.proposeChangeTags(item.id().toString(), List.of("x"), null);
+
+        // then
+        assertThat(((Map<?, ?>) result).get("error")).isEqualTo("Nothing to change (projects and items to buy have no tags)");
+        assertThat(proposals()).isEmpty();
+    }
+
+    @Test
     void givenElements_whenProposingToChangeTags_thenTheCardNamesTheTagsToAddAndToRemove() {
         // given
         var note = exists(ElementKindDto.NOTE, "Idea", true);
@@ -300,7 +340,8 @@ class AskToolsTest {
         // then
         assertThat(callbacks).extracting(callback -> callback.getToolDefinition().name()).containsExactlyInAnyOrder(
                 "searchElements", "countElements", "getElement", "listTags", "proposeCreate", "proposeCompleteTask",
-                "proposeReopenTask", "proposeChangeTags", "proposeSetProject");
+                "proposeReopenTask", "proposeBuyShoppingItem", "proposeReopenShoppingItem", "proposeChangeTags",
+                "proposeSetProject");
         assertThat(callbacks).extracting(ToolCallback::getToolDefinition)
                 .allSatisfy(definition -> assertThat(definition.inputSchema().toLowerCase()).doesNotContain("area"));
     }

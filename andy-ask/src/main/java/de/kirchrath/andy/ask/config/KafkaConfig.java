@@ -75,6 +75,7 @@ public class KafkaConfig extends RetryTopicConfigurationSupport {
                 topicProperties.note(), topicProperties.noteRetry(),
                 topicProperties.appointment(), topicProperties.appointmentRetry(),
                 topicProperties.alert(), topicProperties.alertRetry(),
+                topicProperties.shoppingItem(), topicProperties.shoppingItemRetry(),
                 topicProperties.project(), topicProperties.projectRetry()).get(topic);
     }
 
@@ -97,6 +98,12 @@ public class KafkaConfig extends RetryTopicConfigurationSupport {
     @Bean
     RetryTopicConfiguration alertRetryTopic(ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
         return retryTopic(topicProperties.alert(), producerFactory, retryProperties);
+    }
+
+    @Bean
+    RetryTopicConfiguration shoppingItemRetryTopic(
+            ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
+        return retryTopic(topicProperties.shoppingItem(), producerFactory, retryProperties);
     }
 
     @Bean

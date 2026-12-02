@@ -60,6 +60,7 @@ class ElementEventIntegrationTest {
         var note = UUID.randomUUID();
         var appointment = UUID.randomUUID();
         var alert = UUID.randomUUID();
+        var shoppingItem = UUID.randomUUID();
         var project = UUID.randomUUID();
 
         // when
@@ -73,6 +74,10 @@ class ElementEventIntegrationTest {
                 {"id": "%s", "audit": {"createdDate": "2026-11-20T10:00:00Z", "lastModifiedDate": "2026-11-20T10:00:00Z",
                  "version": 0}, "data": {"area": "WORK", "title": "Alert", "status": "OPEN", "tags": []}}"""
                 .formatted(alert));
+        send("andy_shopping_item", shoppingItem, """
+                {"id": "%s", "audit": {"createdDate": "2026-11-20T10:00:00Z", "lastModifiedDate": "2026-11-20T10:00:00Z",
+                 "version": 0}, "data": {"area": "WORK", "name": "Milk", "status": "OPEN", "source": "CORE",
+                 "edited": false}}""".formatted(shoppingItem));
         send("andy_project_project", project, """
                 {"id": "%s", "audit": {"createdDate": "2026-11-20T10:00:00Z", "lastModifiedDate": "2026-11-20T10:00:00Z",
                  "version": 0}, "data": {"area": "WORK", "name": "Project", "status": "ACTIVE"}}""".formatted(project));
@@ -83,6 +88,7 @@ class ElementEventIntegrationTest {
             assertThat(nodes.findById(note)).get().extracting("kind").isEqualTo(ElementKind.NOTE);
             assertThat(nodes.findById(appointment)).get().extracting("kind").isEqualTo(ElementKind.APPOINTMENT);
             assertThat(nodes.findById(alert)).get().extracting("kind").isEqualTo(ElementKind.ALERT);
+            assertThat(nodes.findById(shoppingItem)).get().extracting("kind").isEqualTo(ElementKind.SHOPPING_ITEM);
             assertThat(nodes.findById(project)).get().extracting("kind").isEqualTo(ElementKind.PROJECT);
         });
     }

@@ -89,6 +89,8 @@ app:
       appointment-retry: andy_ask_appointment_retry
       alert: andy_alert_alert
       alert-retry: andy_ask_alert_retry
+      shopping-item: andy_shopping_item
+      shopping-item-retry: andy_ask_shopping_item_retry
       project: andy_project_project
       project-retry: andy_ask_project_retry
       dlt: andy_ask_dlt
@@ -100,4 +102,5 @@ app:
       note: de.kirchrath.andy.ask.dto.note.NoteEventDto
       appointment: de.kirchrath.andy.ask.dto.appointment.AppointmentEventDto
       alert: de.kirchrath.andy.ask.dto.alert.AlertEventDto
+      shopping-item: de.kirchrath.andy.ask.dto.shopping.ShoppingItemEventDto
       project: de.kirchrath.andy.ask.dto.project.ProjectEventDto

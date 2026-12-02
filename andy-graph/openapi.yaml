@@ -41,6 +41,7 @@ paths:
             - ALERT
             - INVOICE
             - CONTRACT
+            - SHOPPING_ITEM
             - PROJECT
             - TAG
             - DAY
@@ -154,6 +155,7 @@ components:
           - ALERT
           - INVOICE
           - CONTRACT
+          - SHOPPING_ITEM
           - PROJECT
           - TAG
           - DAY

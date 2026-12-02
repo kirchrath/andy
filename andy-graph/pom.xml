@@ -327,6 +327,31 @@
                         </configuration>
                     </execution>
                     <execution>
+                        <id>andy-shopping-events</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <inputSpec>${project.basedir}/src/main/resources/kafka-api/andy-shopping.yaml</inputSpec>
+                            <generatorName>spring</generatorName>
+                            <modelPackage>de.kirchrath.andy.graph.dto.shopping</modelPackage>
+                            <generateApis>false</generateApis>
+                            <generateApiTests>false</generateApiTests>
+                            <generateApiDocumentation>false</generateApiDocumentation>
+                            <generateModelTests>false</generateModelTests>
+                            <generateModelDocumentation>false</generateModelDocumentation>
+                            <generateSupportingFiles>false</generateSupportingFiles>
+                            <modelsToGenerate>ShoppingItemDataDto,ShoppingItemEventDto,ShoppingItemSourceDto,ShoppingItemStatusDto,AuditDto,LifeAreaDto</modelsToGenerate>
+                            <configOptions>
+                                <useSpringBoot3>true</useSpringBoot3>
+                                <openApiNullable>false</openApiNullable>
+                                <hideGenerationTimestamp>true</hideGenerationTimestamp>
+                                <documentationProvider>none</documentationProvider>
+                                <annotationLibrary>none</annotationLibrary>
+                            </configOptions>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>andy-project-events</id>
                         <goals>
                             <goal>generate</goal>

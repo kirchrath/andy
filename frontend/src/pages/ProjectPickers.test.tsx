@@ -106,6 +106,18 @@ describe('project filter and mark of the lists', () => {
     });
   });
 
+  it('that the filter of the shopping list should result into a reload for the project', async () => {
+    // given
+    const fakes = fakeRootStore(undefined, { projectList: PROJECTS });
+
+    // when
+    await renderApp('/shopping', { rootStore: fakes.rootStore });
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Projekt' }), 'Move');
+
+    // then
+    expect(fakes.andyShopping.GET).toHaveBeenCalledWith('/shopping-items', { params: { query: { project: 'move' } } });
+  });
+
   it('that the filter of the invoices should result into a reload for the project', async () => {
     // given
     const fakes = fakeRootStore(undefined, { projectList: PROJECTS });

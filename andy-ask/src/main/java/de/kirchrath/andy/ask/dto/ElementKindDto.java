@@ -5,5 +5,6 @@ public enum ElementKindDto {
     NOTE,
     APPOINTMENT,
     ALERT,
+    SHOPPING_ITEM,
     PROJECT
 }

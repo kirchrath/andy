@@ -112,6 +112,24 @@ class AskProjectionIntegrationTest {
     }
 
     @Test
+    void givenAnItemToBuy_whenItIsRemoved_thenItIsGone() {
+        // given
+        var item = UUID.randomUUID();
+
+        // when
+        service.process(events.shoppingItem(item, 0, "PERSONAL", "Milk", "OPEN", "2", "l", "Dairy", null));
+
+        // then
+        assertThat(elements.findById(item).orElseThrow().kind()).isEqualTo(ElementKind.SHOPPING_ITEM);
+
+        // when
+        service.process(events.shoppingItem(item, 1, "PERSONAL", "Milk", "REMOVED", "2", "l", "Dairy", null));
+
+        // then
+        assertThat(elements.findById(item)).isEmpty();
+    }
+
+    @Test
     void givenAProject_whenItIsRejected_thenItIsRemovedButItsElementsStay() {
         // given
         var project = UUID.randomUUID();

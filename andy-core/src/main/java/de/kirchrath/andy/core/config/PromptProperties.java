@@ -11,6 +11,7 @@ public record PromptProperties(
         Resource appointment,
         Resource invoice,
         Resource contract,
+        Resource shoppingItem,
         Resource note,
         Resource project) {
 }

@@ -5,11 +5,11 @@ Konventionen, Tech-Stack und Betrieb stehen in [AGENTS.md](../AGENTS.md).
 
 ## Zweck
 
-Stellt alle Daten als Graph dar: Aufgaben, Notizen, Termine, Warnungen, Rechnungen, Verträge und Projekte sind **Knoten**; **Tags** und **Tage**
+Stellt alle Daten als Graph dar: Aufgaben, Notizen, Termine, Warnungen, Rechnungen, Verträge, Einkaufsartikel und Projekte sind **Knoten**; **Tags** und **Tage**
 verbinden sie als Hubs. Der Service liest nur Events und veröffentlicht nichts.
 
 ```
-andy_task_task, andy_note_note, andy_appointment_appointment, andy_alert_alert, andy_invoice_invoice, andy_contract_contract, andy_project_project (Kafka)
+andy_task_task, andy_note_note, andy_appointment_appointment, andy_alert_alert, andy_invoice_invoice, andy_contract_contract, andy_shopping_item, andy_project_project (Kafka)
    ──► graph_node, graph_edge (Postgres) ──► GET /graph
 ```
 
@@ -23,6 +23,7 @@ andy_task_task, andy_note_note, andy_appointment_appointment, andy_alert_alert, 
 | `ALERT` | ID der Warnung | Titel | offen oder bestätigt | Tag der Anlage |
 | `INVOICE` | ID der Rechnung | Aussteller | offen | Fälligkeitstag (ohne Fälligkeit kein Tag) |
 | `CONTRACT` | ID des Vertrags | Bezeichnung | aktiv | Tag der Kündigungsfrist (ohne Frist kein Tag) |
+| `SHOPPING_ITEM` | ID des Artikels | Name | offen (Kategorie und Tags gibt es nicht) | Tag der Anlage; ein entfernter Artikel verschwindet aus dem Graphen |
 | `PROJECT` | ID des Projekts | Name | aktiv | – |
 | `TAG` | aus Bereich und Tag abgeleitet | Tag | – | – |
 | `DAY` | aus Bereich und Datum abgeleitet | Datum (`yyyy-mm-dd`) | – | das Datum |

@@ -78,14 +78,14 @@ public class AskTools implements AskToolSet {
     }
 
     @Tool(description = """
-            Searches the elements (tasks, notes, appointments, alerts, projects) of the life area. All parameters are optional. \
+            Searches the elements (tasks, notes, appointments, alerts, items to buy, projects) of the life area. All parameters are optional. \
             Without includeHistory only current elements are returned (open tasks, active notes, appointments that are not over, \
-            open alerts, active projects). from/to (yyyy-MM-dd, both inclusive) filter by the due date of a task, the time span \
-            of an appointment and the creation date of a note or alert; elements without such a date do not match. text: all \
+            open alerts, items still to buy, active projects). from/to (yyyy-MM-dd, both inclusive) filter by the due date of a task, the time span \
+            of an appointment and the creation date of a note, alert or item to buy; elements without such a date do not match. text: all \
             words must occur in the title, text or a tag. sort: CHANGED_DESC (default), DATE_ASC or DATE_DESC. Returns the \
             total number of matches and the first hits with a shortened text.""")
     public Object searchElements(
-            @ToolParam(required = false, description = "TASK, NOTE, APPOINTMENT, ALERT, PROJECT; empty for all") List<ElementKindDto> kinds,
+            @ToolParam(required = false, description = "TASK, NOTE, APPOINTMENT, ALERT, SHOPPING_ITEM, PROJECT; empty for all") List<ElementKindDto> kinds,
             @ToolParam(required = false, description = "Keywords, separated by spaces") String text,
             @ToolParam(required = false, description = "A tag") String tag,
             @ToolParam(required = false, description = "Id of a project: its elements and the project itself") String projectId,
@@ -103,7 +103,7 @@ public class AskTools implements AskToolSet {
 
     @Tool(description = "Counts the elements of the life area per kind with the same filters as searchElements. Use it for \"how many\".")
     public Object countElements(
-            @ToolParam(required = false, description = "TASK, NOTE, APPOINTMENT, ALERT, PROJECT; empty for all") List<ElementKindDto> kinds,
+            @ToolParam(required = false, description = "TASK, NOTE, APPOINTMENT, ALERT, SHOPPING_ITEM, PROJECT; empty for all") List<ElementKindDto> kinds,
             @ToolParam(required = false, description = "Keywords, separated by spaces") String text,
             @ToolParam(required = false, description = "A tag") String tag,
             @ToolParam(required = false, description = "Id of a project") String projectId,
@@ -137,7 +137,7 @@ public class AskTools implements AskToolSet {
         });
     }
 
-    @Tool(description = "Proposes to create something new (a task, note or appointment). The user sees the sentence on a card, may "
+    @Tool(description = "Proposes to create something new (a task, note, appointment or items to buy). The user sees the sentence on a card, may "
             + "change it and confirms; nothing is created before. Write one natural sentence as the user would type it, including "
             + "dates, e.g. \"Call the tax adviser by Friday\".")
     public Object proposeCreate(
@@ -179,8 +179,9 @@ public class AskTools implements AskToolSet {
             if (element == null) {
                 return error("No element with this id in this life area");
             }
-            if (add.isEmpty() && remove.isEmpty() || element.kind() == ElementKindDto.PROJECT) {
-                return error("Nothing to change (projects have no tags)");
+            if (add.isEmpty() && remove.isEmpty() || element.kind() == ElementKindDto.PROJECT
+                    || element.kind() == ElementKindDto.SHOPPING_ITEM) {
+                return error("Nothing to change (projects and items to buy have no tags)");
             }
             propose(new AskProposalDto(AskProposalTypeDto.CHANGE_TAGS, null, element.id(), element.kind(), element.title(),
                     add, remove, null, null));
@@ -205,6 +206,30 @@ public class AskTools implements AskToolSet {
             }
             propose(new AskProposalDto(AskProposalTypeDto.SET_PROJECT, null, element.id(), element.kind(), element.title(), null,
                     null, project == null ? null : project.id(), project == null ? null : project.title()));
+            return shown();
+        });
+    }
+
+    @Tool(description = "Proposes to tick off an item to buy that is still on the list. The user confirms on a card; nothing happens before.")
+    public Object proposeBuyShoppingItem(@ToolParam(description = "The id of the item") String itemId) {
+        return changeShoppingItem("proposeBuyShoppingItem", itemId, AskProposalTypeDto.BUY_SHOPPING_ITEM, true);
+    }
+
+    @Tool(description = "Proposes to put a bought item back on the shopping list. The user confirms on a card; nothing happens before.")
+    public Object proposeReopenShoppingItem(@ToolParam(description = "The id of the item") String itemId) {
+        return changeShoppingItem("proposeReopenShoppingItem", itemId, AskProposalTypeDto.REOPEN_SHOPPING_ITEM, false);
+    }
+
+    private Object changeShoppingItem(String tool, String itemId, AskProposalTypeDto type, boolean buy) {
+        return run(tool, Map.of("id", String.valueOf(itemId)), () -> {
+            var element = element(itemId);
+            if (element == null || element.kind() != ElementKindDto.SHOPPING_ITEM) {
+                return error("No item to buy with this id in this life area");
+            }
+            if (buy != element.current()) {
+                return error(buy ? "The item is not on the list any more" : "The item is still on the list");
+            }
+            propose(new AskProposalDto(type, null, element.id(), element.kind(), element.title(), null, null, null, null));
             return shown();
         });
     }

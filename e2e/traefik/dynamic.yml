@@ -12,6 +12,11 @@ http:
       entryPoints: [web]
       middlewares: [andy-contract-strip-prefix]
       service: andy-contract
+    andy-shopping:
+      rule: PathPrefix(`/api/andy-shopping`)
+      entryPoints: [web]
+      middlewares: [andy-shopping-strip-prefix]
+      service: andy-shopping
     andy-invoice:
       rule: PathPrefix(`/api/andy-invoice`)
       entryPoints: [web]
@@ -77,6 +82,9 @@ http:
     andy-contract-strip-prefix:
       stripPrefix:
         prefixes: [/api/andy-contract]
+    andy-shopping-strip-prefix:
+      stripPrefix:
+        prefixes: [/api/andy-shopping]
     andy-invoice-strip-prefix:
       stripPrefix:
         prefixes: [/api/andy-invoice]
@@ -114,6 +122,9 @@ http:
     andy-contract:
       loadBalancer:
         servers: [{ url: http://andy-contract:7093 }]
+    andy-shopping:
+      loadBalancer:
+        servers: [{ url: http://andy-shopping:7094 }]
     andy-invoice:
       loadBalancer:
         servers: [{ url: http://andy-invoice:7092 }]

@@ -8,7 +8,7 @@ import { fakeCytoscape, fakeRootStore, GRAPH, renderApp } from '../test';
 async function renderPage(options: Parameters<typeof fakeRootStore>[1] = {}) {
   const fakes = fakeRootStore(undefined, options);
   const rendered = await renderApp('/graph', { rootStore: fakes.rootStore });
-  await screen.findByText('9 Knoten, 3 Kanten');
+  await screen.findByText('10 Knoten, 3 Kanten');
   return { ...fakes, ...rendered };
 }
 
@@ -22,7 +22,7 @@ describe('GraphPage', () => {
     expect(andyGraph.GET).toHaveBeenCalledWith('/graph', { params: { query: { limit: 1000, all: false } } });
     expect(fakeCytoscape.add).toHaveBeenCalled();
     expect(screen.getByRole('group', { name: 'Anzeigen' })).toBeInTheDocument();
-    expect(within(screen.getByRole('list', { name: 'Legende' })).getAllByRole('listitem')).toHaveLength(9);
+    expect(within(screen.getByRole('list', { name: 'Legende' })).getAllByRole('listitem')).toHaveLength(10);
     expect(screen.getByText('Ein Klick auf einen Knoten zeigt Einzelheiten.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Graph' })).toHaveAttribute('href', '/graph');
   });
@@ -39,7 +39,7 @@ describe('GraphPage', () => {
       expect(andyGraph.GET).toHaveBeenLastCalledWith('/graph', {
         params: {
           query: expect.objectContaining({
-            kind: ['TASK', 'NOTE', 'APPOINTMENT', 'ALERT', 'INVOICE', 'CONTRACT', 'PROJECT', 'TAG'],
+            kind: ['TASK', 'NOTE', 'APPOINTMENT', 'ALERT', 'INVOICE', 'CONTRACT', 'SHOPPING_ITEM', 'PROJECT', 'TAG'],
           }) as unknown,
         },
       });
@@ -150,6 +150,7 @@ describe('GraphPage', () => {
     ['alert-1', '/alerts/alert-1'],
     ['invoice-1', '/finance/invoices/invoice-1'],
     ['contract-1', '/finance/contracts/contract-1'],
+    ['shopping-item-1', '/shopping/shopping-item-1'],
     ['project-1', '/projects/project-1'],
   ])('that the node %s should result into a link to its details', async (id, path) => {
     // given
@@ -246,7 +247,7 @@ describe('GraphPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
 
     // then
-    expect(await screen.findByText('9 Knoten, 3 Kanten')).toBeInTheDocument();
+    expect(await screen.findByText('10 Knoten, 3 Kanten')).toBeInTheDocument();
 
     // when
     fakes.andyGraph.GET.mockClear();
@@ -263,7 +264,7 @@ describe('GraphPage', () => {
 
     // when
     await renderApp('/graph', { rootStore: fakes.rootStore });
-    await screen.findByText('9 Knoten, 3 Kanten');
+    await screen.findByText('10 Knoten, 3 Kanten');
     const tag = screen.getByRole('combobox', { name: 'Tag' });
 
     // then

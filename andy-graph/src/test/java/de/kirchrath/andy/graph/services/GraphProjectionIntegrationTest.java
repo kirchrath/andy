@@ -180,6 +180,35 @@ class GraphProjectionIntegrationTest {
     }
 
     @Test
+    void thatAShoppingItemShouldResultIntoANodeThatDisappearsWhenItIsRemoved() {
+        // given
+        var item = UUID.randomUUID();
+        var project = UUID.randomUUID();
+        service.process(events.project(project, 0, "PERSONAL", "Move", "ACTIVE"));
+
+        // when
+        service.process(events.shoppingItem(item, 0, "PERSONAL", "Milk", "OPEN", project));
+
+        // then
+        assertThat(nodes.findById(item).orElseThrow().kind()).isEqualTo(NodeKind.SHOPPING_ITEM);
+        assertThat(nodes.findById(item).orElseThrow().active()).isTrue();
+        assertThat(edges.findByFromId(item)).hasSize(2);
+
+        // when
+        service.process(events.shoppingItem(item, 1, "PERSONAL", "Milk", "BOUGHT", project));
+
+        // then
+        assertThat(nodes.findById(item).orElseThrow().active()).isFalse();
+
+        // when
+        service.process(events.shoppingItem(item, 2, "PERSONAL", "Milk", "REMOVED", project));
+
+        // then
+        assertThat(nodes.findById(item)).isEmpty();
+        assertThat(edges.findByFromId(item)).isEmpty();
+    }
+
+    @Test
     void thatAProjectShouldResultIntoANodeAndARejectedOneIntoNoNodeAndNoEdges() {
         // given
         var project = UUID.randomUUID();

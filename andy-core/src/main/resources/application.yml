@@ -97,6 +97,7 @@ app:
       appointment: andy_core_appointment
       invoice: andy_core_invoice
       contract: andy_core_contract
+      shopping-item: andy_core_shopping_item
       note: andy_core_note
       mail-email: andy_mail_email
       mail-email-retry: andy_core_email_retry
@@ -129,6 +130,7 @@ app:
     appointment: classpath:prompts/qualification/appointment.st
     invoice: classpath:prompts/qualification/invoice.st
     contract: classpath:prompts/qualification/contract.st
+    shopping-item: classpath:prompts/qualification/shopping-item.st
     note: classpath:prompts/qualification/note.st
     project: classpath:prompts/project.st
   classification:

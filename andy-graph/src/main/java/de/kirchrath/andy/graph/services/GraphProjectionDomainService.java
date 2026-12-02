@@ -21,6 +21,7 @@ import de.kirchrath.andy.graph.dto.alert.AlertEventDto;
 import de.kirchrath.andy.graph.dto.appointment.AppointmentEventDto;
 import de.kirchrath.andy.graph.dto.contract.ContractEventDto;
 import de.kirchrath.andy.graph.dto.invoice.InvoiceEventDto;
+import de.kirchrath.andy.graph.dto.shopping.ShoppingItemEventDto;
 import de.kirchrath.andy.graph.dto.note.NoteEventDto;
 import de.kirchrath.andy.graph.dto.project.ProjectEventDto;
 import de.kirchrath.andy.graph.dto.task.TaskEventDto;
@@ -73,6 +74,10 @@ public class GraphProjectionDomainService {
 
     public void process(ContractEventDto event) {
         apply(converter.fromContract(event));
+    }
+
+    public void process(ShoppingItemEventDto event) {
+        apply(converter.fromShoppingItem(event));
     }
 
     public void process(AlertEventDto event) {

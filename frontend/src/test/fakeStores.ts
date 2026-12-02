@@ -10,8 +10,11 @@ import type {
   AndyAlertClient,
   AndyAppointmentClient,
   AndyContractClient,
+  AndyShoppingClient,
   AndyInvoiceClient,
   ContractDto,
+  ShoppingItemDto,
+  ShoppingItemListDto,
   ContractListDto,
   InvoiceDto,
   InvoiceListDto,
@@ -102,6 +105,22 @@ export const CONTRACT: ContractDto = {
   audit: { createdDate: '2026-11-24T08:12:00Z', lastModifiedDate: '2026-11-26T13:03:00Z', version: 3 },
 };
 
+export const SHOPPING_ITEM: ShoppingItemDto = {
+  data: {
+    area: 'PERSONAL',
+    name: 'Milk',
+    quantity: 2,
+    unit: 'l',
+    category: 'Dairy',
+    note: 'organic',
+    status: 'OPEN',
+    source: 'CORE',
+    sourceId: 'core-item-1',
+    edited: false,
+  },
+  audit: { createdDate: '2026-11-24T08:12:00Z', lastModifiedDate: '2026-11-26T13:03:00Z', version: 3 },
+};
+
 export const ALERT: AlertDto = {
   data: {
     area: 'PERSONAL',
@@ -150,12 +169,18 @@ export function fakeAndyCoreClient(
 }
 
 /** Answers list requests with the list and all other requests with the element (or 404 if it is null). */
-function fakeElementClient<List, Element>(listPath: string, list: List, element: Element | null, tags: string[] = []) {
+function fakeElementClient<List, Element>(
+  listPath: string,
+  list: List,
+  element: Element | null,
+  tags: string[] = [],
+  suggestions = 'tags',
+) {
   const answer = () => (element === null ? respond<Element>(undefined, 404) : respond(element));
   const GET = vi.fn((path: string) => (path === listPath ? respond<List | Element>(list) : answer()));
   const POST = vi.fn(answer);
   const PUT = vi.fn(answer);
-  return { GET, POST, PUT, client: { GET: withTags(GET, `${listPath}/tags`, tags), POST, PUT } };
+  return { GET, POST, PUT, client: { GET: withTags(GET, `${listPath}/${suggestions}`, tags), POST, PUT } };
 }
 
 /**
@@ -178,6 +203,23 @@ export function fakeAndyContractClient(
 ) {
   const fake = fakeElementClient<ContractListDto, ContractDto>('/contracts', list, contract, tags);
   return { ...fake, client: fake.client as unknown as AndyContractClient };
+}
+
+const EMPTY_SHOPPING: ShoppingItemListDto = { items: [], totalCount: 0 };
+
+export function fakeAndyShoppingClient(
+  list: ShoppingItemListDto = EMPTY_SHOPPING,
+  item: ShoppingItemDto | null = SHOPPING_ITEM,
+  categories: string[] = [],
+) {
+  const fake = fakeElementClient<ShoppingItemListDto, ShoppingItemDto>(
+    '/shopping-items',
+    list,
+    item,
+    categories,
+    'categories',
+  );
+  return { ...fake, client: fake.client as unknown as AndyShoppingClient };
 }
 
 export function fakeAndyInvoiceClient(
@@ -317,6 +359,14 @@ export const GRAPH: GraphDto = {
     { id: 'alert-1', kind: 'ALERT', area: 'PERSONAL', label: 'Disk almost full', status: 'OPEN', active: true },
     { id: 'invoice-1', kind: 'INVOICE', area: 'PERSONAL', label: 'Power Ltd', status: 'OPEN', active: true },
     { id: 'contract-1', kind: 'CONTRACT', area: 'PERSONAL', label: 'Mobile plan', status: 'ACTIVE', active: true },
+    {
+      id: 'shopping-item-1',
+      kind: 'SHOPPING_ITEM',
+      area: 'PERSONAL',
+      label: 'Milk',
+      status: 'OPEN',
+      active: true,
+    },
     { id: 'project-1', kind: 'PROJECT', area: 'PERSONAL', label: 'Move', status: 'ACTIVE', active: true },
     { id: 'tag-1', kind: 'TAG', area: 'PERSONAL', label: 'home', active: true },
     { id: 'day-1', kind: 'DAY', area: 'PERSONAL', label: '2026-12-01', active: true, date: '2026-12-01' },
@@ -327,8 +377,8 @@ export const GRAPH: GraphDto = {
     { source: 'appointment-1', target: 'day-1', kind: 'ON_DAY' },
   ],
   truncated: false,
-  matchingElements: 7,
-  shownElements: 7,
+  matchingElements: 8,
+  shownElements: 8,
 };
 
 /** Answers the graph; a result of the shown filters can be given. */
@@ -407,6 +457,9 @@ interface FakeRootStoreOptions {
   contractList?: ContractListDto;
   contract?: ContractDto | null;
   contractTags?: string[];
+  shoppingList?: ShoppingItemListDto;
+  shoppingItem?: ShoppingItemDto | null;
+  shoppingCategories?: string[];
   /** What the browser says about notifications at the start, and what the user answers when asked. */
   notifierPermission?: NotifierPermission;
   notifierAnswer?: NotifierPermission;
@@ -442,6 +495,9 @@ export function fakeRootStore(
     contractList,
     contract,
     contractTags,
+    shoppingList,
+    shoppingItem,
+    shoppingCategories,
     notifierPermission,
     notifierAnswer,
   }: FakeRootStoreOptions = {},
@@ -466,6 +522,8 @@ export function fakeRootStore(
   const invoicePush = fakePushConnector();
   const andyContract = fakeAndyContractClient(contractList, contract, contractTags);
   const contractPush = fakePushConnector();
+  const andyShopping = fakeAndyShoppingClient(shoppingList, shoppingItem, shoppingCategories);
+  const shoppingPush = fakePushConnector();
   const ask = fakeAskStreamer(askEvents);
   const notifier = fakeNotifier(notifierPermission, notifierAnswer);
   return {
@@ -490,6 +548,8 @@ export function fakeRootStore(
       connectAndyInvoicePush: invoicePush.connect,
       andyContractClient: andyContract.client,
       connectAndyContractPush: contractPush.connect,
+      andyShoppingClient: andyShopping.client,
+      connectAndyShoppingPush: shoppingPush.connect,
       askStreamer: ask.streamer,
       notifier: notifier.notifier,
       translate,
@@ -515,6 +575,8 @@ export function fakeRootStore(
     invoicePush,
     andyContract,
     contractPush,
+    andyShopping,
+    shoppingPush,
     notifier,
   };
 }

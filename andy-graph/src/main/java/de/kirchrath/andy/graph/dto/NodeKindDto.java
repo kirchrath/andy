@@ -7,6 +7,7 @@ public enum NodeKindDto {
     ALERT,
     INVOICE,
     CONTRACT,
+    SHOPPING_ITEM,
     PROJECT,
     TAG,
     DAY

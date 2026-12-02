@@ -2,6 +2,7 @@ import {
   CalendarDays,
   FileText,
   Receipt,
+  ShoppingCart,
   Sparkles,
   SquareCheck,
   StickyNote,
@@ -20,6 +21,7 @@ export const ELEMENT_TYPE_ICONS: Record<AndyElementTypeDto, LucideIcon> = {
   APPOINTMENT: CalendarDays,
   INVOICE: Receipt,
   CONTRACT: FileText,
+  SHOPPING_ITEM: ShoppingCart,
   ALERT: TriangleAlert,
   NOTE: StickyNote,
 };
@@ -30,6 +32,7 @@ export const ELEMENT_TYPE_ORDER: readonly AndyElementTypeDto[] = [
   'APPOINTMENT',
   'INVOICE',
   'CONTRACT',
+  'SHOPPING_ITEM',
   'ALERT',
   'NOTE',
 ];

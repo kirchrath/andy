@@ -1,6 +1,7 @@
 package de.kirchrath.andy.ask.converter;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Component;
@@ -10,6 +11,8 @@ import de.kirchrath.andy.ask.data.entity.ElementKind;
 import de.kirchrath.andy.ask.data.entity.LifeArea;
 import de.kirchrath.andy.ask.dto.alert.AlertEventDto;
 import de.kirchrath.andy.ask.dto.alert.AlertStatusDto;
+import de.kirchrath.andy.ask.dto.shopping.ShoppingItemEventDto;
+import de.kirchrath.andy.ask.dto.shopping.ShoppingItemStatusDto;
 import de.kirchrath.andy.ask.dto.appointment.AppointmentEventDto;
 import de.kirchrath.andy.ask.dto.appointment.AppointmentStatusDto;
 import de.kirchrath.andy.ask.dto.note.NoteEventDto;
@@ -64,6 +67,32 @@ public class ElementSnapshotConverter {
                 null, null, null, false, null, data.getProjectId(), tags(data.getTags()),
                 event.getAudit().getVersion(), event.getAudit().getCreatedDate(),
                 event.getAudit().getLastModifiedDate()), false);
+    }
+
+    /**
+     * An item to buy: the amount, the category and the note are given to the model as its text. A removed item is gone, like
+     * the elements of a rejected project.
+     */
+    public ElementSnapshot fromShoppingItem(ShoppingItemEventDto event) {
+        var data = event.getData();
+        var parts = new ArrayList<String>();
+        if (data.getQuantity() != null) {
+            parts.add("quantity: " + data.getQuantity().stripTrailingZeros().toPlainString()
+                    + (data.getUnit() == null ? "" : " " + data.getUnit()));
+        } else if (data.getUnit() != null) {
+            parts.add("unit: " + data.getUnit());
+        }
+        if (data.getCategory() != null) {
+            parts.add("category: " + data.getCategory());
+        }
+        if (data.getNote() != null) {
+            parts.add("note: " + data.getNote());
+        }
+        return new ElementSnapshot(new AskElement(event.getId(), ElementKind.SHOPPING_ITEM, area(data.getArea().name()),
+                data.getName(), parts.isEmpty() ? null : String.join("; ", parts), data.getStatus().name(),
+                data.getStatus() == ShoppingItemStatusDto.OPEN, null, null, null, false, null, data.getProjectId(),
+                List.of(), event.getAudit().getVersion(), event.getAudit().getCreatedDate(),
+                event.getAudit().getLastModifiedDate()), data.getStatus() == ShoppingItemStatusDto.REMOVED);
     }
 
     public ElementSnapshot fromProject(ProjectEventDto event) {

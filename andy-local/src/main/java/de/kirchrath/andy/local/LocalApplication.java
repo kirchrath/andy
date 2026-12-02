@@ -26,7 +26,7 @@ public final class LocalApplication {
 
     /** The services in the order they start. */
     static final List<String> SERVICES =
-            List.of("core", "task", "alert", "note", "appointment", "project", "mail", "kafka", "graph", "ask", "invoice", "contract");
+            List.of("core", "task", "alert", "note", "appointment", "project", "mail", "kafka", "graph", "ask", "invoice", "contract", "shopping");
 
     private LocalApplication() {
     }
