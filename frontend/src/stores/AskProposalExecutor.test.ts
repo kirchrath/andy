@@ -5,6 +5,7 @@ import type {
   AndyAppointmentClient,
   AndyCoreClient,
   AndyNoteClient,
+  AndyShoppingClient,
   AndyTaskClient,
   AskProposalDto,
 } from '../api';
@@ -33,6 +34,7 @@ function setup(overrides: { get?: unknown; getStatus?: number; putStatus?: numbe
     note: client as unknown as AndyNoteClient,
     appointment: client as unknown as AndyAppointmentClient,
     alert: client as unknown as AndyAlertClient,
+    shopping: client as unknown as AndyShoppingClient,
   });
   return { executor, get, put, post };
 }
@@ -269,6 +271,64 @@ describe('AskProposalExecutor', () => {
       body: { projectId: 'p2' },
     });
     expect(put).toHaveBeenNthCalledWith(3, '/alerts/{id}/project', { params: { path: { id: 'x1' } }, body: {} });
+  });
+
+  it('that buying and reopening an item should call its endpoints and point to the item', async () => {
+    // given
+    const { executor, post } = setup();
+
+    // when
+    const bought = await executor.execute({ type: 'BUY_SHOPPING_ITEM', elementId: 'i1' }, 'WORK');
+    const reopened = await executor.execute({ type: 'REOPEN_SHOPPING_ITEM', elementId: 'i1' }, 'WORK');
+    const incomplete = await executor.execute({ type: 'BUY_SHOPPING_ITEM' }, 'WORK');
+
+    // then
+    expect(bought).toEqual({ ok: true, path: '/shopping/i1' });
+    expect(reopened).toEqual({ ok: true, path: '/shopping/i1' });
+    expect(incomplete).toEqual({ ok: false, conflict: false });
+    expect(post).toHaveBeenNthCalledWith(1, '/shopping-items/{id}/buy', { params: { path: { id: 'i1' } } });
+    expect(post).toHaveBeenNthCalledWith(2, '/shopping-items/{id}/reopen', { params: { path: { id: 'i1' } } });
+    expect(
+      await setup({ putStatus: 409 }).executor.execute({ type: 'BUY_SHOPPING_ITEM', elementId: 'i1' }, 'WORK'),
+    ).toEqual({ ok: false, conflict: true });
+  });
+
+  it('that changing the project of an item should save its fields again with the new project', async () => {
+    // given
+    const full = {
+      data: { name: 'Milk', quantity: 2, unit: 'l', category: 'Dairy', note: 'organic', projectId: 'p1' },
+      audit: AUDIT,
+    };
+    const { executor, put } = setup({ get: full });
+    const bare = setup({ get: { data: { name: 'Salt' }, audit: AUDIT } });
+
+    // when
+    const project = await executor.execute(
+      { type: 'SET_PROJECT', elementId: 'i1', elementKind: 'SHOPPING_ITEM', projectId: 'p2' },
+      'WORK',
+    );
+    await bare.executor.execute({ type: 'SET_PROJECT', elementId: 'i1', elementKind: 'SHOPPING_ITEM' }, 'WORK');
+    const missing = await setup({ getStatus: 404 }).executor.execute(
+      { type: 'SET_PROJECT', elementId: 'i1', elementKind: 'SHOPPING_ITEM' },
+      'WORK',
+    );
+    const conflict = await setup({ get: full, putStatus: 409 }).executor.execute(
+      { type: 'SET_PROJECT', elementId: 'i1', elementKind: 'SHOPPING_ITEM' },
+      'WORK',
+    );
+
+    // then
+    expect(project).toEqual({ ok: true, path: '/shopping/i1' });
+    expect(put).toHaveBeenCalledWith('/shopping-items/{id}', {
+      params: { path: { id: 'i1' } },
+      body: { name: 'Milk', quantity: 2, unit: 'l', category: 'Dairy', note: 'organic', projectId: 'p2', version: 7 },
+    });
+    expect(bare.put).toHaveBeenCalledWith('/shopping-items/{id}', {
+      params: { path: { id: 'i1' } },
+      body: { name: 'Salt', version: 7 },
+    });
+    expect(missing).toEqual({ ok: false, conflict: false });
+    expect(conflict).toEqual({ ok: false, conflict: true });
   });
 
   it('that an element that cannot be loaded or saved should fail, with a conflict on 409', async () => {

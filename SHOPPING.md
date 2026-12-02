@@ -18,6 +18,10 @@
 | **Integration** | **Graph** (Knotenart Artikel) und **Fragen an Andy** (Daten lesen, Vorschläge). |
 | **Vorgehen** | Ein neuer Branch (auf dem Branch von „Finanzen & Verträge“, PR #55), ein Draft-PR, der nach jeder Stufe erweitert wird. |
 
+## Stand
+
+Alle fünf Stufen sind umgesetzt (siehe PR). Offen: Ende-zu-Ende-Tests laufen nur in der CI-Umgebung mit Docker (`e2e/tests/shopping.spec.ts`), nicht lokal geprüft.
+
 ## Stufen
 
 1. `andy-core`: Typ `SHOPPING_ITEM` (Erkennung mehrerer Artikel, Event, Projektion); Plan und Entscheidungen.

@@ -62,12 +62,12 @@ export interface components {
         } & (components["schemas"]["AskTextEventDto"] | components["schemas"]["AskStepEventDto"] | components["schemas"]["AskSourcesEventDto"] | components["schemas"]["AskProposalEventDto"] | components["schemas"]["AskDoneEventDto"] | components["schemas"]["AskErrorEventDto"]);
         AskProposalDto: {
             /** @enum {string} */
-            type: "CREATE" | "COMPLETE_TASK" | "REOPEN_TASK" | "CHANGE_TAGS" | "SET_PROJECT";
+            type: "CREATE" | "COMPLETE_TASK" | "REOPEN_TASK" | "BUY_SHOPPING_ITEM" | "REOPEN_SHOPPING_ITEM" | "CHANGE_TAGS" | "SET_PROJECT";
             text?: string;
             /** Format: uuid */
             elementId?: string;
             /** @enum {string} */
-            elementKind?: "TASK" | "NOTE" | "APPOINTMENT" | "ALERT" | "PROJECT";
+            elementKind?: "TASK" | "NOTE" | "APPOINTMENT" | "ALERT" | "SHOPPING_ITEM" | "PROJECT";
             elementTitle?: string;
             addTags?: string[];
             removeTags?: string[];
@@ -87,7 +87,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            kind: "TASK" | "NOTE" | "APPOINTMENT" | "ALERT" | "PROJECT";
+            kind: "TASK" | "NOTE" | "APPOINTMENT" | "ALERT" | "SHOPPING_ITEM" | "PROJECT";
             title: string;
         };
         AskSourcesEventDto: {
