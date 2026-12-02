@@ -481,7 +481,9 @@
     "blocked": "Der Browser blockiert Benachrichtigungen für Andy. Das lässt sich in den Einstellungen der Website ändern.",
     "taskTitle": "Neue Aufgabe: {{title}}",
     "taskDue": "fällig {{date}}",
-    "appointmentTitle": "In {{minutes}} Min.: {{title}}"
+    "appointmentTitle": "In {{minutes}} Min.: {{title}}",
+    "invoiceTitle": "Neue Rechnung: {{issuer}} · {{amount}}",
+    "invoiceDue": "fällig {{date}}"
   },
   "kafkaSources": {
     "title": "Kafka-Quellen",
@@ -682,5 +684,83 @@
       "failed": "Der Vorschlag konnte nicht übernommen werden."
     },
     "areaLabel": "Lebensbereich der Frage"
+  },
+  "finance": {
+    "tabs": "Bereiche von Finanzen & Verträge",
+    "invoices": "Rechnungen"
+  },
+  "invoices": {
+    "lead": "Aus deinen Eingaben erkannt – hier bezahlst, stornierst und bearbeitest du sie.",
+    "filterLabel": "Rechnungen anzeigen",
+    "filter": {
+      "OPEN": "Offen",
+      "PAID": "Bezahlt",
+      "CANCELLED": "Storniert",
+      "ALL": "Alle"
+    },
+    "count": {
+      "OPEN": "{{count}} offen",
+      "PAID": "{{count}} bezahlt",
+      "CANCELLED": "{{count}} storniert",
+      "ALL": "{{count}} insgesamt"
+    },
+    "empty": {
+      "OPEN": "Keine offenen Rechnungen. Neue Rechnungen entstehen aus der Schnelleingabe.",
+      "PAID": "Noch keine bezahlten Rechnungen.",
+      "CANCELLED": "Keine stornierten Rechnungen.",
+      "ALL": "Noch keine Rechnungen. Neue Rechnungen entstehen aus der Schnelleingabe."
+    },
+    "pay": "{{issuer}} als bezahlt markieren",
+    "reopen": "{{issuer}} wieder öffnen",
+    "due": "fällig {{date}}",
+    "overdue": "überfällig · {{date}}",
+    "noDue": "ohne Fälligkeit",
+    "edited": "bearbeitet",
+    "loadMore": "Mehr laden",
+    "loadError": "Die Rechnungen konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "actionFailed": "Die Rechnung konnte nicht geändert werden. Versuche es gleich noch einmal.",
+    "liveInterrupted": "Live-Aktualisierung unterbrochen – Andy verbindet sich neu.",
+    "status": {
+      "OPEN": "Offen",
+      "PAID": "Bezahlt",
+      "CANCELLED": "Storniert"
+    }
+  },
+  "invoiceDetail": {
+    "back": "Finanzen & Verträge",
+    "version": "Version {{version}}",
+    "changed": "zuletzt geändert",
+    "reopen": "Wieder öffnen",
+    "statusFailed": "Der Status konnte nicht geändert werden. Versuche es gleich noch einmal.",
+    "formLabel": "Rechnung bearbeiten",
+    "descriptionLabel": "Beschreibung",
+    "dueDateLabel": "Fällig am",
+    "dueTimeLabel": "Uhrzeit (optional)",
+    "save": "Speichern",
+    "discard": "Verwerfen",
+    "conflict": "Die Rechnung wurde inzwischen geändert.",
+    "conflictText": "Deine Eingaben sind nicht gespeichert.",
+    "reload": "Neu laden",
+    "invalid": "Andy konnte die Änderungen nicht annehmen. Prüfe die Eingaben und versuche es erneut.",
+    "saveFailed": "Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal.",
+    "notFound": "Rechnung nicht gefunden",
+    "notFoundText": "Diese Rechnung gibt es nicht (mehr).",
+    "loadError": "Die Rechnung konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "origin": "Herkunft",
+    "editedHint": "Bearbeitet: Neue Analyse-Ergebnisse überschreiben deine Änderungen nicht mehr.",
+    "uneditedHint": "Neue Analyse-Ergebnisse aktualisieren diese Rechnung, bis du sie bearbeitest.",
+    "created": "Angelegt {{date}}",
+    "modified": "Geändert {{date}}",
+    "pay": "Bezahlt",
+    "cancel": "Stornieren",
+    "issuerLabel": "Aussteller",
+    "issuerMissing": "Bitte gib den Aussteller ein.",
+    "numberLabel": "Rechnungsnummer",
+    "amountLabel": "Betrag",
+    "currencyLabel": "Währung (z. B. EUR)",
+    "amountInvalid": "Bitte gib einen Betrag (0 oder mehr) und eine dreistellige Währung ein.",
+    "paid": "bezahlt {{date}}"
   }
 }

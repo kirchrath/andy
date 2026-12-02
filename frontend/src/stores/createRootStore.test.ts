@@ -7,6 +7,8 @@ import { AppointmentListStore } from './AppointmentListStore';
 import { AppointmentMonthStore } from './AppointmentMonthStore';
 import { AppointmentStore } from './AppointmentStore';
 import { AskStore } from './AskStore';
+import { InvoiceListStore } from './InvoiceListStore';
+import { InvoiceStore } from './InvoiceStore';
 import { InboundEventStore } from './InboundEventStore';
 import { NoteListStore } from './NoteListStore';
 import { NoteStore } from './NoteStore';
@@ -34,6 +36,7 @@ describe('createRootStore', () => {
       VITE_ANDY_GRAPH_URL: 'http://localhost:7089',
       VITE_ANDY_MAIL_URL: 'http://localhost:7086',
       VITE_ANDY_ASK_URL: 'http://localhost:7091',
+      VITE_ANDY_INVOICE_URL: 'http://localhost:7092',
     } as ImportMetaEnv);
 
     // then
@@ -52,6 +55,8 @@ describe('createRootStore', () => {
     expect(rootStore.projectStore).toBeInstanceOf(ProjectStore);
     expect(rootStore.projectElementsStore).toBeInstanceOf(ProjectElementsStore);
     expect(rootStore.askStore).toBeInstanceOf(AskStore);
+    expect(rootStore.invoiceListStore).toBeInstanceOf(InvoiceListStore);
+    expect(rootStore.invoiceStore).toBeInstanceOf(InvoiceStore);
   });
 
   it('that creating the root store without environment should result into the vite environment', () => {

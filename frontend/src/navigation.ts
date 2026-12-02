@@ -46,6 +46,7 @@ export const PROJECT_PATH = `${PATHS.projects}/:${ID_PARAMETER}`;
 export const NEW_PROJECT_PATH = `${PATHS.projects}/new`;
 export const TASK_PATH = `${PATHS.tasks}/:${ID_PARAMETER}`;
 export const NOTE_PATH = `${PATHS.notes}/:${ID_PARAMETER}`;
+export const INVOICE_PATH = `${PATHS.finance}/invoices/:${ID_PARAMETER}`;
 export const ALERT_PATH = `${PATHS.alerts}/:${ID_PARAMETER}`;
 export const APPOINTMENT_PATH = `${PATHS.calendar}/:${ID_PARAMETER}`;
 
@@ -69,6 +70,10 @@ export function appointmentPath(id: string): string {
   return detailPath(PATHS.calendar, id);
 }
 
+export function invoicePath(id: string): string {
+  return detailPath(`${PATHS.finance}/invoices`, id);
+}
+
 export function alertPath(id: string): string {
   return detailPath(PATHS.alerts, id);
 }
@@ -82,7 +87,7 @@ export const AREAS: readonly AreaDefinition[] = [
   { area: 'notes', icon: StickyNote, available: true },
   { area: 'calendar', icon: Calendar, available: true },
   { area: 'shopping', icon: ShoppingCart, available: false },
-  { area: 'finance', icon: Wallet, available: false },
+  { area: 'finance', icon: Wallet, available: true },
   { area: 'monitoring', icon: Activity, available: false },
   { area: 'alerts', icon: TriangleAlert, available: true },
   { area: 'kafka', icon: RadioTower, available: true },

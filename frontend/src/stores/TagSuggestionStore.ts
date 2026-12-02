@@ -1,14 +1,22 @@
 import { makeAutoObservable } from 'mobx';
 
-import type { AndyAlertClient, AndyAppointmentClient, AndyNoteClient, AndyTaskClient, LifeAreaDto } from '../api';
+import type {
+  AndyAlertClient,
+  AndyAppointmentClient,
+  AndyInvoiceClient,
+  AndyNoteClient,
+  AndyTaskClient,
+  LifeAreaDto,
+} from '../api';
 
-export type TagKind = 'tasks' | 'notes' | 'appointments' | 'alerts';
+export type TagKind = 'tasks' | 'notes' | 'appointments' | 'alerts' | 'invoices';
 
 export interface TagSuggestionClients {
   taskClient: AndyTaskClient;
   noteClient: AndyNoteClient;
   appointmentClient: AndyAppointmentClient;
   alertClient: AndyAlertClient;
+  invoiceClient: AndyInvoiceClient;
 }
 
 export interface TagQuery {
@@ -23,16 +31,17 @@ type TagFetcher = (query: TagQuery) => Promise<string[] | undefined>;
  * State lives in private `_` fields; every change goes through a setter, which MobX turns into an action.
  */
 export class TagSuggestionStore {
-  private _tags: Record<TagKind, string[]> = { tasks: [], notes: [], appointments: [], alerts: [] };
+  private _tags: Record<TagKind, string[]> = { tasks: [], notes: [], appointments: [], alerts: [], invoices: [] };
 
   private readonly fetchers: Record<TagKind, TagFetcher>;
 
-  constructor({ taskClient, noteClient, appointmentClient, alertClient }: TagSuggestionClients) {
+  constructor({ taskClient, noteClient, appointmentClient, alertClient, invoiceClient }: TagSuggestionClients) {
     this.fetchers = {
       tasks: async (query) => (await taskClient.GET('/tasks/tags', { params: { query } })).data,
       notes: async (query) => (await noteClient.GET('/notes/tags', { params: { query } })).data,
       appointments: async (query) => (await appointmentClient.GET('/appointments/tags', { params: { query } })).data,
       alerts: async (query) => (await alertClient.GET('/alerts/tags', { params: { query } })).data,
+      invoices: async (query) => (await invoiceClient.GET('/invoices/tags', { params: { query } })).data,
     };
     makeAutoObservable<TagSuggestionStore, 'fetchers'>(this, { fetchers: false });
   }

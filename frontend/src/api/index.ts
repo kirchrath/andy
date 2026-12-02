@@ -3,6 +3,7 @@ export * from './andy-appointment';
 export * from './andy-ask';
 export * from './andy-core';
 export * from './andy-graph';
+export * from './andy-invoice';
 export * from './andy-kafka';
 export * from './andy-mail';
 export * from './andy-note';

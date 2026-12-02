@@ -4,6 +4,8 @@ import type {
   AndyAppointmentClient,
   AndyAppointmentPushConnector,
   AndyAskClient,
+  AndyInvoiceClient,
+  AndyInvoicePushConnector,
   AskStreamer,
   AndyCoreClient,
   AndyCorePushConnector,
@@ -32,6 +34,9 @@ import { DueTaskStore } from './DueTaskStore';
 import { EmailImportStore } from './EmailImportStore';
 import { GraphStore } from './GraphStore';
 import { InboundEventStore } from './InboundEventStore';
+import { InvoiceListStore } from './InvoiceListStore';
+import { InvoiceNotificationStore } from './InvoiceNotificationStore';
+import { InvoiceStore } from './InvoiceStore';
 import { LifeAreaStore } from './LifeAreaStore';
 import { NoteListStore } from './NoteListStore';
 import { NotificationSettingsStore } from './NotificationSettingsStore';
@@ -64,6 +69,8 @@ export interface RootStoreDependencies {
   andyGraphClient: AndyGraphClient;
   andyMailClient: AndyMailClient;
   andyAskClient: AndyAskClient;
+  andyInvoiceClient: AndyInvoiceClient;
+  connectAndyInvoicePush: AndyInvoicePushConnector;
   /** Asks a question of Andy; the answer streams in (`fetch`, not the client). */
   askStreamer: AskStreamer;
   /** The desktop shell, if the page runs inside it. */
@@ -103,6 +110,9 @@ export class RootStore {
   readonly graphStore: GraphStore;
   readonly tagSuggestionStore: TagSuggestionStore;
   readonly askStore: AskStore;
+  readonly invoiceListStore: InvoiceListStore;
+  readonly invoiceStore: InvoiceStore;
+  readonly invoiceNotificationStore: InvoiceNotificationStore;
 
   constructor({
     andyCoreClient,
@@ -121,6 +131,8 @@ export class RootStore {
     andyGraphClient,
     andyMailClient,
     andyAskClient,
+    andyInvoiceClient,
+    connectAndyInvoicePush,
     askStreamer,
     shell,
     notifier,
@@ -188,7 +200,18 @@ export class RootStore {
       noteClient: andyNoteClient,
       appointmentClient: andyAppointmentClient,
       alertClient: andyAlertClient,
+      invoiceClient: andyInvoiceClient,
     });
+    this.invoiceListStore = new InvoiceListStore(andyInvoiceClient, connectAndyInvoicePush, this.lifeAreaStore);
+    this.invoiceStore = new InvoiceStore(andyInvoiceClient);
+    this.invoiceNotificationStore = new InvoiceNotificationStore(
+      andyInvoiceClient,
+      connectAndyInvoicePush,
+      this.lifeAreaStore,
+      notifier,
+      this.notificationSettingsStore,
+      translate,
+    );
     this.askStore = new AskStore(
       andyAskClient,
       askStreamer,

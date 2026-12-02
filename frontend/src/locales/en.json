@@ -481,7 +481,9 @@
     "blocked": "The browser blocks notifications for Andy. This can be changed in the site settings.",
     "taskTitle": "New task: {{title}}",
     "taskDue": "due {{date}}",
-    "appointmentTitle": "In {{minutes}} min: {{title}}"
+    "appointmentTitle": "In {{minutes}} min: {{title}}",
+    "invoiceTitle": "New invoice: {{issuer}} · {{amount}}",
+    "invoiceDue": "due {{date}}"
   },
   "kafkaSources": {
     "title": "Kafka sources",
@@ -682,5 +684,83 @@
       "failed": "The proposal could not be applied."
     },
     "areaLabel": "Life area of the question"
+  },
+  "finance": {
+    "tabs": "Areas of finances & contracts",
+    "invoices": "Invoices"
+  },
+  "invoices": {
+    "lead": "Recognized from your inputs – pay, cancel and edit them here.",
+    "filterLabel": "Show invoices",
+    "filter": {
+      "OPEN": "Open",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled",
+      "ALL": "All"
+    },
+    "count": {
+      "OPEN": "{{count}} open",
+      "PAID": "{{count}} paid",
+      "CANCELLED": "{{count}} cancelled",
+      "ALL": "{{count}} in total"
+    },
+    "empty": {
+      "OPEN": "No open invoices. New invoices come from the quick input.",
+      "PAID": "No paid invoices yet.",
+      "CANCELLED": "No cancelled invoices.",
+      "ALL": "No invoices yet. New invoices come from the quick input."
+    },
+    "pay": "Mark {{issuer}} as paid",
+    "reopen": "Reopen {{issuer}}",
+    "due": "due {{date}}",
+    "overdue": "overdue · {{date}}",
+    "noDue": "no due date",
+    "edited": "edited",
+    "loadMore": "Load more",
+    "loadError": "The invoices could not be loaded.",
+    "retry": "Try again",
+    "actionFailed": "The invoice could not be changed. Try again in a moment.",
+    "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
+    "status": {
+      "OPEN": "Open",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled"
+    }
+  },
+  "invoiceDetail": {
+    "back": "Finances & contracts",
+    "version": "Version {{version}}",
+    "changed": "last changed",
+    "reopen": "Reopen",
+    "statusFailed": "The status could not be changed. Please try again in a moment.",
+    "formLabel": "Edit invoice",
+    "descriptionLabel": "Description",
+    "dueDateLabel": "Due on",
+    "dueTimeLabel": "Time (optional)",
+    "save": "Save",
+    "discard": "Discard",
+    "conflict": "The invoice has been changed in the meantime.",
+    "conflictText": "Your changes have not been saved.",
+    "reload": "Reload",
+    "invalid": "Andy could not accept the changes. Check your input and try again.",
+    "saveFailed": "Saving failed. Your input is kept – please try again in a moment.",
+    "notFound": "Invoice not found",
+    "notFoundText": "This invoice does not exist (any more).",
+    "loadError": "The invoice could not be loaded.",
+    "retry": "Try again",
+    "origin": "Origin",
+    "editedHint": "Edited: new analysis results no longer overwrite your changes.",
+    "uneditedHint": "New analysis results update this invoice until you edit it.",
+    "created": "Created {{date}}",
+    "modified": "Changed {{date}}",
+    "pay": "Mark as paid",
+    "cancel": "Cancel",
+    "issuerLabel": "Issuer",
+    "issuerMissing": "Please enter the issuer.",
+    "numberLabel": "Invoice number",
+    "amountLabel": "Amount",
+    "currencyLabel": "Currency (e.g. EUR)",
+    "amountInvalid": "Please enter an amount (0 or more) and a three-letter currency.",
+    "paid": "paid {{date}}"
   }
 }

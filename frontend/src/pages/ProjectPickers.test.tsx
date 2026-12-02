@@ -92,6 +92,20 @@ describe('project filter and mark of the lists', () => {
     });
   });
 
+  it('that the filter of the invoices should result into a reload for the project', async () => {
+    // given
+    const fakes = fakeRootStore(undefined, { projectList: PROJECTS });
+
+    // when
+    await renderApp('/finance', { rootStore: fakes.rootStore });
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Projekt' }), 'Move');
+
+    // then
+    expect(fakes.andyInvoice.GET).toHaveBeenLastCalledWith('/invoices', {
+      params: { query: { page: 0, size: 20, status: 'OPEN', project: 'move' } },
+    });
+  });
+
   it('that the alert and appointment lists should show the project mark and filter', async () => {
     // given
     const alertList = {
