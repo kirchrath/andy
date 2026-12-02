@@ -11,6 +11,8 @@ export * from './GraphPage';
 export * from './ContractDetailPage';
 export * from './ContractList';
 export * from './InvoiceDetailPage';
+export * from './ShoppingItemDetailPage';
+export * from './ShoppingPage';
 export * from './InvoiceList';
 export * from './elementTypes';
 export * from './InboundEventList';

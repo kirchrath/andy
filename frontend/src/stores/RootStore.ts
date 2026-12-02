@@ -6,6 +6,8 @@ import type {
   AndyAskClient,
   AndyContractClient,
   AndyContractPushConnector,
+  AndyShoppingClient,
+  AndyShoppingPushConnector,
   AndyInvoiceClient,
   AndyInvoicePushConnector,
   AskStreamer,
@@ -36,6 +38,8 @@ import { DueTaskStore } from './DueTaskStore';
 import { EmailImportStore } from './EmailImportStore';
 import { GraphStore } from './GraphStore';
 import { InboundEventStore } from './InboundEventStore';
+import { ShoppingItemStore } from './ShoppingItemStore';
+import { ShoppingListStore } from './ShoppingListStore';
 import { ContractListStore } from './ContractListStore';
 import { ContractNotificationStore } from './ContractNotificationStore';
 import { ContractStore } from './ContractStore';
@@ -78,6 +82,8 @@ export interface RootStoreDependencies {
   connectAndyInvoicePush: AndyInvoicePushConnector;
   andyContractClient: AndyContractClient;
   connectAndyContractPush: AndyContractPushConnector;
+  andyShoppingClient: AndyShoppingClient;
+  connectAndyShoppingPush: AndyShoppingPushConnector;
   /** Asks a question of Andy; the answer streams in (`fetch`, not the client). */
   askStreamer: AskStreamer;
   /** The desktop shell, if the page runs inside it. */
@@ -123,6 +129,8 @@ export class RootStore {
   readonly contractListStore: ContractListStore;
   readonly contractStore: ContractStore;
   readonly contractNotificationStore: ContractNotificationStore;
+  readonly shoppingListStore: ShoppingListStore;
+  readonly shoppingItemStore: ShoppingItemStore;
 
   constructor({
     andyCoreClient,
@@ -145,6 +153,8 @@ export class RootStore {
     connectAndyInvoicePush,
     andyContractClient,
     connectAndyContractPush,
+    andyShoppingClient,
+    connectAndyShoppingPush,
     askStreamer,
     shell,
     notifier,
@@ -235,6 +245,8 @@ export class RootStore {
       this.notificationSettingsStore,
       translate,
     );
+    this.shoppingListStore = new ShoppingListStore(andyShoppingClient, connectAndyShoppingPush, this.lifeAreaStore);
+    this.shoppingItemStore = new ShoppingItemStore(andyShoppingClient);
     this.askStore = new AskStore(
       andyAskClient,
       askStreamer,

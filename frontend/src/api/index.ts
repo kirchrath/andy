@@ -2,6 +2,7 @@ export * from './andy-alert';
 export * from './andy-appointment';
 export * from './andy-ask';
 export * from './andy-contract';
+export * from './andy-shopping';
 export * from './andy-core';
 export * from './andy-graph';
 export * from './andy-invoice';

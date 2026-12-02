@@ -17,6 +17,7 @@ interface ImportMetaEnv {
   readonly VITE_ANDY_ASK_URL: string;
   readonly VITE_ANDY_INVOICE_URL: string;
   readonly VITE_ANDY_CONTRACT_URL: string;
+  readonly VITE_ANDY_SHOPPING_URL: string;
 }
 
 interface ImportMeta {

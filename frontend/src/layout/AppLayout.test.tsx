@@ -55,7 +55,7 @@ describe('AppLayout', () => {
     for (const area of ['Aufgaben', 'Termine', 'Einkauf & Haushalt', 'Finanzen & Verträge', 'Monitoring']) {
       expect(within(navigation).getByRole('link', { name: area })).toBeInTheDocument();
     }
-    expect(within(navigation).getAllByText('bald')).toHaveLength(2);
+    expect(within(navigation).getAllByText('bald')).toHaveLength(1);
     expect(within(within(navigation).getByRole('link', { name: 'Aufgaben' })).queryByText('bald')).toBeNull();
   });
 
@@ -65,11 +65,11 @@ describe('AppLayout', () => {
     const navigation = screen.getByRole('navigation', { name: 'Hauptnavigation' });
 
     // when
-    await userEvent.click(within(navigation).getByRole('link', { name: /Einkauf & Haushalt/ }));
+    await userEvent.click(within(navigation).getByRole('link', { name: /Monitoring/ }));
 
     // then
-    expect(router.state.location.pathname).toBe('/shopping');
-    expect(screen.getByRole('heading', { name: 'Einkauf & Haushalt' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/monitoring');
+    expect(screen.getByRole('heading', { name: 'Monitoring' })).toBeInTheDocument();
     expect(screen.getByText('Dieser Bereich kommt in einem späteren Schritt.')).toBeInTheDocument();
   });
 

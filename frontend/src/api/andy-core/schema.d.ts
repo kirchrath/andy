@@ -153,7 +153,7 @@ export interface components {
             message: string;
         };
         /** @enum {string} */
-        AndyElementTypeDto: "TASK" | "ALERT" | "APPOINTMENT" | "INVOICE" | "CONTRACT" | "NOTE";
+        AndyElementTypeDto: "TASK" | "ALERT" | "APPOINTMENT" | "INVOICE" | "CONTRACT" | "SHOPPING_ITEM" | "NOTE";
         ManualInputDataDto: {
             text: string;
             area: components["schemas"]["LifeAreaDto"];
