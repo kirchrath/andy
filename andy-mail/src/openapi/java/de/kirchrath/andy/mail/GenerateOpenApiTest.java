@@ -26,7 +26,12 @@ import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.SpecVersion;
 import io.swagger.v3.oas.models.info.Info;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        // The local edition has the settings endpoints, so that the user interface gets their types.
+        "andy.mode=local",
+        "andy.security.local-token=openapi",
+        "spring.autoconfigure.exclude=org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration"
+})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfig.class)
 class GenerateOpenApiTest {

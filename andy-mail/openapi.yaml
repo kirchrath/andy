@@ -4,5 +4,248 @@ info:
   version: 0.0.1-SNAPSHOT
 servers:
 - url: /api/andy-mail
-paths: {}
-components: {}
+paths:
+  /settings/secrets/{name}:
+    put:
+      tags:
+      - secret-controller
+      operationId: put
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecretValueDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+    delete:
+      tags:
+      - secret-controller
+      operationId: delete
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+  /settings/mail/directories/{name}:
+    put:
+      tags:
+      - mail-setting-controller
+      operationId: saveDirectory
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "[A-Za-z0-9_-]{1,50}"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MailDirectorySettingDataDto"
+        required: true
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - mail-setting-controller
+      operationId: deleteDirectory
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+  /settings/mail/accounts/{name}:
+    put:
+      tags:
+      - mail-setting-controller
+      operationId: saveAccount
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "[A-Za-z0-9_-]{1,50}"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MailAccountSettingDataDto"
+        required: true
+      responses:
+        "204":
+          description: No Content
+    delete:
+      tags:
+      - mail-setting-controller
+      operationId: deleteAccount
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+  /settings/mail/accounts/{name}/test:
+    post:
+      tags:
+      - mail-setting-controller
+      operationId: testAccount
+      parameters:
+      - name: name
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailTestResultDto"
+  /settings/secrets:
+    get:
+      tags:
+      - secret-controller
+      operationId: names
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  type: string
+                uniqueItems: true
+  /settings/mail:
+    get:
+      tags:
+      - mail-setting-controller
+      operationId: listMailSettings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MailSettingListDto"
+components:
+  schemas:
+    SecretValueDto:
+      type: object
+      properties:
+        value:
+          type: string
+          minLength: 1
+      required:
+      - value
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
+    MailDirectorySettingDataDto:
+      type: object
+      properties:
+        path:
+          type: string
+          minLength: 1
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+      required:
+      - area
+      - path
+    MailAccountSettingDataDto:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+        host:
+          type: string
+          minLength: 1
+        port:
+          type: integer
+          format: int32
+          maximum: 65535
+          minimum: 1
+        folder:
+          type: string
+          minLength: 1
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+      required:
+      - area
+      - folder
+      - host
+      - port
+      - username
+    MailTestResultDto:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+      required:
+      - message
+      - ok
+    MailAccountSettingListItemDto:
+      type: object
+      properties:
+        name:
+          type: string
+        data:
+          $ref: "#/components/schemas/MailAccountSettingDataDto"
+        passwordSet:
+          type: boolean
+      required:
+      - data
+      - name
+      - passwordSet
+    MailDirectorySettingListItemDto:
+      type: object
+      properties:
+        name:
+          type: string
+        data:
+          $ref: "#/components/schemas/MailDirectorySettingDataDto"
+      required:
+      - data
+      - name
+    MailSettingListDto:
+      type: object
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/MailAccountSettingListItemDto"
+        directories:
+          type: array
+          items:
+            $ref: "#/components/schemas/MailDirectorySettingListItemDto"
+      required:
+      - accounts
+      - directories
