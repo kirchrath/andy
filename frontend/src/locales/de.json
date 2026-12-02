@@ -21,7 +21,8 @@
     "kafka": "Kafka-Quellen",
     "projects": "Projekte",
     "graph": "Graph",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "ask": "Fragen"
   },
   "language": {
     "label": "Sprache",
@@ -612,5 +613,74 @@
       "directoryForm": "Eingangsordner einrichten",
       "path": "Pfad"
     }
+  },
+  "ask": {
+    "title": "Fragen an Andy",
+    "lead": "Frag Andy nach deinen Aufgaben, Notizen, Terminen, Warnungen und Projekten. Andy sucht in den Daten des gewählten Lebensbereichs und antwortet; Änderungen schlägt er nur vor.",
+    "newConversation": "Neues Gespräch",
+    "conversation": "Gespräch",
+    "chooseArea": "Für welchen Lebensbereich möchtest du fragen? Andy nutzt nur dessen Daten und dessen KI-Anbieter.",
+    "notConfigured": "Für diesen Lebensbereich ist keine KI eingerichtet oder sie kann keine Werkzeuge nutzen.",
+    "toSettings": "Zu den Einstellungen",
+    "statusFailed": "Andy konnte nicht prüfen, ob die KI bereitsteht.",
+    "retry": "Erneut versuchen",
+    "questionLabel": "Frage",
+    "placeholder": "Was ist nächste Woche fällig?",
+    "shortcut": "Enter sendet, Umschalt + Enter macht eine neue Zeile.",
+    "send": "Fragen",
+    "stop": "Stoppen",
+    "thinking": "Andy sucht …",
+    "cancelled": "Angehalten.",
+    "limited": "Andy musste mit dem antworten, was er bis dahin gefunden hatte; die Suche war begrenzt.",
+    "sources": "Quellen",
+    "steps": "Wie gesucht wurde ({{count}})",
+    "found_one": "{{count}} Treffer",
+    "found_other": "{{count}} Treffer",
+    "copy": "Antwort kopieren",
+    "copied": "Kopiert",
+    "error": {
+      "NOT_CONFIGURED": "Für diesen Lebensbereich ist keine KI eingerichtet.",
+      "NO_TOOL_SUPPORT": "Das Modell dieses Anbieters unterstützt keine Werkzeuge. Wähle in den Einstellungen ein Modell mit Werkzeugaufrufen.",
+      "NO_ANSWER": "Die KI hat keine Antwort geliefert.",
+      "FAILED": "Die Frage konnte nicht beantwortet werden. Versuche es gleich noch einmal."
+    },
+    "kind": {
+      "TASK": "Aufgabe",
+      "NOTE": "Notiz",
+      "APPOINTMENT": "Termin",
+      "ALERT": "Warnung",
+      "PROJECT": "Projekt"
+    },
+    "tool": {
+      "searchElements": "Suche",
+      "countElements": "Zählen",
+      "getElement": "Element lesen",
+      "listTags": "Tags auflisten",
+      "proposeCreate": "Vorschlag: anlegen",
+      "proposeCompleteTask": "Vorschlag: erledigen",
+      "proposeReopenTask": "Vorschlag: wieder öffnen",
+      "proposeChangeTags": "Vorschlag: Tags ändern",
+      "proposeSetProject": "Vorschlag: Projekt ändern"
+    },
+    "proposal": {
+      "CREATE": "Andy schlägt vor, etwas anzulegen:",
+      "COMPLETE_TASK": "Andy schlägt vor, diese Aufgabe zu erledigen:",
+      "REOPEN_TASK": "Andy schlägt vor, diese Aufgabe wieder zu öffnen:",
+      "CHANGE_TAGS": "Andy schlägt vor, Tags zu ändern bei:",
+      "SET_PROJECT": "Andy schlägt vor, das Projekt zu ändern bei:",
+      "text": "Eingabe",
+      "addTags": "Tags hinzufügen (mit Komma trennen)",
+      "removeTags": "Tags entfernen (mit Komma trennen)",
+      "project": "Projekt",
+      "noProject": "Kein Projekt",
+      "apply": "Übernehmen",
+      "discard": "Verwerfen",
+      "applying": "Wird übernommen …",
+      "show": "Ansehen",
+      "discarded": "Verworfen.",
+      "conflict": "Das Element wurde inzwischen geändert. Lade es neu und frage Andy noch einmal.",
+      "failed": "Der Vorschlag konnte nicht übernommen werden."
+    },
+    "areaLabel": "Lebensbereich der Frage"
   }
 }

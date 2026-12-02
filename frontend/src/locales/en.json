@@ -21,7 +21,8 @@
     "kafka": "Kafka sources",
     "projects": "Projects",
     "graph": "Graph",
-    "settings": "Settings"
+    "settings": "Settings",
+    "ask": "Ask"
   },
   "language": {
     "label": "Language",
@@ -612,5 +613,74 @@
       "directoryForm": "Set up an inbox folder",
       "path": "Path"
     }
+  },
+  "ask": {
+    "title": "Ask Andy",
+    "lead": "Ask Andy about your tasks, notes, appointments, alerts and projects. Andy looks through the data of the chosen life area and answers; he only proposes changes.",
+    "newConversation": "New conversation",
+    "conversation": "Conversation",
+    "chooseArea": "Which life area do you want to ask about? Andy only uses its data and its AI provider.",
+    "notConfigured": "No AI is set up for this life area, or it cannot use tools.",
+    "toSettings": "Go to the settings",
+    "statusFailed": "Andy could not check whether the AI is ready.",
+    "retry": "Try again",
+    "questionLabel": "Question",
+    "placeholder": "What is due next week?",
+    "shortcut": "Enter sends, Shift + Enter starts a new line.",
+    "send": "Ask",
+    "stop": "Stop",
+    "thinking": "Andy is looking …",
+    "cancelled": "Stopped.",
+    "limited": "Andy had to answer with what he had found so far; the search was limited.",
+    "sources": "Sources",
+    "steps": "How it was searched ({{count}})",
+    "found_one": "{{count}} hit",
+    "found_other": "{{count}} hits",
+    "copy": "Copy answer",
+    "copied": "Copied",
+    "error": {
+      "NOT_CONFIGURED": "No AI is set up for this life area.",
+      "NO_TOOL_SUPPORT": "The model of this provider does not support tools. Choose a model with tool calls in the settings.",
+      "NO_ANSWER": "The AI gave no answer.",
+      "FAILED": "The question could not be answered. Try again in a moment."
+    },
+    "kind": {
+      "TASK": "Task",
+      "NOTE": "Note",
+      "APPOINTMENT": "Appointment",
+      "ALERT": "Alert",
+      "PROJECT": "Project"
+    },
+    "tool": {
+      "searchElements": "Search",
+      "countElements": "Count",
+      "getElement": "Read element",
+      "listTags": "List tags",
+      "proposeCreate": "Proposal: create",
+      "proposeCompleteTask": "Proposal: complete",
+      "proposeReopenTask": "Proposal: reopen",
+      "proposeChangeTags": "Proposal: change tags",
+      "proposeSetProject": "Proposal: change project"
+    },
+    "proposal": {
+      "CREATE": "Andy proposes to create something:",
+      "COMPLETE_TASK": "Andy proposes to complete this task:",
+      "REOPEN_TASK": "Andy proposes to reopen this task:",
+      "CHANGE_TAGS": "Andy proposes to change the tags of:",
+      "SET_PROJECT": "Andy proposes to change the project of:",
+      "text": "Input",
+      "addTags": "Add tags (separate with commas)",
+      "removeTags": "Remove tags (separate with commas)",
+      "project": "Project",
+      "noProject": "No project",
+      "apply": "Apply",
+      "discard": "Discard",
+      "applying": "Applying …",
+      "show": "Show",
+      "discarded": "Discarded.",
+      "conflict": "The element has changed in the meantime. Reload it and ask Andy again.",
+      "failed": "The proposal could not be applied."
+    },
+    "areaLabel": "Life area of the question"
   }
 }

@@ -57,7 +57,7 @@ die visuelle Planung in [docs/README.md](docs/README.md).
     Push-DTOs nimmt der springdoc-`OpenApiCustomizer` des Backends (`config/OpenApiConfig`) als Schemas in die
     OpenAPI-Definition auf, damit auch ihre Typen generiert werden.
   - Basis-URL je Backend in `.env.development`/`.env.production`/`.env.e2e` (`VITE_ANDY_CORE_URL`,
-    `VITE_ANDY_TASK_URL`, `VITE_ANDY_ALERT_URL`, `VITE_ANDY_NOTE_URL`, `VITE_ANDY_APPOINTMENT_URL`, `VITE_ANDY_PROJECT_URL`).
+    `VITE_ANDY_TASK_URL`, `VITE_ANDY_ALERT_URL`, `VITE_ANDY_NOTE_URL`, `VITE_ANDY_APPOINTMENT_URL`, `VITE_ANDY_PROJECT_URL`, `VITE_ANDY_ASK_URL`).
   - Generierter Code wird **eingecheckt** und nie von Hand geändert (auch nicht von Prettier: `schema.d.ts` steht in
     `.prettierignore`). Bei API-Änderungen: Backend anpassen,
     Spec erzeugen, Wrapper neu generieren und im selben Commit mit einchecken.
@@ -95,3 +95,9 @@ die visuelle Planung in [docs/README.md](docs/README.md).
 - **Tests** folgen denselben Konventionen wie im Backend: Namen `that … should result into …`, Abschnitte
   `// given`, `// when`, `// then`.
 
+
+- **Fragen an Andy** (`/ask`, `AskStore`): die Antwort kommt als Server-Sent-Events-Strom von `POST /ask` (andy-ask). `EventSource` kann
+  weder POSTen noch einen Authorization-Header senden, deshalb liest `createAskStreamer` (`src/api/andy-ask/stream.ts`) den Strom mit
+  `fetch` und einem eigenen Parser. Der Verlauf liegt nur im `AskStore` (nichts wird gespeichert); ein anderer Lebensbereich startet
+  ein neues Gespräch. Vorschläge von Andy erscheinen als Karten; erst „Übernehmen“ führt sie mit den Endpunkten der Services aus
+  (`AskProposalExecutor`).

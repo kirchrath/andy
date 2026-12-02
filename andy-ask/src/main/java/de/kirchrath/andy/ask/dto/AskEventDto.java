@@ -35,30 +35,30 @@ public sealed interface AskEventDto {
 
     /** A piece of the answer text. */
     @Schema(name = "AskTextEventDto")
-    record Text(String text) implements AskEventDto {
+    record Text(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String text) implements AskEventDto {
     }
 
     /** What the model looked up: the tool, its arguments (only those set) and how many elements it found (if it counts). */
     @Schema(name = "AskStepEventDto")
-    record Step(String tool, Map<String, String> arguments, Long found) implements AskEventDto {
+    record Step(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String tool, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Map<String, String> arguments, Long found) implements AskEventDto {
     }
 
     /** The elements the answer cites. */
     @Schema(name = "AskSourcesEventDto")
-    record Sources(List<AskSourceDto> sources) implements AskEventDto {
+    record Sources(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<AskSourceDto> sources) implements AskEventDto {
     }
 
     @Schema(name = "AskProposalEventDto")
-    record Proposal(AskProposalDto proposal) implements AskEventDto {
+    record Proposal(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) AskProposalDto proposal) implements AskEventDto {
     }
 
     /** The answer is complete; {@code toolCallsLimited} tells that the model had to answer with what it had found. */
     @Schema(name = "AskDoneEventDto")
-    record Done(boolean toolCallsLimited) implements AskEventDto {
+    record Done(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean toolCallsLimited) implements AskEventDto {
     }
 
     /** The question could not be answered; {@code code} is {@code NOT_CONFIGURED}, {@code NO_TOOL_SUPPORT}, {@code NO_ANSWER} or {@code FAILED}. */
     @Schema(name = "AskErrorEventDto")
-    record Error(String code, String message) implements AskEventDto {
+    record Error(@Schema(requiredMode = Schema.RequiredMode.REQUIRED) String code, @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String message) implements AskEventDto {
     }
 }

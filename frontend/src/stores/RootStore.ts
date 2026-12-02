@@ -3,6 +3,8 @@ import type {
   AndyAlertPushConnector,
   AndyAppointmentClient,
   AndyAppointmentPushConnector,
+  AndyAskClient,
+  AskStreamer,
   AndyCoreClient,
   AndyCorePushConnector,
   AndyGraphClient,
@@ -23,6 +25,8 @@ import { AlertStore } from './AlertStore';
 import { AppointmentListStore } from './AppointmentListStore';
 import { AppointmentMonthStore } from './AppointmentMonthStore';
 import { AppointmentStore } from './AppointmentStore';
+import { AskProposalExecutor } from './AskProposalExecutor';
+import { AskStore } from './AskStore';
 import { ClusterListStore } from './ClusterListStore';
 import { DueTaskStore } from './DueTaskStore';
 import { EmailImportStore } from './EmailImportStore';
@@ -59,6 +63,9 @@ export interface RootStoreDependencies {
   andyKafkaClient: AndyKafkaClient;
   andyGraphClient: AndyGraphClient;
   andyMailClient: AndyMailClient;
+  andyAskClient: AndyAskClient;
+  /** Asks a question of Andy; the answer streams in (`fetch`, not the client). */
+  askStreamer: AskStreamer;
   /** The desktop shell, if the page runs inside it. */
   shell?: ShellBridge | undefined;
   notifier: Notifier;
@@ -95,6 +102,7 @@ export class RootStore {
   readonly emailImportStore: EmailImportStore;
   readonly graphStore: GraphStore;
   readonly tagSuggestionStore: TagSuggestionStore;
+  readonly askStore: AskStore;
 
   constructor({
     andyCoreClient,
@@ -112,6 +120,8 @@ export class RootStore {
     andyKafkaClient,
     andyGraphClient,
     andyMailClient,
+    andyAskClient,
+    askStreamer,
     shell,
     notifier,
     translate,
@@ -179,5 +189,17 @@ export class RootStore {
       appointmentClient: andyAppointmentClient,
       alertClient: andyAlertClient,
     });
+    this.askStore = new AskStore(
+      andyAskClient,
+      askStreamer,
+      new AskProposalExecutor({
+        core: andyCoreClient,
+        task: andyTaskClient,
+        note: andyNoteClient,
+        appointment: andyAppointmentClient,
+        alert: andyAlertClient,
+      }),
+      this.lifeAreaStore,
+    );
   }
 }

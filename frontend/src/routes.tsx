@@ -16,6 +16,7 @@ import {
   AlertListPage,
   AppointmentDetailPage,
   AppointmentsPage,
+  AskPage,
   ComingSoonPage,
   GraphPage,
   KafkaSourcesPage,
@@ -35,6 +36,7 @@ export const routes: RouteObject[] = [
     element: <AppLayout />,
     children: [
       { path: PATHS.quickInput, element: <QuickInputPage /> },
+      { path: PATHS.ask, element: <AskPage /> },
       { path: PATHS.projects, element: <ProjectListPage /> },
       { path: NEW_PROJECT_PATH, element: <ProjectNewPage /> },
       { path: PROJECT_PATH, element: <ProjectDetailPage /> },

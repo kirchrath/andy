@@ -14,6 +14,7 @@ interface ImportMetaEnv {
   readonly VITE_ANDY_KAFKA_URL: string;
   readonly VITE_ANDY_GRAPH_URL: string;
   readonly VITE_ANDY_MAIL_URL: string;
+  readonly VITE_ANDY_ASK_URL: string;
 }
 
 interface ImportMeta {

@@ -57,6 +57,8 @@ components:
       properties:
         toolCallsLimited:
           type: boolean
+      required:
+      - toolCallsLimited
     AskErrorEventDto:
       type: object
       properties:
@@ -64,6 +66,9 @@ components:
           type: string
         message:
           type: string
+      required:
+      - code
+      - message
     AskEventDto:
       discriminator:
         propertyName: type
@@ -125,11 +130,15 @@ components:
           format: uuid
         projectName:
           type: string
+      required:
+      - type
     AskProposalEventDto:
       type: object
       properties:
         proposal:
           $ref: "#/components/schemas/AskProposalDto"
+      required:
+      - proposal
     AskSourceDto:
       type: object
       properties:
@@ -146,6 +155,10 @@ components:
           - PROJECT
         title:
           type: string
+      required:
+      - id
+      - kind
+      - title
     AskSourcesEventDto:
       type: object
       properties:
@@ -153,6 +166,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AskSourceDto"
+      required:
+      - sources
     AskStepEventDto:
       type: object
       properties:
@@ -165,11 +180,16 @@ components:
         found:
           type: integer
           format: int64
+      required:
+      - arguments
+      - tool
     AskTextEventDto:
       type: object
       properties:
         text:
           type: string
+      required:
+      - text
     AskMessageDto:
       type: object
       properties:
@@ -206,3 +226,5 @@ components:
       properties:
         configured:
           type: boolean
+      required:
+      - configured

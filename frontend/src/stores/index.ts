@@ -5,6 +5,8 @@ export * from './AppointmentReminderStore';
 export * from './AppointmentListStore';
 export * from './AppointmentMonthStore';
 export * from './AppointmentStore';
+export * from './AskProposalExecutor';
+export * from './AskStore';
 export * from './ClusterListStore';
 export * from './createRootStore';
 export * from './DueTaskStore';
