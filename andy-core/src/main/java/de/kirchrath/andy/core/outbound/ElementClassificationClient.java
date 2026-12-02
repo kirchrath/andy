@@ -1,5 +1,6 @@
 package de.kirchrath.andy.core.outbound;
 
+import de.kirchrath.andy.platform.ai.AreaChatClients;
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.core.config.PromptProperties;
@@ -20,7 +21,7 @@ public class ElementClassificationClient {
 
     /** Asks the provider of the life area, so that an input never leaves the provider chosen for its area. */
     public ClassificationResultDto classify(LifeArea area, String text, AndyElementTypeDto typeHint) {
-        return areaChatClients.of(area).prompt()
+        return areaChatClients.of(area.name()).prompt()
                 .user(user -> user.text(promptProperties.classification())
                         .param("text", text)
                         .param("typeHint", typeHintInstruction(typeHint)))

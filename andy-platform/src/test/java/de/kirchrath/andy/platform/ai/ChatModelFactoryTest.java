@@ -1,4 +1,4 @@
-package de.kirchrath.andy.core.config;
+package de.kirchrath.andy.platform.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -14,7 +14,7 @@ class ChatModelFactoryTest {
     @Test
     void thatAnOllamaProviderShouldResultIntoAnOllamaModelWithItsModelName() {
         // given
-        var provider = new AiProperties.Provider(AiProperties.Type.OLLAMA, "http://ollama:11434", "llama3", null);
+        var provider = new AiProvider(AiProvider.Type.OLLAMA, "http://ollama:11434", "llama3", null);
 
         // when
         var model = chatModelFactory.create(provider);
@@ -27,7 +27,7 @@ class ChatModelFactoryTest {
     @Test
     void thatAnOllamaProviderWithoutBaseUrlShouldResultIntoAnOllamaModel() {
         // given
-        var provider = new AiProperties.Provider(AiProperties.Type.OLLAMA, null, "llama3", null);
+        var provider = new AiProvider(AiProvider.Type.OLLAMA, null, "llama3", null);
 
         // when
         var model = chatModelFactory.create(provider);
@@ -39,7 +39,7 @@ class ChatModelFactoryTest {
     @Test
     void thatAnAnthropicProviderShouldResultIntoAnAnthropicModelWithItsModelName() {
         // given
-        var provider = new AiProperties.Provider(AiProperties.Type.ANTHROPIC, null, "claude-test", "key");
+        var provider = new AiProvider(AiProvider.Type.ANTHROPIC, null, "claude-test", "key");
 
         // when
         var model = chatModelFactory.create(provider);
@@ -52,7 +52,7 @@ class ChatModelFactoryTest {
     @Test
     void thatAnOpenAiProviderShouldResultIntoAnOpenAiModelWithItsModelName() {
         // given
-        var provider = new AiProperties.Provider(AiProperties.Type.OPENAI, "http://ai-stub:8000", "stub", "key");
+        var provider = new AiProvider(AiProvider.Type.OPENAI, "http://ai-stub:8000", "stub", "key");
 
         // when
         var model = chatModelFactory.create(provider);

@@ -105,7 +105,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | Container-Image | **Jib** (Maven-Plugin), Basis-Image **`amazoncorretto:25`**, nur **`linux/amd64`** |
 | Tests | **JUnit 5**, **Spring Boot Test**, **Testcontainers** (PostgreSQL, Keycloak, Kafka, GreenMail `greenmail/standalone:2.1.15` für IMAP/SMTP) |
 | Service-Kommunikation | **Kafka** – Kommunikation zwischen Services **ausschließlich** über Kafka |
-| KI / Event-Analyse | **Spring AI 2.1.0** (in `andy-core`); **ein Anbieter je Lebensbereich** (Ollama, Anthropic Claude, OpenAI-kompatibel) über `app.ai.providers.<name>` (`type`, `base-url`, `model`, `api-key`) und `app.ai.areas.<BEREICH>`, kein Standard; die Modelle baut `andy-core` selbst (`ChatModelFactory`), die Auto-Konfiguration ist für alle Modellarten mit `none` abgeschaltet |
+| KI / Event-Analyse | **Spring AI 2.1.0** (in `andy-core`); **ein Anbieter je Lebensbereich** (Ollama, Anthropic Claude, OpenAI-kompatibel) über `app.ai.providers.<name>` (`type`, `base-url`, `model`, `api-key`) und `app.ai.areas.<BEREICH>`, kein Standard; die Modelle baut `andy-platform` (`ChatModelFactory`), die Auto-Konfiguration ist für alle Modellarten mit `none` abgeschaltet |
 | Mapping | **MapStruct 1.6.3** (Mapper in `converter`); nicht gemappte Ziele brechen den Build ab (`-Amapstruct.unmappedTargetPolicy=ERROR` im `maven-compiler-plugin`), außer sie sind per `@Mapping(target = …, ignore = true)` ausdrücklich ausgenommen – z. B. `withId` aus `EntityWithId`, das MapStruct für einen Fluent-Setter hält |
 | E-Mail | **Jakarta Mail** (`spring-boot-starter-mail`, Version von Spring Boot) und **jsoup 1.24.1** (HTML → Text) in `andy-mail` |
 | Lombok | Version von Spring Boot verwaltet; **nur** `@Slf4j`, `@Builder(toBuilder = true)` und `@With` |
@@ -129,7 +129,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
     Service ab (Kommunikation weiter ausschließlich über Events, siehe unten). Was die Server- und die lokale Ausgabe
     unterscheidet, steht **hinter einer Schnittstelle** mit einer Umsetzung je Ausgabe und gehört nicht in die Fachlogik: Ereignisbus
     (`EventPublisher`, `@EventHandler`) und Authentifizierung (`AndySecurityAutoConfiguration`) liefert `andy-platform`; die
-    Anbieter der KI (`AiProviders`, `andy-core`) und die Mail-Konten (`MailSources`, `andy-mail`) liegen im jeweiligen Service.
+    Anbieter der KI (`AiProviders`, `ChatModelFactory`, `AreaChatClients`) liefert ebenfalls `andy-platform` (für `andy-core` und `andy-ask`), die Mail-Konten (`MailSources`) liegen in `andy-mail`.
     Services schreiben **keine eigene `SecurityConfig`**, es sei denn, sie brauchen Besonderes. Neue Bausteine, die beide Ausgaben
     brauchen, kommen mit Tests gegen beide Umsetzungen nach `andy-platform`.
 - **Kommunikation zwischen Services:** Backends kommunizieren untereinander **immer und ausschließlich

@@ -1,5 +1,6 @@
 package de.kirchrath.andy.core.outbound;
 
+import de.kirchrath.andy.platform.ai.AreaChatClients;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -33,8 +34,8 @@ class ElementQualificationClientTest {
     private final ChatModel personalChatModel = chatModel();
     private final ElementQualificationClient elementQualificationClient = new ElementQualificationClient(
             new AreaChatClients(Map.of(
-                    LifeArea.PERSONAL, ChatClient.builder(personalChatModel).build(),
-                    LifeArea.WORK, ChatClient.builder(chatModel).build())));
+                    "PERSONAL", ChatClient.builder(personalChatModel).build(),
+                    "WORK", ChatClient.builder(chatModel).build())));
 
     @Test
     void thatQualifyingATextShouldResultIntoTheItemsOfTheModel() {

@@ -19,7 +19,7 @@ import de.kirchrath.andy.core.dto.AiTestResultDto;
 import de.kirchrath.andy.core.dto.LifeAreaDto;
 import de.kirchrath.andy.core.data.entity.LifeArea;
 import de.kirchrath.andy.core.outbound.AiTestClient;
-import de.kirchrath.andy.core.outbound.AreaChatClients;
+import de.kirchrath.andy.platform.ai.AreaChatClients;
 
 /** The AI settings of the local edition: which provider analyzes the inputs of which life area. */
 @Service
@@ -92,7 +92,7 @@ public class AiSettingDomainService {
     public AiTestResultDto testAiSetting(LifeAreaDto areaDto) {
         try {
             // The client is looked up here, inside the transaction; only the call itself waits for the provider.
-            var client = areaChatClients.of(lifeAreaConverter.toEntity(areaDto));
+            var client = areaChatClients.of(lifeAreaConverter.toEntity(areaDto).name());
             return new AiTestResultDto(
                     true, aiTestClient.ask(client, aiTestProperties.prompt(), aiTestProperties.timeout()));
         } catch (RuntimeException exception) {

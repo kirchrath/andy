@@ -1,5 +1,6 @@
 package de.kirchrath.andy.core.outbound;
 
+import de.kirchrath.andy.platform.ai.AreaChatClients;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -34,8 +35,8 @@ class ProjectDecisionClientTest {
     private final ChatModel workChatModel = chatModel();
     private final ProjectDecisionClient projectDecisionClient = new ProjectDecisionClient(
             new AreaChatClients(Map.of(
-                    LifeArea.PERSONAL, ChatClient.builder(chatModel).build(),
-                    LifeArea.WORK, ChatClient.builder(workChatModel).build())),
+                    "PERSONAL", ChatClient.builder(chatModel).build(),
+                    "WORK", ChatClient.builder(workChatModel).build())),
             TestProperties.prompts());
 
     @Test

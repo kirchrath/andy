@@ -45,7 +45,7 @@ import de.kirchrath.andy.core.dto.ProjectProposalEventDto;
 import de.kirchrath.andy.core.dto.LifeAreaDto;
 import de.kirchrath.andy.core.dto.AndyElementTypeDto;
 import de.kirchrath.andy.core.dto.ManualInputDataDto;
-import de.kirchrath.andy.core.config.AiProviders;
+import de.kirchrath.andy.platform.ai.AiProviders;
 import de.kirchrath.andy.core.exception.AiNotConfiguredException;
 import de.kirchrath.andy.core.outbound.ElementClassificationClient;
 import de.kirchrath.andy.core.outbound.ProjectProposalPublisher;
@@ -104,7 +104,7 @@ class ClassificationDomainServiceTest {
     @Test
     void thatAnAreaWithoutAiProviderShouldResultIntoNoEventsOfThisAreaToClassify() {
         // given
-        when(aiProviders.isConfigured(LifeArea.WORK)).thenReturn(false);
+        when(aiProviders.isConfigured("WORK")).thenReturn(false);
         var inboundEvent = inboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, null), 0);
         when(inboundEventRepository.findByStatusAndAreaInOrderByCreatedDateAsc(
                         InboundEventStatus.RECEIVED, List.of(LifeArea.PERSONAL), Limit.of(10)))

@@ -13,7 +13,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import de.kirchrath.andy.core.config.AiProviders;
+import de.kirchrath.andy.platform.ai.AiProviders;
 import de.kirchrath.andy.core.config.ClassificationProperties;
 import de.kirchrath.andy.core.converter.AndyElementTypeConverter;
 import de.kirchrath.andy.core.data.entity.InboundEvent;
@@ -74,7 +74,7 @@ public class ClassificationDomainService {
 
     public List<UUID> findInboundEventIdsToClassify() {
         // An area without AI provider waits (local edition); its inputs must not hold up those of the others.
-        var areas = Arrays.stream(LifeArea.values()).filter(aiProviders::isConfigured).toList();
+        var areas = Arrays.stream(LifeArea.values()).filter(area -> aiProviders.isConfigured(area.name())).toList();
         if (areas.isEmpty()) {
             return List.of();
         }

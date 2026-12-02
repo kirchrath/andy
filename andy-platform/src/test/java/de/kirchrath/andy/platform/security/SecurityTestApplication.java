@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 @EnableAutoConfiguration(excludeName = {
         "org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration",
         "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration",
+        "de.kirchrath.andy.platform.ai.AndyAiAutoConfiguration",
         "de.kirchrath.andy.platform.events.EventBusAutoConfiguration",
         "de.kirchrath.andy.platform.events.local.LocalEventBusAutoConfiguration"})
 public class SecurityTestApplication {

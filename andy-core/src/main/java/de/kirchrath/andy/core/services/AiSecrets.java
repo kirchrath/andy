@@ -6,6 +6,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.core.data.entity.LifeArea;
+import de.kirchrath.andy.platform.ai.JdbcAiProviders;
 import de.kirchrath.andy.platform.secrets.SecretStore;
 
 /** The API keys of the AI providers, one per life area, kept by the shell and handed over to the secret store. */
@@ -14,7 +15,7 @@ import de.kirchrath.andy.platform.secrets.SecretStore;
 public class AiSecrets {
 
     /** The name of the secret that holds the API key of a life area. */
-    private static final String SECRET_PREFIX = "ai.";
+    private static final String SECRET_PREFIX = JdbcAiProviders.SECRET_PREFIX;
 
     private final SecretStore secretStore;
 

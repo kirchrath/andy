@@ -1,4 +1,4 @@
-package de.kirchrath.andy.core.outbound;
+package de.kirchrath.andy.platform.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -13,11 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 
-import de.kirchrath.andy.core.config.AiProperties;
-import de.kirchrath.andy.core.config.AiProviders;
-import de.kirchrath.andy.core.config.ChatModelFactory;
-import de.kirchrath.andy.core.config.ChatModelTestConfig;
-import de.kirchrath.andy.core.data.entity.LifeArea;
 
 class AreaChatClientsTest {
 
@@ -27,18 +22,18 @@ class AreaChatClientsTest {
         var client = ChatClient.builder(chatModel()).build();
 
         // when
-        var clients = new AreaChatClients(Map.of(LifeArea.WORK, client));
+        var clients = new AreaChatClients(Map.of("WORK", client));
 
         // then
-        assertThat(clients.of(LifeArea.WORK)).isSameAs(client);
-        assertThat(clients.of(LifeArea.PERSONAL)).isNull();
+        assertThat(clients.of("WORK")).isSameAs(client);
+        assertThat(clients.of("PERSONAL")).isNull();
     }
 
     @Test
     void thatTheClientOfAProviderShouldBeBuiltOnceAndANewProviderShouldGetANewClient() {
         // given
-        var first = new AiProperties.Provider(AiProperties.Type.OLLAMA, null, "llama3", null);
-        var second = new AiProperties.Provider(AiProperties.Type.OLLAMA, null, "mistral", null);
+        var first = new AiProvider(AiProvider.Type.OLLAMA, null, "llama3", null);
+        var second = new AiProvider(AiProvider.Type.OLLAMA, null, "mistral", null);
         var current = new java.util.concurrent.atomic.AtomicReference<>(first);
         AiProviders providers = area -> current.get();
         var factory = mock(ChatModelFactory.class);
@@ -46,10 +41,10 @@ class AreaChatClientsTest {
         var clients = new AreaChatClients(providers, factory);
 
         // when
-        var before = clients.of(LifeArea.WORK);
-        var again = clients.of(LifeArea.PERSONAL);
+        var before = clients.of("WORK");
+        var again = clients.of("PERSONAL");
         current.set(second);
-        var after = clients.of(LifeArea.WORK);
+        var after = clients.of("WORK");
 
         // then
         assertThat(again).isSameAs(before);
@@ -59,7 +54,6 @@ class AreaChatClientsTest {
 
     private static ChatModel chatModel() {
         var chatModel = mock(ChatModel.class);
-        ChatModelTestConfig.stubOptions(chatModel);
         return chatModel;
     }
 }

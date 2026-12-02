@@ -1,4 +1,4 @@
-package de.kirchrath.andy.core.config;
+package de.kirchrath.andy.platform.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -12,16 +12,13 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.validation.autoconfigure.ValidationAutoConfiguration;
 
-import de.kirchrath.andy.core.data.entity.LifeArea;
-import de.kirchrath.andy.core.outbound.AreaChatClients;
 import de.kirchrath.andy.platform.config.AndyPlatformAutoConfiguration;
 
-class AiConfigTest {
+class AndyAiAutoConfigurationTest {
 
     private final ChatModelFactory chatModelFactory = chatModelFactory();
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(ValidationAutoConfiguration.class, AndyPlatformAutoConfiguration.class))
-            .withUserConfiguration(AiConfig.class)
+            .withConfiguration(AutoConfigurations.of(ValidationAutoConfiguration.class, AndyPlatformAutoConfiguration.class, AndyAiAutoConfiguration.class))
             .withBean(ChatModelFactory.class, () -> chatModelFactory)
             .withPropertyValues(
                     "app.ai.providers.local.type=ollama",
@@ -38,11 +35,11 @@ class AiConfigTest {
             // then
             assertThat(context).hasNotFailed();
             var clients = context.getBean(AreaChatClients.class);
-            assertThat(clients.of(LifeArea.PERSONAL)).isNotNull();
-            assertThat(clients.of(LifeArea.WORK)).isNotNull();
-            verify(chatModelFactory).create(new AiProperties.Provider(AiProperties.Type.OLLAMA, null, "llama3", null));
+            assertThat(clients.of("PERSONAL")).isNotNull();
+            assertThat(clients.of("WORK")).isNotNull();
+            verify(chatModelFactory).create(new AiProvider(AiProvider.Type.OLLAMA, null, "llama3", null));
             verify(chatModelFactory).create(
-                    new AiProperties.Provider(AiProperties.Type.ANTHROPIC, null, "claude", "secret"));
+                    new AiProvider(AiProvider.Type.ANTHROPIC, null, "claude", "secret"));
         });
     }
 
@@ -59,7 +56,7 @@ class AiConfigTest {
                     assertThat(context).doesNotHaveBean(PropertiesAiProviders.class);
                     verify(chatModelFactory, org.mockito.Mockito.never()).create(any());
                     var clients = context.getBean(AreaChatClients.class);
-                    org.assertj.core.api.Assertions.assertThatThrownBy(() -> clients.of(LifeArea.WORK))
+                    org.assertj.core.api.Assertions.assertThatThrownBy(() -> clients.of("WORK"))
                             .hasMessage("not chosen yet");
                 });
     }
@@ -93,6 +90,26 @@ class AiConfigTest {
             assertThat(context).hasFailed();
             assertThat(context.getStartupFailure()).rootCause().hasMessageContaining("providers[empty].model");
         });
+    }
+
+    @Test
+    void thatTheLocalEditionShouldReadTheChoiceOfTheUserFromTheDatabase() {
+        // given
+        var jdbcClient = mock(org.springframework.jdbc.core.simple.JdbcClient.class);
+
+        // when
+        new ApplicationContextRunner()
+                .withConfiguration(AutoConfigurations.of(AndyPlatformAutoConfiguration.class, AndyAiAutoConfiguration.class))
+                .withBean(org.springframework.jdbc.core.simple.JdbcClient.class, () -> jdbcClient)
+                .withBean(de.kirchrath.andy.platform.secrets.SecretStore.class,
+                        de.kirchrath.andy.platform.secrets.SecretStore::new)
+                .withPropertyValues("andy.mode=local")
+                .run(context -> {
+                    // then
+                    assertThat(context).hasNotFailed();
+                    assertThat(context.getBean(AiProviders.class)).isInstanceOf(JdbcAiProviders.class);
+                    assertThat(context).hasSingleBean(AreaChatClients.class);
+                });
     }
 
     private static ChatModelFactory chatModelFactory() {

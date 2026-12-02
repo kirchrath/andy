@@ -1,6 +1,4 @@
-package de.kirchrath.andy.core.config;
-
-import de.kirchrath.andy.core.data.entity.LifeArea;
+package de.kirchrath.andy.platform.ai;
 
 /** The providers of {@code app.ai}, the settings of the server edition. */
 public class PropertiesAiProviders implements AiProviders {
@@ -12,7 +10,7 @@ public class PropertiesAiProviders implements AiProviders {
     }
 
     @Override
-    public AiProperties.Provider providerFor(LifeArea area) {
+    public AiProvider providerFor(String area) {
         var name = aiProperties.areas().get(area);
         if (name == null) {
             throw new IllegalStateException("No AI provider configured for life area " + area

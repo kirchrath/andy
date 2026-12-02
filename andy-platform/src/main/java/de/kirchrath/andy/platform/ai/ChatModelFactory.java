@@ -1,4 +1,4 @@
-package de.kirchrath.andy.core.config;
+package de.kirchrath.andy.platform.ai;
 
 import org.springframework.ai.anthropic.AnthropicChatModel;
 import org.springframework.ai.anthropic.AnthropicChatOptions;
@@ -8,13 +8,11 @@ import org.springframework.ai.ollama.api.OllamaApi;
 import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
-import org.springframework.stereotype.Component;
 
 /** Builds the chat model of a configured provider; several providers can be used at the same time. */
-@Component
 public class ChatModelFactory {
 
-    public ChatModel create(AiProperties.Provider provider) {
+    public ChatModel create(AiProvider provider) {
         return switch (provider.type()) {
             case OLLAMA -> {
                 var api = OllamaApi.builder();
