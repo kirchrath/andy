@@ -28,6 +28,12 @@ public class TestcontainersConfig {
         return registry -> {
             registry.add("spring.kafka.security.protocol", () -> "PLAINTEXT");
             registry.add("spring.kafka.ssl.trust-store-type", () -> "");
+            // One provider for both life areas; nothing is sent to it in these tests.
+            registry.add("app.ai.providers.test.type", () -> "openai");
+            registry.add("app.ai.providers.test.model", () -> "test");
+            registry.add("app.ai.providers.test.api-key", () -> "test");
+            registry.add("app.ai.areas.PERSONAL", () -> "test");
+            registry.add("app.ai.areas.WORK", () -> "test");
         };
     }
 }

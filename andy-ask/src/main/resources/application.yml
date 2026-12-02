@@ -63,6 +63,16 @@ server:
 app:
   cors:
     allowed-origins:
+  ask:
+    # The zone of the user: decides what "today" is and on which day a date-time lies ("next week", "due today").
+    time-zone: Europe/Berlin
+    # Limits of one question: tool calls of the model, hits per search, characters of the text of a hit, messages of the
+    # conversation that go to the model.
+    max-tool-calls: 8
+    max-results: 50
+    max-text-length: 500
+    max-history: 10
+    prompt: classpath:prompts/ask.txt
   kafka:
     password:
     topics:
