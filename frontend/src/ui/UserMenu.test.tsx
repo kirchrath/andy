@@ -13,9 +13,7 @@ function renderMenu() {
         label="User menu"
         name="Chandra"
         icon={<span />}
-        logoutLabel="Sign out"
-        logoutIcon={<span />}
-        onLogout={onLogout}
+        logout={{ label: 'Sign out', icon: <span />, onLogout }}
       />
     </div>,
   );
@@ -92,9 +90,7 @@ describe('UserMenu', () => {
         label="User menu"
         name="Chandra"
         icon={<span />}
-        logoutLabel="Sign out"
-        logoutIcon={<span />}
-        onLogout={vi.fn()}
+        logout={{ label: 'Sign out', icon: <span />, onLogout: vi.fn() }}
       >
         <p>Device settings</p>
       </UserMenu>,
@@ -106,5 +102,21 @@ describe('UserMenu', () => {
     // then
     expect(screen.getByText('Device settings')).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument();
+  });
+
+  it('that a menu without sign out should show only its content', async () => {
+    // given
+    render(
+      <UserMenu label="User menu" name="Local" icon={<span />}>
+        <p>Device settings</p>
+      </UserMenu>,
+    );
+
+    // when
+    await userEvent.click(screen.getByRole('button', { name: 'User menu' }));
+
+    // then
+    expect(screen.getByText('Device settings')).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
   });
 });

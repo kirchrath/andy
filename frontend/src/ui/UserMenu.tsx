@@ -6,14 +6,13 @@ interface UserMenuProps {
   label: string;
   name: string;
   icon: ReactNode;
-  logoutLabel: string;
-  logoutIcon: ReactNode;
-  onLogout: () => void;
+  /** The sign out entry; without it the menu has none (the local edition has no sign-in). */
+  logout?: { label: string; icon: ReactNode; onLogout: () => void };
   /** Further content above the sign out entry, e.g. settings of this device. */
   children?: ReactNode;
 }
 
-export function UserMenu({ label, name, icon, logoutLabel, logoutIcon, onLogout, children }: UserMenuProps) {
+export function UserMenu({ label, name, icon, logout, children }: UserMenuProps) {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -59,16 +58,14 @@ export function UserMenu({ label, name, icon, logoutLabel, logoutIcon, onLogout,
       {open && (
         <div className="dropdown-menu" role="menu">
           <div className="dropdown-content">
-            {children !== undefined && (
-              <>
-                {children}
-                <hr className="dropdown-divider" />
-              </>
+            {children}
+            {children !== undefined && logout !== undefined && <hr className="dropdown-divider" />}
+            {logout !== undefined && (
+              <button type="button" role="menuitem" className="dropdown-item user-menu-item" onClick={logout.onLogout}>
+                {logout.icon}
+                <span>{logout.label}</span>
+              </button>
             )}
-            <button type="button" role="menuitem" className="dropdown-item user-menu-item" onClick={onLogout}>
-              {logoutIcon}
-              <span>{logoutLabel}</span>
-            </button>
           </div>
         </div>
       )}

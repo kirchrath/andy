@@ -18,6 +18,18 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('link', { name: 'Einstellungen' })).not.toBeInTheDocument();
   });
 
+  it('that the local edition should have no sign out', async () => {
+    // given
+    vi.stubEnv('VITE_AUTH_MODE', 'local');
+    await renderApp('/');
+
+    // when
+    await userEvent.click(screen.getByRole('button', { name: 'Benutzermenü' }));
+
+    // then
+    expect(screen.queryByRole('menuitem', { name: 'Abmelden' })).not.toBeInTheDocument();
+  });
+
   it('that the local edition should offer the settings in the navigation', async () => {
     // given
     vi.stubEnv('VITE_AUTH_MODE', 'local');
