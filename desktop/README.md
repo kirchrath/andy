@@ -23,6 +23,13 @@ Stufe 5.
 6. **Beenden** (Tray-Menü oder Cmd+Q): `andy-local` wird mit SIGTERM beendet (so fährt auch PostgreSQL sauber herunter), nach 30 s
    mit SIGKILL. Endet `andy-local` von selbst, zeigt die Hülle einen Fehler und beendet sich.
 
+## Symbole
+
+`assets/icon.svg` ist das Symbol von Andy (wie das Logo der Oberfläche); daraus entstehen `icon.png` (512 px: Fenster, Taskleiste,
+Dock) und `tray.png` (32 px, farbig: Tray unter Windows und Linux). `assets/tray-template.svg` ist das schwarze Glyph für die
+Menüleiste von macOS (`trayTemplate.png` und `trayTemplate@2x.png`; der Namensteil „Template“ lässt macOS es dem hellen oder dunklen
+Modus anpassen). Die PNGs sind eingecheckt; wer die SVGs ändert, rendert sie neu (z. B. mit Playwright, transparenter Hintergrund).
+
 ## Starten (Entwicklung)
 
 Alles in einem Schritt (Services, Oberfläche und Hülle bauen, optional starten): `./build-desktop.sh [--skip-tests] [--start]`
