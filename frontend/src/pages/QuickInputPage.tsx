@@ -7,6 +7,8 @@ import { LIFE_AREA_ICONS } from '../lifeAreas';
 import { ALL_LIFE_AREAS, useStores } from '../stores';
 import { ChipGroup } from '../ui';
 import { AUTOMATIC, AUTOMATIC_ICON, ELEMENT_TYPE_ICONS, ELEMENT_TYPE_ORDER, type TypeChoice } from './elementTypes';
+import { isLocalMode } from '../auth';
+import { EmailDropZone } from './EmailDropZone';
 import { InboundEventList } from './InboundEventList';
 import { ProjectSelect } from './ProjectSelect';
 
@@ -162,6 +164,7 @@ export const QuickInputPage = observer(function QuickInputPage() {
           </button>
         </div>
       </form>
+      {isLocalMode() && <EmailDropZone />}
       <InboundEventList store={store} />
     </section>
   );

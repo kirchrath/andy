@@ -78,3 +78,45 @@ test('that the settings should keep an AI provider and an email account of the l
   await page.reload();
   await expect(page.getByText('me@example.org · imap.example.org:993 · INBOX')).toBeVisible();
 });
+
+test('that an email file dropped into the quick input should appear in the recent inputs', async ({ page }) => {
+  // given
+  const marker = `[e2e-drop-${String(Date.now())}]`;
+  const eml = [
+    'Message-ID: <drop-' + marker + '@power.test>',
+    'From: Power company <billing@power.test>',
+    'To: andy@andy.test',
+    `Subject: Invoice ${marker}`,
+    'Date: Thu, 26 Nov 2026 10:00:00 +0100',
+    'Content-Type: text/plain; charset=utf-8',
+    '',
+    'Please pay 42 EUR by Friday.',
+  ].join('\r\n');
+  await page.goto(`/#token=${TOKEN}`);
+  await expect(page.getByRole('region', { name: 'E-Mails ablegen' })).toBeVisible();
+
+  // when
+  await page.locator('#email-drop-input').setInputFiles({
+    name: 'invoice.eml',
+    mimeType: 'message/rfc822',
+    buffer: Buffer.from(eml),
+  });
+
+  // then: taken over, and shown through the push signal of andy-core like a fetched email
+  await expect(page.getByText('1 übernommen, 0 schon bekannt.')).toBeVisible();
+  const list = page.getByRole('region', { name: 'Letzte Eingaben' });
+  const input = list.getByRole('listitem').filter({ hasText: marker });
+  await expect(input).toBeVisible({ timeout: 30_000 });
+  await expect(input.getByText('Power company <billing@power.test>')).toBeVisible();
+  await expect(input.getByRole('img', { name: 'E-Mail' })).toBeVisible();
+
+  // when: the same file again
+  await page.locator('#email-drop-input').setInputFiles({
+    name: 'invoice.eml',
+    mimeType: 'message/rfc822',
+    buffer: Buffer.from(eml),
+  });
+
+  // then
+  await expect(page.getByText('0 übernommen, 1 schon bekannt.')).toBeVisible();
+});

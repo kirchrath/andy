@@ -309,6 +309,38 @@ html {
   }
 }
 
+.email-drop-box {
+  padding: 0.75rem;
+}
+
+.email-drop {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 2px dashed var(--bulma-border);
+  border-radius: 0.5rem;
+
+  &.is-over {
+    border-color: var(--bulma-primary);
+    background: var(--bulma-primary-light);
+  }
+}
+
+.email-drop-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.email-drop-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .quick-input-help {
   display: flex;
   justify-content: space-between;

@@ -1,6 +1,6 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { InboundEventListDto } from '../api';
 import { STORAGE_KEYS, writePreference } from '../services';
@@ -349,5 +349,84 @@ describe('QuickInputPage', () => {
 
     // then
     expect(await screen.findByText('Die Eingabe konnte nicht erneut eingereiht werden.')).toBeInTheDocument();
+  });
+
+  describe('email drop zone', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it('that the drop zone should be offered in the local edition only', async () => {
+      // when
+      await renderPage();
+
+      // then
+      expect(screen.queryByRole('region', { name: 'E-Mails ablegen' })).not.toBeInTheDocument();
+
+      // when
+      vi.stubEnv('VITE_AUTH_MODE', 'local');
+      const second = await renderPage();
+
+      // then
+      expect(within(second.container).getByRole('region', { name: 'E-Mails ablegen' })).toBeInTheDocument();
+    });
+
+    it('that dropping email files should hand them over and show the result and the unreadable ones', async () => {
+      // given
+      vi.stubEnv('VITE_AUTH_MODE', 'local');
+      const { andyMail } = await renderPage();
+      andyMail.POST.mockResolvedValueOnce({
+        data: { imported: 2, alreadyKnown: 1, failed: ['broken.msg'] },
+        error: undefined,
+        response: new Response(),
+      });
+      const zone = screen.getByText('E-Mails ablegen').closest('.email-drop') as HTMLElement;
+      const dropped = new File(['x'], 'invoice.eml');
+
+      // when
+      fireEvent.dragOver(zone);
+      expect(zone).toHaveClass('is-over');
+      fireEvent.dragLeave(zone);
+      expect(zone).not.toHaveClass('is-over');
+      fireEvent.drop(zone, { dataTransfer: { files: [dropped] } });
+
+      // then
+      expect(await screen.findByText('2 übernommen, 1 schon bekannt.')).toBeInTheDocument();
+      expect(screen.getByText('Nicht lesbar: broken.msg')).toBeInTheDocument();
+      expect(andyMail.POST).toHaveBeenCalledWith(
+        '/emails/files',
+        expect.objectContaining({
+          params: { query: { area: 'PERSONAL' } },
+        }),
+      );
+
+      // when
+      await userEvent.click(screen.getByRole('button', { name: 'Meldung schließen' }));
+
+      // then
+      expect(screen.queryByText('2 übernommen, 1 schon bekannt.')).not.toBeInTheDocument();
+    });
+
+    it('that choosing files should hand them over and other formats should result into a hint', async () => {
+      // given
+      vi.stubEnv('VITE_AUTH_MODE', 'local');
+      const { andyMail } = await renderPage();
+      const input = document.querySelector('#email-drop-input') as HTMLInputElement;
+
+      // when
+      await userEvent.upload(input, new File(['x'], 'invoice.msg'), { applyAccept: false });
+
+      // then
+      await waitFor(() => {
+        expect(andyMail.POST).toHaveBeenCalledTimes(1);
+      });
+
+      // when
+      await userEvent.upload(input, new File(['x'], 'notes.txt'), { applyAccept: false });
+
+      // then
+      expect(await screen.findByText('Nur .eml- und .msg-Dateien werden übernommen.')).toBeInTheDocument();
+      expect(andyMail.POST).toHaveBeenCalledTimes(1);
+    });
   });
 });

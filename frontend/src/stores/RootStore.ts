@@ -25,6 +25,7 @@ import { AppointmentMonthStore } from './AppointmentMonthStore';
 import { AppointmentStore } from './AppointmentStore';
 import { ClusterListStore } from './ClusterListStore';
 import { DueTaskStore } from './DueTaskStore';
+import { EmailImportStore } from './EmailImportStore';
 import { GraphStore } from './GraphStore';
 import { InboundEventStore } from './InboundEventStore';
 import { LifeAreaStore } from './LifeAreaStore';
@@ -91,6 +92,7 @@ export class RootStore {
   readonly projectElementsStore: ProjectElementsStore;
   readonly clusterListStore: ClusterListStore;
   readonly settingsStore: SettingsStore;
+  readonly emailImportStore: EmailImportStore;
   readonly graphStore: GraphStore;
   readonly tagSuggestionStore: TagSuggestionStore;
 
@@ -169,6 +171,7 @@ export class RootStore {
     );
     this.clusterListStore = new ClusterListStore(andyKafkaClient, this.lifeAreaStore);
     this.settingsStore = new SettingsStore(andyCoreClient, andyMailClient, shell);
+    this.emailImportStore = new EmailImportStore(andyMailClient, this.lifeAreaStore);
     this.graphStore = new GraphStore(andyGraphClient, this.lifeAreaStore);
     this.tagSuggestionStore = new TagSuggestionStore({
       taskClient: andyTaskClient,
