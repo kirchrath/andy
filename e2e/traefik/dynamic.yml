@@ -7,6 +7,11 @@ http:
       entryPoints: [web]
       middlewares: [andy-core-strip-prefix]
       service: andy-core
+    andy-invoice:
+      rule: PathPrefix(`/api/andy-invoice`)
+      entryPoints: [web]
+      middlewares: [andy-invoice-strip-prefix]
+      service: andy-invoice
     andy-task:
       rule: PathPrefix(`/api/andy-task`)
       entryPoints: [web]
@@ -64,6 +69,9 @@ http:
     andy-core-strip-prefix:
       stripPrefix:
         prefixes: [/api/andy-core]
+    andy-invoice-strip-prefix:
+      stripPrefix:
+        prefixes: [/api/andy-invoice]
     andy-task-strip-prefix:
       stripPrefix:
         prefixes: [/api/andy-task]
@@ -95,6 +103,9 @@ http:
     andy-core:
       loadBalancer:
         servers: [{ url: http://andy-core:7081 }]
+    andy-invoice:
+      loadBalancer:
+        servers: [{ url: http://andy-invoice:7092 }]
     andy-task:
       loadBalancer:
         servers: [{ url: http://andy-task:7082 }]

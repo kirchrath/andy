@@ -1,0 +1,466 @@
+openapi: 3.1.0
+info:
+  title: Andy Invoice API
+  version: 0.0.1-SNAPSHOT
+servers:
+- url: /api/andy-invoice
+paths:
+  /invoices/{id}:
+    get:
+      tags:
+      - Invoices
+      operationId: getInvoice
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Invoices
+      operationId: updateInvoice
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /invoices/{id}/reopen:
+    post:
+      tags:
+      - Invoices
+      operationId: reopenInvoice
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /invoices/{id}/pay:
+    post:
+      tags:
+      - Invoices
+      operationId: payInvoice
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /invoices/{id}/cancel:
+    post:
+      tags:
+      - Invoices
+      operationId: cancelInvoice
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /invoices:
+    get:
+      tags:
+      - Invoices
+      operationId: listInvoices
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/InvoiceStatusDto"
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+  /invoices/tags:
+    get:
+      tags:
+      - Invoices
+      operationId: listInvoiceTags
+      parameters:
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+  /invoices/due:
+    get:
+      tags:
+      - Invoices
+      operationId: listInvoicesDueInRange
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+components:
+  schemas:
+    InvoiceUpdateDto:
+      type: object
+      properties:
+        issuer:
+          type: string
+          maxLength: 500
+          minLength: 0
+        invoiceNumber:
+          type: string
+          maxLength: 200
+          minLength: 0
+        amount:
+          type: number
+          minimum: 0
+        currency:
+          type: string
+          maxLength: 3
+          minLength: 3
+        description:
+          type: string
+          maxLength: 10000
+          minLength: 0
+        dueDate:
+          type: string
+          format: date-time
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+          minItems: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - amount
+      - currency
+      - issuer
+      - version
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdDate
+      - lastModifiedDate
+      - version
+    ElementOriginDto:
+      type: object
+      properties:
+        source:
+          $ref: "#/components/schemas/OriginSourceDto"
+        from:
+          type: string
+        subject:
+          type: string
+      required:
+      - source
+    InvoiceDataDto:
+      type: object
+      properties:
+        issuer:
+          type: string
+        invoiceNumber:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        description:
+          type: string
+        dueDate:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/InvoiceStatusDto"
+        paidDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/InvoiceSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        edited:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - amount
+      - area
+      - currency
+      - edited
+      - issuer
+      - source
+      - status
+      - tags
+    InvoiceDto:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/InvoiceDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+    InvoiceSourceDto:
+      type: string
+      enum:
+      - CORE
+    InvoiceStatusDto:
+      type: string
+      enum:
+      - OPEN
+      - PAID
+      - CANCELLED
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
+    OriginSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
+    InvoiceListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceListItemDto"
+        totalPages:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int64
+      required:
+      - items
+      - totalCount
+      - totalPages
+    InvoiceListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        issuer:
+          type: string
+        invoiceNumber:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        dueDate:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/InvoiceStatusDto"
+        edited:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - amount
+      - area
+      - currency
+      - edited
+      - id
+      - issuer
+      - status
+      - tags
+    InvoiceChangedDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id

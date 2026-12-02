@@ -1,0 +1,85 @@
+spring:
+  application:
+    name: andy-invoice
+    version: @project.version@
+  profiles:
+    default: local
+  datasource:
+    url:
+    username:
+    password:
+  flyway:
+    schemas: andy_invoice
+    default-schema: andy_invoice
+  kafka:
+    bootstrap-servers:
+    security:
+      protocol: SASL_SSL
+    ssl:
+      trust-store-type: PEM
+      trust-store-location:
+    properties:
+      "[sasl.mechanism]": SCRAM-SHA-512
+      "[sasl.jaas.config]": org.apache.kafka.common.security.scram.ScramLoginModule required username="${spring.application.name}" password="${app.kafka.password}";
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        "[spring.deserializer.key.delegate.class]": org.apache.kafka.common.serialization.UUIDDeserializer
+        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        "[spring.json.value.default.type]": de.kirchrath.andy.invoice.dto.core.InvoiceEventDto
+        "[spring.json.use.type.headers]": false
+    listener:
+      # A missing topic or ACL (e.g. while kafka-init is still running) must not stop the consumer for good.
+      auth-exception-retry-interval: 10s
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.UUIDSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        "[spring.json.add.type.headers]": false
+  jackson:
+    # Optional fields are left out instead of sent as null, as the OpenAPI specification describes them.
+    default-property-inclusion: non_null
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri:
+          jwk-set-uri:
+
+server:
+  port: 7092
+  # Traefik terminates TLS and calls the service via http; its X-Forwarded-* headers give the original https URL,
+  # without them every POST/PUT and the WebSocket handshake from https://andy.internal counts as foreign origin (403).
+  forward-headers-strategy: framework
+
+app:
+  cors:
+    allowed-origins:
+  websocket:
+    endpoint: /ws
+    broker-prefix: /topic
+    topics:
+      invoices: ${app.websocket.broker-prefix}/invoices
+  kafka:
+    password:
+    topics:
+      core-invoice: andy_core_invoice
+      core-invoice-retry: andy_invoice_invoice_retry
+      dlt: andy_invoice_dlt
+      project: andy_project_project
+      project-retry: andy_invoice_project_retry
+      invoice: andy_invoice_invoice
+    retry:
+      retries: 10
+      delay: 10s
+    # Java types of the events of the consumed topics that differ from the default type, set per listener.
+    value-types:
+      project: de.kirchrath.andy.invoice.dto.project.ProjectEventDto

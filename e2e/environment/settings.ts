@@ -9,6 +9,7 @@ export const TEST_USER = { username: 'e2e', password: 'e2e-password', firstName:
 export const FRONTEND_IMAGE = 'andy-frontend:e2e';
 export const ANDY_CORE_IMAGE = 'andy-core:e2e';
 export const ANDY_TASK_IMAGE = 'andy-task:e2e';
+export const ANDY_INVOICE_IMAGE = 'andy-invoice:e2e';
 export const ANDY_ALERT_IMAGE = 'andy-alert:e2e';
 export const ANDY_NOTE_IMAGE = 'andy-note:e2e';
 export const ANDY_APPOINTMENT_IMAGE = 'andy-appointment:e2e';

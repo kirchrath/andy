@@ -1,0 +1,119 @@
+openapi: 3.1.0
+info:
+  title: Andy Invoice Kafka API
+  description: Events published by andy-invoice on Kafka. The key of each message
+    is the id of the event.
+  version: 0.0.1-SNAPSHOT
+components:
+  schemas:
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdDate
+      - lastModifiedDate
+      - version
+    ElementOriginDto:
+      type: object
+      properties:
+        source:
+          $ref: "#/components/schemas/OriginSourceDto"
+        from:
+          type: string
+        subject:
+          type: string
+      required:
+      - source
+    InvoiceDataDto:
+      type: object
+      properties:
+        issuer:
+          type: string
+        invoiceNumber:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        description:
+          type: string
+        dueDate:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/InvoiceStatusDto"
+        paidDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/InvoiceSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        edited:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - amount
+      - area
+      - currency
+      - edited
+      - issuer
+      - source
+      - status
+      - tags
+    InvoiceEventDto:
+      type: object
+      description: Published on topic andy_invoice_invoice. The key of each message
+        is the id of the event.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/InvoiceDataDto"
+      required:
+      - audit
+      - data
+      - id
+    InvoiceSourceDto:
+      type: string
+      enum:
+      - CORE
+    InvoiceStatusDto:
+      type: string
+      enum:
+      - OPEN
+      - PAID
+      - CANCELLED
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
+    OriginSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
