@@ -15,6 +15,7 @@ export const MAX_PAGE_SIZE = 100;
 const HTTP_BAD_REQUEST = 400;
 const LIST_PATH = '/inbound-events';
 const MANUAL_PATH = '/inbound-events/manual';
+const RETRY_PATH = '/inbound-events/{id}/retry';
 
 export type ConnectionState = 'idle' | 'connected' | 'disconnected';
 export type SubmitError = 'invalid' | 'failed';
@@ -30,6 +31,7 @@ export class InboundEventStore {
   private _loadError = false;
   private _submitting = false;
   private _submitError: SubmitError | null = null;
+  private _retryError = false;
   private _connection: ConnectionState = 'idle';
 
   private readonly client: AndyCoreClient;
@@ -114,6 +116,14 @@ export class InboundEventStore {
     this._submitError = submitError;
   }
 
+  get retryError(): boolean {
+    return this._retryError;
+  }
+
+  private set retryError(retryError: boolean) {
+    this._retryError = retryError;
+  }
+
   get connection(): ConnectionState {
     return this._connection;
   }
@@ -168,6 +178,23 @@ export class InboundEventStore {
       return false;
     } finally {
       this.submitting = false;
+    }
+    await this.refresh();
+    return true;
+  }
+
+  /** Queues an input whose analysis failed for the analysis again; returns whether it was accepted. */
+  async retryAnalysis(id: string): Promise<boolean> {
+    this.retryError = false;
+    try {
+      const { response } = await this.client.POST(RETRY_PATH, { params: { path: { id } } });
+      if (!response.ok) {
+        this.retryError = true;
+        return false;
+      }
+    } catch {
+      this.retryError = true;
+      return false;
     }
     await this.refresh();
     return true;

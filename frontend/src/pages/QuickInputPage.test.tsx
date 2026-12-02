@@ -315,4 +315,39 @@ describe('QuickInputPage', () => {
       params: { query: { page: 0, size: 10, area: ['WORK'] } },
     });
   });
+
+  it('that a failed input should offer to analyze it again and the others not', async () => {
+    // given
+    const { andyCore } = await renderPage(LIST);
+    const failed = (await screen.findByText('Plant the balcony')).closest('li') as HTMLElement;
+    const pending = screen.getByText('Milk is empty').closest('li') as HTMLElement;
+
+    // then
+    expect(within(pending).queryByRole('button', { name: 'Erneut analysieren' })).not.toBeInTheDocument();
+
+    // when
+    await userEvent.click(within(failed).getByRole('button', { name: 'Erneut analysieren' }));
+
+    // then
+    await waitFor(() => {
+      expect(andyCore.POST).toHaveBeenCalledWith('/inbound-events/{id}/retry', { params: { path: { id: 'failed' } } });
+    });
+  });
+
+  it('that a refused retry should result into a message', async () => {
+    // given
+    const { andyCore } = await renderPage(LIST);
+    andyCore.POST.mockResolvedValueOnce({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 409 }),
+    });
+    const failed = (await screen.findByText('Plant the balcony')).closest('li') as HTMLElement;
+
+    // when
+    await userEvent.click(within(failed).getByRole('button', { name: 'Erneut analysieren' }));
+
+    // then
+    expect(await screen.findByText('Die Eingabe konnte nicht erneut eingereiht werden.')).toBeInTheDocument();
+  });
 });

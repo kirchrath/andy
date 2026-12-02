@@ -193,6 +193,42 @@ describe('InboundEventStore', () => {
     expect(store.submitError).toBeNull();
   });
 
+  it('that retrying a failed analysis should queue the input again and reload the list', async () => {
+    // given
+    const { store, andyCore } = createStore();
+
+    // when
+    const accepted = await store.retryAnalysis('failed-1');
+
+    // then
+    expect(accepted).toBe(true);
+    expect(andyCore.POST).toHaveBeenCalledWith('/inbound-events/{id}/retry', { params: { path: { id: 'failed-1' } } });
+    expect(andyCore.GET).toHaveBeenCalledTimes(1);
+    expect(store.retryError).toBe(false);
+  });
+
+  it('that a refused or unreachable retry should result into an error and no reload', async () => {
+    // given
+    const { store, andyCore } = createStore();
+    andyCore.POST.mockResolvedValueOnce({
+      data: undefined,
+      error: undefined,
+      response: new Response(null, { status: 409 }),
+    });
+
+    // when / then
+    expect(await store.retryAnalysis('failed-1')).toBe(false);
+    expect(store.retryError).toBe(true);
+
+    // given
+    andyCore.POST.mockRejectedValueOnce(new Error('offline'));
+
+    // when / then
+    expect(await store.retryAnalysis('failed-1')).toBe(false);
+    expect(store.retryError).toBe(true);
+    expect(andyCore.GET).not.toHaveBeenCalled();
+  });
+
   it('that submitting without type hint should result into a request without type hint', async () => {
     // given
     const { store, andyCore } = createStore();

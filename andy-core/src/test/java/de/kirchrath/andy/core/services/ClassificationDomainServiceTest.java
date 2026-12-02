@@ -45,6 +45,8 @@ import de.kirchrath.andy.core.dto.ProjectProposalEventDto;
 import de.kirchrath.andy.core.dto.LifeAreaDto;
 import de.kirchrath.andy.core.dto.AndyElementTypeDto;
 import de.kirchrath.andy.core.dto.ManualInputDataDto;
+import de.kirchrath.andy.core.config.AiProviders;
+import de.kirchrath.andy.core.exception.AiNotConfiguredException;
 import de.kirchrath.andy.core.outbound.ElementClassificationClient;
 import de.kirchrath.andy.core.outbound.ProjectProposalPublisher;
 import tools.jackson.databind.json.JsonMapper;
@@ -60,6 +62,7 @@ class ClassificationDomainServiceTest {
     private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
     private final ProjectAssigner projectAssigner = mock(ProjectAssigner.class);
     private final ProjectProposalPublisher projectProposalPublisher = mock(ProjectProposalPublisher.class);
+    private final AiProviders aiProviders = mock(AiProviders.class);
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
     private final List<ElementProcessor<Object, ?, ?>> processors = processors();
     private final ClassificationDomainService classificationDomainService = new ClassificationDomainService(
@@ -72,10 +75,12 @@ class ClassificationDomainServiceTest {
             new ClassificationProperties(Duration.ofSeconds(30), 10, 3),
             eventPublisher,
             projectAssigner,
-            projectProposalPublisher);
+            projectProposalPublisher,
+            aiProviders);
 
     @BeforeEach
     void setUp() {
+        when(aiProviders.isConfigured(any())).thenReturn(true);
         when(projectAssigner.assign(any(), any())).thenReturn(new ProjectAssignment(null, null));
         when(outboundEventRepository.save(any()))
                 .thenAnswer(invocation -> invocation.<OutboundEvent>getArgument(0).withId(UUID.randomUUID()));
@@ -85,7 +90,8 @@ class ClassificationDomainServiceTest {
     void thatFindingEventsToClassifyShouldResultIntoTheIdsOfTheOldestReceivedEventsOfOneBatch() {
         // given
         var inboundEvent = inboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, null), 0);
-        when(inboundEventRepository.findByStatusOrderByCreatedDateAsc(InboundEventStatus.RECEIVED, Limit.of(10)))
+        when(inboundEventRepository.findByStatusAndAreaInOrderByCreatedDateAsc(
+                        InboundEventStatus.RECEIVED, List.of(LifeArea.PERSONAL, LifeArea.WORK), Limit.of(10)))
                 .thenReturn(List.of(inboundEvent));
 
         // when
@@ -93,6 +99,47 @@ class ClassificationDomainServiceTest {
 
         // then
         assertThat(found).containsExactly(INBOUND_EVENT_ID);
+    }
+
+    @Test
+    void thatAnAreaWithoutAiProviderShouldResultIntoNoEventsOfThisAreaToClassify() {
+        // given
+        when(aiProviders.isConfigured(LifeArea.WORK)).thenReturn(false);
+        var inboundEvent = inboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, null), 0);
+        when(inboundEventRepository.findByStatusAndAreaInOrderByCreatedDateAsc(
+                        InboundEventStatus.RECEIVED, List.of(LifeArea.PERSONAL), Limit.of(10)))
+                .thenReturn(List.of(inboundEvent));
+
+        // when
+        var found = classificationDomainService.findInboundEventIdsToClassify();
+
+        // then
+        assertThat(found).containsExactly(INBOUND_EVENT_ID);
+    }
+
+    @Test
+    void thatNoAreaWithAiProviderShouldResultIntoNothingToClassify() {
+        // given
+        when(aiProviders.isConfigured(any())).thenReturn(false);
+
+        // when / then
+        assertThat(classificationDomainService.findInboundEventIdsToClassify()).isEmpty();
+        verify(inboundEventRepository, never()).findByStatusAndAreaInOrderByCreatedDateAsc(any(), any(), any());
+    }
+
+    @Test
+    void thatAnAreaWithoutAiProviderAtTheTimeOfClassifyingShouldResultIntoAWaitingEventWithoutAnAttempt() {
+        // given
+        storedInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, null), 0);
+        when(elementClassificationClient.classify(any(), any(), any()))
+                .thenThrow(new AiNotConfiguredException("No AI provider chosen"));
+
+        // when
+        classificationDomainService.classify(INBOUND_EVENT_ID);
+
+        // then
+        verify(inboundEventRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any(Object.class));
     }
 
     @Test

@@ -134,7 +134,8 @@ describe('project filter and mark of the lists', () => {
           area: 'PERSONAL',
           tags: [],
           title: 'Dentist',
-          start: '2026-12-01T09:00:00Z',
+          // The list shows upcoming appointments only, so the date must not be fixed.
+          start: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
           allDay: false,
           status: 'SCHEDULED',
           projectId: 'move',

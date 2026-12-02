@@ -439,4 +439,35 @@ class InboundEventControllerTest {
         // then
         result.andExpect(status().isAccepted());
     }
+
+    @Test
+    void thatRetryingAFailedInputShouldResultIntoAReceivedInputWithFreshAttempts() throws Exception {
+        // given
+        var failed = inboundEventRepository.save(new InboundEvent(null, EventSource.MANUAL, null, LifeArea.PERSONAL, null,
+                new EventData(jsonMapper.writeValueAsString(
+                        new ManualInputDataDto("Pay rent", LifeAreaDto.PERSONAL, null, null))),
+                InboundEventStatus.FAILED, 3, null, null, null));
+
+        // when
+        var result = mockMvc.perform(post("/inbound-events/" + failed.id() + "/retry").with(jwt()));
+
+        // then
+        result.andExpect(status().isAccepted());
+        var reloaded = inboundEventRepository.findById(failed.id()).orElseThrow();
+        assertThat(reloaded.status()).isEqualTo(InboundEventStatus.RECEIVED);
+        assertThat(reloaded.attempts()).isZero();
+    }
+
+    @Test
+    void thatRetryingAnInputThatDidNotFailOrDoesNotExistShouldResultIntoConflictOrNotFound() throws Exception {
+        // given
+        var received = inboundEventRepository.save(new InboundEvent(null, EventSource.MANUAL, null, LifeArea.PERSONAL, null,
+                new EventData("{}"), InboundEventStatus.RECEIVED, 0, null, null, null));
+
+        // when / then
+        mockMvc.perform(post("/inbound-events/" + received.id() + "/retry").with(jwt())).andExpect(status().isConflict());
+        mockMvc.perform(post("/inbound-events/" + UUID.randomUUID() + "/retry").with(jwt()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/inbound-events/" + received.id() + "/retry")).andExpect(status().isUnauthorized());
+    }
 }

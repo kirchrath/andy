@@ -62,4 +62,16 @@ class InboundEventApplicationServiceTest {
         // then
         verify(inboundEventDomainService).createMailInboundEvent(email);
     }
+
+    @Test
+    void thatRetryingAnInboundEventShouldBeHandedOverToTheDomainService() {
+        // given
+        var id = UUID.fromString("0b8f3a52-5a0e-4d7f-9f43-2f1c7f0f4a12");
+
+        // when
+        inboundEventApplicationService.retryInboundEvent(id);
+
+        // then
+        verify(inboundEventDomainService).retryInboundEvent(id);
+    }
 }

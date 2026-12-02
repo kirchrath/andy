@@ -60,7 +60,9 @@
     },
     "areaFromFilter": "Saved under “{{area}}” – change it with the life area at the top.",
     "projectLabel": "Project (optional)",
-    "projectHelp": "Without a choice Andy assigns one or proposes a project."
+    "projectHelp": "Without a choice Andy assigns one or proposes a project.",
+    "retryAnalysis": "Analyze again",
+    "retryFailed": "The input could not be queued again."
   },
   "tasks": {
     "title": "Tasks",
