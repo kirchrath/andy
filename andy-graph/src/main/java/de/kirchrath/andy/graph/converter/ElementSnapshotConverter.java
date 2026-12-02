@@ -19,6 +19,8 @@ import de.kirchrath.andy.graph.dto.contract.ContractEventDto;
 import de.kirchrath.andy.graph.dto.contract.ContractStatusDto;
 import de.kirchrath.andy.graph.dto.invoice.InvoiceEventDto;
 import de.kirchrath.andy.graph.dto.invoice.InvoiceStatusDto;
+import de.kirchrath.andy.graph.dto.shopping.ShoppingItemEventDto;
+import de.kirchrath.andy.graph.dto.shopping.ShoppingItemStatusDto;
 import de.kirchrath.andy.graph.dto.note.NoteEventDto;
 import de.kirchrath.andy.graph.dto.note.NoteStatusDto;
 import de.kirchrath.andy.graph.dto.project.ProjectEventDto;
@@ -28,7 +30,7 @@ import de.kirchrath.andy.graph.dto.task.TaskStatusDto;
 
 /**
  * Reads the events of the element services and of andy-project. The day of an element: the due day of a task (if it has
- * one), the due day of an invoice, the cancellation deadline of a contract (if it has one), the day an appointment begins, the day a note or alert was created, each in the configured time zone. Also gives
+ * one), the due day of an invoice, the cancellation deadline of a contract (if it has one), the day an item to buy was created, the day an appointment begins, the day a note or alert was created, each in the configured time zone. Also gives
  * the ids of the hubs, which are derived from area and name or date, so that every element finds its hub without
  * a lookup.
  */
@@ -92,6 +94,16 @@ public class ElementSnapshotConverter {
                 data.getStatus().name(), data.getStatus() == ContractStatusDto.ACTIVE, day, null,
                 event.getAudit().getVersion(), event.getAudit().getLastModifiedDate(), data.getProjectId(),
                 data.getTags(), false);
+    }
+
+    /** An item that was removed from the list leaves the graph, like the elements of a rejected project. */
+    public ElementSnapshot fromShoppingItem(ShoppingItemEventDto event) {
+        var data = event.getData();
+        return new ElementSnapshot(event.getId(), NodeKind.SHOPPING_ITEM, area(data.getArea().name()), data.getName(),
+                data.getStatus().name(), data.getStatus() == ShoppingItemStatusDto.OPEN,
+                dayOf(event.getAudit().getCreatedDate()), null, event.getAudit().getVersion(),
+                event.getAudit().getLastModifiedDate(), data.getProjectId(), List.of(),
+                data.getStatus() == ShoppingItemStatusDto.REMOVED);
     }
 
     public ElementSnapshot fromProject(ProjectEventDto event) {

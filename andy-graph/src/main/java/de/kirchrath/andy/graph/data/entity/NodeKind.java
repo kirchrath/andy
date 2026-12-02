@@ -8,6 +8,7 @@ public enum NodeKind {
     ALERT,
     INVOICE,
     CONTRACT,
+    SHOPPING_ITEM,
     PROJECT,
     TAG,
     DAY;

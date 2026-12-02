@@ -8,6 +8,7 @@ import de.kirchrath.andy.graph.dto.alert.AlertEventDto;
 import de.kirchrath.andy.graph.dto.appointment.AppointmentEventDto;
 import de.kirchrath.andy.graph.dto.contract.ContractEventDto;
 import de.kirchrath.andy.graph.dto.invoice.InvoiceEventDto;
+import de.kirchrath.andy.graph.dto.shopping.ShoppingItemEventDto;
 import de.kirchrath.andy.graph.dto.note.NoteEventDto;
 import de.kirchrath.andy.graph.dto.project.ProjectEventDto;
 import de.kirchrath.andy.graph.dto.task.TaskEventDto;
@@ -92,6 +93,14 @@ public class EventFactory {
                 optional("cancellationDeadline", cancellationDeadline),
                 optional("projectId", projectId == null ? null : projectId.toString()), tagsJson(tags))),
                 ContractEventDto.class);
+    }
+
+    public ShoppingItemEventDto shoppingItem(UUID id, long version, String area, String name, String status,
+            UUID projectId) {
+        return read(event(id, version, CREATED, modified, """
+                "area": "%s", "name": "%s", "status": "%s", "source": "CORE", "edited": false%s"""
+                .formatted(area, name, status, optional("projectId", projectId == null ? null : projectId.toString()))),
+                ShoppingItemEventDto.class);
     }
 
     public ProjectEventDto project(UUID id, long version, String area, String name, String status) {

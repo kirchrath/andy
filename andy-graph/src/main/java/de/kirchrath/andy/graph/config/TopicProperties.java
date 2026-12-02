@@ -20,6 +20,8 @@ public record TopicProperties(
         String invoiceRetry,
         String contract,
         String contractRetry,
+        String shoppingItem,
+        String shoppingItemRetry,
         String project,
         String projectRetry,
         String dlt) {

@@ -359,6 +359,14 @@ export const GRAPH: GraphDto = {
     { id: 'alert-1', kind: 'ALERT', area: 'PERSONAL', label: 'Disk almost full', status: 'OPEN', active: true },
     { id: 'invoice-1', kind: 'INVOICE', area: 'PERSONAL', label: 'Power Ltd', status: 'OPEN', active: true },
     { id: 'contract-1', kind: 'CONTRACT', area: 'PERSONAL', label: 'Mobile plan', status: 'ACTIVE', active: true },
+    {
+      id: 'shopping-item-1',
+      kind: 'SHOPPING_ITEM',
+      area: 'PERSONAL',
+      label: 'Milk',
+      status: 'OPEN',
+      active: true,
+    },
     { id: 'project-1', kind: 'PROJECT', area: 'PERSONAL', label: 'Move', status: 'ACTIVE', active: true },
     { id: 'tag-1', kind: 'TAG', area: 'PERSONAL', label: 'home', active: true },
     { id: 'day-1', kind: 'DAY', area: 'PERSONAL', label: '2026-12-01', active: true, date: '2026-12-01' },
@@ -369,8 +377,8 @@ export const GRAPH: GraphDto = {
     { source: 'appointment-1', target: 'day-1', kind: 'ON_DAY' },
   ],
   truncated: false,
-  matchingElements: 7,
-  shownElements: 7,
+  matchingElements: 8,
+  shownElements: 8,
 };
 
 /** Answers the graph; a result of the shown filters can be given. */

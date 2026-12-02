@@ -9,6 +9,7 @@ import de.kirchrath.andy.graph.dto.alert.AlertEventDto;
 import de.kirchrath.andy.graph.dto.appointment.AppointmentEventDto;
 import de.kirchrath.andy.graph.dto.contract.ContractEventDto;
 import de.kirchrath.andy.graph.dto.invoice.InvoiceEventDto;
+import de.kirchrath.andy.graph.dto.shopping.ShoppingItemEventDto;
 import de.kirchrath.andy.graph.dto.note.NoteEventDto;
 import de.kirchrath.andy.graph.dto.project.ProjectEventDto;
 import de.kirchrath.andy.graph.dto.task.TaskEventDto;
@@ -28,6 +29,7 @@ class GraphProjectionApplicationServiceTest {
         var alert = new AlertEventDto();
         var invoice = new InvoiceEventDto();
         var contract = new ContractEventDto();
+        var shoppingItem = new ShoppingItemEventDto();
         var project = new ProjectEventDto();
 
         // when
@@ -37,6 +39,7 @@ class GraphProjectionApplicationServiceTest {
         applicationService.process(alert);
         applicationService.process(invoice);
         applicationService.process(contract);
+        applicationService.process(shoppingItem);
         applicationService.process(project);
 
         // then
@@ -46,6 +49,7 @@ class GraphProjectionApplicationServiceTest {
         verify(domainService).process(alert);
         verify(domainService).process(invoice);
         verify(domainService).process(contract);
+        verify(domainService).process(shoppingItem);
         verify(domainService).process(project);
     }
 }

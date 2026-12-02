@@ -81,6 +81,8 @@ app:
       invoice-retry: andy_graph_invoice_retry
       contract: andy_contract_contract
       contract-retry: andy_graph_contract_retry
+      shopping-item: andy_shopping_item
+      shopping-item-retry: andy_graph_shopping_item_retry
       project: andy_project_project
       project-retry: andy_graph_project_retry
       dlt: andy_graph_dlt
@@ -94,4 +96,5 @@ app:
       alert: de.kirchrath.andy.graph.dto.alert.AlertEventDto
       invoice: de.kirchrath.andy.graph.dto.invoice.InvoiceEventDto
       contract: de.kirchrath.andy.graph.dto.contract.ContractEventDto
+      shopping-item: de.kirchrath.andy.graph.dto.shopping.ShoppingItemEventDto
       project: de.kirchrath.andy.graph.dto.project.ProjectEventDto

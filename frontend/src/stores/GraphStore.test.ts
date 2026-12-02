@@ -95,9 +95,18 @@ describe('GraphStore', () => {
     await store.toggleKind('TAG');
 
     // then
-    expect(store.kinds).toEqual(['TASK', 'NOTE', 'APPOINTMENT', 'ALERT', 'INVOICE', 'CONTRACT', 'PROJECT']);
+    expect(store.kinds).toEqual([
+      'TASK',
+      'NOTE',
+      'APPOINTMENT',
+      'ALERT',
+      'INVOICE',
+      'CONTRACT',
+      'SHOPPING_ITEM',
+      'PROJECT',
+    ]);
     expect(lastQuery(andyGraph)).toMatchObject({
-      kind: ['TASK', 'NOTE', 'APPOINTMENT', 'ALERT', 'INVOICE', 'CONTRACT', 'PROJECT'],
+      kind: ['TASK', 'NOTE', 'APPOINTMENT', 'ALERT', 'INVOICE', 'CONTRACT', 'SHOPPING_ITEM', 'PROJECT'],
     });
 
     // when
@@ -164,7 +173,7 @@ describe('GraphStore', () => {
     // given
     const { store } = createStore();
     await store.enter();
-    const [, , , , , , project, tag, day] = GRAPH.nodes;
+    const [, , , , , , , project, tag, day] = GRAPH.nodes;
 
     // when / then
     await store.filterBy(tag as never);

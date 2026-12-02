@@ -7,6 +7,7 @@ import de.kirchrath.andy.graph.dto.alert.AlertEventDto;
 import de.kirchrath.andy.graph.dto.appointment.AppointmentEventDto;
 import de.kirchrath.andy.graph.dto.contract.ContractEventDto;
 import de.kirchrath.andy.graph.dto.invoice.InvoiceEventDto;
+import de.kirchrath.andy.graph.dto.shopping.ShoppingItemEventDto;
 import de.kirchrath.andy.graph.dto.note.NoteEventDto;
 import de.kirchrath.andy.graph.dto.project.ProjectEventDto;
 import de.kirchrath.andy.graph.dto.task.TaskEventDto;
@@ -62,6 +63,13 @@ public class ElementEventHandler {
             topics = "${app.kafka.topics.contract}",
             properties = "spring.json.value.default.type=${app.kafka.value-types.contract}")
     public void handle(ContractEventDto event) {
+        graphProjectionApplicationService.process(event);
+    }
+
+    @EventHandler(
+            topics = "${app.kafka.topics.shopping-item}",
+            properties = "spring.json.value.default.type=${app.kafka.value-types.shopping-item}")
+    public void handle(ShoppingItemEventDto event) {
         graphProjectionApplicationService.process(event);
     }
 

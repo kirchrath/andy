@@ -114,6 +114,29 @@ class ElementSnapshotConverterTest {
     }
 
     @Test
+    void thatAShoppingItemShouldResultIntoItsCreationDayAndOnlyBeActiveWhileItIsOpenAndGoneWhenRemoved() {
+        // given
+        var project = UUID.randomUUID();
+
+        // when
+        var open = converter.fromShoppingItem(events.shoppingItem(UUID.randomUUID(), 1, "PERSONAL", "Milk", "OPEN", project));
+        var bought = converter.fromShoppingItem(events.shoppingItem(UUID.randomUUID(), 2, "PERSONAL", "Milk", "BOUGHT", null));
+        var removed = converter.fromShoppingItem(events.shoppingItem(UUID.randomUUID(), 3, "PERSONAL", "Milk", "REMOVED", null));
+
+        // then
+        assertThat(open.kind()).isEqualTo(NodeKind.SHOPPING_ITEM);
+        assertThat(open.label()).isEqualTo("Milk");
+        assertThat(open.day()).isEqualTo(LocalDate.of(2026, 11, 20));
+        assertThat(open.active()).isTrue();
+        assertThat(open.rejected()).isFalse();
+        assertThat(open.projectId()).isEqualTo(project);
+        assertThat(open.tags()).isEmpty();
+        assertThat(bought.active()).isFalse();
+        assertThat(bought.rejected()).isFalse();
+        assertThat(removed.rejected()).isTrue();
+    }
+
+    @Test
     void thatAnAppointmentShouldResultIntoItsBeginningDayAndItsEnd() {
         // given
         var id = UUID.randomUUID();

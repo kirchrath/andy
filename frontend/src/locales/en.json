@@ -542,6 +542,7 @@
       "ALERT": "Alerts",
       "INVOICE": "Invoices",
       "CONTRACT": "Contracts",
+      "SHOPPING_ITEM": "Shopping",
       "PROJECT": "Projects",
       "TAG": "Tags",
       "DAY": "Days"
