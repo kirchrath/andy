@@ -1,0 +1,52 @@
+# andy-shopping backend.
+#
+# Build the image first (in the repository root): ./mvnw -pl andy-shopping -am package jib:dockerBuild
+# Deploy together with the other stack files:
+#   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml \
+#     -c swarm/andy-shopping.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml \
+#     -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/andy-ask.yml -c swarm/andy-invoice.yml -c swarm/andy-contract.yml -c swarm/andy-shopping.yml -c swarm/frontend.yml andy
+#
+# Required variables: ANDY_SHOPPING_VERSION (see README.md).
+# Messages of ${VAR:?message} must not contain '-': Docker reads it as default value operator.
+
+services:
+  andy-shopping:
+    image: andy-shopping:${ANDY_SHOPPING_VERSION:?set ANDY_SHOPPING_VERSION to the version of the andy shopping image}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+    volumes:
+      # Root certificate of step-ca to verify the Kafka certificate.
+      - step-ca-data:/step:ro
+      - /etc/localtime:/etc/localtime:ro
+    secrets:
+      # Read by Spring via configtree: the file name is the property name.
+      - source: andy_db_password
+        target: spring.datasource.password
+      - source: kafka_andy_shopping_password
+        target: app.kafka.password
+    networks:
+      - andy
+    deploy:
+      labels:
+        traefik.enable: "true"
+        traefik.http.routers.andy-shopping.rule: Host(`andy.internal`) && PathPrefix(`/api/andy-shopping`)
+        traefik.http.routers.andy-shopping.entrypoints: websecure
+        traefik.http.routers.andy-shopping.tls.certresolver: stepca
+        traefik.http.routers.andy-shopping.middlewares: andy-shopping-strip-prefix
+        traefik.http.middlewares.andy-shopping-strip-prefix.stripprefix.prefixes: /api/andy-shopping
+        traefik.http.services.andy-shopping.loadbalancer.server.port: "7094"
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true
+
+volumes:
+  step-ca-data:
+
+secrets:
+  andy_db_password:
+    external: true
+  kafka_andy_shopping_password:
+    external: true

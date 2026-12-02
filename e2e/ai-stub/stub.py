@@ -2,7 +2,7 @@
 
 The classification prompt asks for element types, the qualification prompts for items. Every input becomes one
 task, so the tests can rely on a predictable result; a marker like [e2e-alert-123], [e2e-note-123] or
-[e2e-appointment-123] makes it an alert, a note or an appointment (tomorrow 10:00-11:00 UTC) instead; [e2e-appointment-soon-123] makes the appointment begin in 3 minutes. The project prompt answers
+[e2e-appointment-123] or [e2e-shopping-123] makes it an alert, a note, an appointment or two items to buy (tomorrow 10:00-11:00 UTC) instead; [e2e-appointment-soon-123] makes the appointment begin in 3 minutes. The project prompt answers
 with no project; a marker like [e2e-propose-123] makes the stub propose a new project. The marker is copied into the title, so that a test finds its own element among those of
 other tests. Every element gets the tag e2e-ki (tasks and alerts a second one; the task tags are sent in capitals to see them normalized). The requested model is added to the title as well, so that a test sees which provider analyzed an input.
 """
@@ -16,6 +16,7 @@ CLASSIFICATION_MARKER = "Element types"
 ALERT_PROMPT = "You extract all alerts"
 NOTE_PROMPT = "You summarize"
 APPOINTMENT_PROMPT = "You extract all appointments"
+SHOPPING_PROMPT = "You extract all items to buy"
 PROJECT_PROMPT = "Decide whether the following input belongs to a project"
 ASK_PROMPT = "You are Andy, the assistant of one person"
 TEST_MARKER = re.compile(r"\[e2e-[\w-]+\]")
@@ -28,6 +29,8 @@ def classification(body):
         return {"types": ["NOTE"]}
     if "[e2e-appointment-" in body:
         return {"types": ["APPOINTMENT"]}
+    if "[e2e-shopping-" in body:
+        return {"types": ["SHOPPING_ITEM"]}
     return {"types": ["TASK"]}
 
 
@@ -58,6 +61,11 @@ def qualification(body):
         return {"items": [{"title": title("E2E appointment", body), "start": start.isoformat(),
                            "end": (start + timedelta(hours=1)).isoformat(), "allDay": False,
                            "location": "Practice at the market", "tags": ["e2e-ki"]}]}
+    if SHOPPING_PROMPT in body:
+        # Two articles per input: one with quantity, unit and category, one without; the marker makes the names unique.
+        return {"items": [{"name": title("E2E milk", body), "quantity": 2, "unit": "l", "category": "E2E dairy",
+                           "note": "organic"},
+                          {"name": title("E2E bread", body)}]}
     if NOTE_PROMPT in body:
         return {"items": [{"title": title("E2E note", body), "summary": "Roof will be renovated in May", "tags": ["e2e-ki"]}]}
     return {"items": [{"title": title("E2E task", body), "priority": "NORMAL", "tags": ["E2E-KI", "errands"]}]}

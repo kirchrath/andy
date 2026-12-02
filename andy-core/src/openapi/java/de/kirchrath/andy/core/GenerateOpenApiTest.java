@@ -56,7 +56,8 @@ class GenerateOpenApiTest {
                     Path.of("../andy-appointment/src/main/resources/kafka-api/andy-core.yaml"),
                     Path.of("../andy-project/src/main/resources/kafka-api/andy-core.yaml"),
                     Path.of("../andy-invoice/src/main/resources/kafka-api/andy-core.yaml"),
-                    Path.of("../andy-contract/src/main/resources/kafka-api/andy-core.yaml"));
+                    Path.of("../andy-contract/src/main/resources/kafka-api/andy-core.yaml"),
+                    Path.of("../andy-shopping/src/main/resources/kafka-api/andy-core.yaml"));
 
     @Autowired
     private MockMvc mockMvc;

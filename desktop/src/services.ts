@@ -12,6 +12,7 @@ export const SERVICES = [
   'ask',
   'invoice',
   'contract',
+  'shopping',
 ] as const;
 
 /** The health endpoints of all services through the gateway. */

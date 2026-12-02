@@ -8,6 +8,7 @@ import {
   FRONTEND_IMAGE,
   KEYCLOAK_ADMIN,
   ANDY_CONTRACT_IMAGE,
+  ANDY_SHOPPING_IMAGE,
   ANDY_CORE_IMAGE,
   ANDY_ALERT_IMAGE,
   ANDY_APPOINTMENT_IMAGE,
@@ -39,6 +40,7 @@ const BACKENDS = [
   { dir: fileURLToPath(new URL('../../andy-ask', import.meta.url)), image: ANDY_ASK_IMAGE },
   { dir: fileURLToPath(new URL('../../andy-invoice', import.meta.url)), image: ANDY_INVOICE_IMAGE },
   { dir: fileURLToPath(new URL('../../andy-contract', import.meta.url)), image: ANDY_CONTRACT_IMAGE },
+  { dir: fileURLToPath(new URL('../../andy-shopping', import.meta.url)), image: ANDY_SHOPPING_IMAGE },
 ];
 const READY_TIMEOUT_MS = 5 * 60 * 1000;
 const POLL_INTERVAL_MS = 2000;
@@ -99,6 +101,7 @@ export async function waitUntilReady(): Promise<void> {
     () => isReady(`${BASE_URL}/api/andy-ask/actuator/health`, '"UP"'),
     () => isReady(`${BASE_URL}/api/andy-invoice/actuator/health`, '"UP"'),
     () => isReady(`${BASE_URL}/api/andy-contract/actuator/health`, '"UP"'),
+    () => isReady(`${BASE_URL}/api/andy-shopping/actuator/health`, '"UP"'),
     () => isReady(`${BASE_URL}/`),
   ];
   const deadline = Date.now() + READY_TIMEOUT_MS;

@@ -11,6 +11,7 @@ export const ANDY_CORE_IMAGE = 'andy-core:e2e';
 export const ANDY_TASK_IMAGE = 'andy-task:e2e';
 export const ANDY_INVOICE_IMAGE = 'andy-invoice:e2e';
 export const ANDY_CONTRACT_IMAGE = 'andy-contract:e2e';
+export const ANDY_SHOPPING_IMAGE = 'andy-shopping:e2e';
 export const ANDY_ALERT_IMAGE = 'andy-alert:e2e';
 export const ANDY_NOTE_IMAGE = 'andy-note:e2e';
 export const ANDY_APPOINTMENT_IMAGE = 'andy-appointment:e2e';
