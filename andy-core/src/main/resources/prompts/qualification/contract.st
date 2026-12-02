@@ -11,6 +11,9 @@ Fields of each item:
 - endDate: date and time the contract ends
 - cancellationDeadline: latest date and time to cancel the contract
 - description: further details
+- tags: up to 5 short lowercase tags (one or two words each, in the language of the input) that make it easy to find the
+  contract again; prefer these existing tags if they fit: {knownTags}; use a new tag only if none of them fits;
+  leave the list empty if no tag fits
 
 Input:
 {text}

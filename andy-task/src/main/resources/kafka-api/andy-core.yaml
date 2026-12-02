@@ -143,6 +143,10 @@ components:
           format: date-time
         description:
           type: string
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - counterparty
       - title
@@ -226,6 +230,10 @@ components:
           format: date-time
         description:
           type: string
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - amount
       - currency

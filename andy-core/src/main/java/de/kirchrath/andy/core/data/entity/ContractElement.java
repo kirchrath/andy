@@ -1,6 +1,7 @@
 package de.kirchrath.andy.core.data.entity;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.annotation.CreatedDate;
@@ -19,6 +20,7 @@ public record ContractElement(
         OffsetDateTime endDate,
         OffsetDateTime cancellationDeadline,
         String description,
+        List<String> tags,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,
         @Version Long version) implements EntityWithId<ContractElement> {
