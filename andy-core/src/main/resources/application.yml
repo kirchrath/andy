@@ -107,7 +107,10 @@ app:
       note-changes: andy_note_note
       appointment-changes: andy_appointment_appointment
       alert-changes: andy_alert_alert
-      element-retry: andy_core_element_retry
+      task-changes-retry: andy_core_task_changes_retry
+      note-changes-retry: andy_core_note_changes_retry
+      appointment-changes-retry: andy_core_appointment_changes_retry
+      alert-changes-retry: andy_core_alert_changes_retry
       dlt: andy_core_dlt
     retry:
       retries: 10
