@@ -69,6 +69,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | `andy-graph` | **Graph:** liest die Events der Element-Services und von `andy-project` und hält daraus einen Graphen (Knoten: Aufgaben, Notizen, Termine, Warnungen, Projekte, Tags und Tage je Lebensbereich; Kanten: Projekt, Tag, Tag des Datums); `GET /graph` mit Filtern und Knotenlimit; veröffentlicht nichts. | [andy-graph/README.md](andy-graph/README.md) |
 | `andy-ask` | **Fragen an Andy:** liest die Events der Element-Services und von `andy-project` in ein Lesemodell und beantwortet Fragen zu genau einem Lebensbereich mit dem KI-Anbieter dieses Bereichs (Werkzeug-Aufrufe der KI über das Lesemodell, höchstens 8 je Frage, Antwort als Server-Sent Events); schlägt Änderungen nur vor, schreibt selbst nie; veröffentlicht nichts. Plan: [ASK.md](ASK.md). | [andy-ask/README.md](andy-ask/README.md) |
 | `andy-invoice` | **Rechnungen:** verarbeitet die Rechnungs-Events von `andy-core` (`andy_core_invoice`); Status offen/bezahlt/storniert, alle Felder bearbeitbar; veröffentlicht jede Änderung auf `andy_invoice_invoice`. Plan: [FINANCE.md](FINANCE.md). | [andy-invoice/README.md](andy-invoice/README.md) |
+| `andy-contract` | **Verträge:** verarbeitet die Vertrags-Events von `andy-core` (`andy_core_contract`); Status aktiv/gekündigt/beendet, alle Felder bearbeitbar, Kündigungsfristen; veröffentlicht jede Änderung auf `andy_contract_contract`. Plan: [FINANCE.md](FINANCE.md). | [andy-contract/README.md](andy-contract/README.md) |
 | `desktop` | **Hülle der lokalen Ausgabe (Electron), gebaut mit `./build-desktop.sh`:** startet `andy-local`, Fenster mit Token, Tray, Benachrichtigungen, Geheimnisse im Schlüsselbund; kein Backend. | [desktop/README.md](desktop/README.md) |
 | `andy-local` | **Lokale Ausgabe:** startet alle Services in einem Prozess (je Service ein Class Loader) mit eingebettetem PostgreSQL und einem Port (Gateway, 7090); kein Image. | [andy-local/README.md](andy-local/README.md) |
 | `andy-platform` | **Bibliothek, kein Service:** gemeinsame Bausteine von Server- und lokaler Ausgabe (Modus, Ereignisbus, Authentifizierung); kein Port, kein Image. | [andy-platform/README.md](andy-platform/README.md) |
@@ -285,6 +286,7 @@ Ports für Backends werden **ab 7080 fortlaufend** vergeben (7080 ist durch Keyc
 | `andy-graph` | 7089 | `/api/andy-graph` |
 | `andy-ask` | 7091 | `/api/andy-ask` |
 | `andy-invoice` | 7092 | `/api/andy-invoice` |
+| `andy-contract` | 7093 | `/api/andy-contract` |
 | `andy-local` (Gateway der lokalen Ausgabe) | 7090 | `/api/andy-<service>` (ein Port für alle Services) |
 | _nächstes Backend_ | 7090 | `/api/<backend-name>` |
 
@@ -328,6 +330,7 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ├── andy-graph/      # Graph: Elemente, Projekte, Tags und Tage als Knoten, aus den Events der Services, Port 7089
 ├── andy-ask/        # Fragen an Andy: Lesemodell der Elemente, KI mit Werkzeugen, Antwort per SSE, Port 7091
 ├── andy-invoice/    # Rechnungen: verarbeitet Rechnungs-Events von andy-core, Port 7092
+├── andy-contract/   # Verträge: verarbeitet Vertrags-Events von andy-core, Port 7093
 ├── desktop/         # Hülle der lokalen Ausgabe (Electron), startet andy-local
 ├── andy-local/      # Lokale Ausgabe: alle Services in einem Prozess, eingebettetes PostgreSQL, ein Port (7090)
 ├── andy-platform/   # Bibliothek (kein Service): Modus und Schnittstellen, die Server- und lokale Ausgabe gemeinsam haben

@@ -11,7 +11,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-BACKENDS=(andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph andy-ask andy-invoice)
+BACKENDS=(andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph andy-ask andy-invoice andy-contract)
 FRONTEND=frontend
 PROJECTS=("${BACKENDS[@]}" "$FRONTEND")
 

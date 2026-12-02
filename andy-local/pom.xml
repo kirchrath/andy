@@ -176,6 +176,18 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <dependency>
+            <groupId>de.kirchrath.andy</groupId>
+            <artifactId>andy-contract</artifactId>
+            <version>${project.version}</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -234,6 +246,7 @@
                         <classpathDependencyExclude>de.kirchrath.andy:andy-graph</classpathDependencyExclude>
                         <classpathDependencyExclude>de.kirchrath.andy:andy-ask</classpathDependencyExclude>
                         <classpathDependencyExclude>de.kirchrath.andy:andy-invoice</classpathDependencyExclude>
+                        <classpathDependencyExclude>de.kirchrath.andy:andy-contract</classpathDependencyExclude>
                     </classpathDependencyExcludes>
                 </configuration>
             </plugin>

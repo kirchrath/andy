@@ -32,6 +32,7 @@ Die Infrastruktur-Services (Traefik, step-ca, PostgreSQL, Keycloak) stehen in
 | `andy-graph` | `andy-graph:${ANDY_GRAPH_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/andy-graph`) |
 | `andy-ask` | `andy-ask:${ANDY_ASK_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/andy-ask`) |
 | `andy-invoice` | `andy-invoice:${ANDY_INVOICE_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/andy-invoice`) |
+| `andy-contract` | `andy-contract:${ANDY_CONTRACT_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/andy-contract`) |
 | Frontend | `andy-frontend:${ANDY_FRONTEND_VERSION}` (lokal gebaut, nginx) | – (über Traefik unter `/`) |
 
 ### Schnellstart: `setup.sh`
@@ -84,7 +85,7 @@ Beispiel mit zufälligen Passwörtern:
 for secret in step_ca_password postgres_password keycloak_db_password andy_db_password keycloak_admin_password \
               kafka_admin_password kafka_andy_core_password kafka_andy_task_password \
               kafka_andy_alert_password kafka_andy_note_password kafka_andy_appointment_password \
-              kafka_andy_project_password kafka_andy_mail_password kafka_andy_graph_password kafka_andy_ask_password kafka_andy_invoice_password; do
+              kafka_andy_project_password kafka_andy_mail_password kafka_andy_graph_password kafka_andy_ask_password kafka_andy_invoice_password kafka_andy_contract_password; do
   openssl rand -base64 24 | tr -d '\n' | docker secret create "$secret" -
 done
 ```
@@ -172,6 +173,8 @@ export ANDY_GRAPH_VERSION=0.0.1-SNAPSHOT
 export ANDY_ASK_VERSION=0.0.1-SNAPSHOT
 # andy-invoice: Version des lokal gebauten Images (siehe andy-invoice/pom.xml). Pflicht.
 export ANDY_INVOICE_VERSION=0.0.1-SNAPSHOT
+# andy-contract: Version des lokal gebauten Images (siehe andy-contract/pom.xml). Pflicht.
+export ANDY_CONTRACT_VERSION=0.0.1-SNAPSHOT
 # andy-mail: Verzeichnis dieses Rechners (absolut), in das das Outlook-Plugin E-Mails schreibt (siehe outlook-plugin/),
 # und der Lebensbereich dieser E-Mails (PERSONAL oder WORK, Standard WORK). Das Verzeichnis muss existieren.
 export ANDY_OUTLOOK_DIR=$HOME/andy-inbox/outlook
@@ -243,7 +246,7 @@ Tests des Frontends Node 24):
 ./build.sh                              # alle Projekte mit Tests (Backends `./mvnw -pl <service> -am verify`, Frontend Lint und Coverage)
 ```
 
-Projekte: `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka`, `andy-graph`, `andy-ask`, `andy-invoice`, `frontend`.
+Projekte: `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka`, `andy-graph`, `andy-ask`, `andy-invoice`, `andy-contract`, `frontend`.
 Getaggt wird mit der Version aus der jeweiligen `pom.xml` (zusätzlich `latest`) bzw. aus `frontend/package.json`;
 diese Versionen gehören in die Variablen aus Schritt 4. Das Frontend-Image baut Node im Build-Container, ohne Tests
 ist auf dem Server also kein Node nötig.

@@ -1,0 +1,466 @@
+openapi: 3.1.0
+info:
+  title: Andy Contract API
+  version: 0.0.1-SNAPSHOT
+servers:
+- url: /api/andy-contract
+paths:
+  /contracts/{id}:
+    get:
+      tags:
+      - Contracts
+      operationId: getContract
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Contracts
+      operationId: updateContract
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /contracts/{id}/reactivate:
+    post:
+      tags:
+      - Contracts
+      operationId: reactivateContract
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /contracts/{id}/end:
+    post:
+      tags:
+      - Contracts
+      operationId: endContract
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /contracts/{id}/cancel:
+    post:
+      tags:
+      - Contracts
+      operationId: cancelContract
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /contracts:
+    get:
+      tags:
+      - Contracts
+      operationId: listContracts
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/ContractStatusDto"
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+  /contracts/tags:
+    get:
+      tags:
+      - Contracts
+      operationId: listContractTags
+      parameters:
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+  /contracts/deadlines:
+    get:
+      tags:
+      - Contracts
+      operationId: listContractsWithDeadlineInRange
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+components:
+  schemas:
+    ContractUpdateDto:
+      type: object
+      properties:
+        counterparty:
+          type: string
+          maxLength: 500
+          minLength: 0
+        title:
+          type: string
+          maxLength: 500
+          minLength: 0
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        cancellationDeadline:
+          type: string
+          format: date-time
+        description:
+          type: string
+          maxLength: 10000
+          minLength: 0
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+          minItems: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - counterparty
+      - title
+      - version
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdDate
+      - lastModifiedDate
+      - version
+    ContractDataDto:
+      type: object
+      properties:
+        counterparty:
+          type: string
+        title:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        cancellationDeadline:
+          type: string
+          format: date-time
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/ContractStatusDto"
+        cancelledDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/ContractSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        edited:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - area
+      - counterparty
+      - edited
+      - source
+      - status
+      - tags
+      - title
+    ContractDto:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ContractDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+    ContractSourceDto:
+      type: string
+      enum:
+      - CORE
+    ContractStatusDto:
+      type: string
+      enum:
+      - ACTIVE
+      - CANCELLED
+      - ENDED
+    ElementOriginDto:
+      type: object
+      properties:
+        source:
+          $ref: "#/components/schemas/OriginSourceDto"
+        from:
+          type: string
+        subject:
+          type: string
+      required:
+      - source
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
+    OriginSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
+    ContractListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContractListItemDto"
+        totalPages:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int64
+      required:
+      - items
+      - totalCount
+      - totalPages
+    ContractListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        counterparty:
+          type: string
+        title:
+          type: string
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        cancellationDeadline:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/ContractStatusDto"
+        edited:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - area
+      - counterparty
+      - edited
+      - id
+      - status
+      - tags
+      - title
+    ContractChangedDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id

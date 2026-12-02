@@ -7,6 +7,11 @@ http:
       entryPoints: [web]
       middlewares: [andy-core-strip-prefix]
       service: andy-core
+    andy-contract:
+      rule: PathPrefix(`/api/andy-contract`)
+      entryPoints: [web]
+      middlewares: [andy-contract-strip-prefix]
+      service: andy-contract
     andy-invoice:
       rule: PathPrefix(`/api/andy-invoice`)
       entryPoints: [web]
@@ -69,6 +74,9 @@ http:
     andy-core-strip-prefix:
       stripPrefix:
         prefixes: [/api/andy-core]
+    andy-contract-strip-prefix:
+      stripPrefix:
+        prefixes: [/api/andy-contract]
     andy-invoice-strip-prefix:
       stripPrefix:
         prefixes: [/api/andy-invoice]
@@ -103,6 +111,9 @@ http:
     andy-core:
       loadBalancer:
         servers: [{ url: http://andy-core:7081 }]
+    andy-contract:
+      loadBalancer:
+        servers: [{ url: http://andy-contract:7093 }]
     andy-invoice:
       loadBalancer:
         servers: [{ url: http://andy-invoice:7092 }]

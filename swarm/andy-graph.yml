@@ -4,7 +4,7 @@
 # Deploy together with the other stack files:
 #   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml \
 #     -c swarm/andy-task.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml \
-#     -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/andy-ask.yml -c swarm/andy-invoice.yml -c swarm/frontend.yml andy
+#     -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/andy-ask.yml -c swarm/andy-invoice.yml -c swarm/andy-contract.yml -c swarm/frontend.yml andy
 #
 # Required variables: ANDY_GRAPH_VERSION (see README.md).
 # Messages of ${VAR:?message} must not contain '-': Docker reads it as default value operator.

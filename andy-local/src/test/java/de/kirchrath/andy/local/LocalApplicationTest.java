@@ -98,7 +98,7 @@ class LocalApplicationTest {
     @Test
     void thatWithoutOnlyAllServicesShouldStartInTheirOrder() {
         // when / then
-        assertThat(LocalApplication.services(java.util.Map.of())).startsWith("core", "task").endsWith("graph", "ask", "invoice").hasSize(11);
+        assertThat(LocalApplication.services(java.util.Map.of())).startsWith("core", "task").endsWith("graph", "ask", "invoice", "contract").hasSize(12);
         assertThat(LocalApplication.services(java.util.Map.of("only", "task,graph"))).containsExactly("task", "graph");
     }
 

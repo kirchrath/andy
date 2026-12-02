@@ -27,6 +27,7 @@
         <module>andy-graph</module>
         <module>andy-ask</module>
         <module>andy-invoice</module>
+        <module>andy-contract</module>
         <module>andy-local</module>
     </modules>
 </project>
