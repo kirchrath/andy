@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.core.io.ByteArrayResource;
 
+import de.kirchrath.andy.ask.ScriptedChatModel;
 import de.kirchrath.andy.ask.config.AskProperties;
 import de.kirchrath.andy.ask.dto.AskEventDto;
 import de.kirchrath.andy.ask.dto.AskMessageDto;

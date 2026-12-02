@@ -23,4 +23,8 @@ public class AskApplicationService {
     public void ask(LifeAreaDto area, List<AskMessageDto> messages, AskToolSet tools, Consumer<AskEventDto> sink) {
         askDomainService.ask(area, messages, tools, sink);
     }
+
+    public boolean isConfigured(LifeAreaDto area) {
+        return askDomainService.isConfigured(area);
+    }
 }

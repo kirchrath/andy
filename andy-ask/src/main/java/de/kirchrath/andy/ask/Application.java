@@ -15,7 +15,7 @@ import io.swagger.v3.oas.annotations.servers.Server;
 @EnableConfigurationProperties({TopicProperties.class, AskProperties.class, CorsProperties.class})
 @SpringBootApplication
 @OpenAPIDefinition(
-        info = @Info(title = "Andy Note API", version = "${spring.application.version}"),
+        info = @Info(title = "Andy Ask API", version = "${spring.application.version}"),
         servers = @Server(url = "/api/andy-ask"))
 public class Application {
 

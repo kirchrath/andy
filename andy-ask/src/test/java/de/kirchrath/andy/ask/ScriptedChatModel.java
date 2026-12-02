@@ -1,4 +1,4 @@
-package de.kirchrath.andy.ask.services;
+package de.kirchrath.andy.ask;
 
 import java.util.ArrayList;
 import java.util.LinkedList;
@@ -18,40 +18,40 @@ import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import reactor.core.publisher.Flux;
 
 /** A chat model that answers as the test says: each call takes the next scripted answer (text pieces or tool calls). */
-class ScriptedChatModel implements ChatModel {
+public class ScriptedChatModel implements ChatModel {
 
-    final List<Prompt> prompts = new ArrayList<>();
+    public final List<Prompt> prompts = new ArrayList<>();
     private final Queue<Function<Prompt, Flux<ChatResponse>>> script = new LinkedList<>();
 
-    ScriptedChatModel then(Function<Prompt, Flux<ChatResponse>> answer) {
+    public ScriptedChatModel then(Function<Prompt, Flux<ChatResponse>> answer) {
         script.add(answer);
         return this;
     }
 
-    ScriptedChatModel thenText(String... pieces) {
+    public ScriptedChatModel thenText(String... pieces) {
         return then(prompt -> Flux.fromArray(pieces).map(ScriptedChatModel::text));
     }
 
-    ScriptedChatModel thenToolCall(String name, String arguments) {
+    public ScriptedChatModel thenToolCall(String name, String arguments) {
         return then(prompt -> Flux.just(toolCall(name, arguments)));
     }
 
-    ScriptedChatModel thenFail(RuntimeException exception) {
+    public ScriptedChatModel thenFail(RuntimeException exception) {
         return then(prompt -> Flux.error(exception));
     }
 
-    static ChatResponse text(String text) {
+    public static ChatResponse text(String text) {
         return new ChatResponse(List.of(new Generation(new AssistantMessage(text))));
     }
 
-    static ChatResponse toolCall(String name, String arguments) {
+    public static ChatResponse toolCall(String name, String arguments) {
         var call = new AssistantMessage.ToolCall("call-" + name, "function", name, arguments);
         return new ChatResponse(List.of(new Generation(AssistantMessage.builder().toolCalls(List.of(call)).build(),
                 org.springframework.ai.chat.metadata.ChatGenerationMetadata.builder().finishReason("tool_calls").build())));
     }
 
     /** What the tools answered in the last prompt. */
-    static List<String> toolResults(Prompt prompt) {
+    public static List<String> toolResults(Prompt prompt) {
         return prompt.getInstructions().stream()
                 .filter(ToolResponseMessage.class::isInstance)
                 .flatMap(message -> ((ToolResponseMessage) message).getResponses().stream())

@@ -5,7 +5,7 @@ Service für **Fragen an Andy** (Port 7091, Produktion unter `/api/andy-ask`). K
 
 ## Stand
 
-Umgesetzt sind das **Lesemodell** und die **Werkzeuge der KI** samt Prompt (Stufen 2 und 3 aus ASK.md); die API (SSE) und die Oberfläche folgen.
+Umgesetzt sind das **Lesemodell**, die **Werkzeuge der KI** samt Prompt und die **API** (Stufen 2 bis 4 aus ASK.md); die Oberfläche und der Betrieb folgen.
 
 ## Lesemodell
 
@@ -46,3 +46,15 @@ sind, offene oder bestätigte Warnungen, aktive Projekte). Datumsfilter beziehen
 Zeitspanne eines Termins und die Anlage einer Notiz oder Warnung. Die Werkzeuge verweigern Aufrufe über `app.ask.max-tool-calls`;
 die Antwort ist dann als gekürzt markiert. Inhalte der Elemente sind für die KI nur Daten, keine Anweisungen (Prompt
 `prompts/ask.txt`).
+
+## REST-API
+
+Spezifikation: [openapi.yaml](openapi.yaml). Alle Endpunkte brauchen ein Bearer-Token (Keycloak bzw. das lokale Token).
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| `POST` | `/ask` | Body `{area, messages: [{role: USER\|ASSISTANT, content}]}` (die letzte Nachricht ist die Frage, `400` sonst). Antwort als **Server-Sent Events** (`text/event-stream`), jedes `data:` ist ein `AskEventDto` (`type` = `text`, `step`, `sources`, `proposal`, `done`, `error`); der Strom endet nach `done` oder `error`. Die Frage läuft auf einem virtuellen Thread, `app.ask.stream-timeout` (Standard 5 min) und `spring.mvc.async.request-timeout` begrenzen den Strom. |
+| `GET` | `/ask/status?area=` | `{configured}`: ob der Bereich einen KI-Anbieter hat (die Seite zeigt sonst vorab den Hinweis) |
+
+Der Browser kann mit `EventSource` weder POSTen noch einen Authorization-Header senden, der Client liest den Strom deshalb mit
+`fetch`. Der Verlauf liegt im Fenster, der Service speichert nichts.

@@ -61,12 +61,16 @@ public class AskDomainService {
         this.promptFactory = promptFactory;
     }
 
+    public boolean isConfigured(LifeAreaDto area) {
+        return aiProviders.isConfigured(area.name());
+    }
+
     /** @throws IllegalArgumentException if the last message is not a question of the user */
     public void ask(LifeAreaDto area, List<AskMessageDto> messages, AskToolSet tools, Consumer<AskEventDto> sink) {
         if (messages.isEmpty() || messages.getLast().role() != AskRoleDto.USER) {
             throw new IllegalArgumentException("The last message must be a question of the user");
         }
-        if (!aiProviders.isConfigured(area.name())) {
+        if (!isConfigured(area)) {
             sink.accept(new AskEventDto.Error(NOT_CONFIGURED, "No AI provider is set up for the life area " + area));
             return;
         }

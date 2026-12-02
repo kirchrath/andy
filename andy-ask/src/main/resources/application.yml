@@ -1,4 +1,7 @@
 spring:
+  mvc:
+    async:
+      request-timeout: 5m
   application:
     name: andy-ask
     version: @project.version@
@@ -73,6 +76,8 @@ app:
     max-text-length: 500
     max-history: 10
     prompt: classpath:prompts/ask.txt
+    # How long the answer stream of one question may stay open (a tool loop with a cloud model takes a while).
+    stream-timeout: 5m
   kafka:
     password:
     topics:
