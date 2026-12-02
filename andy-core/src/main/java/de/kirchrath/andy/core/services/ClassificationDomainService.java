@@ -91,9 +91,14 @@ public class ClassificationDomainService {
         ProjectAssignment assignment;
         try {
             var input = inboundEventReader.analysisInput(inboundEvent);
-            elements = determineTypes(input).stream()
+            var types = determineTypes(input);
+            elements = types.stream()
                     .flatMap(type -> qualify(elementProcessors.get(type), input).stream())
                     .toList();
+            // A type without result is skipped as long as another type has one; only an input without any result fails.
+            if (elements.isEmpty() && !types.isEmpty()) {
+                throw new IllegalStateException("No data could be extracted for the types " + types);
+            }
             assignment = elements.isEmpty()
                     ? new ProjectAssignment(null, null)
                     : projectAssigner.assign(inboundEvent, input);

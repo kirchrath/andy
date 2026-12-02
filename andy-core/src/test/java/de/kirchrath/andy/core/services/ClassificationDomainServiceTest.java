@@ -240,6 +240,40 @@ class ClassificationDomainServiceTest {
     }
 
     @Test
+    void thatATypeWithoutResultShouldBeSkippedWhileAnotherTypeHasOne() {
+        // given
+        storedInboundEvent(new ManualInputDataDto("Pay the bill", LifeAreaDto.PERSONAL, null, null), 0);
+        when(elementClassificationClient.classify(any(), any(), any()))
+                .thenReturn(new ClassificationResultDto(List.of(AndyElementTypeDto.APPOINTMENT, AndyElementTypeDto.TASK)));
+        when(processor(AndyElementType.APPOINTMENT).qualify(any(), any(), any())).thenReturn(List.of());
+        when(processor(AndyElementType.TASK).qualify(any(), any(), any())).thenReturn(List.of("task"));
+
+        // when
+        classificationDomainService.classify(INBOUND_EVENT_ID);
+
+        // then
+        assertThat(savedOutboundEvents(1)).extracting(OutboundEvent::type).containsExactly(AndyElementType.TASK);
+        verify(processor(AndyElementType.APPOINTMENT), never()).storeAndPublish(any(), any());
+        verify(processor(AndyElementType.TASK)).storeAndPublish(any(), eq("task"));
+    }
+
+    @Test
+    void thatNoResultOfAnyTypeShouldResultIntoAFailedAttempt() {
+        // given
+        var inboundEvent = storedInboundEvent(new ManualInputDataDto("Something", LifeAreaDto.PERSONAL, null, null), 0);
+        when(elementClassificationClient.classify(any(), any(), any()))
+                .thenReturn(new ClassificationResultDto(List.of(AndyElementTypeDto.APPOINTMENT)));
+        when(processor(AndyElementType.APPOINTMENT).qualify(any(), any(), any())).thenReturn(List.of());
+
+        // when
+        classificationDomainService.classify(INBOUND_EVENT_ID);
+
+        // then
+        verify(outboundEventRepository, never()).save(any());
+        verify(inboundEventRepository).save(inboundEvent.withAttempts(1).withStatus(InboundEventStatus.RECEIVED));
+    }
+
+    @Test
     void thatClassifyingAnInputWithSeveralElementsOfOneTypeShouldResultIntoOneElementEach() {
         // given
         storedInboundEvent(new ManualInputDataDto("Dentist on Monday, hairdresser on Friday", LifeAreaDto.PERSONAL, null, null), 0);
