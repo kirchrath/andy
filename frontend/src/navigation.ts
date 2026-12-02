@@ -46,6 +46,8 @@ export const PROJECT_PATH = `${PATHS.projects}/:${ID_PARAMETER}`;
 export const NEW_PROJECT_PATH = `${PATHS.projects}/new`;
 export const TASK_PATH = `${PATHS.tasks}/:${ID_PARAMETER}`;
 export const NOTE_PATH = `${PATHS.notes}/:${ID_PARAMETER}`;
+export const CONTRACTS_PATH = `${PATHS.finance}/contracts`;
+export const CONTRACT_PATH = `${CONTRACTS_PATH}/:${ID_PARAMETER}`;
 export const INVOICE_PATH = `${PATHS.finance}/invoices/:${ID_PARAMETER}`;
 export const ALERT_PATH = `${PATHS.alerts}/:${ID_PARAMETER}`;
 export const APPOINTMENT_PATH = `${PATHS.calendar}/:${ID_PARAMETER}`;
@@ -72,6 +74,10 @@ export function appointmentPath(id: string): string {
 
 export function invoicePath(id: string): string {
   return detailPath(`${PATHS.finance}/invoices`, id);
+}
+
+export function contractPath(id: string): string {
+  return detailPath(CONTRACTS_PATH, id);
 }
 
 export function alertPath(id: string): string {

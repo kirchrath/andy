@@ -37,6 +37,7 @@ describe('createRootStore', () => {
       VITE_ANDY_MAIL_URL: 'http://localhost:7086',
       VITE_ANDY_ASK_URL: 'http://localhost:7091',
       VITE_ANDY_INVOICE_URL: 'http://localhost:7092',
+      VITE_ANDY_CONTRACT_URL: 'http://localhost:7093',
     } as ImportMetaEnv);
 
     // then

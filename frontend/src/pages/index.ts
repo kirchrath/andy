@@ -8,6 +8,8 @@ export * from './ComingSoonPage';
 export * from './ElementOrigin';
 export * from './FinancePage';
 export * from './GraphPage';
+export * from './ContractDetailPage';
+export * from './ContractList';
 export * from './InvoiceDetailPage';
 export * from './InvoiceList';
 export * from './elementTypes';

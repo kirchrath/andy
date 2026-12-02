@@ -52,6 +52,7 @@ describe('tags in the lists', () => {
       alertTags: ['urgent'],
       appointmentTags: ['urgent'],
       invoiceTags: ['urgent'],
+      contractTags: ['urgent'],
     });
     const lists = [
       { page: '/tasks', path: '/tasks', get: fakes.andyTask.GET },
@@ -59,6 +60,7 @@ describe('tags in the lists', () => {
       { page: '/alerts', path: '/alerts', get: fakes.andyAlert.GET },
       { page: '/calendar', path: '/appointments', get: fakes.andyAppointment.GET },
       { page: '/finance', path: '/invoices', get: fakes.andyInvoice.GET },
+      { page: '/finance/contracts', path: '/contracts', get: fakes.andyContract.GET },
     ];
 
     for (const { page, path, get } of lists) {

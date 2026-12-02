@@ -483,7 +483,9 @@
     "taskDue": "due {{date}}",
     "appointmentTitle": "In {{minutes}} min: {{title}}",
     "invoiceTitle": "New invoice: {{issuer}} · {{amount}}",
-    "invoiceDue": "due {{date}}"
+    "invoiceDue": "due {{date}}",
+    "contractTitle": "New contract: {{counterparty}} · {{title}}",
+    "contractDeadline": "cancel by {{date}}"
   },
   "kafkaSources": {
     "title": "Kafka sources",
@@ -687,7 +689,8 @@
   },
   "finance": {
     "tabs": "Areas of finances & contracts",
-    "invoices": "Invoices"
+    "invoices": "Invoices",
+    "contracts": "Contracts"
   },
   "invoices": {
     "lead": "Recognized from your inputs – pay, cancel and edit them here.",
@@ -762,5 +765,73 @@
     "currencyLabel": "Currency (e.g. EUR)",
     "amountInvalid": "Please enter an amount (0 or more) and a three-letter currency.",
     "paid": "paid {{date}}"
+  },
+  "contracts": {
+    "lead": "Detected from your inputs – end, cancel and edit them here.",
+    "filterLabel": "Show contracts",
+    "filter": {
+      "ACTIVE": "Active",
+      "CANCELLED": "Cancelled",
+      "ENDED": "Ended",
+      "ALL": "All"
+    },
+    "count": {
+      "ACTIVE": "{{count}} active",
+      "CANCELLED": "{{count}} cancelled",
+      "ENDED": "{{count}} ended",
+      "ALL": "{{count}} in total"
+    },
+    "empty": {
+      "ACTIVE": "No active contracts. New contracts come from the quick input.",
+      "CANCELLED": "No cancelled contracts.",
+      "ENDED": "No ended contracts.",
+      "ALL": "No contracts yet. New contracts come from the quick input."
+    },
+    "deadline": "cancel by {{date}}",
+    "edited": "edited",
+    "loadMore": "Load more",
+    "loadError": "The contracts could not be loaded.",
+    "retry": "Try again",
+    "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
+    "status": {
+      "ACTIVE": "Active",
+      "CANCELLED": "Cancelled",
+      "ENDED": "Ended"
+    }
+  },
+  "contractDetail": {
+    "back": "Finances & contracts",
+    "version": "Version {{version}}",
+    "changed": "last changed",
+    "end": "End",
+    "cancel": "Cancel",
+    "reactivate": "Reactivate",
+    "statusFailed": "The status could not be changed. Try again in a moment.",
+    "formLabel": "Edit contract",
+    "counterpartyLabel": "Counterparty",
+    "counterpartyMissing": "Please enter the counterparty.",
+    "titleLabel": "Title",
+    "titleMissing": "Please enter a title.",
+    "descriptionLabel": "Description",
+    "startDateLabel": "Start",
+    "endDateLabel": "End",
+    "deadlineLabel": "Cancellation deadline",
+    "save": "Save",
+    "discard": "Discard",
+    "conflict": "The contract has been changed in the meantime.",
+    "conflictText": "Your input is not saved.",
+    "reload": "Reload",
+    "invalid": "Andy could not accept the changes. Check your input and try again.",
+    "saveFailed": "Saving failed. Your input is kept – try again in a moment.",
+    "notFound": "Contract not found",
+    "notFoundText": "This contract does not exist (any more).",
+    "loadError": "The contract could not be loaded.",
+    "retry": "Try again",
+    "origin": "Origin",
+    "editedHint": "Edited: new analysis results no longer overwrite your changes.",
+    "uneditedHint": "New analysis results update this contract until you edit it.",
+    "created": "Created {{date}}",
+    "modified": "Changed {{date}}",
+    "cancelledOn": "cancelled {{date}}"
   }
 }

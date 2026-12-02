@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { readPreference, STORAGE_KEYS } from '../services';
-import { ALERT, APPOINTMENT, fakeRootStore, INVOICE, renderApp, TASK } from '../test';
+import { ALERT, APPOINTMENT, CONTRACT, fakeRootStore, INVOICE, renderApp, TASK } from '../test';
 
 async function openMenu(options: Parameters<typeof fakeRootStore>[1] = {}) {
   const fakes = fakeRootStore(undefined, options);
@@ -139,6 +139,34 @@ describe('NotificationSettings', () => {
     // then
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/finance/invoices/invoice-9');
+    });
+  });
+
+  it('that a new contract should result into a notification whose click opens the contract', async () => {
+    // given
+    window.localStorage.setItem(STORAGE_KEYS.alertNotifications, 'true');
+    const fakes = fakeRootStore(undefined, {
+      notifierPermission: 'granted',
+      contract: { ...CONTRACT, audit: { ...CONTRACT.audit, version: 0 } },
+    });
+    const { router } = await renderApp('/', { rootStore: fakes.rootStore });
+
+    // when
+    fakes.contractPush.handlers[0]?.onSignal({ id: 'contract-9' });
+
+    // then
+    await waitFor(() => {
+      expect(fakes.notifier.show).toHaveBeenCalledOnce();
+    });
+    const [content, onClick] = fakes.notifier.show.mock.calls[0] as [{ title: string }, () => void];
+    expect(content.title).toBe('Neuer Vertrag: Telekom · Mobile plan');
+
+    // when
+    onClick();
+
+    // then
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/finance/contracts/contract-9');
     });
   });
 

@@ -483,7 +483,9 @@
     "taskDue": "fällig {{date}}",
     "appointmentTitle": "In {{minutes}} Min.: {{title}}",
     "invoiceTitle": "Neue Rechnung: {{issuer}} · {{amount}}",
-    "invoiceDue": "fällig {{date}}"
+    "invoiceDue": "fällig {{date}}",
+    "contractTitle": "Neuer Vertrag: {{counterparty}} · {{title}}",
+    "contractDeadline": "kündbar bis {{date}}"
   },
   "kafkaSources": {
     "title": "Kafka-Quellen",
@@ -687,7 +689,8 @@
   },
   "finance": {
     "tabs": "Bereiche von Finanzen & Verträge",
-    "invoices": "Rechnungen"
+    "invoices": "Rechnungen",
+    "contracts": "Verträge"
   },
   "invoices": {
     "lead": "Aus deinen Eingaben erkannt – hier bezahlst, stornierst und bearbeitest du sie.",
@@ -762,5 +765,73 @@
     "currencyLabel": "Währung (z. B. EUR)",
     "amountInvalid": "Bitte gib einen Betrag (0 oder mehr) und eine dreistellige Währung ein.",
     "paid": "bezahlt {{date}}"
+  },
+  "contracts": {
+    "lead": "Aus deinen Eingaben erkannt – hier beendest, kündigst und bearbeitest du sie.",
+    "filterLabel": "Verträge anzeigen",
+    "filter": {
+      "ACTIVE": "Aktiv",
+      "CANCELLED": "Gekündigt",
+      "ENDED": "Beendet",
+      "ALL": "Alle"
+    },
+    "count": {
+      "ACTIVE": "{{count}} aktiv",
+      "CANCELLED": "{{count}} gekündigt",
+      "ENDED": "{{count}} beendet",
+      "ALL": "{{count}} insgesamt"
+    },
+    "empty": {
+      "ACTIVE": "Keine aktiven Verträge. Neue Verträge entstehen aus der Schnelleingabe.",
+      "CANCELLED": "Keine gekündigten Verträge.",
+      "ENDED": "Keine beendeten Verträge.",
+      "ALL": "Noch keine Verträge. Neue Verträge entstehen aus der Schnelleingabe."
+    },
+    "deadline": "kündbar bis {{date}}",
+    "edited": "bearbeitet",
+    "loadMore": "Mehr laden",
+    "loadError": "Die Verträge konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "liveInterrupted": "Live-Aktualisierung unterbrochen – Andy verbindet sich neu.",
+    "status": {
+      "ACTIVE": "Aktiv",
+      "CANCELLED": "Gekündigt",
+      "ENDED": "Beendet"
+    }
+  },
+  "contractDetail": {
+    "back": "Finanzen & Verträge",
+    "version": "Version {{version}}",
+    "changed": "zuletzt geändert",
+    "end": "Beenden",
+    "cancel": "Kündigen",
+    "reactivate": "Wieder aktivieren",
+    "statusFailed": "Der Status konnte nicht geändert werden. Versuche es gleich noch einmal.",
+    "formLabel": "Vertrag bearbeiten",
+    "counterpartyLabel": "Vertragspartner",
+    "counterpartyMissing": "Bitte gib den Vertragspartner ein.",
+    "titleLabel": "Bezeichnung",
+    "titleMissing": "Bitte gib eine Bezeichnung ein.",
+    "descriptionLabel": "Beschreibung",
+    "startDateLabel": "Beginn",
+    "endDateLabel": "Ende",
+    "deadlineLabel": "Kündigungsfrist bis",
+    "save": "Speichern",
+    "discard": "Verwerfen",
+    "conflict": "Der Vertrag wurde inzwischen geändert.",
+    "conflictText": "Deine Eingaben sind nicht gespeichert.",
+    "reload": "Neu laden",
+    "invalid": "Andy konnte die Änderungen nicht annehmen. Prüfe die Eingaben und versuche es erneut.",
+    "saveFailed": "Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal.",
+    "notFound": "Vertrag nicht gefunden",
+    "notFoundText": "Diesen Vertrag gibt es nicht (mehr).",
+    "loadError": "Der Vertrag konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "origin": "Herkunft",
+    "editedHint": "Bearbeitet: Neue Analyse-Ergebnisse überschreiben deine Änderungen nicht mehr.",
+    "uneditedHint": "Neue Analyse-Ergebnisse aktualisieren diesen Vertrag, bis du ihn bearbeitest.",
+    "created": "Angelegt {{date}}",
+    "modified": "Geändert {{date}}",
+    "cancelledOn": "gekündigt {{date}}"
   }
 }

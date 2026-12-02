@@ -9,7 +9,10 @@ import type {
   AppointmentListDto,
   AndyAlertClient,
   AndyAppointmentClient,
+  AndyContractClient,
   AndyInvoiceClient,
+  ContractDto,
+  ContractListDto,
   InvoiceDto,
   InvoiceListDto,
   AndyAskClient,
@@ -76,6 +79,24 @@ export const INVOICE: InvoiceDto = {
     status: 'OPEN',
     source: 'CORE',
     sourceId: 'core-invoice-1',
+    edited: false,
+  },
+  audit: { createdDate: '2026-11-24T08:12:00Z', lastModifiedDate: '2026-11-26T13:03:00Z', version: 3 },
+};
+
+export const CONTRACT: ContractDto = {
+  data: {
+    area: 'PERSONAL',
+    tags: [],
+    counterparty: 'Telekom',
+    title: 'Mobile plan',
+    description: 'Two years',
+    startDate: '2026-01-01T00:00:00Z',
+    endDate: '2027-12-31T00:00:00Z',
+    cancellationDeadline: '2027-09-30T00:00:00Z',
+    status: 'ACTIVE',
+    source: 'CORE',
+    sourceId: 'core-contract-1',
     edited: false,
   },
   audit: { createdDate: '2026-11-24T08:12:00Z', lastModifiedDate: '2026-11-26T13:03:00Z', version: 3 },
@@ -148,6 +169,15 @@ function withTags<Args extends unknown[], Answer>(
 ) {
   return (path: string, ...rest: Args) =>
     path === tagsPath ? (respond<string[]>(tags) as Promise<Answer>) : GET(path, ...rest);
+}
+
+export function fakeAndyContractClient(
+  list: ContractListDto = EMPTY_PAGE,
+  contract: ContractDto | null = CONTRACT,
+  tags: string[] = [],
+) {
+  const fake = fakeElementClient<ContractListDto, ContractDto>('/contracts', list, contract, tags);
+  return { ...fake, client: fake.client as unknown as AndyContractClient };
 }
 
 export function fakeAndyInvoiceClient(
@@ -372,6 +402,9 @@ interface FakeRootStoreOptions {
   invoiceList?: InvoiceListDto;
   invoice?: InvoiceDto | null;
   invoiceTags?: string[];
+  contractList?: ContractListDto;
+  contract?: ContractDto | null;
+  contractTags?: string[];
   /** What the browser says about notifications at the start, and what the user answers when asked. */
   notifierPermission?: NotifierPermission;
   notifierAnswer?: NotifierPermission;
@@ -404,6 +437,9 @@ export function fakeRootStore(
     invoiceList,
     invoice,
     invoiceTags,
+    contractList,
+    contract,
+    contractTags,
     notifierPermission,
     notifierAnswer,
   }: FakeRootStoreOptions = {},
@@ -426,6 +462,8 @@ export function fakeRootStore(
   const andyAsk = fakeAndyAskClient(askStatus);
   const andyInvoice = fakeAndyInvoiceClient(invoiceList, invoice, invoiceTags);
   const invoicePush = fakePushConnector();
+  const andyContract = fakeAndyContractClient(contractList, contract, contractTags);
+  const contractPush = fakePushConnector();
   const ask = fakeAskStreamer(askEvents);
   const notifier = fakeNotifier(notifierPermission, notifierAnswer);
   return {
@@ -448,6 +486,8 @@ export function fakeRootStore(
       andyAskClient: andyAsk.client,
       andyInvoiceClient: andyInvoice.client,
       connectAndyInvoicePush: invoicePush.connect,
+      andyContractClient: andyContract.client,
+      connectAndyContractPush: contractPush.connect,
       askStreamer: ask.streamer,
       notifier: notifier.notifier,
       translate,
@@ -471,6 +511,8 @@ export function fakeRootStore(
     ask,
     andyInvoice,
     invoicePush,
+    andyContract,
+    contractPush,
     notifier,
   };
 }
