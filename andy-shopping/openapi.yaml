@@ -1,0 +1,441 @@
+openapi: 3.1.0
+info:
+  title: Andy ShoppingItem API
+  version: 0.0.1-SNAPSHOT
+servers:
+- url: /api/andy-shopping
+paths:
+  /shopping-items/{id}:
+    get:
+      tags:
+      - ShoppingItems
+      operationId: getShoppingItem
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - ShoppingItems
+      operationId: updateShoppingItem
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShoppingItemUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /shopping-items:
+    get:
+      tags:
+      - ShoppingItems
+      operationId: listShoppingItems
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/ShoppingItemStatusDto"
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+    post:
+      tags:
+      - ShoppingItems
+      operationId: createShoppingItem
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShoppingItemCreateDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+  /shopping-items/{id}/reopen:
+    post:
+      tags:
+      - ShoppingItems
+      operationId: reopenShoppingItem
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /shopping-items/{id}/remove:
+    post:
+      tags:
+      - ShoppingItems
+      operationId: removeShoppingItem
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /shopping-items/{id}/buy:
+    post:
+      tags:
+      - ShoppingItems
+      operationId: buyShoppingItem
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /shopping-items/remove-bought:
+    post:
+      tags:
+      - ShoppingItems
+      operationId: removeBoughtShoppingItems
+      parameters:
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemRemovedDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+  /shopping-items/categories:
+    get:
+      tags:
+      - ShoppingItems
+      operationId: listShoppingItemCategories
+      parameters:
+      - name: area
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/LifeAreaDto"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+components:
+  schemas:
+    ShoppingItemUpdateDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 500
+          minLength: 0
+        quantity:
+          type: number
+          minimum: 0
+        unit:
+          type: string
+          maxLength: 50
+          minLength: 0
+        category:
+          type: string
+          maxLength: 200
+          minLength: 0
+        note:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        projectId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+      required:
+      - name
+      - version
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdDate
+      - lastModifiedDate
+      - version
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
+    ShoppingItemDataDto:
+      type: object
+      properties:
+        name:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        category:
+          type: string
+        note:
+          type: string
+        status:
+          $ref: "#/components/schemas/ShoppingItemStatusDto"
+        boughtDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/ShoppingItemSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        edited:
+          type: boolean
+      required:
+      - area
+      - edited
+      - name
+      - source
+      - status
+    ShoppingItemDto:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ShoppingItemDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+    ShoppingItemSourceDto:
+      type: string
+      enum:
+      - CORE
+      - MANUAL
+    ShoppingItemStatusDto:
+      type: string
+      enum:
+      - OPEN
+      - BOUGHT
+      - REMOVED
+    ShoppingItemCreateDto:
+      type: object
+      properties:
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        name:
+          type: string
+          maxLength: 500
+          minLength: 0
+        quantity:
+          type: number
+          minimum: 0
+        unit:
+          type: string
+          maxLength: 50
+          minLength: 0
+        category:
+          type: string
+          maxLength: 200
+          minLength: 0
+        note:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        projectId:
+          type: string
+          format: uuid
+      required:
+      - area
+      - name
+    ShoppingItemRemovedDto:
+      type: object
+      properties:
+        removed:
+          type: integer
+          format: int32
+      required:
+      - removed
+    ShoppingItemListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShoppingItemListItemDto"
+        totalCount:
+          type: integer
+          format: int64
+      required:
+      - items
+      - totalCount
+    ShoppingItemListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        category:
+          type: string
+        note:
+          type: string
+        status:
+          $ref: "#/components/schemas/ShoppingItemStatusDto"
+        edited:
+          type: boolean
+      required:
+      - area
+      - edited
+      - id
+      - name
+      - status
+    ShoppingItemChangedDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id

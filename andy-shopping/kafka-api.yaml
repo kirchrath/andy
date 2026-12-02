@@ -1,0 +1,92 @@
+openapi: 3.1.0
+info:
+  title: Andy ShoppingItem Kafka API
+  description: Events published by andy-shopping on Kafka. The key of each message
+    is the id of the event.
+  version: 0.0.1-SNAPSHOT
+components:
+  schemas:
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdDate
+      - lastModifiedDate
+      - version
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
+    ShoppingItemDataDto:
+      type: object
+      properties:
+        name:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        category:
+          type: string
+        note:
+          type: string
+        status:
+          $ref: "#/components/schemas/ShoppingItemStatusDto"
+        boughtDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/ShoppingItemSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        edited:
+          type: boolean
+      required:
+      - area
+      - edited
+      - name
+      - source
+      - status
+    ShoppingItemEventDto:
+      type: object
+      description: Published on topic andy_shopping_item. The key of each message
+        is the id of the event.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/ShoppingItemDataDto"
+      required:
+      - audit
+      - data
+      - id
+    ShoppingItemSourceDto:
+      type: string
+      enum:
+      - CORE
+      - MANUAL
+    ShoppingItemStatusDto:
+      type: string
+      enum:
+      - OPEN
+      - BOUGHT
+      - REMOVED
