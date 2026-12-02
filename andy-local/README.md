@@ -12,7 +12,10 @@ Fragen zur lokalen Ausgabe lesen).
   Argumenten (`andy.mode=local`, Datenbank, Token, Port auf `127.0.0.1`).
 - **Eingebettetes PostgreSQL** ([zonky](https://github.com/zonkyio/embedded-postgres)): im Datenverzeichnis (`--data`), auf einem
   freien Port von `127.0.0.1`. Jeder Service hat sein Schema (`andy_<name>`, über `currentSchema`), Flyway migriert beim Start.
-  Offen: zufälliges Passwort statt `postgres` (die Datenbank hört nur auf dem eigenen Rechner).
+  **Passwort:** Beim ersten Start entsteht ein zufälliges Passwort (`<data>/postgres.password`, nur für den Benutzer lesbar). Der
+  Server startet ohne Passwort (so braucht ihn die Bibliothek) und verlangt es unmittelbar danach (scram) für jede Verbindung; vor
+  jedem Start wird die Konfiguration dafür kurz zurückgesetzt. Ein anderes Programm auf dem Rechner kommt im laufenden Betrieb
+  nicht ohne das Passwort an die Datenbank, wohl aber, wer die Datei lesen darf, und in der Sekunde zwischen Start und Absicherung.
 - **Ereignisbus im Prozess:** In `andy.mode=local` schreiben die Services ihre Events in das Log der Datenbank
   (`andy_events`, siehe [andy-platform](../andy-platform/README.md)); Kafka ist ausgeschaltet (`KafkaConfig` der Services nur im Modus
   `server`, die Auto-Konfiguration von Kafka wird ausgeschlossen).

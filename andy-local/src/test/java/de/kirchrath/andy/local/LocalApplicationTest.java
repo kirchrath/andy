@@ -1,6 +1,7 @@
 package de.kirchrath.andy.local;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -18,9 +19,11 @@ class LocalApplicationTest {
     private static final String TOKEN = "test-token";
 
     private static int port;
+    private static Path data;
 
     @BeforeAll
     static void start(@TempDir(cleanup = org.junit.jupiter.api.io.CleanupMode.NEVER) Path directory) throws Exception {
+        data = directory.resolve("data");
         var services = Files.createDirectories(directory.resolve("services"));
         FixtureJar.create(services.resolve("andy-fixture.jar"), true);
         var frontend = Files.createDirectories(directory.resolve("frontend"));
@@ -29,7 +32,7 @@ class LocalApplicationTest {
 
         // when
         LocalApplication.main(new String[] {
-            "--data=" + directory.resolve("data"),
+            "--data=" + data,
             "--services=" + services,
             "--frontend=" + frontend,
             "--only=fixture",
@@ -55,6 +58,24 @@ class LocalApplicationTest {
                 .contains("--andy.security.local-token=" + TOKEN)
                 .contains("currentSchema=andy_fixture")
                 .contains("--server.address=127.0.0.1");
+    }
+
+    @Test
+    void thatTheDatabaseShouldAskForItsRandomPasswordAfterTheStart() throws Exception {
+        // given
+        var password = Files.readString(data.resolve("postgres.password")).strip();
+        var pidFile = Files.readAllLines(data.resolve("postgres").resolve("postmaster.pid"));
+        var url = "jdbc:postgresql://127.0.0.1:" + pidFile.get(3).strip() + "/postgres";
+
+        // when / then
+        assertThat(password).hasSizeGreaterThan(30);
+        assertThatThrownBy(() -> java.sql.DriverManager.getConnection(url, "postgres", "wrong"))
+                .hasMessageContaining("password authentication failed");
+        assertThatThrownBy(() -> java.sql.DriverManager.getConnection(url, "postgres", ""))
+                .isInstanceOf(java.sql.SQLException.class);
+        try (var connection = java.sql.DriverManager.getConnection(url, "postgres", password)) {
+            assertThat(connection.isValid(5)).isTrue();
+        }
     }
 
     @Test
@@ -84,11 +105,12 @@ class LocalApplicationTest {
     @Test
     void thatTheArgumentsShouldPutTheServiceIntoItsOwnSchemaOfTheDatabase() {
         // when
-        var withQuery = LocalApplication.arguments("core", 1, "t", "jdbc:postgresql://x/y?a=b");
-        var withoutQuery = LocalApplication.arguments("task", 1, "t", "jdbc:postgresql://x/y");
+        var withQuery = LocalApplication.arguments("core", 1, "t", "jdbc:postgresql://x/y?a=b", "pw");
+        var withoutQuery = LocalApplication.arguments("task", 1, "t", "jdbc:postgresql://x/y", "pw");
 
         // then
         assertThat(withQuery).contains("--spring.datasource.url=jdbc:postgresql://x/y?a=b&currentSchema=andy_core");
+        assertThat(withQuery).contains("--spring.datasource.username=postgres", "--spring.datasource.password=pw");
         assertThat(withoutQuery).contains("--spring.datasource.url=jdbc:postgresql://x/y?currentSchema=andy_task");
     }
 }
