@@ -138,6 +138,20 @@ Bitte bis Freitag überweisen.
 Unbekannte Kopfzeilen werden ignoriert. Der Text wird auf `app.mail.max-text-length` gekürzt. Eine Zeile im Kopf ohne
 Doppelpunkt macht die Datei kaputt.
 
+## Lokale Ausgabe: Einstellungen und abgelegte Dateien
+
+Nur bei `andy.mode=local` (siehe [LOCAL.md](../LOCAL.md)):
+
+- **Einstellungen** (`/settings/mail`): IMAP-Konten (mit Verbindungstest) und Eingangsordner legt der Benutzer in der Oberfläche an;
+  sie liegen in `mail_account_setting` und `mail_directory_setting`. Passwörter liegen nur im Speicher (`PUT /settings/secrets/{name}`,
+  die Hülle übergibt sie aus dem Schlüsselbund). Das OpenAPI-File ([openapi.yaml](openapi.yaml)) beschreibt diese Endpunkte.
+- **E-Mail-Dateien ablegen** (`POST /emails/files`, `multipart/form-data`, Feld `files`, Query `area`): `.eml` (MIME, Jakarta Mail)
+  und `.msg` (Outlook, Apache POI HSMF) werden eingelesen und wie abgeholte Mails behandelt (gespeichert, als Event veröffentlicht,
+  Herkunft Mail). Die Mail bekommt den Lebensbereich der Ablage; dieselbe Mail (Message-Id, sonst Inhalt) wird nur einmal
+  übernommen. Antwort: `imported`, `alreadyKnown`, `failed` (Namen nicht lesbarer Dateien). Grenzen: 10 MB je Datei, 50 MB je Ablage
+  (`spring.servlet.multipart`). Bei `.msg` kommen Absendername, Empfänger, Anhänge, Text (sonst HTML) und aus den Transport-Headern
+  Message-Id und Datum; fehlen sie, gilt der Zeitpunkt der Ablage. Der Zustand liegt in einer Mailbox `dropped files`.
+
 ## Betrieb
 
 - **Stack:** [`swarm/andy-mail.yml`](../swarm/andy-mail.yml), Image `andy-mail:${ANDY_MAIL_VERSION}`.
