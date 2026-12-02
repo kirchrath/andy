@@ -72,7 +72,7 @@ services:
         andy-appointment: andy_core_appointment, andy_appointment_appointment_retry, andy_project_project, andy_appointment_project_retry, andy_appointment_dlt
         andy-project: andy_core_project, andy_project_project_retry, andy_project_dlt
         andy-mail:
-        andy-graph: andy_task_task, andy_graph_task_retry, andy_note_note, andy_graph_note_retry, andy_appointment_appointment, andy_graph_appointment_retry, andy_alert_alert, andy_graph_alert_retry, andy_project_project, andy_graph_project_retry, andy_graph_dlt
+        andy-graph: andy_task_task, andy_graph_task_retry, andy_note_note, andy_graph_note_retry, andy_appointment_appointment, andy_graph_appointment_retry, andy_alert_alert, andy_graph_alert_retry, andy_invoice_invoice, andy_graph_invoice_retry, andy_contract_contract, andy_graph_contract_retry, andy_project_project, andy_graph_project_retry, andy_graph_dlt
         andy-ask: andy_task_task, andy_ask_task_retry, andy_note_note, andy_ask_note_retry, andy_appointment_appointment, andy_ask_appointment_retry, andy_alert_alert, andy_ask_alert_retry, andy_project_project, andy_ask_project_retry, andy_ask_dlt
         andy-kafka:
     volumes:

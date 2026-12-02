@@ -39,6 +39,8 @@ paths:
             - NOTE
             - APPOINTMENT
             - ALERT
+            - INVOICE
+            - CONTRACT
             - PROJECT
             - TAG
             - DAY
@@ -150,6 +152,8 @@ components:
           - NOTE
           - APPOINTMENT
           - ALERT
+          - INVOICE
+          - CONTRACT
           - PROJECT
           - TAG
           - DAY

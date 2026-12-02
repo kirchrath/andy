@@ -539,6 +539,8 @@
       "NOTE": "Notizen",
       "APPOINTMENT": "Termine",
       "ALERT": "Warnungen",
+      "INVOICE": "Rechnungen",
+      "CONTRACT": "Verträge",
       "PROJECT": "Projekte",
       "TAG": "Tags",
       "DAY": "Tage"

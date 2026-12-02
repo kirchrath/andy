@@ -5,14 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import type { GraphNodeDto } from '../api';
-import { alertPath, appointmentPath, notePath, projectPath, taskPath } from '../navigation';
+import { alertPath, appointmentPath, contractPath, invoicePath, notePath, projectPath, taskPath } from '../navigation';
 import { GRAPH_MAX_LIMIT, GRAPH_MIN_LIMIT, NODE_KINDS, useStores } from '../stores';
 import { FORCE_LAYOUT_MAX, KIND_COLORS } from './graphElements';
 import { GraphCanvas } from './GraphCanvas';
 import { ProjectFilter } from './ProjectFilter';
 
 const TAG_FILTER_ALL = '';
-const TAG_KINDS = ['tasks', 'notes', 'appointments', 'alerts'] as const;
+const TAG_KINDS = ['tasks', 'notes', 'appointments', 'alerts', 'invoices', 'contracts'] as const;
 
 /** The page of the details of an element or project node; none for the hubs (tags and days). */
 function detailsPath(node: GraphNodeDto): string | null {
@@ -25,6 +25,10 @@ function detailsPath(node: GraphNodeDto): string | null {
       return appointmentPath(node.id);
     case 'ALERT':
       return alertPath(node.id);
+    case 'INVOICE':
+      return invoicePath(node.id);
+    case 'CONTRACT':
+      return contractPath(node.id);
     case 'PROJECT':
       return projectPath(node.id);
     default:

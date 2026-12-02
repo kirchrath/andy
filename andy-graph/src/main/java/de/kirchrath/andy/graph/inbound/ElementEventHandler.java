@@ -5,6 +5,8 @@ import org.springframework.stereotype.Component;
 import de.kirchrath.andy.platform.events.EventHandler;
 import de.kirchrath.andy.graph.dto.alert.AlertEventDto;
 import de.kirchrath.andy.graph.dto.appointment.AppointmentEventDto;
+import de.kirchrath.andy.graph.dto.contract.ContractEventDto;
+import de.kirchrath.andy.graph.dto.invoice.InvoiceEventDto;
 import de.kirchrath.andy.graph.dto.note.NoteEventDto;
 import de.kirchrath.andy.graph.dto.project.ProjectEventDto;
 import de.kirchrath.andy.graph.dto.task.TaskEventDto;
@@ -46,6 +48,20 @@ public class ElementEventHandler {
             topics = "${app.kafka.topics.alert}",
             properties = "spring.json.value.default.type=${app.kafka.value-types.alert}")
     public void handle(AlertEventDto event) {
+        graphProjectionApplicationService.process(event);
+    }
+
+    @EventHandler(
+            topics = "${app.kafka.topics.invoice}",
+            properties = "spring.json.value.default.type=${app.kafka.value-types.invoice}")
+    public void handle(InvoiceEventDto event) {
+        graphProjectionApplicationService.process(event);
+    }
+
+    @EventHandler(
+            topics = "${app.kafka.topics.contract}",
+            properties = "spring.json.value.default.type=${app.kafka.value-types.contract}")
+    public void handle(ContractEventDto event) {
         graphProjectionApplicationService.process(event);
     }
 

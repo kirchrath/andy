@@ -16,6 +16,10 @@ public record TopicProperties(
         String appointmentRetry,
         String alert,
         String alertRetry,
+        String invoice,
+        String invoiceRetry,
+        String contract,
+        String contractRetry,
         String project,
         String projectRetry,
         String dlt) {

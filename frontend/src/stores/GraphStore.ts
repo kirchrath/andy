@@ -6,7 +6,17 @@ import type { LifeAreaStore } from './LifeAreaStore';
 export const GRAPH_MIN_LIMIT = 100;
 export const GRAPH_MAX_LIMIT = 100_000;
 export const GRAPH_DEFAULT_LIMIT = 1000;
-export const NODE_KINDS: readonly NodeKindDto[] = ['TASK', 'NOTE', 'APPOINTMENT', 'ALERT', 'PROJECT', 'TAG', 'DAY'];
+export const NODE_KINDS: readonly NodeKindDto[] = [
+  'TASK',
+  'NOTE',
+  'APPOINTMENT',
+  'ALERT',
+  'INVOICE',
+  'CONTRACT',
+  'PROJECT',
+  'TAG',
+  'DAY',
+];
 const GRAPH_PATH = '/graph';
 
 /**

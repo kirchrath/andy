@@ -77,6 +77,10 @@ app:
       appointment-retry: andy_graph_appointment_retry
       alert: andy_alert_alert
       alert-retry: andy_graph_alert_retry
+      invoice: andy_invoice_invoice
+      invoice-retry: andy_graph_invoice_retry
+      contract: andy_contract_contract
+      contract-retry: andy_graph_contract_retry
       project: andy_project_project
       project-retry: andy_graph_project_retry
       dlt: andy_graph_dlt
@@ -88,4 +92,6 @@ app:
       note: de.kirchrath.andy.graph.dto.note.NoteEventDto
       appointment: de.kirchrath.andy.graph.dto.appointment.AppointmentEventDto
       alert: de.kirchrath.andy.graph.dto.alert.AlertEventDto
+      invoice: de.kirchrath.andy.graph.dto.invoice.InvoiceEventDto
+      contract: de.kirchrath.andy.graph.dto.contract.ContractEventDto
       project: de.kirchrath.andy.graph.dto.project.ProjectEventDto

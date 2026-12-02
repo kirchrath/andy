@@ -15,6 +15,10 @@ import de.kirchrath.andy.graph.dto.alert.AlertEventDto;
 import de.kirchrath.andy.graph.dto.alert.AlertStatusDto;
 import de.kirchrath.andy.graph.dto.appointment.AppointmentEventDto;
 import de.kirchrath.andy.graph.dto.appointment.AppointmentStatusDto;
+import de.kirchrath.andy.graph.dto.contract.ContractEventDto;
+import de.kirchrath.andy.graph.dto.contract.ContractStatusDto;
+import de.kirchrath.andy.graph.dto.invoice.InvoiceEventDto;
+import de.kirchrath.andy.graph.dto.invoice.InvoiceStatusDto;
 import de.kirchrath.andy.graph.dto.note.NoteEventDto;
 import de.kirchrath.andy.graph.dto.note.NoteStatusDto;
 import de.kirchrath.andy.graph.dto.project.ProjectEventDto;
@@ -24,7 +28,7 @@ import de.kirchrath.andy.graph.dto.task.TaskStatusDto;
 
 /**
  * Reads the events of the element services and of andy-project. The day of an element: the due day of a task (if it has
- * one), the day an appointment begins, the day a note or alert was created, each in the configured time zone. Also gives
+ * one), the due day of an invoice, the cancellation deadline of a contract (if it has one), the day an appointment begins, the day a note or alert was created, each in the configured time zone. Also gives
  * the ids of the hubs, which are derived from area and name or date, so that every element finds its hub without
  * a lookup.
  */
@@ -70,6 +74,24 @@ public class ElementSnapshotConverter {
                 data.getStatus().name(), data.getStatus() != AlertStatusDto.RESOLVED,
                 dayOf(event.getAudit().getCreatedDate()), null, event.getAudit().getVersion(),
                 event.getAudit().getLastModifiedDate(), data.getProjectId(), data.getTags(), false);
+    }
+
+    public ElementSnapshot fromInvoice(InvoiceEventDto event) {
+        var data = event.getData();
+        var day = data.getDueDate() == null ? null : dayOf(data.getDueDate());
+        return new ElementSnapshot(event.getId(), NodeKind.INVOICE, area(data.getArea().name()), data.getIssuer(),
+                data.getStatus().name(), data.getStatus() == InvoiceStatusDto.OPEN, day, null,
+                event.getAudit().getVersion(), event.getAudit().getLastModifiedDate(), data.getProjectId(),
+                data.getTags(), false);
+    }
+
+    public ElementSnapshot fromContract(ContractEventDto event) {
+        var data = event.getData();
+        var day = data.getCancellationDeadline() == null ? null : dayOf(data.getCancellationDeadline());
+        return new ElementSnapshot(event.getId(), NodeKind.CONTRACT, area(data.getArea().name()), data.getTitle(),
+                data.getStatus().name(), data.getStatus() == ContractStatusDto.ACTIVE, day, null,
+                event.getAudit().getVersion(), event.getAudit().getLastModifiedDate(), data.getProjectId(),
+                data.getTags(), false);
     }
 
     public ElementSnapshot fromProject(ProjectEventDto event) {
