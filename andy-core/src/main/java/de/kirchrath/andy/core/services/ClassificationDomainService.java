@@ -13,7 +13,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import de.kirchrath.andy.core.config.AiProviders;
+import de.kirchrath.andy.platform.ai.AiProviders;
 import de.kirchrath.andy.core.config.ClassificationProperties;
 import de.kirchrath.andy.core.converter.AndyElementTypeConverter;
 import de.kirchrath.andy.core.data.entity.InboundEvent;
@@ -74,7 +74,7 @@ public class ClassificationDomainService {
 
     public List<UUID> findInboundEventIdsToClassify() {
         // An area without AI provider waits (local edition); its inputs must not hold up those of the others.
-        var areas = Arrays.stream(LifeArea.values()).filter(aiProviders::isConfigured).toList();
+        var areas = Arrays.stream(LifeArea.values()).filter(area -> aiProviders.isConfigured(area.name())).toList();
         if (areas.isEmpty()) {
             return List.of();
         }
@@ -91,9 +91,14 @@ public class ClassificationDomainService {
         ProjectAssignment assignment;
         try {
             var input = inboundEventReader.analysisInput(inboundEvent);
-            elements = determineTypes(input).stream()
+            var types = determineTypes(input);
+            elements = types.stream()
                     .flatMap(type -> qualify(elementProcessors.get(type), input).stream())
                     .toList();
+            // A type without result is skipped as long as another type has one; only an input without any result fails.
+            if (elements.isEmpty() && !types.isEmpty()) {
+                throw new IllegalStateException("No data could be extracted for the types " + types);
+            }
             assignment = elements.isEmpty()
                     ? new ProjectAssignment(null, null)
                     : projectAssigner.assign(inboundEvent, input);

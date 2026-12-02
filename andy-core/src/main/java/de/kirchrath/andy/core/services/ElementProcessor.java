@@ -56,11 +56,12 @@ public abstract class ElementProcessor<D, E extends EntityWithId<E>, V extends E
         return type;
     }
 
+    /** The elements of this type in the input; none if the AI found none (the caller decides whether that is an error). */
     public List<D> qualify(LifeArea area, String text, OffsetDateTime referenceTime) {
         var result = elementQualificationClient.qualify(
                 area, prompt, text, referenceTime, elementTags.known(area), resultType);
         if (result == null || result.items() == null || result.items().isEmpty()) {
-            throw new IllegalStateException("No " + type + " data could be extracted");
+            return List.of();
         }
         var items = result.items().stream().map(this::withNormalizedTags).toList();
         items.forEach(this::validate);

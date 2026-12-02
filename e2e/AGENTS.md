@@ -6,7 +6,7 @@ Allgemeine Arbeitsregeln stehen in [../AGENTS.md](../AGENTS.md), Details zur Umg
   `@playwright/test` exakt gepinnt, ESLint/Prettier, Testnamen und given/when/then wie überall).
 - Getestet wird gegen eine **eigene Test-Umgebung** (`e2e/docker-compose.yml`, Projekt `andy-e2e`,
   `http://localhost:7180`): Traefik mit demselben Routing wie im Stack (ohne TLS), Frontend-Image (`MODE=e2e`,
-  `frontend/.env.e2e`), die Images von `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka` und `andy-graph`, Keycloak mit Realm-Import, PostgreSQL, Kafka ohne TLS, ein
+  `frontend/.env.e2e`), die Images von `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka`, `andy-graph` und `andy-ask`, Keycloak mit Realm-Import, PostgreSQL, Kafka ohne TLS, ein
   Test-Mailserver (**GreenMail**, Tests senden per SMTP, `andy-mail` liest per IMAP) und ein
   **OpenAI-kompatibler KI-Stub** mit festen Antworten (deterministisch).
 - `npm test` baut die Images, startet die Umgebung, bereitet Keycloak vor (Weiterleitung auf Port 7180 und

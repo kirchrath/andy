@@ -1,0 +1,230 @@
+openapi: 3.1.0
+info:
+  title: Andy Ask API
+  version: 0.0.1-SNAPSHOT
+servers:
+- url: /api/andy-ask
+paths:
+  /ask:
+    post:
+      tags:
+      - ask-controller
+      operationId: ask
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AskRequestDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/AskEventDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+  /ask/status:
+    get:
+      tags:
+      - ask-controller
+      operationId: getAskStatus
+      parameters:
+      - name: area
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - PERSONAL
+          - WORK
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AskStatusDto"
+        "401":
+          description: Unauthorized
+components:
+  schemas:
+    AskDoneEventDto:
+      type: object
+      properties:
+        toolCallsLimited:
+          type: boolean
+      required:
+      - toolCallsLimited
+    AskErrorEventDto:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - message
+    AskEventDto:
+      discriminator:
+        propertyName: type
+        mapping:
+          text: "#/components/schemas/AskTextEventDto"
+          step: "#/components/schemas/AskStepEventDto"
+          sources: "#/components/schemas/AskSourcesEventDto"
+          proposal: "#/components/schemas/AskProposalEventDto"
+          done: "#/components/schemas/AskDoneEventDto"
+          error: "#/components/schemas/AskErrorEventDto"
+      oneOf:
+      - $ref: "#/components/schemas/AskTextEventDto"
+      - $ref: "#/components/schemas/AskStepEventDto"
+      - $ref: "#/components/schemas/AskSourcesEventDto"
+      - $ref: "#/components/schemas/AskProposalEventDto"
+      - $ref: "#/components/schemas/AskDoneEventDto"
+      - $ref: "#/components/schemas/AskErrorEventDto"
+      properties:
+        type:
+          type: string
+      required:
+      - type
+    AskProposalDto:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+          - CREATE
+          - COMPLETE_TASK
+          - REOPEN_TASK
+          - CHANGE_TAGS
+          - SET_PROJECT
+        text:
+          type: string
+        elementId:
+          type: string
+          format: uuid
+        elementKind:
+          type: string
+          enum:
+          - TASK
+          - NOTE
+          - APPOINTMENT
+          - ALERT
+          - PROJECT
+        elementTitle:
+          type: string
+        addTags:
+          type: array
+          items:
+            type: string
+        removeTags:
+          type: array
+          items:
+            type: string
+        projectId:
+          type: string
+          format: uuid
+        projectName:
+          type: string
+      required:
+      - type
+    AskProposalEventDto:
+      type: object
+      properties:
+        proposal:
+          $ref: "#/components/schemas/AskProposalDto"
+      required:
+      - proposal
+    AskSourceDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - TASK
+          - NOTE
+          - APPOINTMENT
+          - ALERT
+          - PROJECT
+        title:
+          type: string
+      required:
+      - id
+      - kind
+      - title
+    AskSourcesEventDto:
+      type: object
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/AskSourceDto"
+      required:
+      - sources
+    AskStepEventDto:
+      type: object
+      properties:
+        tool:
+          type: string
+        arguments:
+          type: object
+          additionalProperties:
+            type: string
+        found:
+          type: integer
+          format: int64
+      required:
+      - arguments
+      - tool
+    AskTextEventDto:
+      type: object
+      properties:
+        text:
+          type: string
+      required:
+      - text
+    AskMessageDto:
+      type: object
+      properties:
+        role:
+          type: string
+          enum:
+          - USER
+          - ASSISTANT
+        content:
+          type: string
+          maxLength: 10000
+          minLength: 0
+      required:
+      - content
+      - role
+    AskRequestDto:
+      type: object
+      properties:
+        area:
+          type: string
+          enum:
+          - PERSONAL
+          - WORK
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/AskMessageDto"
+          minItems: 1
+      required:
+      - area
+      - messages
+    AskStatusDto:
+      type: object
+      properties:
+        configured:
+          type: boolean
+      required:
+      - configured

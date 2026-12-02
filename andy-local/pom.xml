@@ -152,6 +152,18 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <dependency>
+            <groupId>de.kirchrath.andy</groupId>
+            <artifactId>andy-ask</artifactId>
+            <version>${project.version}</version>
+            <scope>provided</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -208,6 +220,7 @@
                         <classpathDependencyExclude>de.kirchrath.andy:andy-mail</classpathDependencyExclude>
                         <classpathDependencyExclude>de.kirchrath.andy:andy-kafka</classpathDependencyExclude>
                         <classpathDependencyExclude>de.kirchrath.andy:andy-graph</classpathDependencyExclude>
+                        <classpathDependencyExclude>de.kirchrath.andy:andy-ask</classpathDependencyExclude>
                     </classpathDependencyExcludes>
                 </configuration>
             </plugin>

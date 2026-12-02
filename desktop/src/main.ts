@@ -8,7 +8,7 @@ import { andyLocalCommand } from './command.ts';
 import { resolvePaths } from './paths.ts';
 import { freePort } from './ports.ts';
 import { waitUntilReady } from './readiness.ts';
-import { pushSecret, pushSecrets } from './secretPush.ts';
+import { pushSecret, pushSecrets, recipients } from './secretPush.ts';
 import { SecretVault } from './secrets.ts';
 import { healthUrls } from './services.ts';
 import { Supervisor } from './supervisor.ts';
@@ -16,7 +16,11 @@ import { createToken } from './token.ts';
 
 const LOOPBACK = '127.0.0.1';
 const SECRETS_FILE = 'secrets.bin';
-const TRAY_ICON = 'tray.png';
+const ASSETS = join(import.meta.dirname, '..', 'assets');
+/** The icon of the window (taskbar, task switcher) and of the Dock. */
+const APP_ICON = join(ASSETS, 'icon.png');
+/** macOS wants a black glyph with transparency ("Template", with @2x) that it colours for the menu bar; elsewhere the coloured icon. */
+const TRAY_ICON = join(ASSETS, process.platform === 'darwin' ? 'trayTemplate.png' : 'tray.png');
 
 let window: BrowserWindow | undefined;
 let tray: Tray | undefined;
@@ -32,6 +36,7 @@ function createWindow(address: string, token: string): BrowserWindow {
     width: 1280,
     height: 860,
     title: 'Andy',
+    icon: APP_ICON,
     webPreferences: {
       preload: join(import.meta.dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -68,6 +73,8 @@ async function start(): Promise<void> {
   }
   app.on('second-instance', showWindow);
   await app.whenReady();
+  // macOS shows the icon of the Dock from the window icon only for packaged apps; in development it has to be set.
+  app.dock?.setIcon(APP_ICON);
 
   const token = createToken();
   const port = await freePort();
@@ -88,7 +95,9 @@ async function start(): Promise<void> {
   );
   ipcMain.handle('andy:saveSecret', async (_event, service: string, name: string, value: string) => {
     await vault.save(service, name, value);
-    await pushSecret({ service, name, value }, address, token);
+    for (const entry of recipients({ service, name, value })) {
+      await pushSecret(entry, address, token);
+    }
   });
 
   const supervisor = new Supervisor(spawn, (code) => {
@@ -127,7 +136,7 @@ async function start(): Promise<void> {
     callback(permission === 'notifications');
   });
   window = createWindow(address, token);
-  tray = new Tray(nativeImage.createFromPath(join(import.meta.dirname, '..', 'assets', TRAY_ICON)));
+  tray = new Tray(nativeImage.createFromPath(TRAY_ICON));
   tray.setToolTip('Andy');
   tray.setContextMenu(
     Menu.buildFromTemplate([

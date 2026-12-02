@@ -172,38 +172,36 @@ class ElementProcessorTest {
 
     @ParameterizedTest
     @MethodSource("cases")
-    <D> void thatQualifyingWithoutResultShouldResultIntoAnError(Case<D> testCase) {
+    <D> void thatQualifyingWithoutResultShouldResultIntoNoItems(Case<D> testCase) {
         // given
         var processor = processor(testCase, mock(repositoryType(testCase.type())));
 
         // when / then
-        assertThatThrownBy(() -> processor.qualify(LifeArea.WORK, "Some input", NOW))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining(testCase.type().name());
+        assertThat(processor.qualify(LifeArea.WORK, "Some input", NOW)).isEmpty();
     }
 
     @ParameterizedTest
     @MethodSource("cases")
-    <D> void thatQualifyingWithoutItemsShouldResultIntoAnError(Case<D> testCase) {
+    <D> void thatQualifyingWithoutItemsShouldResultIntoNoItems(Case<D> testCase) {
         // given
         var processor = processor(testCase, mock(repositoryType(testCase.type())));
         when(elementQualificationClient.<D>qualify(any(), any(), any(), any(), any(), any()))
                 .thenReturn(new QualificationResultDto<>(null));
 
         // when / then
-        assertThatThrownBy(() -> processor.qualify(LifeArea.WORK, "Some input", NOW)).isInstanceOf(IllegalStateException.class);
+        assertThat(processor.qualify(LifeArea.WORK, "Some input", NOW)).isEmpty();
     }
 
     @ParameterizedTest
     @MethodSource("cases")
-    <D> void thatQualifyingWithAnEmptyItemListShouldResultIntoAnError(Case<D> testCase) {
+    <D> void thatQualifyingWithAnEmptyItemListShouldResultIntoNoItems(Case<D> testCase) {
         // given
         var processor = processor(testCase, mock(repositoryType(testCase.type())));
         when(elementQualificationClient.<D>qualify(any(), any(), any(), any(), any(), any()))
                 .thenReturn(new QualificationResultDto<>(List.of()));
 
         // when / then
-        assertThatThrownBy(() -> processor.qualify(LifeArea.WORK, "Some input", NOW)).isInstanceOf(IllegalStateException.class);
+        assertThat(processor.qualify(LifeArea.WORK, "Some input", NOW)).isEmpty();
     }
 
     @ParameterizedTest

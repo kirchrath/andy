@@ -35,7 +35,7 @@ import de.kirchrath.andy.core.data.repository.InboundEventRepository;
 import de.kirchrath.andy.core.dto.AiProviderTypeDto;
 import de.kirchrath.andy.core.dto.AiSettingDataDto;
 import de.kirchrath.andy.core.dto.LifeAreaDto;
-import de.kirchrath.andy.core.outbound.AreaChatClients;
+import de.kirchrath.andy.platform.ai.AreaChatClients;
 
 class AiSettingDomainServiceTest {
 
@@ -59,7 +59,7 @@ class AiSettingDomainServiceTest {
     private AreaChatClients clients() {
         ChatModelTestConfig.stubOptions(chatModel);
         return new AreaChatClients(java.util.Map.of(
-                LifeArea.WORK, ChatClient.builder(chatModel).build()));
+                "WORK", ChatClient.builder(chatModel).build()));
     }
 
     @Test

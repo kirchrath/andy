@@ -1,5 +1,6 @@
 package de.kirchrath.andy.core.outbound;
 
+import de.kirchrath.andy.platform.ai.AreaChatClients;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -29,7 +30,7 @@ public class ElementQualificationClient {
             OffsetDateTime referenceTime,
             List<String> knownTags,
             ParameterizedTypeReference<QualificationResultDto<D>> resultType) {
-        return areaChatClients.of(area).prompt()
+        return areaChatClients.of(area.name()).prompt()
                 .user(user -> user.text(prompt)
                         .param("text", text)
                         .param("referenceTime", referenceTime.toString())

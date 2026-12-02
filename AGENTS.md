@@ -66,6 +66,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | `andy-project` | **Projekte:** Sammler je Lebensbereich (Status vorgeschlagen/aktiv/archiviert/abgelehnt); legt Projekte manuell an, bestätigt oder lehnt Vorschläge der KI ab und veröffentlicht jede Änderung auf `andy_project_project`; liest Vorschläge von `andy_core_project`. | [andy-project/README.md](andy-project/README.md) |
 | `andy-kafka` | **Quelle Kafka:** liest die `dlt`-Topics fremder Kafka-Cluster (mehrere, je Cluster ein Lebensbereich, im Frontend ein-/ausschaltbar) und veröffentlicht jede Nachricht auf `andy_kafka_alert`; `andy-alert` legt daraus **direkt** (ohne `andy-core`) Warnungen an. | [andy-kafka/README.md](andy-kafka/README.md) |
 | `andy-graph` | **Graph:** liest die Events der Element-Services und von `andy-project` und hält daraus einen Graphen (Knoten: Aufgaben, Notizen, Termine, Warnungen, Projekte, Tags und Tage je Lebensbereich; Kanten: Projekt, Tag, Tag des Datums); `GET /graph` mit Filtern und Knotenlimit; veröffentlicht nichts. | [andy-graph/README.md](andy-graph/README.md) |
+| `andy-ask` | **Fragen an Andy:** liest die Events der Element-Services und von `andy-project` in ein Lesemodell und beantwortet Fragen zu genau einem Lebensbereich mit dem KI-Anbieter dieses Bereichs (Werkzeug-Aufrufe der KI über das Lesemodell, höchstens 8 je Frage, Antwort als Server-Sent Events); schlägt Änderungen nur vor, schreibt selbst nie; veröffentlicht nichts. Plan: [ASK.md](ASK.md). | [andy-ask/README.md](andy-ask/README.md) |
 | `desktop` | **Hülle der lokalen Ausgabe (Electron), gebaut mit `./build-desktop.sh`:** startet `andy-local`, Fenster mit Token, Tray, Benachrichtigungen, Geheimnisse im Schlüsselbund; kein Backend. | [desktop/README.md](desktop/README.md) |
 | `andy-local` | **Lokale Ausgabe:** startet alle Services in einem Prozess (je Service ein Class Loader) mit eingebettetem PostgreSQL und einem Port (Gateway, 7090); kein Image. | [andy-local/README.md](andy-local/README.md) |
 | `andy-platform` | **Bibliothek, kein Service:** gemeinsame Bausteine von Server- und lokaler Ausgabe (Modus, Ereignisbus, Authentifizierung); kein Port, kein Image. | [andy-platform/README.md](andy-platform/README.md) |
@@ -105,7 +106,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | Container-Image | **Jib** (Maven-Plugin), Basis-Image **`amazoncorretto:25`**, nur **`linux/amd64`** |
 | Tests | **JUnit 5**, **Spring Boot Test**, **Testcontainers** (PostgreSQL, Keycloak, Kafka, GreenMail `greenmail/standalone:2.1.15` für IMAP/SMTP) |
 | Service-Kommunikation | **Kafka** – Kommunikation zwischen Services **ausschließlich** über Kafka |
-| KI / Event-Analyse | **Spring AI 2.1.0** (in `andy-core`); **ein Anbieter je Lebensbereich** (Ollama, Anthropic Claude, OpenAI-kompatibel) über `app.ai.providers.<name>` (`type`, `base-url`, `model`, `api-key`) und `app.ai.areas.<BEREICH>`, kein Standard; die Modelle baut `andy-core` selbst (`ChatModelFactory`), die Auto-Konfiguration ist für alle Modellarten mit `none` abgeschaltet |
+| KI / Event-Analyse | **Spring AI 2.1.0** (in `andy-core`); **ein Anbieter je Lebensbereich** (Ollama, Anthropic Claude, OpenAI-kompatibel) über `app.ai.providers.<name>` (`type`, `base-url`, `model`, `api-key`) und `app.ai.areas.<BEREICH>`, kein Standard; die Modelle baut `andy-platform` (`ChatModelFactory`), die Auto-Konfiguration ist für alle Modellarten mit `none` abgeschaltet |
 | Mapping | **MapStruct 1.6.3** (Mapper in `converter`); nicht gemappte Ziele brechen den Build ab (`-Amapstruct.unmappedTargetPolicy=ERROR` im `maven-compiler-plugin`), außer sie sind per `@Mapping(target = …, ignore = true)` ausdrücklich ausgenommen – z. B. `withId` aus `EntityWithId`, das MapStruct für einen Fluent-Setter hält |
 | E-Mail | **Jakarta Mail** (`spring-boot-starter-mail`, Version von Spring Boot) und **jsoup 1.24.1** (HTML → Text) in `andy-mail` |
 | Lombok | Version von Spring Boot verwaltet; **nur** `@Slf4j`, `@Builder(toBuilder = true)` und `@With` |
@@ -129,7 +130,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
     Service ab (Kommunikation weiter ausschließlich über Events, siehe unten). Was die Server- und die lokale Ausgabe
     unterscheidet, steht **hinter einer Schnittstelle** mit einer Umsetzung je Ausgabe und gehört nicht in die Fachlogik: Ereignisbus
     (`EventPublisher`, `@EventHandler`) und Authentifizierung (`AndySecurityAutoConfiguration`) liefert `andy-platform`; die
-    Anbieter der KI (`AiProviders`, `andy-core`) und die Mail-Konten (`MailSources`, `andy-mail`) liegen im jeweiligen Service.
+    Anbieter der KI (`AiProviders`, `ChatModelFactory`, `AreaChatClients`) liefert ebenfalls `andy-platform` (für `andy-core` und `andy-ask`), die Mail-Konten (`MailSources`) liegen in `andy-mail`.
     Services schreiben **keine eigene `SecurityConfig`**, es sei denn, sie brauchen Besonderes. Neue Bausteine, die beide Ausgaben
     brauchen, kommen mit Tests gegen beide Umsetzungen nach `andy-platform`.
 - **Kommunikation zwischen Services:** Backends kommunizieren untereinander **immer und ausschließlich
@@ -280,6 +281,7 @@ Ports für Backends werden **ab 7080 fortlaufend** vergeben (7080 ist durch Keyc
 | `andy-project` | 7087 | `/api/andy-project` |
 | `andy-kafka` | 7088 | `/api/andy-kafka` |
 | `andy-graph` | 7089 | `/api/andy-graph` |
+| `andy-ask` | 7091 | `/api/andy-ask` |
 | `andy-local` (Gateway der lokalen Ausgabe) | 7090 | `/api/andy-<service>` (ein Port für alle Services) |
 | _nächstes Backend_ | 7090 | `/api/<backend-name>` |
 
@@ -321,6 +323,7 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ├── andy-mail/       # Quelle E-Mail: holt neue E-Mails per IMAP, Port 7086
 ├── andy-kafka/      # Quelle Kafka: liest dlt-Topics fremder Cluster, Port 7088
 ├── andy-graph/      # Graph: Elemente, Projekte, Tags und Tage als Knoten, aus den Events der Services, Port 7089
+├── andy-ask/        # Fragen an Andy: Lesemodell der Elemente, KI mit Werkzeugen, Antwort per SSE, Port 7091
 ├── desktop/         # Hülle der lokalen Ausgabe (Electron), startet andy-local
 ├── andy-local/      # Lokale Ausgabe: alle Services in einem Prozess, eingebettetes PostgreSQL, ein Port (7090)
 ├── andy-platform/   # Bibliothek (kein Service): Modus und Schnittstellen, die Server- und lokale Ausgabe gemeinsam haben

@@ -11,7 +11,7 @@ Die Infrastruktur-Services (Traefik, step-ca, PostgreSQL, Keycloak) stehen in
 [`swarm/andy-task.yml`](swarm/andy-task.yml), [`swarm/andy-alert.yml`](swarm/andy-alert.yml),
 [`swarm/andy-note.yml`](swarm/andy-note.yml) und [`swarm/andy-appointment.yml`](swarm/andy-appointment.yml),
 `andy-project` (Projekte) in [`swarm/andy-project.yml`](swarm/andy-project.yml),
-`andy-mail` (E-Mail-Abruf) in [`swarm/andy-mail.yml`](swarm/andy-mail.yml), `andy-kafka` (fremde Kafka-Cluster als Quelle) in [`swarm/andy-kafka.yml`](swarm/andy-kafka.yml), `andy-graph` (Graph) in [`swarm/andy-graph.yml`](swarm/andy-graph.yml) und das Frontend in
+`andy-mail` (E-Mail-Abruf) in [`swarm/andy-mail.yml`](swarm/andy-mail.yml), `andy-kafka` (fremde Kafka-Cluster als Quelle) in [`swarm/andy-kafka.yml`](swarm/andy-kafka.yml), `andy-graph` (Graph) in [`swarm/andy-graph.yml`](swarm/andy-graph.yml), `andy-ask` (Fragen an Andy) in [`swarm/andy-ask.yml`](swarm/andy-ask.yml) und das Frontend in
 [`swarm/frontend.yml`](swarm/frontend.yml). Alle werden im selben Stack `andy` deployt.
 
 | Service | Image | Ports (veröffentlicht) |
@@ -30,6 +30,7 @@ Die Infrastruktur-Services (Traefik, step-ca, PostgreSQL, Keycloak) stehen in
 | `andy-mail` | `andy-mail:${ANDY_MAIL_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/andy-mail`) |
 | `andy-kafka` | `andy-kafka:${ANDY_KAFKA_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/andy-kafka`) |
 | `andy-graph` | `andy-graph:${ANDY_GRAPH_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/andy-graph`) |
+| `andy-ask` | `andy-ask:${ANDY_ASK_VERSION}` (lokal gebaut) | – (über Traefik unter `/api/andy-ask`) |
 | Frontend | `andy-frontend:${ANDY_FRONTEND_VERSION}` (lokal gebaut, nginx) | – (über Traefik unter `/`) |
 
 ### Schnellstart: `setup.sh`
@@ -82,7 +83,7 @@ Beispiel mit zufälligen Passwörtern:
 for secret in step_ca_password postgres_password keycloak_db_password andy_db_password keycloak_admin_password \
               kafka_admin_password kafka_andy_core_password kafka_andy_task_password \
               kafka_andy_alert_password kafka_andy_note_password kafka_andy_appointment_password \
-              kafka_andy_project_password kafka_andy_mail_password kafka_andy_graph_password; do
+              kafka_andy_project_password kafka_andy_mail_password kafka_andy_graph_password kafka_andy_ask_password; do
   openssl rand -base64 24 | tr -d '\n' | docker secret create "$secret" -
 done
 ```
@@ -166,6 +167,8 @@ export ANDY_KAFKA_VERSION=0.0.1-SNAPSHOT
 export ANDY_KAFKA_SOURCES_VERSION=1
 # andy-graph: Version des lokal gebauten Images (siehe andy-graph/pom.xml). Pflicht.
 export ANDY_GRAPH_VERSION=0.0.1-SNAPSHOT
+# andy-ask: Version des lokal gebauten Images (siehe andy-ask/pom.xml). Pflicht. Nutzt die KI-Anbieter und API-Schlüssel von andy-core.
+export ANDY_ASK_VERSION=0.0.1-SNAPSHOT
 # andy-mail: Verzeichnis dieses Rechners (absolut), in das das Outlook-Plugin E-Mails schreibt (siehe outlook-plugin/),
 # und der Lebensbereich dieser E-Mails (PERSONAL oder WORK, Standard WORK). Das Verzeichnis muss existieren.
 export ANDY_OUTLOOK_DIR=$HOME/andy-inbox/outlook
@@ -237,7 +240,7 @@ Tests des Frontends Node 24):
 ./build.sh                              # alle Projekte mit Tests (Backends `./mvnw -pl <service> -am verify`, Frontend Lint und Coverage)
 ```
 
-Projekte: `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka`, `andy-graph`, `frontend`.
+Projekte: `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka`, `andy-graph`, `andy-ask`, `frontend`.
 Getaggt wird mit der Version aus der jeweiligen `pom.xml` (zusätzlich `latest`) bzw. aus `frontend/package.json`;
 diese Versionen gehören in die Variablen aus Schritt 4. Das Frontend-Image baut Node im Build-Container, ohne Tests
 ist auf dem Server also kein Node nötig.
@@ -247,7 +250,7 @@ ist auf dem Server also kein Node nötig.
 ```bash
 docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml -c swarm/andy-task.yml \
   -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml \
-  -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/frontend.yml andy
+  -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/andy-ask.yml -c swarm/frontend.yml andy
 ```
 
 Beim ersten Start von Kafka legt das Startskript ([`swarm/kafka/start.sh`](swarm/kafka/start.sh)) den Superuser
@@ -272,7 +275,7 @@ docker service ps andy_frontend
 - Alle Services zeigen `1/1`. Ausnahme: `kafka-init` beendet sich nach getaner Arbeit und zeigt dann `0/1`.
 - Das Log von `kafka-init` endet mit `Kafka users and ACLs are up to date.`
 - Das Log von `andy-core` enthält `Started Application`; `https://andy.internal/api/andy-core/actuator/health`
-  meldet `UP`. Ebenso `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka` und `andy-graph` unter
+  meldet `UP`. Ebenso `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka`, `andy-graph` und `andy-ask` unter
   `https://andy.internal/api/<service>/actuator/health`.
 - `https://andy.internal/` leitet zur Anmeldung bei Keycloak weiter und zeigt danach Andy.
 
@@ -308,12 +311,12 @@ export ANDY_KAFKA_CERT_VERSION=2
 swarm/kafka/create-certificate.sh "$ANDY_KAFKA_CERT_VERSION"
 docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml -c swarm/andy-task.yml \
   -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml \
-  -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/frontend.yml andy
+  -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/andy-ask.yml -c swarm/frontend.yml andy
 ```
 
 Alte Versionen können danach mit `docker secret rm kafka_keystore_v1 kafka_keystore_password_v1` entfernt werden.
 
-**Bestehende Installation um einen Service erweitern** (`andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka`, `andy-graph`): einmalig
+**Bestehende Installation um einen Service erweitern** (`andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka`, `andy-graph`, `andy-ask`): einmalig
 das Secret anlegen, die Versions-Variable setzen (Schritt 4), das Image bauen (Schritt 9) und neu deployen
 (Schritt 10), z. B.:
 

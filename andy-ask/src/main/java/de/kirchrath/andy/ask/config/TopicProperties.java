@@ -1,0 +1,22 @@
+package de.kirchrath.andy.ask.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * The topics of the element services and of andy-project (consumed), each with the retry topic for its failed events,
+ * and the dead letter topic of andy-ask.
+ */
+@ConfigurationProperties("app.kafka.topics")
+public record TopicProperties(
+        String task,
+        String taskRetry,
+        String note,
+        String noteRetry,
+        String appointment,
+        String appointmentRetry,
+        String alert,
+        String alertRetry,
+        String project,
+        String projectRetry,
+        String dlt) {
+}

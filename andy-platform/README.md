@@ -44,10 +44,14 @@ Hintergrund und Plan: [LOCAL.md](../LOCAL.md) (nur bei Fragen zur lokalen Ausgab
     Anfragen mit `Host` des eigenen Rechners und eigener oder erlaubter `Origin` durch (sonst `403`: Schutz vor DNS-Rebinding und
     fremden Webseiten).
   - Ein Service mit besonderen Regeln definiert seine eigene `SecurityFilterChain` (die der Plattform tritt dann zurück).
-- **Konfiguration der KI und der Mail-Konten** liegt in den Services selbst hinter je einer Schnittstelle (nicht hier, da nur
-  `andy-core` und `andy-mail` sie brauchen): `AiProviders` (`andy-core`, Anbieter je Lebensbereich) und `MailSources`
-  (`andy-mail`, IMAP-Konten und Verzeichnisse). Die Server-Ausgabe liest sie aus der Konfiguration (`PropertiesAiProviders`,
-  `PropertiesMailSources`); die lokale Ausgabe bringt eigene Beans mit (Einstellungen im Programm, Stufe 3 in LOCAL.md).
+- **KI** (`ai/`, nur aktiv, wenn Spring AI im Klassenpfad ist; genutzt von `andy-core` und `andy-ask`): `AiProviders` liefert den
+  Anbieter je Lebensbereich (Name `PERSONAL`/`WORK`), `ChatModelFactory` baut das Modell, `AreaChatClients` je Bereich einen
+  `ChatClient`. Die Server-Ausgabe liest die Anbieter aus `app.ai` (`PropertiesAiProviders`, der Start schlägt fehl, wenn ein
+  Bereich keinen hat); die lokale liest die Wahl des Nutzers aus dem gemeinsamen Schema `andy_ai` (`JdbcAiProviders`; `andy-core`
+  schreibt, alle lesen) und den API-Schlüssel aus dem `SecretStore` (`ai.<BEREICH>`). Fehlt Wahl oder Schlüssel, ist der Bereich
+  „nicht eingerichtet“ (`isConfigured`).
+- **Konfiguration der Mail-Konten** liegt in `andy-mail` hinter der Schnittstelle `MailSources` (IMAP-Konten und Verzeichnisse,
+  nur dort gebraucht): `PropertiesMailSources` (Server) bzw. eigene Beans (lokal, Stufe 3 in LOCAL.md).
 
 ## Verwendung
 

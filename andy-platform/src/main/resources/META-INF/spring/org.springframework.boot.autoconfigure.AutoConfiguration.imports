@@ -3,3 +3,4 @@ de.kirchrath.andy.platform.events.EventBusAutoConfiguration
 de.kirchrath.andy.platform.events.local.LocalEventBusAutoConfiguration
 de.kirchrath.andy.platform.security.AndySecurityAutoConfiguration
 de.kirchrath.andy.platform.secrets.AndySecretsAutoConfiguration
+de.kirchrath.andy.platform.ai.AndyAiAutoConfiguration

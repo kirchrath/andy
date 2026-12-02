@@ -6,6 +6,7 @@ import { AlertStore } from './AlertStore';
 import { AppointmentListStore } from './AppointmentListStore';
 import { AppointmentMonthStore } from './AppointmentMonthStore';
 import { AppointmentStore } from './AppointmentStore';
+import { AskStore } from './AskStore';
 import { InboundEventStore } from './InboundEventStore';
 import { NoteListStore } from './NoteListStore';
 import { NoteStore } from './NoteStore';
@@ -32,6 +33,7 @@ describe('createRootStore', () => {
       VITE_ANDY_KAFKA_URL: 'http://localhost:7088',
       VITE_ANDY_GRAPH_URL: 'http://localhost:7089',
       VITE_ANDY_MAIL_URL: 'http://localhost:7086',
+      VITE_ANDY_ASK_URL: 'http://localhost:7091',
     } as ImportMetaEnv);
 
     // then
@@ -49,6 +51,7 @@ describe('createRootStore', () => {
     expect(rootStore.projectListStore).toBeInstanceOf(ProjectListStore);
     expect(rootStore.projectStore).toBeInstanceOf(ProjectStore);
     expect(rootStore.projectElementsStore).toBeInstanceOf(ProjectElementsStore);
+    expect(rootStore.askStore).toBeInstanceOf(AskStore);
   });
 
   it('that creating the root store without environment should result into the vite environment', () => {

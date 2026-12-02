@@ -14,7 +14,7 @@
     "coverage": "vitest run --coverage",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "generate:api": "npm run generate:api:andy-core && npm run generate:api:andy-task && npm run generate:api:andy-alert && npm run generate:api:andy-note && npm run generate:api:andy-appointment && npm run generate:api:andy-project && npm run generate:api:andy-kafka && npm run generate:api:andy-graph && npm run generate:api:andy-mail",
+    "generate:api": "npm run generate:api:andy-core && npm run generate:api:andy-task && npm run generate:api:andy-alert && npm run generate:api:andy-note && npm run generate:api:andy-appointment && npm run generate:api:andy-project && npm run generate:api:andy-kafka && npm run generate:api:andy-graph && npm run generate:api:andy-mail && npm run generate:api:andy-ask",
     "generate:api:andy-core": "openapi-typescript ../andy-core/openapi.yaml -o src/api/andy-core/schema.d.ts",
     "generate:api:andy-task": "openapi-typescript ../andy-task/openapi.yaml -o src/api/andy-task/schema.d.ts",
     "generate:api:andy-alert": "openapi-typescript ../andy-alert/openapi.yaml -o src/api/andy-alert/schema.d.ts",
@@ -23,7 +23,8 @@
     "generate:api:andy-project": "openapi-typescript ../andy-project/openapi.yaml -o src/api/andy-project/schema.d.ts",
     "generate:api:andy-kafka": "openapi-typescript ../andy-kafka/openapi.yaml -o src/api/andy-kafka/schema.d.ts",
     "generate:api:andy-graph": "openapi-typescript ../andy-graph/openapi.yaml -o src/api/andy-graph/schema.d.ts",
-    "generate:api:andy-mail": "openapi-typescript ../andy-mail/openapi.yaml -o src/api/andy-mail/schema.d.ts"
+    "generate:api:andy-mail": "openapi-typescript ../andy-mail/openapi.yaml -o src/api/andy-mail/schema.d.ts",
+    "generate:api:andy-ask": "openapi-typescript ../andy-ask/openapi.yaml -o src/api/andy-ask/schema.d.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",

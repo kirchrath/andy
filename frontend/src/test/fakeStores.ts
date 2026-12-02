@@ -9,6 +9,11 @@ import type {
   AppointmentListDto,
   AndyAlertClient,
   AndyAppointmentClient,
+  AndyAskClient,
+  AskEvent,
+  AskRequestDto,
+  AskStatusDto,
+  AskStreamer,
   AndyCoreClient,
   AndyGraphClient,
   AndyKafkaClient,
@@ -270,6 +275,23 @@ export function fakeAndyGraphClient(graph: GraphDto = GRAPH) {
   return { GET, client: { GET } as unknown as AndyGraphClient };
 }
 
+/** Answers whether the areas have an AI provider. */
+export function fakeAndyAskClient(status: AskStatusDto = { configured: true }) {
+  const GET = vi.fn(() => respond(status));
+  return { GET, client: { GET } as unknown as AndyAskClient };
+}
+
+/** Answers every question with the given events; the requests can be checked. */
+export function fakeAskStreamer(events: AskEvent[] = [{ type: 'done', toolCallsLimited: false }]) {
+  const requests: AskRequestDto[] = [];
+  const streamer = vi.fn<AskStreamer>(async function* (request) {
+    await Promise.resolve();
+    requests.push(request);
+    yield* events;
+  });
+  return { streamer, requests };
+}
+
 /** A notifier that is supported, allowed to ask and shows nothing; the calls can be checked. */
 export function fakeNotifier(permission: NotifierPermission = 'default', answer: NotifierPermission = 'granted') {
   let current = permission;
@@ -309,6 +331,9 @@ interface FakeRootStoreOptions {
   graph?: GraphDto;
   aiSettings?: AiSettingListDto;
   mailSettings?: MailSettingListDto;
+  /** Whether the areas have an AI provider (default: yes), and the events Andy answers every question with. */
+  askStatus?: AskStatusDto;
+  askEvents?: AskEvent[];
   /** The tags in use, as the services list them for the filter and the suggestions. */
   taskTags?: string[];
   noteTags?: string[];
@@ -337,6 +362,8 @@ export function fakeRootStore(
     graph,
     aiSettings,
     mailSettings,
+    askStatus,
+    askEvents,
     taskTags,
     noteTags,
     appointmentTags,
@@ -360,6 +387,8 @@ export function fakeRootStore(
   const andyKafka = fakeAndyKafkaClient(clusterList);
   const andyGraph = fakeAndyGraphClient(graph);
   const andyMail = fakeAndyMailClient(mailSettings);
+  const andyAsk = fakeAndyAskClient(askStatus);
+  const ask = fakeAskStreamer(askEvents);
   const notifier = fakeNotifier(notifierPermission, notifierAnswer);
   return {
     rootStore: new RootStore({
@@ -378,6 +407,8 @@ export function fakeRootStore(
       andyKafkaClient: andyKafka.client,
       andyGraphClient: andyGraph.client,
       andyMailClient: andyMail.client,
+      andyAskClient: andyAsk.client,
+      askStreamer: ask.streamer,
       notifier: notifier.notifier,
       translate,
     }),
@@ -396,6 +427,8 @@ export function fakeRootStore(
     andyKafka,
     andyGraph,
     andyMail,
+    andyAsk,
+    ask,
     notifier,
   };
 }

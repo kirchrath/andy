@@ -139,9 +139,11 @@ Ausdrücklich **nicht** Teil von `andy-core`:
 ### KI-Anbieter konfigurieren
 
 Spring AI **2.1.0** mit Ollama, Anthropic und OpenAI. Jede Eingabe wird **nur vom Anbieter ihres Lebensbereichs**
-analysiert (Klassifizieren und Qualifizieren), z. B. beruflich nur ein lokales Modell. Die Modelle baut `andy-core`
-selbst (`config/AiConfig`, `ChatModelFactory`, je Bereich ein `ChatClient` in `AreaChatClients`); die
-Auto-Konfiguration von Spring AI ist für alle Modellarten mit `none` abgeschaltet.
+analysiert (Klassifizieren und Qualifizieren), z. B. beruflich nur ein lokales Modell. Die Modelle baut
+`andy-platform` (`ai/ChatModelFactory`, je Bereich ein `ChatClient` in `AreaChatClients`, Anbieter über `AiProviders`), damit auch
+`andy-ask` sie nutzen kann; die Auto-Konfiguration von Spring AI ist für alle Modellarten mit `none` abgeschaltet. Die lokale
+Ausgabe speichert die Wahl des Nutzers im gemeinsamen Schema `andy_ai` (Tabelle `ai_setting`); `andy-core` schreibt, die
+anderen Services lesen.
 
 ```yaml
 app:

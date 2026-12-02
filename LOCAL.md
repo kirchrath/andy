@@ -108,8 +108,7 @@ ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin s
 
 ## Stand der Umsetzung
 
-- **Stufe 1 (Schnittstellen):** umgesetzt in `andy-platform` (Ereignisbus, Authentifizierung) und in den Services (`AiProviders`,
-  `MailSources`); die Server-Ausgabe läuft unverändert.
+- **Stufe 1 (Schnittstellen):** umgesetzt in `andy-platform` (Ereignisbus, Authentifizierung) und in den Services (`MailSources`); die KI (`AiProviders`) liegt seit „Fragen an Andy“ in `andy-platform`, die Wahl des Nutzers im gemeinsamen Schema `andy_ai`; die Server-Ausgabe läuft unverändert.
 - **Stufe 2 (`andy-local`):** umgesetzt, siehe [andy-local/README.md](andy-local/README.md). Entscheidung: **ein Prozess, ein
   Kontext je Service** (eigener Class Loader aus dem ausführbaren Jar), Gateway auf einem Port, eingebettetes PostgreSQL von
   zonky; die Oberfläche kennt den Modus `local` (`VITE_AUTH_MODE=local`, Token aus der Adresse `#token=…`).
@@ -162,6 +161,7 @@ notarisiert auf einem Mac) als eigene, kurze Aufgabe.
   Serverinstallation in die lokale Ausgabe.
 - **Kafka-Quellen** (fremde Cluster): bleiben als Client im Prozess möglich; ob sie lokal angeboten werden.
 - **Graph:** `andy-graph` liest die Events im Prozess (Ereignisbus); Neuaufbau aus der Datenbank beim Start.
+- **Fragen an Andy:** `andy-ask` liest die Events wie der Graph und die Wahl des KI-Anbieters aus dem gemeinsamen Schema `andy_ai`; die API-Schlüssel gibt die Hülle an `core` **und** `ask` weiter (jeder Service hat seinen eigenen `SecretStore`). Der Antwortstrom (SSE) läuft durch das Gateway, `HttpProxy` reicht jedes Stück sofort weiter.
 - **Zuschnitt der ersten Version im Einzelnen** (welche Seiten und Einstellungen genau) und der Machbarkeitstest für die Hülle.
 - **Verhältnis zu TENANCY.md:** wie die Schnittstellen (Ereignisbus, Authentifizierung, Konfiguration) später den Mandantenkontext
   aufnehmen, damit die Mandantenfähigkeit keinen zweiten Umbau braucht.

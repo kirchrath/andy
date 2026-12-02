@@ -2,6 +2,7 @@ import {
   Activity,
   Calendar,
   FolderKanban,
+  MessageCircleQuestion,
   Network,
   RadioTower,
   Settings,
@@ -16,6 +17,7 @@ import {
 
 export const PATHS = {
   quickInput: '/',
+  ask: '/ask',
   projects: '/projects',
   tasks: '/tasks',
   notes: '/notes',
@@ -74,6 +76,7 @@ export function alertPath(id: string): string {
 export const QUICK_INPUT_ICON = SquarePen;
 
 export const AREAS: readonly AreaDefinition[] = [
+  { area: 'ask', icon: MessageCircleQuestion, available: true },
   { area: 'projects', icon: FolderKanban, available: true },
   { area: 'tasks', icon: SquareCheck, available: true },
   { area: 'notes', icon: StickyNote, available: true },

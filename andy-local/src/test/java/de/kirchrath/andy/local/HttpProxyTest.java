@@ -46,6 +46,42 @@ class HttpProxyTest {
     }
 
     @Test
+    void thatEveryPieceOfTheAnswerShouldBeFlushedAtOnce() throws Exception {
+        // given
+        var request = new MockHttpServletRequest("GET", "/api/andy-fixture/things");
+        var written = new java.io.ByteArrayOutputStream();
+        var flushes = new java.util.concurrent.atomic.AtomicInteger();
+        var response = mock(jakarta.servlet.http.HttpServletResponse.class);
+        when(response.getOutputStream()).thenReturn(new jakarta.servlet.ServletOutputStream() {
+            @Override
+            public boolean isReady() {
+                return true;
+            }
+
+            @Override
+            public void setWriteListener(jakarta.servlet.WriteListener listener) {
+            }
+
+            @Override
+            public void write(int b) {
+                written.write(b);
+            }
+
+            @Override
+            public void flush() {
+                flushes.incrementAndGet();
+            }
+        });
+
+        // when
+        proxy.forward("fixture", "/things", request, response);
+
+        // then
+        assertThat(written.toString()).startsWith("GET|/things|");
+        assertThat(flushes).hasValueGreaterThanOrEqualTo(1);
+    }
+
+    @Test
     void thatABodyShouldBeForwarded() throws Exception {
         // given
         var request = new MockHttpServletRequest("POST", "/api/andy-fixture/things");

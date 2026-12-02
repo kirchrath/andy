@@ -3,6 +3,7 @@ export * from './AlertListPage';
 export * from './appointmentDates';
 export * from './AppointmentDetailPage';
 export * from './AppointmentsPage';
+export * from './AskPage';
 export * from './ComingSoonPage';
 export * from './ElementOrigin';
 export * from './GraphPage';
