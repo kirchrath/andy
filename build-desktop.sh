@@ -31,6 +31,16 @@ for argument in "$@"; do
   esac
 done
 
+# The versions the projects require (pom.xml: Java 25, frontend/package.json and desktop/package.json: Node 24).
+if ! java -version 2>&1 | head -1 | grep -q '"25'; then
+  echo "Java 25 is required (JAVA_HOME or the path), found: $(java -version 2>&1 | head -1)" >&2
+  exit 1
+fi
+if [[ "$(node -p 'process.versions.node.split(".")[0]')" != "24" ]]; then
+  echo "Node.js 24 is required, found: $(node -v)" >&2
+  exit 1
+fi
+
 echo "==> Services and andy-local (Maven)"
 maven_goal=verify
 maven_options=()
