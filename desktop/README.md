@@ -41,6 +41,6 @@ Java: `ANDY_JAVA`, sonst `JAVA_HOME/bin/java`, sonst `java` (Version 25 oder neu
 
 ```bash
 npm test          # Tests
-npm run coverage  # Abdeckung: 100 % (ohne main.ts und preload.ts, die Electron brauchen)
+npm run coverage  # Abdeckung: 100 % (ohne `main.ts`, das Electron braucht; das Preload-Skript `preload.cjs` ist CommonJS, weil ein Preload-Skript im Sandbox-Fenster keine ES-Module laden kann, und wird mit einem nachgebauten Electron getestet)
 npm run lint
 ```
