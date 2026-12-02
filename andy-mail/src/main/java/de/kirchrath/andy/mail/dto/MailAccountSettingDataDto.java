@@ -14,9 +14,9 @@ import jakarta.validation.constraints.NotNull;
  * @param area     life area of all emails of the account, so no email lands in an unintended area
  */
 public record MailAccountSettingDataDto(
-        @NotBlank String username,
-        @NotBlank String host,
-        @Min(1) @Max(65535) int port,
-        @NotBlank String folder,
+        @NotBlank @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String username,
+        @NotBlank @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String host,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @Min(1) @Max(65535) int port,
+        @NotBlank @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String folder,
         @NotNull @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LifeAreaDto area) {
 }

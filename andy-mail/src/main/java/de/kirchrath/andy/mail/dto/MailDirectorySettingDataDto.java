@@ -9,5 +9,5 @@ import jakarta.validation.constraints.NotNull;
  * @param area life area of all emails of the directory
  */
 public record MailDirectorySettingDataDto(
-        @NotBlank String path, @NotNull @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LifeAreaDto area) {
+        @NotBlank @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String path, @NotNull @Schema(requiredMode = Schema.RequiredMode.REQUIRED) LifeAreaDto area) {
 }
