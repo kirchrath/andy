@@ -54,49 +54,69 @@ public class KafkaConfig extends RetryTopicConfigurationSupport {
                         if (properties.isDltTopic()) {
                             return topicProperties.dlt();
                         }
-                        if (topic.equals(topicProperties.project())) {
-                            return topicProperties.projectRetry();
-                        }
-                        return topic.equals(topicProperties.mailEmail())
-                                ? topicProperties.mailEmailRetry()
-                                : topicProperties.elementRetry();
+                        return retryTopicOf(topic);
                     }
                 };
             }
         };
     }
 
+    /**
+     * One retry topic per topic: the retry listeners of the topics share the consumer group, so on a shared retry topic only one of
+     * them would get the messages, and a failed event would come back to the handler of another kind.
+     * Read when the topics are set up, not in the constructor of the base class, which runs before the fields are set.
+     */
+    private String retryTopicOf(String topic) {
+        return Map.of(
+                topicProperties.mailEmail(), topicProperties.mailEmailRetry(),
+                topicProperties.project(), topicProperties.projectRetry(),
+                topicProperties.taskChanges(), topicProperties.taskChangesRetry(),
+                topicProperties.noteChanges(), topicProperties.noteChangesRetry(),
+                topicProperties.appointmentChanges(), topicProperties.appointmentChangesRetry(),
+                topicProperties.alertChanges(), topicProperties.alertChangesRetry()).get(topic);
+    }
+
     @Bean
     RetryTopicConfiguration mailEmailRetryTopic(ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
-        return RetryTopicConfigurationBuilder.newInstance()
-                .maxAttempts(retryProperties.retries() + 1)
-                .fixedBackOff(retryProperties.delay().toMillis())
-                .useSingleTopicForSameIntervals()
-                .includeTopic(topicProperties.mailEmail())
-                .create(retryKafkaTemplate(producerFactory));
+        return retryTopic(topicProperties.mailEmail(), producerFactory, retryProperties);
     }
 
     @Bean
     RetryTopicConfiguration projectRetryTopic(ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
-        return RetryTopicConfigurationBuilder.newInstance()
-                .maxAttempts(retryProperties.retries() + 1)
-                .fixedBackOff(retryProperties.delay().toMillis())
-                .useSingleTopicForSameIntervals()
-                .includeTopic(topicProperties.project())
-                .create(retryKafkaTemplate(producerFactory));
+        return retryTopic(topicProperties.project(), producerFactory, retryProperties);
     }
 
     @Bean
-    RetryTopicConfiguration elementRetryTopic(ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
+    RetryTopicConfiguration taskChangesRetryTopic(
+            ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
+        return retryTopic(topicProperties.taskChanges(), producerFactory, retryProperties);
+    }
+
+    @Bean
+    RetryTopicConfiguration noteChangesRetryTopic(
+            ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
+        return retryTopic(topicProperties.noteChanges(), producerFactory, retryProperties);
+    }
+
+    @Bean
+    RetryTopicConfiguration appointmentChangesRetryTopic(
+            ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
+        return retryTopic(topicProperties.appointmentChanges(), producerFactory, retryProperties);
+    }
+
+    @Bean
+    RetryTopicConfiguration alertChangesRetryTopic(
+            ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
+        return retryTopic(topicProperties.alertChanges(), producerFactory, retryProperties);
+    }
+
+    private RetryTopicConfiguration retryTopic(
+            String topic, ProducerFactory<?, ?> producerFactory, RetryProperties retryProperties) {
         return RetryTopicConfigurationBuilder.newInstance()
                 .maxAttempts(retryProperties.retries() + 1)
                 .fixedBackOff(retryProperties.delay().toMillis())
                 .useSingleTopicForSameIntervals()
-                .includeTopics(List.of(
-                        topicProperties.taskChanges(),
-                        topicProperties.noteChanges(),
-                        topicProperties.appointmentChanges(),
-                        topicProperties.alertChanges()))
+                .includeTopic(topic)
                 .create(retryKafkaTemplate(producerFactory));
     }
 

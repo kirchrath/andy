@@ -264,7 +264,7 @@ mit PostgreSQL und Kafka per Testcontainers (ohne TLS/SASL), gemocktes `ChatMode
 - **Bekannte Tags:** Die KI schlägt höchstens 5 Tags je Element vor (`tags` im Analyseergebnis, normalisiert in `ElementTags`).
   Im Prompt stehen die zuletzt gelernten 50 Tags des Bereichs (`core_tag`), damit die KI sie wiederverwendet.
 - **Lernen:** `andy-core` liest die Events der Element-Services (`andy_task_task`, `andy_note_note`,
-  `andy_appointment_appointment`, `andy_alert_alert`; Retry `andy_core_element_retry`, DLT `andy_core_dlt`) und übernimmt alle
+  `andy_appointment_appointment`, `andy_alert_alert`; Retry je Topic `andy_core_<element>_changes_retry`, DLT `andy_core_dlt`) und übernimmt alle
   Tags je Bereich, auch die eigenen des Benutzers (bis zu 20 je Element) und die eigenen Vorschläge der KI (`ElementEventHandler`).
   Die DTOs entstehen aus den Kopien der `kafka-api.yaml` der Produzenten (`kafka-api/andy-<service>.yaml`).
 

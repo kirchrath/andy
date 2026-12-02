@@ -11,7 +11,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param projectProposal proposals of new projects (published)
  * @param taskChanges    tasks of andy-task (consumed, to learn their tags), likewise {@code noteChanges},
  *                       {@code appointmentChanges} and {@code alertChanges}
- * @param elementRetry   retry topic for failed elements of these topics
+ * @param taskChangesRetry retry topic for failed tasks of andy-task, likewise {@code noteChangesRetry},
+ *                       {@code appointmentChangesRetry} and {@code alertChangesRetry}; one each, because the retry
+ *                       listeners of one topic would otherwise share the messages of all (see KafkaConfig)
  * @param dlt            dead letter topic of andy-core
  */
 @ConfigurationProperties("app.kafka.topics")
@@ -31,6 +33,9 @@ public record TopicProperties(
         String noteChanges,
         String appointmentChanges,
         String alertChanges,
-        String elementRetry,
+        String taskChangesRetry,
+        String noteChangesRetry,
+        String appointmentChangesRetry,
+        String alertChangesRetry,
         String dlt) {
 }
