@@ -8,7 +8,7 @@ Statt eines KI-Anbieters antwortet ein Stub mit festen Antworten (jede Eingabe w
 
 ## Voraussetzungen
 
-- Docker (mit Compose), Java 25 (für die Images der Backends), Node.js 24 (siehe `.nvmrc`)
+- Docker (mit Compose), Java 25 oder neuer (für die Images der Backends), Node.js 24 (siehe `.nvmrc`)
 - Port **7180** frei (Traefik der Test-Umgebung)
 
 ## Befehle

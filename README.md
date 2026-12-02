@@ -228,7 +228,7 @@ erzeugt die Secrets `kafka_keystore_v<n>` und `kafka_keystore_password_v<n>`.
 
 #### 9. Images der Backends und des Frontends bauen
 
-Immer, wenn sich etwas geändert hat, mit [`build.sh`](build.sh) (Docker nötig; für die Backends Java 25, für die
+Immer, wenn sich etwas geändert hat, mit [`build.sh`](build.sh) (Docker nötig; für die Backends Java 25 oder neuer, für die
 Tests des Frontends Node 24):
 
 ```bash

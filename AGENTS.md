@@ -344,7 +344,7 @@ Setup des Stacks auf dem Server (erster und jeder weitere Start): `./setup.sh` (
 Alle Projekte und ihre Images auf einmal: `./build.sh [--skip-tests] [projekt …]` (Wurzelverzeichnis; neue Backends
 dort in `BACKENDS` eintragen).
 
-Backends (Beispiel `andy-core`, benötigt Java 25 und Docker für Testcontainers):
+Backends (Beispiel `andy-core`, benötigt Java 25 oder neuer und Docker für Testcontainers):
 
 ```bash
 # im Hauptverzeichnis des Repositorys
@@ -377,7 +377,7 @@ API-Wrapper aller Backends aus `<backend>/openapi.yaml` neu generieren (schreibt
 cd frontend && npm run generate:api
 ```
 
-E2E-Tests (benötigen Docker, Java 25 und Node 24; Details in `e2e/README.md`):
+E2E-Tests (benötigen Docker, Java 25 oder neuer und Node 24; Details in `e2e/README.md`):
 
 ```bash
 cd e2e && npm ci && npx playwright install chromium && npm test

@@ -5,7 +5,7 @@
 #   ./build.sh andy-core frontend       only the given projects
 #   ./build.sh --skip-tests [project…]  images only, e.g. on the server after git pull
 #
-# Backends need Java 25 (and Docker for Testcontainers), the frontend tests need Node 24; the frontend image itself
+# Backends need Java 25 or newer (and Docker for Testcontainers), the frontend tests need Node 24; the frontend image itself
 # is built in Docker. Images are tagged with the version of pom.xml (plus latest) or frontend/package.json.
 set -euo pipefail
 

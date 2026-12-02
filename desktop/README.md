@@ -34,7 +34,7 @@ im Hauptverzeichnis. Einzeln:
 cd desktop && npm ci && npm start                           # Hülle bauen und starten
 ```
 
-Java: `ANDY_JAVA`, sonst `JAVA_HOME/bin/java`, sonst `java` (Version 25). Ohne Bildschirm (z. B. in einem Container):
+Java: `ANDY_JAVA`, sonst `JAVA_HOME/bin/java`, sonst `java` (Version 25 oder neuer). Ohne Bildschirm (z. B. in einem Container):
 `xvfb-run -a npx electron . --no-sandbox --user-data-dir=/tmp/andy`.
 
 ## Tests
