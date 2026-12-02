@@ -30,7 +30,7 @@ export const AskPage = observer(function AskPage() {
   }
 
   return (
-    <section className="page is-wide ask-page">
+    <section className="page ask-page">
       <div className="element-heading">
         <h1 className="title">{t('ask.title')}</h1>
         <button

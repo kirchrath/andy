@@ -1195,3 +1195,43 @@ html {
 .graph-info {
   margin-top: 1rem;
 }
+
+// Questions to Andy: as wide as the other forms; long words and links of an answer break instead of widening the page.
+.ask-page {
+  min-width: 0;
+
+  .ask-messages {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+  }
+
+  .ask-message {
+    margin-bottom: 0.75rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    &.is-user {
+      text-align: right;
+    }
+  }
+
+  .ask-question,
+  .ask-answer {
+    display: inline-block;
+    max-width: 100%;
+    text-align: left;
+  }
+
+  .ask-text {
+    white-space: pre-wrap;
+  }
+
+  .ask-sources {
+    padding-left: 1.25rem;
+  }
+
+  .ask-form .textarea {
+    max-width: 100%;
+  }
+}
