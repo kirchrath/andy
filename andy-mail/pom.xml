@@ -16,6 +16,7 @@
     <name>andy-mail</name>
 
     <properties>
+        <poi.version>5.4.1</poi.version>
         <java.version>25</java.version>
         <springdoc.version>3.2.1</springdoc.version>
         <jib-maven-plugin.version>3.5.2</jib-maven-plugin.version>
@@ -39,6 +40,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <!-- Reads the emails of Outlook (.msg) that are dropped into the user interface (local edition). -->
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-scratchpad</artifactId>
+            <version>${poi.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

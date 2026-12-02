@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/emails/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importEmailFiles"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/settings/secrets": {
         parameters: {
             query?: never;
@@ -124,6 +140,13 @@ export interface components {
         MailTestResultDto: {
             ok: boolean;
             message: string;
+        };
+        MailImportResultDto: {
+            /** Format: int32 */
+            imported: number;
+            /** Format: int32 */
+            alreadyKnown: number;
+            failed: string[];
         };
         MailAccountSettingListItemDto: {
             name: string;
@@ -298,6 +321,55 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MailTestResultDto"];
                 };
+            };
+        };
+    };
+    importEmailFiles: {
+        parameters: {
+            query: {
+                area: components["schemas"]["LifeAreaDto"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    files: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailImportResultDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
