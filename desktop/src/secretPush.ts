@@ -1,5 +1,14 @@
 import type { SecretEntry } from './secrets.ts';
 
+const AI_SECRET_PREFIX = 'ai.';
+/** The services that ask a model: they all need the API keys of the AI providers. */
+const AI_SERVICES = ['core', 'ask'] as const;
+
+/** The services a secret goes to: API keys of the AI providers to every service that uses the AI, others to their own. */
+export function recipients(entry: SecretEntry): SecretEntry[] {
+  return entry.name.startsWith(AI_SECRET_PREFIX) ? AI_SERVICES.map((service) => ({ ...entry, service })) : [entry];
+}
+
 /** Hands one secret to its service through the gateway, as the services expect it (see andy-platform). */
 export async function pushSecret(
   entry: SecretEntry,
@@ -26,7 +35,7 @@ export async function pushSecrets(
   request: typeof fetch = fetch,
 ): Promise<number> {
   let handedOver = 0;
-  for (const entry of entries) {
+  for (const entry of entries.flatMap(recipients)) {
     try {
       if (await pushSecret(entry, baseUrl, token, request)) {
         handedOver++;

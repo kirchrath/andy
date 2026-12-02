@@ -244,6 +244,35 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
       APP_CORS_ALLOWED_ORIGINS: http://localhost:7180
 
+  andy-ask:
+    image: andy-ask:e2e
+    depends_on:
+      - postgres
+      - kafka
+      - keycloak
+      - ai-stub
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_ask
+      SPRING_DATASOURCE_USERNAME: andy
+      SPRING_DATASOURCE_PASSWORD: andy-e2e
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_KAFKA_SECURITY_PROTOCOL: PLAINTEXT
+      SPRING_KAFKA_SSL_TRUST_STORE_TYPE: ''
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:7180/auth/realms/andy
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:7180
+      # The stub answers the questions with tool calls; one provider per life area, as for andy-core.
+      APP_AI_PROVIDERS_PERSONAL_TYPE: openai
+      APP_AI_PROVIDERS_PERSONAL_BASE_URL: http://ai-stub:8000
+      APP_AI_PROVIDERS_PERSONAL_MODEL: personal-stub
+      APP_AI_PROVIDERS_PERSONAL_API_KEY: e2e
+      APP_AI_PROVIDERS_WORK_TYPE: openai
+      APP_AI_PROVIDERS_WORK_BASE_URL: http://ai-stub:8000
+      APP_AI_PROVIDERS_WORK_MODEL: work-stub
+      APP_AI_PROVIDERS_WORK_API_KEY: e2e
+      APP_AI_AREAS_PERSONAL: personal
+      APP_AI_AREAS_WORK: work
+
   andy-mail:
     image: andy-mail:e2e
     depends_on:

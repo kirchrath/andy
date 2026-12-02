@@ -21,6 +21,8 @@ final class HttpProxy {
     private static final Set<String> NOT_FORWARDED =
             Set.of("host", "connection", "content-length", "origin", "expect", "upgrade", "transfer-encoding", "keep-alive");
 
+    private static final int STREAM_BUFFER_BYTES = 8192;
+
     private final HttpClient client = HttpClient.newHttpClient();
     private final ServicePorts ports;
 
@@ -53,8 +55,15 @@ final class HttpProxy {
                     values.forEach(value -> response.addHeader(name, value));
                 }
             });
+            // Every piece is passed on at once, so that server-sent events (the answers of andy-ask) arrive while they are written.
             try (var body = result.body()) {
-                body.transferTo(response.getOutputStream());
+                var output = response.getOutputStream();
+                var buffer = new byte[STREAM_BUFFER_BYTES];
+                int read;
+                while ((read = body.read(buffer)) != -1) {
+                    output.write(buffer, 0, read);
+                    output.flush();
+                }
             }
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();

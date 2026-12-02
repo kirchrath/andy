@@ -8,7 +8,7 @@ import { andyLocalCommand } from './command.ts';
 import { resolvePaths } from './paths.ts';
 import { freePort } from './ports.ts';
 import { waitUntilReady } from './readiness.ts';
-import { pushSecret, pushSecrets } from './secretPush.ts';
+import { pushSecret, pushSecrets, recipients } from './secretPush.ts';
 import { SecretVault } from './secrets.ts';
 import { healthUrls } from './services.ts';
 import { Supervisor } from './supervisor.ts';
@@ -88,7 +88,9 @@ async function start(): Promise<void> {
   );
   ipcMain.handle('andy:saveSecret', async (_event, service: string, name: string, value: string) => {
     await vault.save(service, name, value);
-    await pushSecret({ service, name, value }, address, token);
+    for (const entry of recipients({ service, name, value })) {
+      await pushSecret(entry, address, token);
+    }
   });
 
   const supervisor = new Supervisor(spawn, (code) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { pushSecret, pushSecrets } from '../src/secretPush.ts';
+import { pushSecret, pushSecrets, recipients } from '../src/secretPush.ts';
 import { SecretVault, type Files } from '../src/secrets.ts';
 
 function memory(): Files & { content?: Buffer } {
@@ -88,6 +88,19 @@ describe('pushSecret', () => {
   });
 });
 
+describe('recipients', () => {
+  it('that the API key of an AI provider should go to every service that asks a model and others only to their own', () => {
+    // when / then
+    expect(recipients({ service: 'core', name: 'ai.WORK', value: 'k' })).toEqual([
+      { service: 'core', name: 'ai.WORK', value: 'k' },
+      { service: 'ask', name: 'ai.WORK', value: 'k' },
+    ]);
+    expect(recipients({ service: 'mail', name: 'mail.work', value: 'pw' })).toEqual([
+      { service: 'mail', name: 'mail.work', value: 'pw' },
+    ]);
+  });
+});
+
 describe('pushSecrets', () => {
   it('that a secret that cannot be handed over should not stop the others', async () => {
     // given
@@ -104,6 +117,21 @@ describe('pushSecrets', () => {
 
     // when / then
     expect(await pushSecrets(entries, 'http://x', 't', request)).toBe(1);
+  });
+
+  it('that an API key of an AI provider should be handed to the core and to ask', async () => {
+    // given
+    const request = vi.fn<typeof fetch>(() => Promise.resolve(new Response(null, { status: 204 })));
+
+    // when
+    const handedOver = await pushSecrets([{ service: 'core', name: 'ai.WORK', value: 'k' }], 'http://x', 't', request);
+
+    // then
+    expect(handedOver).toBe(2);
+    expect(request.mock.calls.map(([url]) => url)).toEqual([
+      'http://x/api/andy-core/settings/secrets/ai.WORK',
+      'http://x/api/andy-ask/settings/secrets/ai.WORK',
+    ]);
   });
 
   it('that without a given fetch the global one should be used', async () => {

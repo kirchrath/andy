@@ -5,7 +5,7 @@ Service für **Fragen an Andy** (Port 7091, Produktion unter `/api/andy-ask`). K
 
 ## Stand
 
-Umgesetzt sind das **Lesemodell**, die **Werkzeuge der KI** samt Prompt und die **API** (Stufen 2 bis 4 aus ASK.md); die Oberfläche und der Betrieb folgen.
+Umgesetzt (alle Stufen aus ASK.md): **Lesemodell**, **Werkzeuge der KI** samt Prompt, **API** (SSE), die Seite „Fragen“ im Frontend und der **Betrieb** (Stack, Gateway der lokalen Ausgabe, KI-Stub im E2E).
 
 ## Lesemodell
 
@@ -58,3 +58,17 @@ Spezifikation: [openapi.yaml](openapi.yaml). Alle Endpunkte brauchen ein Bearer-
 
 Der Browser kann mit `EventSource` weder POSTen noch einen Authorization-Header senden, der Client liest den Strom deshalb mit
 `fetch`. Der Verlauf liegt im Fenster, der Service speichert nichts.
+
+## Betrieb
+
+| Einstellung | Bedeutung |
+|---|---|
+| `app.ai.providers.<name>`, `app.ai.areas.<BEREICH>` | KI-Anbieter je Lebensbereich wie bei `andy-core` (nur Server-Ausgabe; der Start schlägt fehl, wenn ein Bereich keinen hat). Das Modell muss **Werkzeugaufrufe** können. Lokal wählt der Nutzer den Anbieter in den Einstellungen; `andy-core` schreibt ihn in das Schema `andy_ai`, `andy-ask` liest ihn, die API-Schlüssel gibt die Hülle an beide Services. |
+| `app.ask.time-zone` | Zone des Nutzers: was „heute“ und „nächste Woche“ ist (Standard `Europe/Berlin`) |
+| `app.ask.max-tool-calls`, `max-results`, `max-text-length`, `max-history` | Grenzen einer Frage (8, 50, 500 Zeichen, 10 Nachrichten) |
+| `app.ask.prompt` | Systemprompt (`classpath:prompts/ask.txt`) |
+| `app.ask.stream-timeout`, `spring.mvc.async.request-timeout` | wie lange der Antwortstrom offen bleiben darf (5 min) |
+
+Stack: [swarm/andy-ask.yml](../swarm/andy-ask.yml) (nutzt die externen Secrets `andy_core_ai_<bereich>_api_key` von `andy-core` mit), Kafka-Benutzer
+`andy-ask` (`kafka_andy_ask_password`, liest die fünf Element-Topics). Lokal: `andy-local` startet `ask` als letzten Service; das Gateway
+reicht den Antwortstrom ohne Pufferung durch. Der KI-Stub der E2E-Umgebung beantwortet Fragen mit einem Werkzeugaufruf und dann einem Text.

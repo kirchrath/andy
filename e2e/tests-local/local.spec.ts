@@ -47,7 +47,10 @@ test('that a project created in the app should result into a node of the graph t
     .toContain(name);
 });
 
-test('that the settings should keep an AI provider and an email account of the local edition', async ({ page }) => {
+test('that the settings should keep an AI provider and an email account of the local edition', async ({
+  page,
+  request,
+}) => {
   // The test of a provider that does not answer ends after the timeout of the service.
   test.setTimeout(120_000);
   // given
@@ -60,6 +63,15 @@ test('that the settings should keep an AI provider and an email account of the l
   const work = page.getByRole('form', { name: 'KI für Beruflich' });
   await work.getByLabel('Modell').fill('llama3.2');
   await work.getByRole('button', { name: 'Speichern' }).click();
+
+  // then: andy-ask reads the choice from the schema that is shared by the services (only the area work has one)
+  const headers = { Authorization: `Bearer ${TOKEN}` };
+  await expect
+    .poll(async () => (await (await request.get('/api/andy-ask/ask/status?area=WORK', { headers })).json()) as unknown)
+    .toEqual({ configured: true });
+  expect(await (await request.get('/api/andy-ask/ask/status?area=PERSONAL', { headers })).json()).toEqual({
+    configured: false,
+  });
 
   // then: the setting is kept and the test of a not running Ollama says why not
   await expect(work.getByRole('button', { name: 'Verbindung testen' })).toBeEnabled();

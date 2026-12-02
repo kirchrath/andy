@@ -161,6 +161,7 @@ notarisiert auf einem Mac) als eigene, kurze Aufgabe.
   Serverinstallation in die lokale Ausgabe.
 - **Kafka-Quellen** (fremde Cluster): bleiben als Client im Prozess möglich; ob sie lokal angeboten werden.
 - **Graph:** `andy-graph` liest die Events im Prozess (Ereignisbus); Neuaufbau aus der Datenbank beim Start.
+- **Fragen an Andy:** `andy-ask` liest die Events wie der Graph und die Wahl des KI-Anbieters aus dem gemeinsamen Schema `andy_ai`; die API-Schlüssel gibt die Hülle an `core` **und** `ask` weiter (jeder Service hat seinen eigenen `SecretStore`). Der Antwortstrom (SSE) läuft durch das Gateway, `HttpProxy` reicht jedes Stück sofort weiter.
 - **Zuschnitt der ersten Version im Einzelnen** (welche Seiten und Einstellungen genau) und der Machbarkeitstest für die Hülle.
 - **Verhältnis zu TENANCY.md:** wie die Schnittstellen (Ereignisbus, Authentifizierung, Konfiguration) später den Mandantenkontext
   aufnehmen, damit die Mandantenfähigkeit keinen zweiten Umbau braucht.

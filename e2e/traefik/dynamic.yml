@@ -32,6 +32,11 @@ http:
       entryPoints: [web]
       middlewares: [andy-kafka-strip-prefix]
       service: andy-kafka
+    andy-ask:
+      rule: PathPrefix(`/api/andy-ask`)
+      entryPoints: [web]
+      middlewares: [andy-ask-strip-prefix]
+      service: andy-ask
     andy-graph:
       rule: PathPrefix(`/api/andy-graph`)
       entryPoints: [web]
@@ -74,6 +79,9 @@ http:
     andy-kafka-strip-prefix:
       stripPrefix:
         prefixes: [/api/andy-kafka]
+    andy-ask-strip-prefix:
+      stripPrefix:
+        prefixes: [/api/andy-ask]
     andy-graph-strip-prefix:
       stripPrefix:
         prefixes: [/api/andy-graph]
@@ -102,6 +110,9 @@ http:
     andy-graph:
       loadBalancer:
         servers: [{ url: http://andy-graph:7089 }]
+    andy-ask:
+      loadBalancer:
+        servers: [{ url: http://andy-ask:7091 }]
     andy-mail:
       loadBalancer:
         servers: [{ url: http://andy-mail:7086 }]

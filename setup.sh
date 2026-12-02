@@ -19,9 +19,9 @@ ROOT_CERT_FILE=andy-root-ca.crt
 DOMAIN=andy.internal
 KEYCLOAK_LOCAL_URL=http://localhost:7080/auth
 KEYCLOAK_REALM=andy
-KAFKA_SERVICES=(core task alert note appointment project mail kafka graph)
-STACK_FILES=(infrastructure kafka andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph frontend)
-BACKENDS=(andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph)
+KAFKA_SERVICES=(core task alert note appointment project mail kafka graph ask)
+STACK_FILES=(infrastructure kafka andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph andy-ask frontend)
+BACKENDS=(andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph andy-ask)
 READY_TIMEOUT_SECONDS=600
 
 reconfigure=false

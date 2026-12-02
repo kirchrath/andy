@@ -1,7 +1,7 @@
-# Fragen an Andy (Plan, per Interview geklärt, Umsetzung erst nach Freigabe)
+# Fragen an Andy (umgesetzt, Plan und Entscheidungen)
 
-> Diese Datei hält Plan und Entscheidungen fest. Sie wird **nur bei Fragen zu diesem Thema** gelesen. Umgesetzt wird erst nach
-> ausdrücklicher Freigabe des Plans.
+> Diese Datei hält die Entscheidungen fest (per Interview geklärt) und den Aufbau der Umsetzung. Sie wird **nur bei Fragen zu diesem
+> Thema** gelesen. Alle sechs Stufen sind umgesetzt; Beschreibung des Betriebs: [andy-ask/README.md](andy-ask/README.md).
 
 ## Ziel
 
