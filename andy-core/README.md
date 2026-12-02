@@ -118,6 +118,13 @@ Ausdrücklich **nicht** Teil von `andy-core`:
   im Ergebnis enthalten; die KI kann weitere Typen ergänzen.
 - **Fehler:** Schlägt ein KI-Aufruf fehl (Klassifizierung oder Qualifizierung), wird `attempts` erhöht; ab `app.classification.max-attempts`
   (Standard `3`) wird das eingehende Event `FAILED`, sonst beim nächsten Lauf erneut versucht.
+- **Erneut analysieren:** `POST /inbound-events/{id}/retry` (OperationId `retryInboundEvent`, nur mit JWT) reiht ein `FAILED`es
+  eingehendes Event mit frischen Versuchen wieder als `RECEIVED` ein (`202`; `404` unbekannt, `409` nicht `FAILED`). In der
+  lokalen Ausgabe geschieht das auch automatisch für alle `FAILED`en Eingaben eines Lebensbereichs, sobald seine KI-Einstellung
+  gespeichert wird.
+- **Ohne KI-Einstellung (lokale Ausgabe):** Eingaben eines Lebensbereichs ohne brauchbaren Anbieter (`AiProviders.isConfigured`)
+  bleiben `RECEIVED` und warten ohne Fehlversuch; sie werden bei der Auswahl der zu analysierenden Eingaben übergangen, damit sie
+  die der anderen Bereiche nicht aufhalten.
 - **Status:** eingehende Events `RECEIVED` → `ANALYZED` bzw. `FAILED` (`InboundEventStatus`); erzeugte Events
   `PUBLISHED` (`OutboundEventStatus`).
 - **Speicherung:** Tabelle `outbound_event` mit `id`, `inbound_event_id` (Fremdschlüssel), `type`

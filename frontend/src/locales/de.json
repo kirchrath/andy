@@ -60,7 +60,9 @@
     },
     "areaFromFilter": "Wird unter „{{area}}“ gespeichert – umstellen über den Lebensbereich oben.",
     "projectLabel": "Projekt (optional)",
-    "projectHelp": "Ohne Auswahl ordnet Andy zu oder schlägt ein Projekt vor."
+    "projectHelp": "Ohne Auswahl ordnet Andy zu oder schlägt ein Projekt vor.",
+    "retryAnalysis": "Erneut analysieren",
+    "retryFailed": "Die Eingabe konnte nicht erneut eingereiht werden."
   },
   "tasks": {
     "title": "Aufgaben",

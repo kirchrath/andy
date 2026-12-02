@@ -40,6 +40,11 @@ export const InboundEventList = observer(function InboundEventList({ store }: In
           </button>
         </div>
       )}
+      {store.retryError && (
+        <p className="notification is-danger is-light" role="alert">
+          {t('quickInput.retryFailed')}
+        </p>
+      )}
       {store.items.length === 0 && !store.loading && !store.loadError && (
         <p className="has-text-grey">{t('quickInput.empty')}</p>
       )}
@@ -55,6 +60,11 @@ export const InboundEventList = observer(function InboundEventList({ store }: In
               <span className={`tag is-rounded ${STATUS_CLASSES[item.status]}`}>
                 {t(`quickInput.status.${item.status}`)}
               </span>
+              {item.status === 'FAILED' && (
+                <button type="button" className="button is-small" onClick={() => void store.retryAnalysis(item.id)}>
+                  {t('quickInput.retryAnalysis')}
+                </button>
+              )}
               <span className="tags">
                 {item.elements.map((element) => {
                   const Icon = ELEMENT_TYPE_ICONS[element.type];

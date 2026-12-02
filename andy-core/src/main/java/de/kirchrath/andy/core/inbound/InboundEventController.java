@@ -1,11 +1,13 @@
 package de.kirchrath.andy.core.inbound;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -33,6 +35,7 @@ import jakarta.validation.Valid;
 public class InboundEventController {
 
     private static final String MANUAL = "/manual";
+    private static final String RETRY = "/{id}/retry";
     private static final String AREA = "area";
 
     private final InboundEventApplicationService inboundEventApplicationService;
@@ -73,5 +76,19 @@ public class InboundEventController {
             })
     public ResourceReferenceDto createManualInboundEvent(@Valid @RequestBody ManualInputDataDto input) {
         return inboundEventApplicationService.createManualInboundEvent(input);
+    }
+
+    @PostMapping(RETRY)
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    @Operation(
+            operationId = "retryInboundEvent",
+            responses = {
+                @ApiResponse(responseCode = "202"),
+                @ApiResponse(responseCode = "401", content = @Content),
+                @ApiResponse(responseCode = "404", content = @Content),
+                @ApiResponse(responseCode = "409", content = @Content)
+            })
+    public void retryInboundEvent(@PathVariable("id") UUID id) {
+        inboundEventApplicationService.retryInboundEvent(id);
     }
 }

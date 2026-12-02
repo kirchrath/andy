@@ -1,5 +1,6 @@
 package de.kirchrath.andy.core.services;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -12,15 +13,18 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.kirchrath.andy.core.config.AiProviders;
 import de.kirchrath.andy.core.config.ClassificationProperties;
 import de.kirchrath.andy.core.converter.AndyElementTypeConverter;
 import de.kirchrath.andy.core.data.entity.InboundEvent;
+import de.kirchrath.andy.core.data.entity.LifeArea;
 import de.kirchrath.andy.core.data.entity.InboundEventStatus;
 import de.kirchrath.andy.core.data.entity.AndyElementType;
 import de.kirchrath.andy.core.data.entity.OutboundEvent;
 import de.kirchrath.andy.core.data.entity.OutboundEventStatus;
 import de.kirchrath.andy.core.data.repository.InboundEventRepository;
 import de.kirchrath.andy.core.data.repository.OutboundEventRepository;
+import de.kirchrath.andy.core.exception.AiNotConfiguredException;
 import de.kirchrath.andy.core.outbound.ElementClassificationClient;
 import de.kirchrath.andy.core.outbound.ProjectProposalPublisher;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +44,7 @@ public class ClassificationDomainService {
     private final ApplicationEventPublisher eventPublisher;
     private final ProjectAssigner projectAssigner;
     private final ProjectProposalPublisher projectProposalPublisher;
+    private final AiProviders aiProviders;
 
     public ClassificationDomainService(
             InboundEventRepository inboundEventRepository,
@@ -51,7 +56,8 @@ public class ClassificationDomainService {
             ClassificationProperties classificationProperties,
             ApplicationEventPublisher eventPublisher,
             ProjectAssigner projectAssigner,
-            ProjectProposalPublisher projectProposalPublisher) {
+            ProjectProposalPublisher projectProposalPublisher,
+            AiProviders aiProviders) {
         this.inboundEventRepository = inboundEventRepository;
         this.outboundEventRepository = outboundEventRepository;
         this.elementClassificationClient = elementClassificationClient;
@@ -63,11 +69,17 @@ public class ClassificationDomainService {
         this.eventPublisher = eventPublisher;
         this.projectAssigner = projectAssigner;
         this.projectProposalPublisher = projectProposalPublisher;
+        this.aiProviders = aiProviders;
     }
 
     public List<UUID> findInboundEventIdsToClassify() {
-        return inboundEventRepository.findByStatusOrderByCreatedDateAsc(
-                        InboundEventStatus.RECEIVED, Limit.of(classificationProperties.batchSize()))
+        // An area without AI provider waits (local edition); its inputs must not hold up those of the others.
+        var areas = Arrays.stream(LifeArea.values()).filter(aiProviders::isConfigured).toList();
+        if (areas.isEmpty()) {
+            return List.of();
+        }
+        return inboundEventRepository.findByStatusAndAreaInOrderByCreatedDateAsc(
+                        InboundEventStatus.RECEIVED, areas, Limit.of(classificationProperties.batchSize()))
                 .stream()
                 .map(InboundEvent::id)
                 .toList();
@@ -85,6 +97,10 @@ public class ClassificationDomainService {
             assignment = elements.isEmpty()
                     ? new ProjectAssignment(null, null)
                     : projectAssigner.assign(inboundEvent, input);
+        } catch (AiNotConfiguredException e) {
+            // Not an attempt: the input waits until the user has chosen an AI provider for its area.
+            log.info("Inbound event {} waits: {}", inboundEvent.id(), e.getMessage());
+            return;
         } catch (RuntimeException e) {
             recordFailedAttempt(inboundEvent, e);
             return;

@@ -3,13 +3,16 @@ package de.kirchrath.andy.core.services;
 import java.util.Arrays;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.kirchrath.andy.core.config.AiTestProperties;
 import de.kirchrath.andy.core.converter.AiSettingConverter;
 import de.kirchrath.andy.core.converter.LifeAreaConverter;
+import de.kirchrath.andy.core.data.entity.InboundEventStatus;
 import de.kirchrath.andy.core.data.repository.AiSettingRepository;
+import de.kirchrath.andy.core.data.repository.InboundEventRepository;
 import de.kirchrath.andy.core.dto.AiSettingDataDto;
 import de.kirchrath.andy.core.dto.AiSettingListDto;
 import de.kirchrath.andy.core.dto.AiTestResultDto;
@@ -31,6 +34,8 @@ public class AiSettingDomainService {
     private final AreaChatClients areaChatClients;
     private final AiTestProperties aiTestProperties;
     private final AiTestClient aiTestClient;
+    private final InboundEventRepository inboundEventRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public AiSettingDomainService(
             AiSettingRepository aiSettingRepository,
@@ -39,7 +44,9 @@ public class AiSettingDomainService {
             AiSecrets aiSecrets,
             AreaChatClients areaChatClients,
             AiTestProperties aiTestProperties,
-            AiTestClient aiTestClient) {
+            AiTestClient aiTestClient,
+            InboundEventRepository inboundEventRepository,
+            ApplicationEventPublisher eventPublisher) {
         this.aiSettingRepository = aiSettingRepository;
         this.aiSettingConverter = aiSettingConverter;
         this.lifeAreaConverter = lifeAreaConverter;
@@ -47,6 +54,8 @@ public class AiSettingDomainService {
         this.areaChatClients = areaChatClients;
         this.aiTestProperties = aiTestProperties;
         this.aiTestClient = aiTestClient;
+        this.inboundEventRepository = inboundEventRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -71,6 +80,12 @@ public class AiSettingDomainService {
                         .build())
                 .orElse(chosen);
         aiSettingRepository.save(setting);
+        // Inputs of this area that failed (e.g. for want of a working setting) get a new chance with the new setting.
+        inboundEventRepository.findByStatusAndAreaOrderByCreatedDateAsc(InboundEventStatus.FAILED, area)
+                .forEach(inboundEvent -> {
+                    inboundEventRepository.save(inboundEvent.withStatus(InboundEventStatus.RECEIVED).withAttempts(0));
+                    eventPublisher.publishEvent(new InboundEventStatusChangedEvent(inboundEvent.id()));
+                });
     }
 
     /** Asks the provider of the area something small, to show the user whether the setting works. */

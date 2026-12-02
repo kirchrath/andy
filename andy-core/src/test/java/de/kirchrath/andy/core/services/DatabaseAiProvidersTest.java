@@ -72,4 +72,24 @@ class DatabaseAiProvidersTest {
         // when / then
         assertThatThrownBy(() -> providers.providerFor(LifeArea.PERSONAL)).isInstanceOf(AiNotConfiguredException.class);
     }
+
+    @Test
+    void thatAnAreaShouldBeConfiguredWithAnOllamaSettingOrACloudSettingWithKeyOnly() {
+        // given
+        setting(AiProviderType.OLLAMA, null);
+        when(secrets.apiKey(LifeArea.WORK)).thenReturn(Optional.empty());
+        when(repository.findByArea(LifeArea.PERSONAL)).thenReturn(Optional.empty());
+
+        // when / then
+        assertThat(providers.isConfigured(LifeArea.WORK)).isTrue();
+        assertThat(providers.isConfigured(LifeArea.PERSONAL)).isFalse();
+
+        // given
+        setting(AiProviderType.OPENAI, null);
+
+        // when / then
+        assertThat(providers.isConfigured(LifeArea.WORK)).isFalse();
+        when(secrets.apiKey(LifeArea.WORK)).thenReturn(Optional.of("key"));
+        assertThat(providers.isConfigured(LifeArea.WORK)).isTrue();
+    }
 }

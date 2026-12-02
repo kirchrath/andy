@@ -20,6 +20,12 @@ public interface InboundEventRepository
 
     List<InboundEvent> findByStatusOrderByCreatedDateAsc(InboundEventStatus status, Limit limit);
 
+    /** The inbound events of the given areas in this status, oldest first. */
+    List<InboundEvent> findByStatusAndAreaInOrderByCreatedDateAsc(
+            InboundEventStatus status, Collection<LifeArea> areas, Limit limit);
+
+    List<InboundEvent> findByStatusAndAreaOrderByCreatedDateAsc(InboundEventStatus status, LifeArea area);
+
     Page<InboundEvent> findByAreaIn(Collection<LifeArea> areas, Pageable pageable);
 
     boolean existsBySourceAndSourceId(EventSource source, UUID sourceId);

@@ -42,6 +42,8 @@ import de.kirchrath.andy.core.data.entity.ProjectProjection;
 import de.kirchrath.andy.core.data.entity.ProjectStatus;
 import de.kirchrath.andy.core.exception.ProjectNotAllowedException;
 import de.kirchrath.andy.core.dto.ElementReferenceDto;
+import de.kirchrath.andy.core.exception.InboundEventNotFailedException;
+import de.kirchrath.andy.core.exception.InboundEventNotFoundException;
 import de.kirchrath.andy.core.dto.InboundEventSourceDto;
 import de.kirchrath.andy.core.dto.InboundEventStatusDto;
 import de.kirchrath.andy.core.dto.LifeAreaDto;
@@ -71,6 +73,43 @@ class InboundEventDomainServiceTest {
             new LifeAreaConverter(new LifeAreaMapperImpl()),
             jsonMapper,
             eventPublisher);
+
+    private InboundEvent eventWithStatus(UUID id, InboundEventStatus status) {
+        return new InboundEvent(id, EventSource.MANUAL, null, LifeArea.WORK, null, new EventData("{}"), status, 3,
+                java.time.OffsetDateTime.parse("2026-11-24T10:00:00+01:00"),
+                java.time.OffsetDateTime.parse("2026-11-24T10:00:00+01:00"), 1L);
+    }
+
+    @Test
+    void thatRetryingAFailedInboundEventShouldResultIntoAReceivedEventWithFreshAttempts() {
+        // given
+        var id = UUID.fromString("7a1c3e5f-9b2d-4f60-8a1b-2c3d4e5f6a7b");
+        when(inboundEventRepository.findById(id)).thenReturn(Optional.of(eventWithStatus(id, InboundEventStatus.FAILED)));
+
+        // when
+        inboundEventDomainService.retryInboundEvent(id);
+
+        // then
+        verify(inboundEventRepository).save(eventWithStatus(id, InboundEventStatus.RECEIVED).withAttempts(0));
+        verify(eventPublisher).publishEvent(new InboundEventStatusChangedEvent(id));
+    }
+
+    @Test
+    void thatRetryingAnInboundEventThatDidNotFailOrDoesNotExistShouldBeRefused() {
+        // given
+        var analyzed = UUID.fromString("7a1c3e5f-9b2d-4f60-8a1b-2c3d4e5f6a7c");
+        var unknown = UUID.fromString("7a1c3e5f-9b2d-4f60-8a1b-2c3d4e5f6a7d");
+        when(inboundEventRepository.findById(analyzed))
+                .thenReturn(Optional.of(eventWithStatus(analyzed, InboundEventStatus.ANALYZED)));
+        when(inboundEventRepository.findById(unknown)).thenReturn(Optional.empty());
+
+        // when / then
+        assertThatThrownBy(() -> inboundEventDomainService.retryInboundEvent(analyzed))
+                .isInstanceOf(InboundEventNotFailedException.class);
+        assertThatThrownBy(() -> inboundEventDomainService.retryInboundEvent(unknown))
+                .isInstanceOf(InboundEventNotFoundException.class);
+        verify(inboundEventRepository, never()).save(any());
+    }
 
     @Test
     void thatCreatingAManualInboundEventShouldResultIntoAStoredReceivedEventAndItsReference() {

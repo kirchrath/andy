@@ -82,6 +82,27 @@ paths:
                 $ref: "#/components/schemas/AiTestResultDto"
         "401":
           description: Unauthorized
+  /inbound-events/{id}/retry:
+    post:
+      tags:
+      - Inbound events
+      operationId: retryInboundEvent
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "202":
+          description: Accepted
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
   /inbound-events/manual:
     post:
       tags:

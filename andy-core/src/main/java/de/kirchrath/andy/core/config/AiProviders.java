@@ -10,4 +10,9 @@ public interface AiProviders {
 
     /** @throws IllegalStateException if the area has no (known) provider */
     AiProperties.Provider providerFor(LifeArea area);
+
+    /** Whether the area has a usable provider; an area without one waits instead of failing (local edition). */
+    default boolean isConfigured(LifeArea area) {
+        return true;
+    }
 }

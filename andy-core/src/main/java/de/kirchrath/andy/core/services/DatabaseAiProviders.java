@@ -38,4 +38,14 @@ public class DatabaseAiProviders implements AiProviders {
         return new AiProperties.Provider(
                 AiProperties.Type.valueOf(setting.type().name()), setting.baseUrl(), setting.model(), apiKey.orElse(null));
     }
+
+    @Override
+    public boolean isConfigured(LifeArea area) {
+        try {
+            providerFor(area);
+            return true;
+        } catch (AiNotConfiguredException exception) {
+            return false;
+        }
+    }
 }

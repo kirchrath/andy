@@ -1,6 +1,7 @@
 package de.kirchrath.andy.core.services;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,10 @@ public class InboundEventApplicationService {
 
     public void createMailInboundEvent(EmailEventDto email) {
         inboundEventDomainService.createMailInboundEvent(email);
+    }
+
+    public void retryInboundEvent(UUID inboundEventId) {
+        inboundEventDomainService.retryInboundEvent(inboundEventId);
     }
 
     public InboundEventListDto listInboundEvents(List<LifeAreaDto> areas, Pageable pageable) {

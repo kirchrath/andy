@@ -25,8 +25,9 @@ Fragen zur lokalen Ausgabe lesen).
 - **KI und E-Mail:** Anbieter der KI (je Lebensbereich) und IMAP-Konten/Eingangsordner stellt der Benutzer in der Oberfläche ein
   (`/settings/ai` in `andy-core`, `/settings/mail` in `andy-mail`, Tabellen in deren Schemas). **API-Schlüssel und Passwörter
   speichern die Services nicht:** sie liegen nur im Speicher (`PUT /settings/secrets/{name}`, siehe `andy-platform`) und werden von
-  der Hülle aus dem Schlüsselbund des Betriebssystems nach jedem Start übergeben. Ohne Anbieter schlägt die Analyse einer Eingabe
-  fehl (die Oberfläche weist darauf hin).
+  der Hülle aus dem Schlüsselbund des Betriebssystems nach jedem Start übergeben. Ohne Anbieter wartet die Eingabe (Status `Empfangen`, kein
+  Fehlversuch; die Einstellungsseite weist darauf hin) und wird analysiert, sobald der Anbieter eingestellt ist. Fehlgeschlagene
+  Eingaben desselben Bereichs werden beim Speichern der Einstellung neu eingereiht; sonst hilft „Erneut analysieren“ an der Eingabe.
 
 ## Bauen und starten
 

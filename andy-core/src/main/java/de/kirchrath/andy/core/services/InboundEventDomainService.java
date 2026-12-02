@@ -23,6 +23,8 @@ import de.kirchrath.andy.core.data.repository.InboundEventRepository;
 import de.kirchrath.andy.core.data.repository.OutboundEventRepository;
 import de.kirchrath.andy.core.data.repository.ProjectProjectionRepository;
 import de.kirchrath.andy.core.data.entity.ProjectStatus;
+import de.kirchrath.andy.core.exception.InboundEventNotFailedException;
+import de.kirchrath.andy.core.exception.InboundEventNotFoundException;
 import de.kirchrath.andy.core.exception.ProjectNotAllowedException;
 import de.kirchrath.andy.core.dto.InboundEventListDto;
 import de.kirchrath.andy.core.dto.LifeAreaDto;
@@ -90,6 +92,17 @@ public class InboundEventDomainService {
         var inboundEvent = inboundEventRepository.save(
                 received(EventSource.MAIL, email.getId(), null, lifeAreaConverter.toEntity(data.getArea()), data));
         eventPublisher.publishEvent(new InboundEventStatusChangedEvent(inboundEvent.id()));
+    }
+
+    /** Queues an input whose analysis failed for the analysis again, with fresh attempts. */
+    public void retryInboundEvent(UUID inboundEventId) {
+        var inboundEvent = inboundEventRepository.findById(inboundEventId)
+                .orElseThrow(() -> new InboundEventNotFoundException(inboundEventId));
+        if (inboundEvent.status() != InboundEventStatus.FAILED) {
+            throw new InboundEventNotFailedException(inboundEventId);
+        }
+        inboundEventRepository.save(inboundEvent.withStatus(InboundEventStatus.RECEIVED).withAttempts(0));
+        eventPublisher.publishEvent(new InboundEventStatusChangedEvent(inboundEventId));
     }
 
     @Transactional(readOnly = true)
