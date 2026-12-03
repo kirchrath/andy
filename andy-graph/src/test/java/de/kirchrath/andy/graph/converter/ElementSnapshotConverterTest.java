@@ -68,6 +68,52 @@ class ElementSnapshotConverterTest {
     }
 
     @Test
+    void thatAnInvoiceShouldResultIntoItsDueDayAndOnlyBeActiveWhileItIsOpen() {
+        // given
+        var project = UUID.randomUUID();
+
+        // when
+        var open = converter.fromInvoice(events.invoice(UUID.randomUUID(), 1, "WORK", "Power Ltd", "OPEN",
+                "2026-12-01T23:30:00Z", project, "tax"));
+        var paid = converter.fromInvoice(events.invoice(UUID.randomUUID(), 2, "WORK", "Power Ltd", "PAID", null, null));
+
+        // then
+        assertThat(open.kind()).isEqualTo(NodeKind.INVOICE);
+        assertThat(open.label()).isEqualTo("Power Ltd");
+        assertThat(open.area()).isEqualTo(LifeArea.WORK);
+        assertThat(open.day()).isEqualTo(LocalDate.of(2026, 12, 2));
+        assertThat(open.active()).isTrue();
+        assertThat(open.projectId()).isEqualTo(project);
+        assertThat(open.tags()).containsExactly("tax");
+        assertThat(paid.active()).isFalse();
+        assertThat(paid.day()).isNull();
+        assertThat(paid.status()).isEqualTo("PAID");
+    }
+
+    @Test
+    void thatAContractShouldResultIntoItsDeadlineDayAndOnlyBeActiveWhileItRuns() {
+        // given
+        var project = UUID.randomUUID();
+
+        // when
+        var active = converter.fromContract(events.contract(UUID.randomUUID(), 1, "PERSONAL", "Mobile plan", "ACTIVE",
+                "2026-09-30T22:30:00Z", project, "phone"));
+        var ended = converter.fromContract(events.contract(UUID.randomUUID(), 2, "PERSONAL", "Mobile plan", "ENDED",
+                null, null));
+
+        // then
+        assertThat(active.kind()).isEqualTo(NodeKind.CONTRACT);
+        assertThat(active.label()).isEqualTo("Mobile plan");
+        assertThat(active.day()).isEqualTo(LocalDate.of(2026, 10, 1));
+        assertThat(active.active()).isTrue();
+        assertThat(active.projectId()).isEqualTo(project);
+        assertThat(active.tags()).containsExactly("phone");
+        assertThat(ended.active()).isFalse();
+        assertThat(ended.day()).isNull();
+        assertThat(ended.status()).isEqualTo("ENDED");
+    }
+
+    @Test
     void thatAnAppointmentShouldResultIntoItsBeginningDayAndItsEnd() {
         // given
         var id = UUID.randomUUID();

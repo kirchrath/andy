@@ -421,6 +421,8 @@ html {
 }
 
 .task-list-toolbar,
+.invoice-list-toolbar,
+.contract-list-toolbar,
 .element-list-toolbar {
   display: flex;
   align-items: center;
@@ -438,11 +440,15 @@ html {
 }
 
 .tasks,
+.invoices,
+.contracts,
 .elements {
   margin-bottom: 1rem;
 }
 
 .task,
+.invoice,
+.contract,
 .element {
   display: flex;
   align-items: center;
@@ -455,13 +461,17 @@ html {
     padding-top: 0;
   }
 
-  &.is-done .task-title {
+  &.is-done .task-title,
+  &.is-done .invoice-title,
+  &.is-done .contract-title {
     text-decoration: line-through;
     color: var(--bulma-text-weak);
   }
 }
 
-.task-check {
+.task-check,
+.invoice-check,
+.contract-check {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -486,6 +496,8 @@ html {
 }
 
 .task-link,
+.invoice-link,
+.contract-link,
 .element-link {
   flex: 1;
   min-width: 0;
@@ -494,7 +506,9 @@ html {
   gap: 0.75rem;
   color: var(--bulma-text);
 
-  &:hover .task-title {
+  &:hover .task-title,
+  &:hover .invoice-title,
+  &:hover .contract-title {
     text-decoration: underline;
   }
 
@@ -504,6 +518,8 @@ html {
 }
 
 .task-body,
+.invoice-body,
+.contract-body,
 .element-body {
   flex: 1;
   min-width: 0;
@@ -513,6 +529,8 @@ html {
 }
 
 .task-title,
+.invoice-title,
+.contract-title,
 .element-title {
   font-weight: 500;
   overflow: hidden;
@@ -520,7 +538,9 @@ html {
   white-space: nowrap;
 }
 
-.task-due {
+.task-due,
+.invoice-due,
+.contract-due {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -535,6 +555,8 @@ html {
 }
 
 .task-back,
+.invoice-back,
+.contract-back,
 .element-back {
   display: inline-flex;
   align-items: center;
@@ -544,6 +566,8 @@ html {
 }
 
 .task-heading,
+.invoice-heading,
+.contract-heading,
 .element-heading {
   display: flex;
   align-items: flex-start;
@@ -562,6 +586,8 @@ html {
 }
 
 .task-meta,
+.invoice-meta,
+.contract-meta,
 .element-meta-line {
   display: flex;
   align-items: center;
@@ -571,6 +597,8 @@ html {
 }
 
 .task-conflict,
+.invoice-conflict,
+.contract-conflict,
 .element-conflict {
   display: flex;
   align-items: center;
@@ -579,6 +607,8 @@ html {
 }
 
 .task-origin,
+.invoice-origin,
+.contract-origin,
 .element-origin {
   display: flex;
   align-items: center;
@@ -588,6 +618,8 @@ html {
 
 // Status tags outside of a box would vanish on the grey page background.
 .task-meta,
+.invoice-meta,
+.contract-meta,
 .element-meta-line {
   .tag:not(.is-success):not(.severity-tag) {
     background-color: var(--bulma-border-weak);
@@ -955,12 +987,16 @@ html {
     }
   }
 
-  .task-heading {
+  .task-heading,
+  .invoice-heading,
+  .contract-heading {
     flex-direction: column;
   }
 
   // As in the wireframe: the priority moves below the due date on small screens.
-  .task-link {
+  .task-link,
+  .invoice-link,
+  .contract-link {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.25rem 0.75rem;
@@ -1233,5 +1269,22 @@ html {
 
   .ask-form .textarea {
     max-width: 100%;
+  }
+}
+
+// The tabs of a page (e.g. invoices and contracts) are told apart clearly from the content below.
+.tabs {
+  margin-bottom: 1.25rem;
+
+  a {
+    font-weight: 500;
+  }
+
+  li.is-active a,
+  a[aria-current='page'] {
+    color: var(--bulma-link);
+    border-bottom-color: var(--bulma-link);
+    border-bottom-width: 2px;
+    font-weight: 600;
   }
 }

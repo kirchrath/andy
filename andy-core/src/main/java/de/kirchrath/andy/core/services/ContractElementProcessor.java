@@ -1,5 +1,6 @@
 package de.kirchrath.andy.core.services;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.core.ParameterizedTypeReference;
@@ -55,5 +56,16 @@ public class ContractElementProcessor extends ElementProcessor<ContractEventData
     @Override
     protected ContractEventDto toEventDto(OutboundEvent outboundEvent, ContractElement element) {
         return contractElementConverter.toEventDto(outboundEvent, element);
+    }
+
+    @Override
+    protected ContractEventDataDto withNormalizedTags(ContractEventDataDto data) {
+        return new ContractEventDataDto(data.counterparty(), data.title(), data.startDate(), data.endDate(),
+                data.cancellationDeadline(), data.description(), elementTags().normalize(data.tags()));
+    }
+
+    @Override
+    protected List<String> tagsOf(ContractEventDataDto data) {
+        return data.tags();
     }
 }

@@ -5,6 +5,8 @@ public enum NodeKindDto {
     NOTE,
     APPOINTMENT,
     ALERT,
+    INVOICE,
+    CONTRACT,
     PROJECT,
     TAG,
     DAY

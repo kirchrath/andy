@@ -6,6 +6,8 @@ import java.util.stream.Collectors;
 
 import de.kirchrath.andy.graph.dto.alert.AlertEventDto;
 import de.kirchrath.andy.graph.dto.appointment.AppointmentEventDto;
+import de.kirchrath.andy.graph.dto.contract.ContractEventDto;
+import de.kirchrath.andy.graph.dto.invoice.InvoiceEventDto;
 import de.kirchrath.andy.graph.dto.note.NoteEventDto;
 import de.kirchrath.andy.graph.dto.project.ProjectEventDto;
 import de.kirchrath.andy.graph.dto.task.TaskEventDto;
@@ -71,6 +73,25 @@ public class EventFactory {
                 "tags": %s""".formatted(area, title, status,
                 optional("projectId", projectId == null ? null : projectId.toString()), tagsJson(tags))),
                 AlertEventDto.class);
+    }
+
+    public InvoiceEventDto invoice(UUID id, long version, String area, String issuer, String status, String dueDate,
+            UUID projectId, String... tags) {
+        return read(event(id, version, CREATED, modified, """
+                "area": "%s", "issuer": "%s", "amount": 12.5, "currency": "EUR", "status": "%s", "source": "CORE",
+                "edited": false%s%s, "tags": %s""".formatted(area, issuer, status, optional("dueDate", dueDate),
+                optional("projectId", projectId == null ? null : projectId.toString()), tagsJson(tags))),
+                InvoiceEventDto.class);
+    }
+
+    public ContractEventDto contract(UUID id, long version, String area, String title, String status,
+            String cancellationDeadline, UUID projectId, String... tags) {
+        return read(event(id, version, CREATED, modified, """
+                "area": "%s", "counterparty": "Partner", "title": "%s", "status": "%s", "source": "CORE",
+                "edited": false%s%s, "tags": %s""".formatted(area, title, status,
+                optional("cancellationDeadline", cancellationDeadline),
+                optional("projectId", projectId == null ? null : projectId.toString()), tagsJson(tags))),
+                ContractEventDto.class);
     }
 
     public ProjectEventDto project(UUID id, long version, String area, String name, String status) {

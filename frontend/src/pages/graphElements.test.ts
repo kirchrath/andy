@@ -23,7 +23,7 @@ describe('toElements', () => {
   it('that every kind should have a color and a shape', () => {
     // then
     expect(Object.keys(KIND_COLORS)).toEqual(Object.keys(KIND_SHAPES));
-    expect(Object.keys(KIND_COLORS)).toHaveLength(7);
+    expect(Object.keys(KIND_COLORS)).toHaveLength(9);
   });
 });
 

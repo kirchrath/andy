@@ -19,6 +19,8 @@ import de.kirchrath.andy.graph.data.repository.GraphEdgeRepository;
 import de.kirchrath.andy.graph.data.repository.GraphNodeRepository;
 import de.kirchrath.andy.graph.dto.alert.AlertEventDto;
 import de.kirchrath.andy.graph.dto.appointment.AppointmentEventDto;
+import de.kirchrath.andy.graph.dto.contract.ContractEventDto;
+import de.kirchrath.andy.graph.dto.invoice.InvoiceEventDto;
 import de.kirchrath.andy.graph.dto.note.NoteEventDto;
 import de.kirchrath.andy.graph.dto.project.ProjectEventDto;
 import de.kirchrath.andy.graph.dto.task.TaskEventDto;
@@ -63,6 +65,14 @@ public class GraphProjectionDomainService {
 
     public void process(AppointmentEventDto event) {
         apply(converter.fromAppointment(event));
+    }
+
+    public void process(InvoiceEventDto event) {
+        apply(converter.fromInvoice(event));
+    }
+
+    public void process(ContractEventDto event) {
+        apply(converter.fromContract(event));
     }
 
     public void process(AlertEventDto event) {

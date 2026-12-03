@@ -67,6 +67,9 @@ function createWindow(address: string, token: string): BrowserWindow {
 }
 
 async function start(): Promise<void> {
+  // The name of the application (menus, notifications) is Andy; the data stays where it is (the folder is named after the package).
+  app.setPath('userData', app.getPath('userData'));
+  app.setName('Andy');
   if (!app.requestSingleInstanceLock()) {
     app.quit();
     return;
@@ -75,12 +78,18 @@ async function start(): Promise<void> {
   await app.whenReady();
   // macOS shows the icon of the Dock from the window icon only for packaged apps; in development it has to be set.
   app.dock?.setIcon(APP_ICON);
+  // Windows shows notifications only for an app with an id.
+  app.setAppUserModelId('de.kirchrath.andy');
 
   const token = createToken();
-  const port = await freePort();
-  const address = `http://${LOOPBACK}:${String(port)}`;
   const userData = app.getPath('userData');
   await mkdir(userData, { recursive: true });
+  // The same port as at the last start, so that the settings of the page (e.g. notifications) are kept.
+  const portFile = join(userData, 'port');
+  const lastPort = Number(await readFile(portFile, 'utf8').catch(() => ''));
+  const port = await freePort(Number.isInteger(lastPort) && lastPort > 0 ? lastPort : undefined);
+  await writeFile(portFile, String(port));
+  const address = `http://${LOOPBACK}:${String(port)}`;
 
   const vault = new SecretVault(
     join(userData, SECRETS_FILE),

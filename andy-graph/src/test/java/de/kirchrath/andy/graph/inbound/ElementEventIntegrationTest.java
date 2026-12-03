@@ -65,6 +65,8 @@ class ElementEventIntegrationTest {
         var note = UUID.randomUUID();
         var appointment = UUID.randomUUID();
         var alert = UUID.randomUUID();
+        var invoice = UUID.randomUUID();
+        var contract = UUID.randomUUID();
         var project = UUID.randomUUID();
 
         // when
@@ -78,6 +80,14 @@ class ElementEventIntegrationTest {
                 {"id": "%s", "audit": {"createdDate": "2026-11-20T10:00:00Z", "lastModifiedDate": "2026-11-20T10:00:00Z",
                  "version": 0}, "data": {"area": "WORK", "title": "Alert", "status": "OPEN", "tags": []}}"""
                 .formatted(alert));
+        send("andy_invoice_invoice", invoice, """
+                {"id": "%s", "audit": {"createdDate": "2026-11-20T10:00:00Z", "lastModifiedDate": "2026-11-20T10:00:00Z",
+                 "version": 0}, "data": {"area": "WORK", "issuer": "Invoice", "amount": 1, "currency": "EUR",
+                 "status": "OPEN", "source": "CORE", "edited": false, "tags": []}}""".formatted(invoice));
+        send("andy_contract_contract", contract, """
+                {"id": "%s", "audit": {"createdDate": "2026-11-20T10:00:00Z", "lastModifiedDate": "2026-11-20T10:00:00Z",
+                 "version": 0}, "data": {"area": "WORK", "counterparty": "Partner", "title": "Contract",
+                 "status": "ACTIVE", "source": "CORE", "edited": false, "tags": []}}""".formatted(contract));
         send("andy_project_project", project, """
                 {"id": "%s", "audit": {"createdDate": "2026-11-20T10:00:00Z", "lastModifiedDate": "2026-11-20T10:00:00Z",
                  "version": 0}, "data": {"area": "WORK", "name": "Project", "status": "ACTIVE"}}""".formatted(project));
@@ -88,6 +98,8 @@ class ElementEventIntegrationTest {
             assertThat(nodes.findById(note)).get().extracting("kind").isEqualTo(NodeKind.NOTE);
             assertThat(nodes.findById(appointment)).get().extracting("kind").isEqualTo(NodeKind.APPOINTMENT);
             assertThat(nodes.findById(alert)).get().extracting("kind").isEqualTo(NodeKind.ALERT);
+            assertThat(nodes.findById(invoice)).get().extracting("kind").isEqualTo(NodeKind.INVOICE);
+            assertThat(nodes.findById(contract)).get().extracting("kind").isEqualTo(NodeKind.CONTRACT);
             assertThat(nodes.findById(project)).get().extracting("kind").isEqualTo(NodeKind.PROJECT);
         });
     }

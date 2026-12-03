@@ -55,7 +55,7 @@ describe('AppLayout', () => {
     for (const area of ['Aufgaben', 'Termine', 'Einkauf & Haushalt', 'Finanzen & Verträge', 'Monitoring']) {
       expect(within(navigation).getByRole('link', { name: area })).toBeInTheDocument();
     }
-    expect(within(navigation).getAllByText('bald')).toHaveLength(3);
+    expect(within(navigation).getAllByText('bald')).toHaveLength(2);
     expect(within(within(navigation).getByRole('link', { name: 'Aufgaben' })).queryByText('bald')).toBeNull();
   });
 

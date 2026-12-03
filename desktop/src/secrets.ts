@@ -35,8 +35,16 @@ export class SecretVault {
     await this.files.write(this.file, await this.cipher.encrypt(JSON.stringify([...kept, { service, name, value }])));
   }
 
+  /** A file that cannot be decrypted any more (e.g. the key of the key chain is another one) counts as empty: the secrets are entered again. */
   async all(): Promise<SecretEntry[]> {
     const content = await this.files.read(this.file);
-    return content === undefined ? [] : (JSON.parse(await this.cipher.decrypt(content)) as SecretEntry[]);
+    if (content === undefined) {
+      return [];
+    }
+    try {
+      return JSON.parse(await this.cipher.decrypt(content)) as SecretEntry[];
+    } catch {
+      return [];
+    }
   }
 }

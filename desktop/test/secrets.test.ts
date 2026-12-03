@@ -34,6 +34,22 @@ describe('SecretVault', () => {
     expect(files.content?.toString().startsWith('enc:')).toBe(true);
   });
 
+  it('that a file that cannot be decrypted should count as empty and be replaced by the next secret', async () => {
+    // given
+    const files = memory();
+    files.content = Buffer.from('from another key');
+    const broken = { ...cipher, decrypt: () => Promise.reject(new Error('Error while decrypting')) };
+    const vault = new SecretVault('f', broken, files);
+
+    // when
+    const before = await vault.all();
+    await vault.save('core', 'ai.WORK', 'sk-1');
+
+    // then
+    expect(before).toEqual([]);
+    expect(files.content.toString()).toBe('enc:[{"service":"core","name":"ai.WORK","value":"sk-1"}]');
+  });
+
   it('that saving a secret again should replace it and keep the others', async () => {
     // given
     const vault = new SecretVault('f', cipher, memory());

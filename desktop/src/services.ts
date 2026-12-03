@@ -10,6 +10,8 @@ export const SERVICES = [
   'kafka',
   'graph',
   'ask',
+  'invoice',
+  'contract',
 ] as const;
 
 /** The health endpoints of all services through the gateway. */

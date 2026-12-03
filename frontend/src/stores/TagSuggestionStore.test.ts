@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { fakeAndyAlertClient, fakeAndyAppointmentClient, fakeAndyNoteClient, fakeAndyTaskClient } from '../test';
+import {
+  fakeAndyAlertClient,
+  fakeAndyAppointmentClient,
+  fakeAndyContractClient,
+  fakeAndyInvoiceClient,
+  fakeAndyNoteClient,
+  fakeAndyTaskClient,
+} from '../test';
 import { TagSuggestionStore } from './TagSuggestionStore';
 
 function createStore() {
@@ -8,13 +15,17 @@ function createStore() {
   const andyNote = fakeAndyNoteClient(undefined, undefined, ['idea']);
   const andyAppointment = fakeAndyAppointmentClient(undefined, undefined, ['doctor']);
   const andyAlert = fakeAndyAlertClient(undefined, undefined, ['db']);
+  const andyInvoice = fakeAndyInvoiceClient(undefined, undefined, ['tax']);
+  const andyContract = fakeAndyContractClient(undefined, undefined, ['rent']);
   const store = new TagSuggestionStore({
     taskClient: andyTask.client,
     noteClient: andyNote.client,
     appointmentClient: andyAppointment.client,
     alertClient: andyAlert.client,
+    invoiceClient: andyInvoice.client,
+    contractClient: andyContract.client,
   });
-  return { store, andyTask, andyNote, andyAppointment, andyAlert };
+  return { store, andyTask, andyNote, andyAppointment, andyAlert, andyInvoice, andyContract };
 }
 
 describe('TagSuggestionStore', () => {
@@ -67,6 +78,8 @@ describe('TagSuggestionStore', () => {
       noteClient: { GET: () => Promise.resolve({ data: undefined }) } as never,
       appointmentClient: {} as never,
       alertClient: {} as never,
+      invoiceClient: {} as never,
+      contractClient: {} as never,
     });
 
     // when

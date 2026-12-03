@@ -11,6 +11,9 @@ Fields of each item:
 - currency (required): ISO 4217 code, e.g. EUR
 - dueDate: date and time the payment is due
 - description: what the invoice is about
+- tags: up to 5 short lowercase tags (one or two words each, in the language of the input) that make it easy to find the
+  invoice again; prefer these existing tags if they fit: {knownTags}; use a new tag only if none of them fits;
+  leave the list empty if no tag fits
 
 Input:
 {text}

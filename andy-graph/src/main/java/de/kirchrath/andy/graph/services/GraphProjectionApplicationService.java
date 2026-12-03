@@ -4,6 +4,8 @@ import org.springframework.stereotype.Service;
 
 import de.kirchrath.andy.graph.dto.alert.AlertEventDto;
 import de.kirchrath.andy.graph.dto.appointment.AppointmentEventDto;
+import de.kirchrath.andy.graph.dto.contract.ContractEventDto;
+import de.kirchrath.andy.graph.dto.invoice.InvoiceEventDto;
 import de.kirchrath.andy.graph.dto.note.NoteEventDto;
 import de.kirchrath.andy.graph.dto.project.ProjectEventDto;
 import de.kirchrath.andy.graph.dto.task.TaskEventDto;
@@ -30,6 +32,14 @@ public class GraphProjectionApplicationService {
     }
 
     public void process(AlertEventDto event) {
+        graphProjectionDomainService.process(event);
+    }
+
+    public void process(InvoiceEventDto event) {
+        graphProjectionDomainService.process(event);
+    }
+
+    public void process(ContractEventDto event) {
         graphProjectionDomainService.process(event);
     }
 

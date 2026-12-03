@@ -76,7 +76,7 @@ echo "==> Electron shell"
 echo "==> Done: the desktop application is built."
 if [[ "$start" == true ]]; then
   echo "==> Starting the application"
-  (cd desktop && npx electron .)
+  (cd desktop && npm run brand && npx electron .)
 else
   echo "    Start it with: ./build-desktop.sh --start   (or: cd desktop && npm start)"
 fi

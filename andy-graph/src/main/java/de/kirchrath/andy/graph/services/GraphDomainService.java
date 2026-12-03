@@ -42,7 +42,8 @@ import de.kirchrath.andy.graph.dto.NodeKindDto;
 public class GraphDomainService {
 
     private static final Set<NodeKind> ELEMENT_KINDS =
-            EnumSet.of(NodeKind.TASK, NodeKind.NOTE, NodeKind.APPOINTMENT, NodeKind.ALERT, NodeKind.PROJECT);
+            EnumSet.of(NodeKind.TASK, NodeKind.NOTE, NodeKind.APPOINTMENT, NodeKind.ALERT, NodeKind.INVOICE,
+                    NodeKind.CONTRACT, NodeKind.PROJECT);
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("changedDate"));
     /** Postgres takes at most 32767 parameters per statement. */
     private static final int CHUNK = 5000;

@@ -157,6 +157,29 @@ class GraphProjectionIntegrationTest {
     }
 
     @Test
+    void thatAnInvoiceAndAContractShouldResultIntoNodesWithTheirDays() {
+        // given
+        var invoice = UUID.randomUUID();
+        var contract = UUID.randomUUID();
+
+        // when
+        service.process(events.invoice(invoice, 0, "PERSONAL", "Power Ltd", "PAID", "2026-11-20T10:00:00Z", null, "tax"));
+        service.process(events.contract(contract, 0, "PERSONAL", "Mobile plan", "ACTIVE", "2026-12-01T10:00:00Z",
+                null));
+
+        // then
+        var bill = nodes.findById(invoice).orElseThrow();
+        assertThat(bill.kind()).isEqualTo(NodeKind.INVOICE);
+        assertThat(bill.active()).isFalse();
+        assertThat(bill.day()).isEqualTo(LocalDate.of(2026, 11, 20));
+        assertThat(edges.findByFromId(invoice)).hasSize(2);
+        var plan = nodes.findById(contract).orElseThrow();
+        assertThat(plan.kind()).isEqualTo(NodeKind.CONTRACT);
+        assertThat(plan.active()).isTrue();
+        assertThat(edges.findByFromId(contract)).hasSize(1);
+    }
+
+    @Test
     void thatAProjectShouldResultIntoANodeAndARejectedOneIntoNoNodeAndNoEdges() {
         // given
         var project = UUID.randomUUID();

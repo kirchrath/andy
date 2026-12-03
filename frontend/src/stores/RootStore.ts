@@ -4,6 +4,10 @@ import type {
   AndyAppointmentClient,
   AndyAppointmentPushConnector,
   AndyAskClient,
+  AndyContractClient,
+  AndyContractPushConnector,
+  AndyInvoiceClient,
+  AndyInvoicePushConnector,
   AskStreamer,
   AndyCoreClient,
   AndyCorePushConnector,
@@ -32,6 +36,12 @@ import { DueTaskStore } from './DueTaskStore';
 import { EmailImportStore } from './EmailImportStore';
 import { GraphStore } from './GraphStore';
 import { InboundEventStore } from './InboundEventStore';
+import { ContractListStore } from './ContractListStore';
+import { ContractNotificationStore } from './ContractNotificationStore';
+import { ContractStore } from './ContractStore';
+import { InvoiceListStore } from './InvoiceListStore';
+import { InvoiceNotificationStore } from './InvoiceNotificationStore';
+import { InvoiceStore } from './InvoiceStore';
 import { LifeAreaStore } from './LifeAreaStore';
 import { NoteListStore } from './NoteListStore';
 import { NotificationSettingsStore } from './NotificationSettingsStore';
@@ -64,6 +74,10 @@ export interface RootStoreDependencies {
   andyGraphClient: AndyGraphClient;
   andyMailClient: AndyMailClient;
   andyAskClient: AndyAskClient;
+  andyInvoiceClient: AndyInvoiceClient;
+  connectAndyInvoicePush: AndyInvoicePushConnector;
+  andyContractClient: AndyContractClient;
+  connectAndyContractPush: AndyContractPushConnector;
   /** Asks a question of Andy; the answer streams in (`fetch`, not the client). */
   askStreamer: AskStreamer;
   /** The desktop shell, if the page runs inside it. */
@@ -103,6 +117,12 @@ export class RootStore {
   readonly graphStore: GraphStore;
   readonly tagSuggestionStore: TagSuggestionStore;
   readonly askStore: AskStore;
+  readonly invoiceListStore: InvoiceListStore;
+  readonly invoiceStore: InvoiceStore;
+  readonly invoiceNotificationStore: InvoiceNotificationStore;
+  readonly contractListStore: ContractListStore;
+  readonly contractStore: ContractStore;
+  readonly contractNotificationStore: ContractNotificationStore;
 
   constructor({
     andyCoreClient,
@@ -121,6 +141,10 @@ export class RootStore {
     andyGraphClient,
     andyMailClient,
     andyAskClient,
+    andyInvoiceClient,
+    connectAndyInvoicePush,
+    andyContractClient,
+    connectAndyContractPush,
     askStreamer,
     shell,
     notifier,
@@ -188,7 +212,29 @@ export class RootStore {
       noteClient: andyNoteClient,
       appointmentClient: andyAppointmentClient,
       alertClient: andyAlertClient,
+      invoiceClient: andyInvoiceClient,
+      contractClient: andyContractClient,
     });
+    this.invoiceListStore = new InvoiceListStore(andyInvoiceClient, connectAndyInvoicePush, this.lifeAreaStore);
+    this.invoiceStore = new InvoiceStore(andyInvoiceClient);
+    this.invoiceNotificationStore = new InvoiceNotificationStore(
+      andyInvoiceClient,
+      connectAndyInvoicePush,
+      this.lifeAreaStore,
+      notifier,
+      this.notificationSettingsStore,
+      translate,
+    );
+    this.contractListStore = new ContractListStore(andyContractClient, connectAndyContractPush, this.lifeAreaStore);
+    this.contractStore = new ContractStore(andyContractClient);
+    this.contractNotificationStore = new ContractNotificationStore(
+      andyContractClient,
+      connectAndyContractPush,
+      this.lifeAreaStore,
+      notifier,
+      this.notificationSettingsStore,
+      translate,
+    );
     this.askStore = new AskStore(
       andyAskClient,
       askStreamer,

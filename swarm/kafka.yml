@@ -65,12 +65,14 @@ services:
       ANDY_KAFKA_SERVICES: |
         andy-core: andy_mail_email, andy_core_email_retry, andy_project_project, andy_core_project_retry, andy_task_task, andy_note_note, andy_appointment_appointment, andy_alert_alert, andy_core_task_changes_retry, andy_core_note_changes_retry, andy_core_appointment_changes_retry, andy_core_alert_changes_retry, andy_core_dlt
         andy-task: andy_core_task, andy_task_task_retry, andy_project_project, andy_task_project_retry, andy_task_dlt
+        andy-invoice: andy_core_invoice, andy_invoice_invoice_retry, andy_project_project, andy_invoice_project_retry, andy_invoice_dlt
+        andy-contract: andy_core_contract, andy_contract_contract_retry, andy_project_project, andy_contract_project_retry, andy_contract_dlt
         andy-alert: andy_core_alert, andy_alert_alert_retry, andy_project_project, andy_alert_project_retry, andy_kafka_alert, andy_alert_kafka_retry, andy_alert_dlt
         andy-note: andy_core_note, andy_note_note_retry, andy_project_project, andy_note_project_retry, andy_note_dlt
         andy-appointment: andy_core_appointment, andy_appointment_appointment_retry, andy_project_project, andy_appointment_project_retry, andy_appointment_dlt
         andy-project: andy_core_project, andy_project_project_retry, andy_project_dlt
         andy-mail:
-        andy-graph: andy_task_task, andy_graph_task_retry, andy_note_note, andy_graph_note_retry, andy_appointment_appointment, andy_graph_appointment_retry, andy_alert_alert, andy_graph_alert_retry, andy_project_project, andy_graph_project_retry, andy_graph_dlt
+        andy-graph: andy_task_task, andy_graph_task_retry, andy_note_note, andy_graph_note_retry, andy_appointment_appointment, andy_graph_appointment_retry, andy_alert_alert, andy_graph_alert_retry, andy_invoice_invoice, andy_graph_invoice_retry, andy_contract_contract, andy_graph_contract_retry, andy_project_project, andy_graph_project_retry, andy_graph_dlt
         andy-ask: andy_task_task, andy_ask_task_retry, andy_note_note, andy_ask_note_retry, andy_appointment_appointment, andy_ask_appointment_retry, andy_alert_alert, andy_ask_alert_retry, andy_project_project, andy_ask_project_retry, andy_ask_dlt
         andy-kafka:
     volumes:
@@ -92,6 +94,8 @@ services:
       - kafka_andy_project_password
       - kafka_andy_graph_password
       - kafka_andy_ask_password
+      - kafka_andy_invoice_password
+      - kafka_andy_contract_password
       - kafka_andy_kafka_password
     networks:
       - andy
@@ -133,6 +137,10 @@ secrets:
   kafka_andy_graph_password:
     external: true
   kafka_andy_ask_password:
+    external: true
+  kafka_andy_invoice_password:
+    external: true
+  kafka_andy_contract_password:
     external: true
   kafka_andy_project_password:
     external: true

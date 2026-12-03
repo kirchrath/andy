@@ -1,5 +1,6 @@
 package de.kirchrath.andy.core.services;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.core.ParameterizedTypeReference;
@@ -55,5 +56,16 @@ public class InvoiceElementProcessor extends ElementProcessor<InvoiceEventDataDt
     @Override
     protected InvoiceEventDto toEventDto(OutboundEvent outboundEvent, InvoiceElement element) {
         return invoiceElementConverter.toEventDto(outboundEvent, element);
+    }
+
+    @Override
+    protected InvoiceEventDataDto withNormalizedTags(InvoiceEventDataDto data) {
+        return new InvoiceEventDataDto(data.issuer(), data.invoiceNumber(), data.amount(), data.currency(), data.dueDate(),
+                data.description(), elementTags().normalize(data.tags()));
+    }
+
+    @Override
+    protected List<String> tagsOf(InvoiceEventDataDto data) {
+        return data.tags();
     }
 }

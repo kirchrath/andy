@@ -1,0 +1,387 @@
+openapi: 3.1.0
+info:
+  title: Andy Core Kafka API
+  description: Events published by andy-core on Kafka. The key of each message is
+    the id of the event.
+  version: 0.0.1-SNAPSHOT
+components:
+  schemas:
+    AlertEventDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        severity:
+          $ref: "#/components/schemas/AlertSeverityDto"
+        affectedSystem:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - message
+      - severity
+      - title
+    AlertEventDto:
+      type: object
+      description: Published on topic andy_core_alert. The key of each message is
+        the id of the event.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        data:
+          $ref: "#/components/schemas/AlertEventDataDto"
+      required:
+      - area
+      - audit
+      - data
+      - id
+    AlertSeverityDto:
+      type: string
+      enum:
+      - INFO
+      - WARNING
+      - CRITICAL
+    AppointmentEventDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        allDay:
+          type: boolean
+        location:
+          type: string
+        description:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - allDay
+      - start
+      - title
+    AppointmentEventDto:
+      type: object
+      description: Published on topic andy_core_appointment. The key of each message
+        is the id of the event.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        data:
+          $ref: "#/components/schemas/AppointmentEventDataDto"
+      required:
+      - area
+      - audit
+      - data
+      - id
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdDate
+      - lastModifiedDate
+      - version
+    ContractEventDataDto:
+      type: object
+      properties:
+        counterparty:
+          type: string
+          minLength: 1
+        title:
+          type: string
+          minLength: 1
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        cancellationDeadline:
+          type: string
+          format: date-time
+        description:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - counterparty
+      - title
+    ContractEventDto:
+      type: object
+      description: Published on topic andy_core_contract. The key of each message
+        is the id of the event.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        data:
+          $ref: "#/components/schemas/ContractEventDataDto"
+      required:
+      - area
+      - audit
+      - data
+      - id
+    ElementEventDto:
+      discriminator:
+        propertyName: type
+        mapping:
+          TASK: "#/components/schemas/TaskEventDto"
+          ALERT: "#/components/schemas/AlertEventDto"
+          APPOINTMENT: "#/components/schemas/AppointmentEventDto"
+          INVOICE: "#/components/schemas/InvoiceEventDto"
+          CONTRACT: "#/components/schemas/ContractEventDto"
+          NOTE: "#/components/schemas/NoteEventDto"
+      oneOf:
+      - $ref: "#/components/schemas/TaskEventDto"
+      - $ref: "#/components/schemas/AlertEventDto"
+      - $ref: "#/components/schemas/AppointmentEventDto"
+      - $ref: "#/components/schemas/InvoiceEventDto"
+      - $ref: "#/components/schemas/ContractEventDto"
+      - $ref: "#/components/schemas/NoteEventDto"
+      properties:
+        type:
+          type: string
+      required:
+      - type
+    ElementOriginDto:
+      type: object
+      properties:
+        source:
+          $ref: "#/components/schemas/InboundEventSourceDto"
+        from:
+          type: string
+        subject:
+          type: string
+      required:
+      - source
+    InboundEventSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
+    InvoiceEventDataDto:
+      type: object
+      properties:
+        issuer:
+          type: string
+          minLength: 1
+        invoiceNumber:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+          minLength: 1
+        dueDate:
+          type: string
+          format: date-time
+        description:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - amount
+      - currency
+      - issuer
+    InvoiceEventDto:
+      type: object
+      description: Published on topic andy_core_invoice. The key of each message is
+        the id of the event.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        data:
+          $ref: "#/components/schemas/InvoiceEventDataDto"
+      required:
+      - area
+      - audit
+      - data
+      - id
+    LifeAreaDto:
+      type: string
+      enum:
+      - PERSONAL
+      - WORK
+    NoteEventDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        summary:
+          type: string
+          minLength: 1
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - summary
+      - title
+    NoteEventDto:
+      type: object
+      description: Published on topic andy_core_note. The key of each message is the
+        id of the event.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        data:
+          $ref: "#/components/schemas/NoteEventDataDto"
+      required:
+      - area
+      - audit
+      - data
+      - id
+    TaskEventDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        dueDate:
+          type: string
+          format: date-time
+        priority:
+          $ref: "#/components/schemas/TaskPriorityDto"
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - priority
+      - title
+    TaskEventDto:
+      type: object
+      description: Published on topic andy_core_task. The key of each message is the
+        id of the event.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+        projectId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        data:
+          $ref: "#/components/schemas/TaskEventDataDto"
+      required:
+      - area
+      - audit
+      - data
+      - id
+    TaskPriorityDto:
+      type: string
+      enum:
+      - LOW
+      - NORMAL
+      - HIGH
+    ProjectProposalDataDto:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        area:
+          $ref: "#/components/schemas/LifeAreaDto"
+      required:
+      - area
+      - name
+    ProjectProposalEventDto:
+      type: object
+      description: Published on topic andy_core_project. The key of each message is
+        the id of the event.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/ProjectProposalDataDto"
+      required:
+      - audit
+      - data
+      - id

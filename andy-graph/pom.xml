@@ -277,6 +277,56 @@
                         </configuration>
                     </execution>
                     <execution>
+                        <id>andy-invoice-events</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <inputSpec>${project.basedir}/src/main/resources/kafka-api/andy-invoice.yaml</inputSpec>
+                            <generatorName>spring</generatorName>
+                            <modelPackage>de.kirchrath.andy.graph.dto.invoice</modelPackage>
+                            <generateApis>false</generateApis>
+                            <generateApiTests>false</generateApiTests>
+                            <generateApiDocumentation>false</generateApiDocumentation>
+                            <generateModelTests>false</generateModelTests>
+                            <generateModelDocumentation>false</generateModelDocumentation>
+                            <generateSupportingFiles>false</generateSupportingFiles>
+                            <modelsToGenerate>InvoiceDataDto,InvoiceEventDto,InvoiceSourceDto,InvoiceStatusDto,AuditDto,ElementOriginDto,LifeAreaDto,OriginSourceDto</modelsToGenerate>
+                            <configOptions>
+                                <useSpringBoot3>true</useSpringBoot3>
+                                <openApiNullable>false</openApiNullable>
+                                <hideGenerationTimestamp>true</hideGenerationTimestamp>
+                                <documentationProvider>none</documentationProvider>
+                                <annotationLibrary>none</annotationLibrary>
+                            </configOptions>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>andy-contract-events</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <inputSpec>${project.basedir}/src/main/resources/kafka-api/andy-contract.yaml</inputSpec>
+                            <generatorName>spring</generatorName>
+                            <modelPackage>de.kirchrath.andy.graph.dto.contract</modelPackage>
+                            <generateApis>false</generateApis>
+                            <generateApiTests>false</generateApiTests>
+                            <generateApiDocumentation>false</generateApiDocumentation>
+                            <generateModelTests>false</generateModelTests>
+                            <generateModelDocumentation>false</generateModelDocumentation>
+                            <generateSupportingFiles>false</generateSupportingFiles>
+                            <modelsToGenerate>ContractDataDto,ContractEventDto,ContractSourceDto,ContractStatusDto,AuditDto,ElementOriginDto,LifeAreaDto,OriginSourceDto</modelsToGenerate>
+                            <configOptions>
+                                <useSpringBoot3>true</useSpringBoot3>
+                                <openApiNullable>false</openApiNullable>
+                                <hideGenerationTimestamp>true</hideGenerationTimestamp>
+                                <documentationProvider>none</documentationProvider>
+                                <annotationLibrary>none</annotationLibrary>
+                            </configOptions>
+                        </configuration>
+                    </execution>
+                    <execution>
                         <id>andy-project-events</id>
                         <goals>
                             <goal>generate</goal>
