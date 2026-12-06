@@ -81,7 +81,8 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
    Typen, Pfade, Versionen oder Standardwerte. Bei jeder Unklarheit **nachfragen** und **konkrete Vorschläge zur
    Auswahl** vorlegen (mit kurzer Begründung bzw. Vor- und Nachteilen, ggf. einer Empfehlung). Optionen werden
    **immer anklickbar zur Auswahl** angeboten (z. B. über einen Auswahl-Dialog), nicht als Text, den der Benutzer
-   abtippen muss; freie Eingabe bleibt als zusätzliche Möglichkeit offen. Die Entscheidung
+   abtippen muss – **auch** bei der Frage, wie es weitergeht (nächster Schritt); freie Eingabe bleibt als zusätzliche
+   Möglichkeit offen. Die Entscheidung
    trifft der Mensch; erst danach umsetzen. Was nicht entschieden ist, wird als offen markiert (Aufgabe im
    [Backlog](#aufgaben-backlogmd)), nicht stillschweigend festgelegt.
 4. **Einfachheit vor Abstraktion.** Keine spekulativen Erweiterungspunkte, keine unnötigen Abhängigkeiten.
