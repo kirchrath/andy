@@ -1,10 +1,10 @@
 ---
 id: TASK-24
 title: 'V1 Schritt 1: Gerüst des Service andy'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:19Z'
-updated_date: '2026-12-06T14:54:08Z'
+updated_date: '2026-12-06T20:56:32Z'
 labels:
   - v1
 dependencies:
