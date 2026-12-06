@@ -1,9 +1,10 @@
 ---
 id: TASK-34
 title: Ort mandantenübergreifender Daten
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-06T14:54:01Z'
+updated_date: '2026-12-06T14:59:45Z'
 labels:
   - v1
   - klärung
@@ -18,3 +19,9 @@ Wo liegen Daten, die keinem Mandanten gehören: Register der Mandanten (für Fly
 
 Quelle: V1.md
 <!-- SECTION:DESCRIPTION:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Entschieden (siehe V1.md): globales Schema andy (db/migration/global) mit dem Register der Mandanten; Daten je Benutzer im Schema des Mandanten, Konto je Mandant getrennt verbunden; Benachrichtigungen im Mandantenschema, Abfrage über alle Mitgliedschaften.
+<!-- SECTION:FINAL_SUMMARY:END -->

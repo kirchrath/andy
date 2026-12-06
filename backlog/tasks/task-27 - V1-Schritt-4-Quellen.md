@@ -4,12 +4,12 @@ title: 'V1 Schritt 4: Quellen'
 status: To Do
 assignee: []
 created_date: '2026-12-06T14:49:21Z'
+updated_date: '2026-12-06T14:59:46Z'
 labels:
   - v1
 dependencies:
   - TASK-9
   - TASK-11
-  - TASK-13
   - TASK-26
 ordinal: 27000
 ---

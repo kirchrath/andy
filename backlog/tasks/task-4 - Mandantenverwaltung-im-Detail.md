@@ -4,6 +4,7 @@ title: Mandantenverwaltung im Detail
 status: To Do
 assignee: []
 created_date: '2026-12-06T14:26:20Z'
+updated_date: '2026-12-06T14:59:45Z'
 labels:
   - v1
   - klärung
@@ -18,3 +19,9 @@ Port, Pfad und Erreichbarkeit von `andy-admin` (nur intern?); Rückmeldung von `
 
 Quelle: V1.md
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Aus TASK-34: was mit den Daten eines Benutzers (Konten, Tokens, Benachrichtigungen im Mandantenschema) geschieht, wenn er den Mandanten verlässt oder sein Konto gelöscht wird; Tokens beim Anbieter widerrufen?
+<!-- SECTION:NOTES:END -->
