@@ -9,10 +9,10 @@
         pom.xml and version.
     -->
     <groupId>de.kirchrath.andy</groupId>
-    <artifactId>andy</artifactId>
+    <artifactId>andy-parent</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>pom</packaging>
-    <name>andy</name>
+    <name>andy-parent</name>
 
     <modules>
         <module>andy-platform</module>
@@ -26,5 +26,6 @@
         <module>andy-kafka</module>
         <module>andy-graph</module>
         <module>andy-local</module>
+        <module>andy</module>
     </modules>
 </project>

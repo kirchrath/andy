@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: andy
+    version: @project.version@
+
+server:
+  port: 7091
+  # Traefik terminates TLS and calls the service via http; its X-Forwarded-* headers give the original https URL.
+  forward-headers-strategy: framework

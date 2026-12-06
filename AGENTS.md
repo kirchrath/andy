@@ -283,7 +283,9 @@ Ports für Backends werden **ab 7080 fortlaufend** vergeben (7080 ist durch Keyc
 | `andy-kafka` | 7088 | `/api/andy-kafka` |
 | `andy-graph` | 7089 | `/api/andy-graph` |
 | `andy-local` (Gateway der lokalen Ausgabe) | 7090 | `/api/andy-<service>` (ein Port für alle Services) |
-| _nächstes Backend_ | 7090 | `/api/<backend-name>` |
+| `andy` (Version 1, siehe [V1.md](V1.md)) | 7091 | `/api/andy` |
+| `andy-admin` (Version 1, geplant) | 7092 | `/api/andy-admin` |
+| _nächstes Backend_ | 7093 | `/api/<backend-name>` |
 
 ## Betrieb
 
@@ -328,6 +330,7 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ├── desktop/         # Hülle der lokalen Ausgabe (Electron), startet andy-local
 ├── andy-local/      # Lokale Ausgabe: alle Services in einem Prozess, eingebettetes PostgreSQL, ein Port (7090)
 ├── andy-platform/   # Bibliothek (kein Service): Modus und Schnittstellen, die Server- und lokale Ausgabe gemeinsam haben
+├── andy/            # Version 1: ein Service (modularer Monolith) mit Mandanten, Port 7091 (im Aufbau, siehe V1.md)
 ├── <backend-name>/  # Weitere Backends nach demselben Muster
 ├── e2e/             # E2E-Tests (Playwright) mit eigener Test-Umgebung (Docker Compose)
 └── frontend/        # React-Frontend (Vite, npm, nginx-Image: Dockerfile, nginx/)
