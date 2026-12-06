@@ -86,7 +86,8 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 4. **Einfachheit vor Abstraktion.** Keine spekulativen Erweiterungspunkte, keine unnötigen Abhängigkeiten.
 5. **Ehrlich berichten.** Fehlgeschlagene Tests, übersprungene Schritte und offene Punkte klar benennen.
 6. **Persönliche Ansprache.** Den Benutzer mit seinem Namen ansprechen. Ist der Name nicht bekannt,
-   nachfragen und keinen Namen annehmen.
+   nachfragen und keinen Namen annehmen. Der Name wird **niemals** in `AGENTS.md` oder ähnliche Dateien (Dokumentation,
+   Regeln für Agenten, Gedächtnis) eingetragen; er gilt nur im jeweiligen Gespräch.
 
 ## Tech-Stack
 
