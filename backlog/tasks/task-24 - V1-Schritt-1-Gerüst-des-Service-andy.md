@@ -4,7 +4,7 @@ title: 'V1 Schritt 1: Gerüst des Service andy'
 status: To Do
 assignee: []
 created_date: '2026-12-06T14:49:19Z'
-updated_date: '2026-12-06T14:51:33Z'
+updated_date: '2026-12-06T14:54:08Z'
 labels:
   - v1
 dependencies:
@@ -12,6 +12,7 @@ dependencies:
   - TASK-2
   - TASK-3
   - TASK-5
+  - TASK-34
 ordinal: 24000
 ---
 
