@@ -1,7 +1,8 @@
 # Roadmap
 
-Reihenfolge, Stand und offene Punkte von Andy. Die Arbeitsregeln stehen in [AGENTS.md](AGENTS.md); hier steht nur, was
-wann beauftragt, umgesetzt oder noch offen ist. Neue Schritte und Ideen werden hier eingetragen.
+Reihenfolge und Stand von Andy. Die Arbeitsregeln stehen in [AGENTS.md](AGENTS.md); hier steht nur, was wann beauftragt
+und umgesetzt ist. **Neue offene Aufgaben kommen in das Backlog** (`backlog/`, siehe
+[AGENTS.md](AGENTS.md#aufgaben-backlogmd)); die offenen Punkte unten sind noch nicht dorthin übertragen (_TODO_).
 
 **Phase: Konzeption.** Keine Fachfunktionen implementieren, solange sie nicht ausdrücklich beauftragt sind.
 

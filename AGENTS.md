@@ -31,7 +31,7 @@ Spring AI, Veröffentlichung der Elemente auf Kafka, Liste der letzten Eingaben 
 `andy-mail` (E-Mail als zweite Quelle), `andy-kafka` (fremde Kafka-Cluster als Quelle), `andy-project` (Projekte), das
 Frontend (Layout, Anmeldung, Schnelleingabe, Projekte, Aufgaben, Notizen, Warnungen, Termine; weitere Bereiche als Platzhalter) und die E2E-Tests (`e2e/`).
 
-Reihenfolge, Stand und offene Punkte (Schritte 1–15, TODOs, Ideen): **[ROADMAP.md](ROADMAP.md)**. Keiner dieser Schritte ist
+Reihenfolge und Stand (Schritte 1–15): **[ROADMAP.md](ROADMAP.md)**; offene Aufgaben: **[Backlog](#aufgaben-backlogmd)** (`backlog/`). Keiner dieser Schritte ist
 ohne ausdrücklichen Auftrag umzusetzen; bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern
 Vorschläge zur Auswahl vorlegen (siehe Grundprinzip 3).
 
@@ -43,7 +43,8 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 
 | Datei | Inhalt |
 |---|---|
-| [ROADMAP.md](ROADMAP.md) | Schritte, Stand, offene Punkte und Ideen |
+| [ROADMAP.md](ROADMAP.md) | Reihenfolge, Stand und erledigte Schritte |
+| `backlog/` | Offene Aufgaben (Backlog.md, siehe [Aufgaben](#aufgaben-backlogmd)) |
 | [docs/java-conventions.md](docs/java-conventions.md) | Regeln für alle Java-Services (Pakete, Entities, Schichten, DTOs, Tests) |
 | [frontend/AGENTS.md](frontend/AGENTS.md) | Regeln für das Frontend (React, Stores, i18n, Tests) |
 | [e2e/AGENTS.md](e2e/AGENTS.md) | Regeln für die E2E-Tests |
@@ -309,7 +310,8 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ```
 .
 ├── AGENTS.md        # Diese Datei – Regeln für Agenten (weitere AGENTS.md in swarm/, frontend/, e2e/ und einigen Services)
-├── ROADMAP.md       # Schritte, Stand, offene Punkte und Ideen
+├── ROADMAP.md       # Reihenfolge, Stand und erledigte Schritte
+├── backlog/         # Offene Aufgaben (Backlog.md, eine Markdown-Datei je Aufgabe)
 ├── docs/            # java-conventions.md – Regeln für die Java-Services
 ├── README.md        # Projektbeschreibung für Menschen
 ├── LICENSE          # MIT-Lizenz
@@ -337,6 +339,24 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ```
 
 Bei neuen Top-Level-Verzeichnissen diese Übersicht aktualisieren.
+
+## Aufgaben (Backlog.md)
+
+Offene Aufgaben liegen **nur** in `backlog/`, verwaltet mit [Backlog.md](https://backlog.md) (npm-Paket `backlog.md`, CLI
+`backlog`, eingerichtet mit Version 1.57.4, Node 24). Je Aufgabe eine Markdown-Datei unter `backlog/tasks/`; die Dateien
+werden nur über die CLI angelegt und geändert, nicht von Hand.
+
+```bash
+backlog task list --plain                        # offene Aufgaben
+backlog task <id> --plain                        # Aufgabe lesen
+backlog task create "Titel" -d "Beschreibung"    # neue Aufgabe
+backlog task edit <id> -s "In Progress"          # Status: To Do, In Progress, Done
+```
+
+- Eine Aufgabe anlegen heißt **nicht**, sie umzusetzen: Umsetzung weiter nur mit ausdrücklichem Auftrag (Grundprinzip 3).
+- Aufgaben auf **Deutsch**; Verweise auf Entwürfe (z. B. `V1.md`) in der Beschreibung.
+- Die offenen Punkte in [ROADMAP.md](ROADMAP.md) und die _TODO_s der Entwürfe (`V1.md`, `TENANCY.md` …) sind noch **nicht**
+  ins Backlog übertragen (_TODO_).
 
 ## Entwicklungsablauf
 
@@ -441,6 +461,7 @@ soll er die Dokumentation entsprechend ergänzen – knapp und konkret. Jedes Th
 - **Gilt für alle Java-Services:** [docs/java-conventions.md](docs/java-conventions.md).
 - **Gilt nur für das Frontend, die E2E-Tests oder den Betrieb:** `frontend/AGENTS.md`, `e2e/AGENTS.md`, `swarm/AGENTS.md`.
 - **Gilt nur für einen Service** (Datenmodell, Besonderheiten): `<service>/AGENTS.md`; Zweck, Konfiguration und API in dessen `README.md`.
-- **Schritte, Stand, offene Punkte und Ideen:** [ROADMAP.md](ROADMAP.md).
+- **Reihenfolge, Stand und erledigte Schritte:** [ROADMAP.md](ROADMAP.md).
+- **Offene Aufgaben:** `backlog/` (Backlog.md, siehe [Aufgaben](#aufgaben-backlogmd)).
 
 Wird eine Datei verschoben oder umbenannt, die Verweise darauf (auch Anker wie `AGENTS.md#projekte`) im selben Commit anpassen.
