@@ -91,7 +91,7 @@ class InboundEventNotificationIntegrationTest {
         reset(chatModel);
         ChatModelTestConfig.stubOptions(chatModel);
         when(jwtDecoder.decode(TOKEN)).thenReturn(
-                Jwt.withTokenValue(TOKEN).header("alg", "none").subject("chandra").build());
+                Jwt.withTokenValue(TOKEN).header("alg", "none").subject("testperson").build());
         stompClient.setMessageConverter(new JacksonJsonMessageConverter());
     }
 

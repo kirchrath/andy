@@ -118,18 +118,18 @@ describe('AppLayout', () => {
     await renderApp(path);
 
     // then
-    expect(screen.getByRole('button', { name: 'Benutzermenü' })).toHaveTextContent('Chandra');
+    expect(screen.getByRole('button', { name: 'Benutzermenü' })).toHaveTextContent('Testperson');
   });
 
   it('that a user without first name should result into the user name in the user menu', async () => {
     // given
-    const auth = fakeAuth({ user: fakeUser({ preferred_username: 'chandra' }) });
+    const auth = fakeAuth({ user: fakeUser({ preferred_username: 'testperson' }) });
 
     // when
     await renderApp('/', { auth });
 
     // then
-    expect(screen.getByRole('button', { name: 'Benutzermenü' })).toHaveTextContent('chandra');
+    expect(screen.getByRole('button', { name: 'Benutzermenü' })).toHaveTextContent('testperson');
   });
 
   it('that a missing user should result into an empty name in the user menu', async () => {

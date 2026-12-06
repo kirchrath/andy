@@ -72,7 +72,7 @@ class NoteChangeNotificationIntegrationTest {
     @BeforeEach
     void setUp() {
         when(jwtDecoder.decode(TOKEN)).thenReturn(
-                Jwt.withTokenValue(TOKEN).header("alg", "none").subject("chandra").build());
+                Jwt.withTokenValue(TOKEN).header("alg", "none").subject("testperson").build());
         stompClient.setMessageConverter(new JacksonJsonMessageConverter());
     }
 

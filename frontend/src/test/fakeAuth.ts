@@ -2,7 +2,7 @@ import type { User } from 'oidc-client-ts';
 import type { AuthContextProps } from 'react-oidc-context';
 import { vi } from 'vitest';
 
-export function fakeUser(profile: Record<string, string> = { given_name: 'Chandra' }): User {
+export function fakeUser(profile: Record<string, string> = { given_name: 'Testperson' }): User {
   return { profile: { sub: 'user-id', ...profile } } as unknown as User;
 }
 
