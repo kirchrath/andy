@@ -2,7 +2,7 @@
 
 Reihenfolge und Stand von Andy. Die Arbeitsregeln stehen in [AGENTS.md](AGENTS.md); hier steht nur, was wann beauftragt
 und umgesetzt ist. **Neue offene Aufgaben kommen in das Backlog** (`backlog/`, siehe
-[AGENTS.md](AGENTS.md#aufgaben-backlogmd)); die offenen Punkte unten sind noch nicht dorthin übertragen (_TODO_).
+[AGENTS.md](AGENTS.md#aufgaben-backlogmd)); die früheren offenen Punkte stehen dort als TASK-17 bis TASK-23 (Label `v0`).
 
 **Phase: Konzeption.** Keine Fachfunktionen implementieren, solange sie nicht ausdrücklich beauftragt sind.
 
@@ -58,9 +58,8 @@ Noch offen (bitte hier eintragen, sobald entschieden):
       - 10a Bereich an Eingabe und allen Elementen, Weitergabe über Kafka, Anzeige und globaler Filter (erledigt)
       - 10b KI-Anbieter je Bereich (`app.ai.providers` + `app.ai.areas`, im Stack `personal`/`work`) (erledigt)
       - 10c Bereiche je Gerät ausblenden (Benutzermenü, nur im Browser gespeichert, kein Zugriffsschutz) (erledigt)
-      - _TODO_ Priorisierung/Benachrichtigungen je Bereich: zurückgestellt, bis es ein Konzept für Benachrichtigungen
-        gibt (Kanal: Browser-Push, E-Mail, Handy-App?).
-      - _TODO_ weitere Bereiche (z. B. Familie, Hochprivat, Beruflich-Vertraulich, Beruflich-Privat).
+      - Entfällt mit Version 1 (Lebensbereiche werden durch Mandanten ersetzt, siehe [V1.md](V1.md)): Priorisierung und
+        Benachrichtigungen je Bereich, weitere Bereiche.
   11. **Projekte** (erledigt, siehe [Projekte](AGENTS.md#projekte); Entscheidungen im Gespräch festgelegt, Umsetzung als **ein PR**):
       - **Projekt:** einfacher Sammler mit Name, optionaler Beschreibung, Status (`VORGESCHLAGEN`, `AKTIV`,
         `ARCHIVIERT`, `ABGELEHNT`) und genau einem Lebensbereich; keine Unterprojekte, **nie löschen** (nur
@@ -91,11 +90,11 @@ Noch offen (bitte hier eintragen, sobald entschieden):
       Die Liste zeigt Aufgaben der nächsten 365 Tage (Kommend), der letzten 365 Tage inkl. überfälliger
       (Vergangen) oder beides (Alle); sie hängen nicht am Paging der Termine. Die Filter für Bereich und Projekt
       gelten auch für Aufgaben. Eine Fälligkeit um 00:00 Uhr zeigt „fällig“ statt einer Uhrzeit.
-  13. _TODO_ **Ideen für später** (jeweils vor der Umsetzung klären und planen):
-      - 13a **Wissensdatenbank:** alles, was im System ist, wird einer Wissensdatenbank für eine KI bereitgestellt
+  13. **Ideen für später** (jeweils vor der Umsetzung klären und planen):
+      - 13a **Wissensdatenbank** (Backlog TASK-19): alles, was im System ist, wird einer Wissensdatenbank für eine KI bereitgestellt
         (Bereichsgrenzen beachten: Daten eines Bereichs gehen nur an den KI-Anbieter desselben Bereichs).
       - 13b **Externer Kafka als Eingangskanal** (erledigt als Schritt 14).
-      - 13c **Link in der Schnelleingabe:** besteht die Eingabe nur aus einem Link, wird die Seite gelesen und ihr Inhalt
+      - 13c **Link in der Schnelleingabe** (Backlog TASK-20): besteht die Eingabe nur aus einem Link, wird die Seite gelesen und ihr Inhalt
         analysiert.
       - 13d **Tags** (erledigt als Schritt 16): alle Elemente können Tags haben; `andy-core` ermittelt sie per KI (höchstens 5), im jeweiligen
         Element-Service sind sie erweiterbar.
@@ -119,7 +118,7 @@ Noch offen (bitte hier eintragen, sobald entschieden):
       (Browser-Benachrichtigung, solange Andy geöffnet ist; auch im Vordergrund). Ein gemeinsamer Schalter im Benutzermenü je
       Gerät, die Freigabe fragt der Browser per Klick ab. Details in
       [frontend/docs](frontend/docs/README.md#benachrichtigungen-warnungen-neue-aufgaben-termine). Web Push bei geschlossenem
-      Browser ist nicht umgesetzt (_TODO_, braucht Service Worker, Push-Dienst und Schlüssel auf dem Server).
+      Browser ist nicht umgesetzt (Backlog TASK-21).
   16. **Tags** (erledigt; Entscheidungen im Gespräch festgelegt): Aufgaben, Notizen, Termine und Warnungen haben Tags
       (siehe [Tags](AGENTS.md#tags)).
       - **Tag:** kurzer Text, kleingeschrieben, höchstens 30 Zeichen, ohne Beachtung der Schreibweise eindeutig, **je
@@ -136,7 +135,7 @@ Noch offen (bitte hier eintragen, sobald entschieden):
         `@Query`; der Tag-Filter nutzt die IDs aus der Tag-Tabelle.
       - **Frontend:** Tags in Listen und Details anzeigen, am Element hinzufügen und entfernen (Eingabe mit Vorschlägen),
         in allen vier Listen nach Tag filtern (Auswahl „Tag“ neben dem Projektfilter).
-      - Nicht umgesetzt: Filter per Klick auf ein Tag, Tag in der Schnelleingabe, Tags für Projekte, Tag-Filter im Kalender (_TODO_ bei Bedarf).
+      - Nicht umgesetzt: Filter per Klick auf ein Tag, Tag in der Schnelleingabe, Tags für Projekte, Tag-Filter im Kalender (Backlog TASK-22).
 
   17. **Graph** (Entscheidungen im Gespräch festgelegt; Idee 13e): Neuer Service **`andy-graph`** (Port 7089) und die Seite
       „Graph“ im Frontend.
@@ -154,20 +153,14 @@ Noch offen (bitte hier eintragen, sobald entschieden):
       - **Frontend:** Seite „Graph“ mit Cytoscape.js (Kraftlayout bis 5.000 Knoten, darüber ein statisches Layout), Steuerung
         für Knotenzahl, Arten, Projekt, Tag, Zeitraum und „auch erledigte/archivierte“; Klick auf einen Knoten zeigt eine
         Kurzinfo mit Link zu den Details bzw. „Nach diesem filtern“. Keine Live-Aktualisierung (Button „Aktualisieren“).
-      - Nicht umgesetzt: Bearbeiten im Graphen, Live-Aktualisierung, Pfad-/Nachbarschaftsabfragen (_TODO_ bei Bedarf).
+      - Nicht umgesetzt: Bearbeiten im Graphen, Live-Aktualisierung, Pfad-/Nachbarschaftsabfragen (Backlog TASK-23).
 
   Keiner dieser Schritte ist ohne ausdrücklichen Auftrag umzusetzen.
 
 **Version 1** (Mandanten, Quellen und Ziele je Benutzer, ein Service `andy`): Entscheidungen und offene Fragen in
 [V1.md](V1.md); nichts davon ist ohne Auftrag umzusetzen.
 
-Weitere offene Punkte (_TODO_, nicht ohne Auftrag umsetzen):
-
-- **Firefox meldet „Nicht sicher“** für `https://andy.internal`, obwohl das Root-Zertifikat importiert ist und die
-  Kette mit `openssl s_client` als `0 (ok)` geprüft wird. Ursache noch unklar.
-- **E-Mails stärker filtern:** Aus E-Mails entstehen sehr viele Notizen. Die Eingangs-Mails sollen sich gezielter filtern
-  lassen (z. B. nach Absender, Betreff oder Konto, auch ausschließen), bevor `andy-core` sie analysiert. Umfang und Ort des
-  Filters (`andy-mail`, `andy-core` oder Frontend-Einstellung) sind noch zu klären.
+Weitere offene Punkte stehen im Backlog: Firefox meldet „Nicht sicher“ (TASK-17), E-Mails stärker filtern (TASK-18).
 
 Bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschläge zur Auswahl vorlegen (siehe
 [Grundprinzip 3](AGENTS.md#grundprinzipien)).

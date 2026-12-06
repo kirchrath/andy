@@ -82,8 +82,8 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
    Auswahl** vorlegen (mit kurzer Begründung bzw. Vor- und Nachteilen, ggf. einer Empfehlung). Optionen werden
    **immer anklickbar zur Auswahl** angeboten (z. B. über einen Auswahl-Dialog), nicht als Text, den der Benutzer
    abtippen muss; freie Eingabe bleibt als zusätzliche Möglichkeit offen. Die Entscheidung
-   trifft der Mensch; erst danach umsetzen. Was nicht entschieden ist, wird als offen (_TODO_) markiert,
-   nicht stillschweigend festgelegt.
+   trifft der Mensch; erst danach umsetzen. Was nicht entschieden ist, wird als offen markiert (Aufgabe im
+   [Backlog](#aufgaben-backlogmd)), nicht stillschweigend festgelegt.
 4. **Einfachheit vor Abstraktion.** Keine spekulativen Erweiterungspunkte, keine unnötigen Abhängigkeiten.
 5. **Ehrlich berichten.** Fehlgeschlagene Tests, übersprungene Schritte und offene Punkte klar benennen.
 6. **Persönliche Ansprache.** Den Benutzer mit seinem Namen ansprechen. Ist der Name nicht bekannt,
@@ -355,8 +355,8 @@ backlog task edit <id> -s "In Progress"          # Status: To Do, In Progress, D
 
 - Eine Aufgabe anlegen heißt **nicht**, sie umzusetzen: Umsetzung weiter nur mit ausdrücklichem Auftrag (Grundprinzip 3).
 - Aufgaben auf **Deutsch**; Verweise auf Entwürfe (z. B. `V1.md`) in der Beschreibung.
-- Die offenen Punkte in [ROADMAP.md](ROADMAP.md) und die _TODO_s der Entwürfe (`V1.md`, `TENANCY.md` …) sind noch **nicht**
-  ins Backlog übertragen (_TODO_).
+- Labels: `v1` (Version 1) bzw. `v0` (Bestand), dazu `klärung` (offene Entscheidung) oder `idee`. Offene Punkte in Dokumenten
+  verweisen auf die Aufgabe (`TASK-<n>`) statt `_TODO_` zu tragen.
 
 ## Entwicklungsablauf
 
