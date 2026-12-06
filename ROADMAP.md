@@ -6,7 +6,10 @@ und umgesetzt ist. **Neue offene Aufgaben kommen in das Backlog** (`backlog/`, s
 
 **Phase: Konzeption.** Keine Fachfunktionen implementieren, solange sie nicht ausdrücklich beauftragt sind.
 
-Noch offen (bitte hier eintragen, sobald entschieden):
+**Version 1:** Reihenfolge der Umsetzung festgelegt, Schritte 1–10 als TASK-24 bis TASK-33 im Backlog (Details in
+[V1.md](V1.md#umsetzung)). Bisher ist nichts davon umgesetzt; jeder Schritt nur mit ausdrücklichem Auftrag.
+
+Version 0 (Bestand):
 
 - **Reihenfolge / erstes Feature:** **Verarbeitung in `andy-core`** mit der manuellen Eingabe als erster Quelle,
   in kleinen, einzeln beauftragten Schritten:
@@ -156,9 +159,6 @@ Noch offen (bitte hier eintragen, sobald entschieden):
       - Nicht umgesetzt: Bearbeiten im Graphen, Live-Aktualisierung, Pfad-/Nachbarschaftsabfragen (Backlog TASK-23).
 
   Keiner dieser Schritte ist ohne ausdrücklichen Auftrag umzusetzen.
-
-**Version 1** (Mandanten, Quellen und Ziele je Benutzer, ein Service `andy`): Entscheidungen und offene Fragen in
-[V1.md](V1.md); nichts davon ist ohne Auftrag umzusetzen.
 
 Weitere offene Punkte stehen im Backlog: Firefox meldet „Nicht sicher“ (TASK-17), E-Mails stärker filtern (TASK-18).
 

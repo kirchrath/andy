@@ -1,0 +1,20 @@
+---
+id: TASK-31
+title: 'V1 Schritt 8: Frontend auf andy umstellen'
+status: To Do
+assignee: []
+created_date: '2026-12-06T14:49:23Z'
+labels:
+  - v1
+dependencies:
+  - TASK-30
+ordinal: 31000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Das bestehende Frontend wird auf einmal auf `andy` umgestellt, wenn das Backend alle Bereiche von V0 kann: Header `X-Andy-Tenant`, Mandanten-Wechsler, neue Typen, Quellen und Ziele, Benachrichtigungen; Lebensbereiche entfallen.
+
+Quelle: V1.md (Reihenfolge der Umsetzung)
+<!-- SECTION:DESCRIPTION:END -->
