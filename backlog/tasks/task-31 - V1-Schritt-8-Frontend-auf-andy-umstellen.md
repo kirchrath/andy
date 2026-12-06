@@ -4,7 +4,7 @@ title: 'V1 Schritt 8: Frontend auf andy umstellen'
 status: To Do
 assignee: []
 created_date: '2026-12-06T14:49:23Z'
-updated_date: '2026-12-06T15:02:45Z'
+updated_date: '2026-12-06T20:28:05Z'
 labels:
   - v1
 dependencies:
@@ -24,4 +24,6 @@ Quelle: V1.md (Reihenfolge der Umsetzung)
 
 <!-- SECTION:NOTES:BEGIN -->
 Aus TASK-5: Alle Routen des Frontends wandern unter /t/<uuid>/…; Einstieg / leitet auf den zuletzt genutzten Mandanten weiter.
+
+Monitoring entfällt: das V1-Frontend bekommt keinen Monitoring-Eintrag (V0-Platzhalter /monitoring wird nicht übernommen).
 <!-- SECTION:NOTES:END -->
