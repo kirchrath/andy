@@ -52,6 +52,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | `<service>/README.md` | Zweck, Konfiguration, API und Betrieb des Services |
 | [TENANCY.md](TENANCY.md) | Entwurf zu Mandantenfähigkeit (Andy als Service für Dritte); **nur bei Fragen dazu lesen** |
 | [ASK.md](ASK.md) | Entwurf „Fragen an Andy“ (neuer Service `andy-ask`, KI beantwortet Fragen mit den vorhandenen Daten); **nur bei Fragen dazu lesen** |
+| [V1.md](V1.md) | Entwurf zu Version 1 (Mandanten als Gruppen, ein Service `andy` mit Ereignisbus, Quellen und Ziele je Benutzer); **nur bei Fragen dazu lesen** |
 | [LOCAL.md](LOCAL.md) | Entwurf zur lokalen Ausgabe (Andy als Desktop-Paket ohne Server); **nur bei Fragen dazu lesen** |
 
 ### Backends und ihr Zweck
@@ -311,6 +312,7 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ├── docs/            # java-conventions.md – Regeln für die Java-Services
 ├── README.md        # Projektbeschreibung für Menschen
 ├── LICENSE          # MIT-Lizenz
+├── V1.md            # Entwurf zu Version 1 (nur bei Fragen dazu lesen)
 ├── swarm/           # Docker-Stack-Dateien (infrastructure.yml, kafka.yml, <backend>.yml) und Configs/Skripte
 ├── andy-core/       # Erstes Backend: Event-Analyse (Spring Boot, Maven, Jib), Port 7081
 ├── andy-task/       # Aufgaben: verarbeitet Aufgaben-Events von andy-core, Port 7082
