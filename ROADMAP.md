@@ -157,6 +157,9 @@ Noch offen (bitte hier eintragen, sobald entschieden):
 
   Keiner dieser Schritte ist ohne ausdrücklichen Auftrag umzusetzen.
 
+**Version 1** (Mandanten, Quellen und Ziele je Benutzer, ein Service `andy`): Entscheidungen und offene Fragen in
+[V1.md](V1.md); nichts davon ist ohne Auftrag umzusetzen.
+
 Weitere offene Punkte (_TODO_, nicht ohne Auftrag umsetzen):
 
 - **Firefox meldet „Nicht sicher“** für `https://andy.internal`, obwohl das Root-Zertifikat importiert ist und die
