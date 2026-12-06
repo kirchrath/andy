@@ -19,8 +19,6 @@ Geplante Bereiche:
 - Termine & Kalender
 - Einkauf & Haushalt
 - Finanzen & Verträge
-- Monitoring: Heimnetz & Server, Smart Home & Energie, Gesundheit & Gewohnheiten sowie Andy selbst
-  (Logs, Metriken, Health-Checks)
 
 **Phase: Konzeption.** Das erste Feature ist festgelegt (siehe unten). Keine Fachfunktionen implementieren,
 solange sie nicht ausdrücklich beauftragt sind.
