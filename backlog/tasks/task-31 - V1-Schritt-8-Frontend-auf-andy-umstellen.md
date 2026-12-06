@@ -4,6 +4,7 @@ title: 'V1 Schritt 8: Frontend auf andy umstellen'
 status: To Do
 assignee: []
 created_date: '2026-12-06T14:49:23Z'
+updated_date: '2026-12-06T15:02:45Z'
 labels:
   - v1
 dependencies:
@@ -18,3 +19,9 @@ Das bestehende Frontend wird auf einmal auf `andy` umgestellt, wenn das Backend 
 
 Quelle: V1.md (Reihenfolge der Umsetzung)
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Aus TASK-5: Alle Routen des Frontends wandern unter /t/<uuid>/…; Einstieg / leitet auf den zuletzt genutzten Mandanten weiter.
+<!-- SECTION:NOTES:END -->
