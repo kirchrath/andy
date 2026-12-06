@@ -11,6 +11,18 @@ ablöst. **Im Aufbau** (Schritt 1, TASK-24); Version 0 läuft unverändert weite
   zu, und die Module hängen nicht im Kreis voneinander ab. `ModuleRulesTest` zeigt an Beispielklassen (`fixture`), dass die
   Regeln Verstöße finden.
 
+## Modul `platform`
+
+Aus `andy-platform` kopiert (ohne Secrets; `andy-platform` bleibt für Version 0 unverändert), Beschreibung siehe
+[andy-platform/README.md](../andy-platform/README.md):
+
+- `platform.api`: was alle Module nutzen: `EventPublisher` und `@EventHandler`.
+- `platform.config`: Modus (`andy.mode`, `server` oder `local`).
+- `platform.events`: Ereignisbus der Server-Ausgabe (Kafka), `platform.events.local`: Ereignisbus im Prozess.
+- `platform.security`: Authentifizierung (Keycloak-JWT bzw. Token der lokalen Ausgabe).
+
+Die Auto-Konfigurationen stehen wie bisher in `META-INF/spring/…AutoConfiguration.imports`.
+
 ## Betrieb
 
 - Port **7091**, Pfad in Produktion `/api/andy`; Image per Jib (`andy:<version>`, `andy:latest`).
