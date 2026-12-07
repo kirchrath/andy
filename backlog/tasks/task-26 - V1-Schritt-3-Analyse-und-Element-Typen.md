@@ -4,7 +4,7 @@ title: 'V1 Schritt 3: Analyse und Element-Typen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T16:34:03Z'
+updated_date: '2026-12-07T17:13:28Z'
 labels:
   - v1
 dependencies:
@@ -35,4 +35,6 @@ Entschieden für 3b: Teilschritte b1) Schlüssel, b2) KI-Einstellung je Mandant,
 Teilschritt b1) erledigt: TenantEncryption (AES-256-GCM, Datenschlüssel je Mandant im Register, Hauptschlüssel app.crypto.master-key).
 
 Teilschritt b2) erledigt: KI-Einstellung je Mandant im Modul analysis (nur Owner, API-Key verschlüsselt, Basis-URL-Prüfung im Server).
+
+Entschieden für 3b3: drei Commits (Eingaben, Weg nach task, Planer/Arbeiter mit KI), sourceId = ID der Eingabe (nicht eindeutig), keine Versionen, KI-Aufruf außerhalb der Transaktion, N=2; Details in V1.md „Analyse (Schritt 3b3)“.
 <!-- SECTION:NOTES:END -->
