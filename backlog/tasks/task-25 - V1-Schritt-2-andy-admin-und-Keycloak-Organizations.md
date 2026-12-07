@@ -4,7 +4,7 @@ title: 'V1 Schritt 2: andy-admin und Keycloak Organizations'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T07:08:38Z'
+updated_date: '2026-12-07T07:13:07Z'
 labels:
   - v1
 dependencies:
@@ -31,4 +31,6 @@ Aus Schritt 1c: andy veröffentlicht TenantStatusEventDto (READY, FAILED, DELETE
 Entschieden: Spring Kafka direkt (kein platform), Teilschritte a) bis h) Backend zuerst (V1.md, Vorgehen in Schritt 2), Frontend in admin-frontend/, Realm andy-admin.
 
 Teilschritt b) erledigt: Mandanten mit Zuständen und REST in andy-admin (andy-admin/AGENTS.md). Offen: Kann der Betreiber einen Löschantrag zurücknehmen (unlock aus DELETION_REQUESTED)? Bisher nur LOCKED -> ACTIVE.
+
+Entschieden: Der Betreiber nimmt einen Löschantrag per unlock zurück (DELETION_REQUESTED -> ACTIVE, deleteAfter entfällt).
 <!-- SECTION:NOTES:END -->

@@ -84,9 +84,10 @@ public class TenantDomainService {
                 tenant -> tenant.withStatus(TenantStatus.LOCKED));
     }
 
+    /** Also withdraws a requested deletion; only the operator can do that. */
     public TenantDto unlockTenant(UUID id) {
-        return transition(id, "be unlocked", Set.of(TenantStatus.LOCKED),
-                tenant -> tenant.withStatus(TenantStatus.ACTIVE));
+        return transition(id, "be unlocked", Set.of(TenantStatus.LOCKED, TenantStatus.DELETION_REQUESTED),
+                tenant -> tenant.toBuilder().status(TenantStatus.ACTIVE).deleteAfter(null).build());
     }
 
     /** The tenant is locked at once and deleted after the delay, unless the operator deletes it earlier. */

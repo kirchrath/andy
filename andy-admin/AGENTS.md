@@ -24,7 +24,7 @@ Datenmodell und Besonderheiten von `andy-admin`. Zweck, Konfiguration und API: [
 | Rückmeldung „bereit“ / „fehlgeschlagen“ von `andy` (Teilschritt c) | `PROVISIONING` | `ACTIVE` / `FAILED` |
 | `retry` | `FAILED` | `PROVISIONING` |
 | `lock` | `ACTIVE` | `LOCKED` |
-| `unlock` | `LOCKED` | `ACTIVE` |
+| `unlock` (nimmt auch einen Löschantrag zurück, `deleteAfter` entfällt) | `LOCKED`, `DELETION_REQUESTED` | `ACTIVE` |
 | `request-deletion` (setzt `deleteAfter`) | `ACTIVE`, `LOCKED`, `FAILED` | `DELETION_REQUESTED` |
 | `delete-now`, später auch Ablauf der Frist (Teilschritt h) | `DELETION_REQUESTED` | `DELETING` |
 | Rückmeldung „gelöscht“ von `andy` (Teilschritt c) | `DELETING` | `DELETED` (bleibt als Protokoll) |

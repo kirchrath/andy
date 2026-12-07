@@ -221,7 +221,7 @@ class TenantControllerTest {
         "lock, PROVISIONING",
         "lock, LOCKED",
         "unlock, ACTIVE",
-        "unlock, DELETION_REQUESTED",
+        "unlock, DELETING",
         "request-deletion, PROVISIONING",
         "request-deletion, DELETION_REQUESTED",
         "delete-now, ACTIVE",
@@ -255,6 +255,21 @@ class TenantControllerTest {
         var deleteAfter = OffsetDateTime.parse(
                 JsonPath.<String>read(result.getResponse().getContentAsString(), "$.data.deleteAfter"));
         assertThat(deleteAfter).isBetween(before.plus(Duration.ofDays(30)), OffsetDateTime.now().plus(Duration.ofDays(30)));
+    }
+
+    @Test
+    void thatUnlockingARequestedDeletionShouldResultIntoAnActiveTenantWithoutDeadline() throws Exception {
+        // given
+        var tenant = tenantRepository.save(save("Club", TenantStatus.DELETION_REQUESTED)
+                .withDeleteAfter(OffsetDateTime.now().plusDays(30)));
+
+        // when / then
+        mockMvc.perform(post("/tenants/{id}/unlock", tenant.id()).with(operator()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.data.deleteAfter").doesNotExist());
+        assertThat(tenantRepository.findById(tenant.id())).get()
+                .satisfies(unlocked -> assertThat(unlocked.deleteAfter()).isNull());
     }
 
     @Test
