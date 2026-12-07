@@ -31,7 +31,7 @@ class AnalysisElementPublisherTest {
     void thatTheSamePositionOfTheSameInputShouldResultIntoTheSameTaskIdAndOtherPositionsIntoOtherOnes() {
         // given
         var inputId = UUID.randomUUID();
-        var task = new ExtractedTaskDto(" Buy milk ", "2 l", null, AnalysisTaskPriorityDto.HIGH);
+        var task = new ExtractedTaskDto(" Buy milk ", "2 l", null, AnalysisTaskPriorityDto.HIGH, null);
 
         // when
         publisher.publishTask(inputId, 0, task);
@@ -58,7 +58,7 @@ class AnalysisElementPublisherTest {
 
         // when
         publisher.publishAppointment(inputId, 0, appointment);
-        publisher.publishTask(inputId, 0, new ExtractedTaskDto("Task", null, null, AnalysisTaskPriorityDto.LOW));
+        publisher.publishTask(inputId, 0, new ExtractedTaskDto("Task", null, null, AnalysisTaskPriorityDto.LOW, null));
 
         // then
         var events = ArgumentCaptor.forClass(Object.class);

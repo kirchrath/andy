@@ -140,6 +140,10 @@ Aufgaben des Mandanten (Entscheidungen in [V1.md](../V1.md), „Aufgaben in `and
 - **REST** unter **`/t/{tenantId}/tasks`**: Liste (seitenweise, fällige zuerst, ohne Fälligkeit zuletzt; `?status=`),
   `/due?from=&to=` (fällig in `[from, to)`, eine Seite), Details, `PUT` mit `version` (`409` bei Konflikt; zählt als
   Bearbeitung), `POST …/complete` und `…/reopen` (wiederholt ohne Änderung).
+- **Tags (3f):** Tabelle `task_tag` (`TaskTags`, `@Transient`-Liste `tags` an der Aufgabe; Regeln in `platform.api.TagNames`:
+  klein, ohne `#`, einfache Leerzeichen, höchstens 30 Zeichen, ohne Duplikate, höchstens 20 je Aufgabe). `tags` stehen in den
+  Daten, im Event, in den Listen und im `PUT` (ohne `tags` entfallen alle; zählt als Bearbeitung); Filter `?tag=` und
+  `GET …/tasks/tags` (alle benutzten Tags, sortiert). Aus der Analyse kommen bis zu 10 Tags (`AnalysisTaskEventDto.tags`).
 - **Nach jeder Änderung** (nach dem Commit): `TaskEventDto(id, audit, data)` auf **`andy_task_task`**
   (`app.kafka.topics.task`, Key = ID; Event-Records im Paket `task.api`) und das Signal `TaskChangedDto(id)` an
   `/topic/tenants/{tenantId}/tasks` (`app.websocket.paths.tasks`).

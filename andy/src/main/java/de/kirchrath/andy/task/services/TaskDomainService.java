@@ -1,12 +1,17 @@
 package de.kirchrath.andy.task.services;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jdbc.core.JdbcAggregateTemplate;
+import org.springframework.data.relational.core.query.Criteria;
+import org.springframework.data.relational.core.query.Query;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,34 +41,56 @@ public class TaskDomainService {
     private static final int SINGLE_PAGE = 1;
 
     private final TaskRepository taskRepository;
+    private final TaskTags taskTags;
+    private final JdbcAggregateTemplate aggregateTemplate;
     private final TaskConverter taskConverter;
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
 
-    public TaskDomainService(TaskRepository taskRepository, TaskConverter taskConverter, TimeProvider timeProvider,
-            ApplicationEventPublisher eventPublisher) {
+    public TaskDomainService(TaskRepository taskRepository, TaskTags taskTags, JdbcAggregateTemplate aggregateTemplate,
+            TaskConverter taskConverter, TimeProvider timeProvider, ApplicationEventPublisher eventPublisher) {
         this.taskRepository = taskRepository;
+        this.taskTags = taskTags;
+        this.aggregateTemplate = aggregateTemplate;
         this.taskConverter = taskConverter;
         this.timeProvider = timeProvider;
         this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
-    public TaskListDto listTasks(TaskStatusDto status, Pageable pageable) {
+    public TaskListDto listTasks(TaskStatusDto status, String tag, Pageable pageable) {
         var pageRequest = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER);
-        var tasks = status == null
-                ? taskRepository.findAll(pageRequest)
-                : taskRepository.findByStatus(taskConverter.toEntity(status), pageRequest);
-        var items = tasks.getContent().stream().map(taskConverter::toListItemDto).toList();
+        Page<Task> tasks;
+        if (tag == null) {
+            tasks = status == null
+                    ? taskRepository.findAll(pageRequest)
+                    : taskRepository.findByStatus(taskConverter.toEntity(status), pageRequest);
+        } else {
+            var ids = taskTags.idsOf(tag);
+            if (ids.isEmpty()) {
+                return new TaskListDto(List.of(), 0, 0);
+            }
+            var criteria = Criteria.where("id").in(ids);
+            if (status != null) {
+                criteria = criteria.and("status").is(taskConverter.toEntity(status));
+            }
+            tasks = aggregateTemplate.findAll(Query.query(criteria), Task.class, pageRequest);
+        }
+        var items = taskTags.load(tasks.getContent()).stream().map(taskConverter::toListItemDto).toList();
         return new TaskListDto(items, tasks.getTotalPages(), tasks.getTotalElements());
+    }
+
+    /** The tags of all tasks, sorted, as suggestions for the tags of a task. */
+    @Transactional(readOnly = true)
+    public List<String> listTags() {
+        return taskTags.all();
     }
 
     /** The tasks (open and done) that are due in [from, to), e.g. for the calendar; the earliest first, in one page. */
     @Transactional(readOnly = true)
     public TaskListDto listTasksDueInRange(OffsetDateTime from, OffsetDateTime to) {
-        var items = taskRepository.findByDueDateGreaterThanEqualAndDueDateLessThan(from, to, DUE_ORDER).stream()
-                .map(taskConverter::toListItemDto)
-                .toList();
+        var found = taskRepository.findByDueDateGreaterThanEqualAndDueDateLessThan(from, to, DUE_ORDER);
+        var items = taskTags.load(found).stream().map(taskConverter::toListItemDto).toList();
         return new TaskListDto(items, SINGLE_PAGE, items.size());
     }
 
@@ -72,7 +99,7 @@ public class TaskDomainService {
         if (taskRepository.existsById(event.id())) {
             return;
         }
-        save(taskConverter.toNewTask(event));
+        save(taskConverter.toNewTask(event), event.tags());
     }
 
     @Transactional(readOnly = true)
@@ -85,7 +112,7 @@ public class TaskDomainService {
         if (!task.version().equals(update.version())) {
             throw new TaskVersionConflictException(id, update.version(), task.version());
         }
-        return save(taskConverter.applyUpdate(task, update));
+        return save(taskConverter.applyUpdate(task, update), update.tags());
     }
 
     public TaskDto completeTask(UUID id) {
@@ -105,11 +132,15 @@ public class TaskDomainService {
     }
 
     private Task findTask(UUID id) {
-        return taskRepository.findById(id).orElseThrow(() -> new TaskNotFoundException(id));
+        return taskTags.load(taskRepository.findById(id).orElseThrow(() -> new TaskNotFoundException(id)));
     }
 
     private TaskDto save(Task task) {
-        var saved = taskRepository.save(task);
+        return save(task, task.tags());
+    }
+
+    private TaskDto save(Task task, List<String> tags) {
+        var saved = taskTags.replace(taskRepository.save(task), tags);
         eventPublisher.publishEvent(new TaskChangedEvent(taskConverter.toEventDto(saved)));
         return taskConverter.toDto(saved);
     }

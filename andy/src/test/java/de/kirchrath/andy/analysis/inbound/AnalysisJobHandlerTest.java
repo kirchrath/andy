@@ -57,8 +57,8 @@ class AnalysisJobHandlerTest {
     @Test
     void thatTheTasksOfTheAnswerShouldBePublishedByPositionAndTheInputCompleted() {
         // given
-        var first = new ExtractedTaskDto("One", null, null, AnalysisTaskPriorityDto.LOW);
-        var second = new ExtractedTaskDto("Two", null, null, AnalysisTaskPriorityDto.HIGH);
+        var first = new ExtractedTaskDto("One", null, null, AnalysisTaskPriorityDto.LOW, null);
+        var second = new ExtractedTaskDto("Two", null, null, AnalysisTaskPriorityDto.HIGH, null);
         when(timeProvider.now()).thenReturn(NOW);
         when(applicationService.begin(id)).thenReturn(request);
         var appointment = new ExtractedAppointmentDto("Dentist", NOW, null, false, null, null);
@@ -96,7 +96,7 @@ class AnalysisJobHandlerTest {
     @Test
     void thatAFailingAppointmentAnalysisShouldResultIntoAFailedAttemptAfterTheTasksWerePublished() {
         // given
-        var task = new ExtractedTaskDto("One", null, null, AnalysisTaskPriorityDto.LOW);
+        var task = new ExtractedTaskDto("One", null, null, AnalysisTaskPriorityDto.LOW, null);
         when(timeProvider.now()).thenReturn(NOW);
         when(applicationService.begin(id)).thenReturn(request);
         when(extractor.extractTasks(request, NOW)).thenReturn(List.of(task));

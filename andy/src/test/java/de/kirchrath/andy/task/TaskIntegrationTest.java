@@ -71,6 +71,12 @@ class TaskIntegrationTest {
     @Autowired
     private TaskRepository taskRepository;
 
+    @Autowired
+    private de.kirchrath.andy.task.services.TaskTags taskTags;
+
+    @Autowired
+    private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+
     @MockitoBean
     private EventPublisher eventPublisher;
 
@@ -316,6 +322,74 @@ class TaskIntegrationTest {
                         .header("X-Forwarded-Host", "andy.internal")
                         .header("X-Forwarded-Port", "443"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void thatTagsOfAnUpdateShouldBeNormalizedStoredReturnedAndPublished() throws Exception {
+        // given
+        var task = save(task("Fix NAS").build());
+
+        // when
+        mockMvc.perform(member(put("/t/{tenantId}/tasks/{id}", tenantId, task.id()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "Fix NAS", "priority": "HIGH", "tags": [" Work ", "#nas", "work", " "],
+                                 "version": 0}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.tags[0]").value("nas"))
+                .andExpect(jsonPath("$.data.tags[1]").value("work"))
+                .andExpect(jsonPath("$.data.tags.length()").value(2));
+
+        // then
+        var event = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher).publish(eq(TOPIC), eq(task.id()), event.capture());
+        assertThat(((TaskEventDto) event.getValue()).data().tags()).containsExactly("nas", "work");
+        mockMvc.perform(member(get("/t/{tenantId}/tasks/{id}", tenantId, task.id())))
+                .andExpect(jsonPath("$.data.tags.length()").value(2));
+        mockMvc.perform(member(put("/t/{tenantId}/tasks/{id}", tenantId, task.id()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "Fix NAS", "priority": "HIGH", "version": 1}"""))
+                .andExpect(jsonPath("$.data.tags.length()").value(0));
+    }
+
+    @Test
+    void thatListingByTagShouldResultIntoOnlyTheTasksWithTheTagAndTheTagsOfAllTasksShouldBeListed() throws Exception {
+        // given
+        var nas = save(task("NAS").build());
+        var doneNas = save(task("Done NAS").status(TaskStatus.DONE).completedDate(DAY).build());
+        var other = save(task("Other").build());
+        context.runInTenant(tenantId, () -> {
+            tagsOf(nas, "nas", "work");
+            tagsOf(doneNas, "nas");
+            tagsOf(other, "home");
+        });
+
+        // when / then
+        mockMvc.perform(member(get("/t/{tenantId}/tasks", tenantId)).param("tag", " #NAS "))
+                .andExpect(jsonPath("$.totalCount").value(2))
+                .andExpect(jsonPath("$.items[0].tags").isArray());
+        mockMvc.perform(member(get("/t/{tenantId}/tasks", tenantId)).param("tag", "nas").param("status", "DONE"))
+                .andExpect(jsonPath("$.totalCount").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(doneNas.id().toString()));
+        mockMvc.perform(member(get("/t/{tenantId}/tasks", tenantId)).param("tag", "unknown"))
+                .andExpect(jsonPath("$.totalCount").value(0))
+                .andExpect(jsonPath("$.items.length()").value(0));
+        mockMvc.perform(member(get("/t/{tenantId}/tasks", tenantId)).param("tag", " "))
+                .andExpect(jsonPath("$.totalCount").value(0));
+        mockMvc.perform(member(get("/t/{tenantId}/tasks/tags", tenantId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").value("home"))
+                .andExpect(jsonPath("$[1]").value("nas"))
+                .andExpect(jsonPath("$[2]").value("work"))
+                .andExpect(jsonPath("$.length()").value(3));
+        mockMvc.perform(member(get("/t/{tenantId}/tasks/due", tenantId)
+                        .param("from", DAY.toString()).param("to", DAY.plusDays(1).toString())))
+                .andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    private void tagsOf(Task task, String... tags) {
+        transactionTemplate.executeWithoutResult(status -> taskTags.replace(task, List.of(tags)));
     }
 
     private Task.TaskBuilder task(String title) {

@@ -1,6 +1,7 @@
 package de.kirchrath.andy.task.services;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
@@ -21,8 +22,12 @@ public class TaskApplicationService {
         this.taskDomainService = taskDomainService;
     }
 
-    public TaskListDto listTasks(TaskStatusDto status, Pageable pageable) {
-        return taskDomainService.listTasks(status, pageable);
+    public TaskListDto listTasks(TaskStatusDto status, String tag, Pageable pageable) {
+        return taskDomainService.listTasks(status, tag, pageable);
+    }
+
+    public List<String> listTags() {
+        return taskDomainService.listTags();
     }
 
     public TaskListDto listTasksDueInRange(OffsetDateTime from, OffsetDateTime to) {

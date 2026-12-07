@@ -13,6 +13,7 @@ import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.api.TagNames;
 
 /**
  * Publishes the elements found in an input. The id of an element derives from the input, its type and its position, so an
@@ -20,6 +21,9 @@ import de.kirchrath.andy.platform.api.EventPublisher;
  */
 @Component
 public class AnalysisElementPublisher {
+
+    /** How many tags the AI may give an element. */
+    private static final int MAX_TAGS = 10;
 
     private final EventPublisher eventPublisher;
     private final AnalysisTopicProperties topics;
@@ -32,7 +36,7 @@ public class AnalysisElementPublisher {
     public void publishTask(UUID inputId, int position, ExtractedTaskDto task) {
         var id = idOf(inputId, "task", position);
         eventPublisher.publish(topics.analysisTask(), id, new AnalysisTaskEventDto(id, inputId, task.title().strip(),
-                task.description(), task.dueDate(), task.priority()));
+                task.description(), task.dueDate(), task.priority(), TagNames.normalize(task.tags(), MAX_TAGS)));
     }
 
     public void publishAppointment(UUID inputId, int position, ExtractedAppointmentDto appointment) {

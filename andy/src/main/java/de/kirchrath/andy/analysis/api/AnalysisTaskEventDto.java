@@ -1,6 +1,7 @@
 package de.kirchrath.andy.analysis.api;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -15,5 +16,6 @@ public record AnalysisTaskEventDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String title,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) String description,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) OffsetDateTime dueDate,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) AnalysisTaskPriorityDto priority) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) AnalysisTaskPriorityDto priority,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) List<String> tags) {
 }

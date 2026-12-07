@@ -75,8 +75,8 @@ class AnalysisJobIntegrationTest {
                         null, null)));
         when(extractor.extractNotes(any(), any())).thenReturn(List.of(new ExtractedNoteDto("Trip", "Ideas")));
         when(extractor.extractTasks(any(), any())).thenReturn(List.of(
-                new ExtractedTaskDto("Buy milk", null, null, AnalysisTaskPriorityDto.NORMAL),
-                new ExtractedTaskDto("Call Anna", "about the trip", null, AnalysisTaskPriorityDto.HIGH)));
+                new ExtractedTaskDto("Buy milk", null, null, AnalysisTaskPriorityDto.NORMAL, null),
+                new ExtractedTaskDto("Call Anna", "about the trip", null, AnalysisTaskPriorityDto.HIGH, null)));
         var id = UUID.randomUUID();
         context.callInTenant(tenantId, () -> {
             jdbcClient.sql("""

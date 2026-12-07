@@ -48,6 +48,12 @@ class AnalysisTaskEventHandlerIntegrationTest {
     @Autowired
     private TaskRepository taskRepository;
 
+    @Autowired
+    private de.kirchrath.andy.task.services.TaskTags taskTags;
+
+    @Autowired
+    private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+
     private UUID tenantId;
 
     @BeforeEach
@@ -63,7 +69,7 @@ class AnalysisTaskEventHandlerIntegrationTest {
         var inputId = UUID.randomUUID();
         var json = """
                 {"id": "%s", "inputId": "%s", "title": "Buy milk", "description": "Two litres",
-                 "dueDate": "2026-12-08T10:00:00Z", "priority": "HIGH"}""".formatted(id, inputId);
+                 "dueDate": "2026-12-08T10:00:00Z", "priority": "HIGH", "tags": ["Home", "#home", "Family"]}""".formatted(id, inputId);
         var other = """
                 {"id": "%s", "inputId": "%s", "title": "Other", "priority": "LOW"}""".formatted(UUID.randomUUID(), inputId);
 
@@ -79,8 +85,13 @@ class AnalysisTaskEventHandlerIntegrationTest {
                 Task::status, Task::edited)
                 .containsExactly(TaskSource.MANUAL, inputId, "Buy milk", "Two litres", TaskPriority.HIGH,
                         TaskStatus.OPEN, false);
+        assertThat(context.callInTenant(tenantId, () -> tagsOf(task))).containsExactly("family", "home");
         assertThat(task.dueDate()).isEqualTo("2026-12-08T10:00:00Z");
         assertThat(count()).isEqualTo(2);
+    }
+
+    private java.util.List<String> tagsOf(Task task) {
+        return transactionTemplate.execute(status -> taskTags.load(task).tags());
     }
 
     private long count() {

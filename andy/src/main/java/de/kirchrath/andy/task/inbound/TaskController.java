@@ -1,6 +1,7 @@
 package de.kirchrath.andy.task.inbound;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
@@ -58,8 +59,20 @@ public class TaskController {
                 @ApiResponse(responseCode = "404", content = @Content)
             })
     public TaskListDto listTasks(@PathVariable UUID tenantId, @RequestParam(required = false) TaskStatusDto status,
-            @Parameter(hidden = true) Pageable pageable) {
-        return taskApplicationService.listTasks(status, pageable);
+            @RequestParam(required = false) String tag, @Parameter(hidden = true) Pageable pageable) {
+        return taskApplicationService.listTasks(status, tag, pageable);
+    }
+
+    @GetMapping(path = "/tags", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "listTaskTags",
+            responses = {
+                @ApiResponse(responseCode = "200"),
+                @ApiResponse(responseCode = "401", content = @Content),
+                @ApiResponse(responseCode = "404", content = @Content)
+            })
+    public List<String> listTaskTags(@PathVariable UUID tenantId) {
+        return taskApplicationService.listTags();
     }
 
     @GetMapping(path = "/due", produces = MediaType.APPLICATION_JSON_VALUE)
