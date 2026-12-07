@@ -8,6 +8,11 @@ spring:
     url:
     username:
     password:
+  flyway:
+    # The global schema with the register of the tenants; the schemas of the tenants are migrated by andy itself.
+    schemas: andy
+    default-schema: andy
+    locations: classpath:db/migration/global
   kafka:
     bootstrap-servers:
     security:
@@ -54,5 +59,9 @@ server:
 app:
   cors:
     allowed-origins:
+  tenant:
+    migration-location: classpath:db/migration/tenant
   kafka:
     password:
+    topics:
+      tenant-status: andy_tenant_status

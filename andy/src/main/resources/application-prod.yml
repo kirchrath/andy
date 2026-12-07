@@ -2,7 +2,7 @@ spring:
   config:
     import: optional:configtree:/run/secrets/
   datasource:
-    url: jdbc:postgresql://postgres:5432/andy
+    url: jdbc:postgresql://postgres:5432/andy?currentSchema=andy
     username: andy
   kafka:
     bootstrap-servers: kafka:9094

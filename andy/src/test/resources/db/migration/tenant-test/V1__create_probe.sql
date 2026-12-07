@@ -1,0 +1,1 @@
+CREATE TABLE probe (id UUID PRIMARY KEY);

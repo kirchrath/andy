@@ -1,0 +1,35 @@
+package de.kirchrath.andy.tenant.services;
+
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+
+@Service
+public class TenantApplicationService {
+
+    private final TenantDomainService domainService;
+
+    public TenantApplicationService(TenantDomainService domainService) {
+        this.domainService = domainService;
+    }
+
+    public void create(UUID id, String name) {
+        domainService.create(id, name);
+    }
+
+    public void migrateActive() {
+        domainService.migrateActive();
+    }
+
+    public void lock(UUID id) {
+        domainService.lock(id);
+    }
+
+    public void unlock(UUID id) {
+        domainService.unlock(id);
+    }
+
+    public void delete(UUID id) {
+        domainService.delete(id);
+    }
+}

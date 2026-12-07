@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:7432/andy
+    url: jdbc:postgresql://localhost:7432/andy?currentSchema=andy
     username: andy
   kafka:
     bootstrap-servers: localhost:7094
