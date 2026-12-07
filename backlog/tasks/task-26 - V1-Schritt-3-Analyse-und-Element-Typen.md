@@ -4,7 +4,7 @@ title: 'V1 Schritt 3: Analyse und Element-Typen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T17:13:28Z'
+updated_date: '2026-12-07T17:41:21Z'
 labels:
   - v1
 dependencies:
@@ -37,4 +37,6 @@ Teilschritt b1) erledigt: TenantEncryption (AES-256-GCM, Datenschlüssel je Mand
 Teilschritt b2) erledigt: KI-Einstellung je Mandant im Modul analysis (nur Owner, API-Key verschlüsselt, Basis-URL-Prüfung im Server).
 
 Entschieden für 3b3: drei Commits (Eingaben, Weg nach task, Planer/Arbeiter mit KI), sourceId = ID der Eingabe (nicht eindeutig), keine Versionen, KI-Aufruf außerhalb der Transaktion, N=2; Details in V1.md „Analyse (Schritt 3b3)“.
+
+3b3 erledigt: Eingaben (REST, Push, Retry), Weg zur Aufgabe per Event andy_analysis_task, Planer und Arbeiter mit KI (Lease, Backoff, Wiederholung). Entschieden für 3c: verschoben hinter d) und e); Tabelle element_type_setting mit Zeile nur bei Abweichung, alle aus = Planer überspringt, nur Owner (V1.md „Typen aktivierbar (Schritt 3c)“). Nächster Teilschritt: d) Termin.
 <!-- SECTION:NOTES:END -->
