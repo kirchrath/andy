@@ -16,6 +16,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.config.AndyPlatformAutoConfiguration;
 
 @Testcontainers
 class LocalEventBusAutoConfigurationTest {
@@ -31,6 +32,7 @@ class LocalEventBusAutoConfigurationTest {
                         JdbcTemplateAutoConfiguration.class,
                         JdbcClientAutoConfiguration.class,
                         JacksonAutoConfiguration.class,
+                        AndyPlatformAutoConfiguration.class,
                         LocalEventBusAutoConfiguration.class))
                 .withPropertyValues(extra);
     }

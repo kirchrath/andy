@@ -19,28 +19,44 @@ ablöst. **Im Aufbau** (Schritt 1, TASK-24); Version 0 läuft unverändert weite
 Aus `andy-platform` kopiert (ohne Secrets; `andy-platform` bleibt für Version 0 unverändert), Beschreibung siehe
 [andy-platform/README.md](../andy-platform/README.md):
 
-- `platform.api`: was alle Module nutzen: `EventPublisher`, `@EventHandler`, `TimeProvider`, `UuidProvider` und
-  `EntityWithId`.
+- `platform.api`: was alle Module nutzen: `EventPublisher`, `@EventHandler`, `TimeProvider`, `UuidProvider`,
+  `EntityWithId` sowie `TenantContext`, `TenantRole`, `ActiveTenants` und `NoTenantContextException`.
 - `platform.config`: Modus (`andy.mode`, `server` oder `local`), `JdbcConfig` (Auditing mit dem `TimeProvider`) und
   `EntityIdCallback` (ID vor dem ersten Speichern).
 - `platform.events`: Ereignisbus der Server-Ausgabe (Kafka), `platform.events.local`: Ereignisbus im Prozess.
 - `platform.security`: Authentifizierung (Keycloak-JWT bzw. Token der lokalen Ausgabe).
+- `platform.tenancy`: Mandant je Anfrage und Schema je Verbindung (siehe unten).
 
 Die Auto-Konfigurationen stehen wie bisher in `META-INF/spring/…AutoConfiguration.imports`. Testkonfigurationen mit
 `@EnableAutoConfiguration` tragen `@TestComponent` bzw. `@TestConfiguration`, sonst nimmt der Komponenten-Scan von `Application`
 sie mit auf und übernimmt ihre Ausschlüsse.
 
+## Mandantenkontext
+
+- **Ohne Mandant keine Daten:** `TenantContext` hält je Thread den Mandanten. `TenantSchemaDataSource` (um jede `DataSource`
+  gelegt) setzt bei jeder Verbindung `SET search_path` auf dessen Schema `t_<uuid ohne Bindestriche>`; ohne Kontext gibt es
+  keine Verbindung (`NoTenantContextException`). Den Kontext **„global“** (Schema `andy`, `andy.tenancy.global-schema`)
+  setzen nur das Modul `tenant` (Register, Migrationen) und `platform` (lokaler Ereignisbus); der `ArchitectureTest` prüft das.
+- **REST:** Jede Anfrage mit Daten geht an **`/t/{tenantId}/…`**. `TenantFilter` (direkt nach den Security-Filtern) prüft die
+  Mitgliedschaft (`TenantMemberships`: Server aus dem Claim `andy_tenants: [{id, role}]` mit `OWNER`/`MEMBER`,
+  `andy.tenancy.claim`; lokal ist der eine Benutzer Owner aller Mandanten) und bei jeder Anfrage im Register, ob der Mandant
+  aktiv ist (`ActiveTenants`); dann läuft die Anfrage im Kontext des Mandanten. Fehlt etwas davon: **`404`**. Ohne Mandant
+  gehen nur die offenen Pfade (Health, API-Doku).
+- **Folgen:** Spring Boots Flyway ist aus (`andy` migriert selbst, siehe `tenant`), der Dialekt von Spring Data JDBC steht fest
+  (`spring.data.jdbc.dialect: postgresql`, die Erkennung bräuchte eine Verbindung ohne Kontext), und der Datenbank-Check von
+  Health ist durch `TenantRegisterHealthIndicator` ersetzt.
+
 ## Modul `tenant`
 
 Register der Mandanten und ihre Schemas.
 
-- **Register:** Tabelle `tenant` im globalen Schema `andy` (Flyway von Spring Boot, `db/migration/global`; die Verbindung hat
-  `currentSchema=andy`): ID (von `andy-admin`), Name, Status (`ACTIVE`, `LOCKED`) und Schema `t_<uuid ohne Bindestriche>`.
+- **Register:** Tabelle `tenant` im globalen Schema `andy` (`db/migration/global`, `app.tenant.global-migration-location`): ID (von `andy-admin`), Name, Status (`ACTIVE`, `LOCKED`) und Schema `t_<uuid ohne Bindestriche>`.
 - **Schemas der Mandanten:** `TenantSchemas` legt sie mit Flyway an und migriert sie (`app.tenant.migration-location`,
   `db/migration/tenant`) bzw. löscht sie.
 - **Abläufe** (`TenantApplicationService`): anlegen (ein wiederholtes Anlegen meldet einen aktiven Mandanten nur erneut als
-  bereit), sperren, entsperren (migriert und aktiviert), löschen (Schema und Eintrag), beim Start alle aktiven migrieren
-  (`TenantStartupMigration`). Schlägt eine Migration fehl, wird **nur dieser Mandant gesperrt**. Unbekannte Mandanten werden
+  bereit), sperren, entsperren (migriert und aktiviert), löschen (Schema und Eintrag), beim Start erst das globale Schema
+  und dann alle aktiven migrieren (`TenantStartupMigration`, bevor der Webserver Anfragen annimmt). `RegisterActiveTenants`
+  beantwortet für den `TenantFilter`, ob ein Mandant aktiv ist. Schlägt eine Migration fehl, wird **nur dieser Mandant gesperrt**. Unbekannte Mandanten werden
   mit einer Warnung übergangen.
 - **Rückmeldung:** nach dem Commit `TenantStatusEventDto(id, status)` auf `andy_tenant_status`
   (`app.kafka.topics.tenant-status`): `READY` nach erfolgreicher Migration, `FAILED` nach fehlgeschlagener, `DELETED` nach dem

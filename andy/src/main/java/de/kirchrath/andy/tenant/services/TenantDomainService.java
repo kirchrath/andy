@@ -45,13 +45,22 @@ public class TenantDomainService {
         repository.save(tenant.withStatus(migrate(tenant)));
     }
 
-    /** Migrates the schemas of all active tenants, e.g. at start. */
-    public void migrateActive() {
+    /** At start: brings the global schema and then the schemas of all active tenants up to date. */
+    public void migrateAll() {
+        schemas.migrateGlobal();
         repository.findAllByStatus(TenantState.ACTIVE).forEach(tenant -> {
             if (migrate(tenant) == TenantState.LOCKED) {
                 repository.save(tenant.withStatus(TenantState.LOCKED));
             }
         });
+    }
+
+    public long count() {
+        return repository.count();
+    }
+
+    public boolean isActive(UUID id) {
+        return repository.findById(id).filter(tenant -> tenant.status() == TenantState.ACTIVE).isPresent();
     }
 
     public void lock(UUID id) {

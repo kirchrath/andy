@@ -20,6 +20,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import de.kirchrath.andy.TestcontainersConfig;
 import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.tenant.api.TenantStatusDto;
 import de.kirchrath.andy.tenant.api.TenantStatusEventDto;
 import de.kirchrath.andy.tenant.data.entity.TenantState;
@@ -34,7 +35,10 @@ class TenantIntegrationTest {
     private static final String TOPIC = "andy_tenant_status";
 
     @Autowired
-    private TenantApplicationService tenants;
+    private TenantApplicationService applicationService;
+
+    @Autowired
+    private TenantContext context;
 
     @Autowired
     private TenantRepository repository;
@@ -56,10 +60,10 @@ class TenantIntegrationTest {
         var id = UUID.randomUUID();
 
         // when
-        tenants.create(id, "Family");
+        global(() -> applicationService.create(id, "Family"));
 
         // then
-        var tenant = repository.findById(id).orElseThrow();
+        var tenant = global(() -> repository.findById(id)).orElseThrow();
         assertThat(tenant.name()).isEqualTo("Family");
         assertThat(tenant.status()).isEqualTo(TenantState.ACTIVE);
         assertThat(tenant.schemaName()).isEqualTo("t_" + id.toString().replace("-", ""));
@@ -72,31 +76,31 @@ class TenantIntegrationTest {
     void thatCreatingAnActiveTenantAgainShouldResultIntoReadyAgain() {
         // given
         var id = UUID.randomUUID();
-        tenants.create(id, "Family");
+        global(() -> applicationService.create(id, "Family"));
         clearInvocations(eventPublisher);
 
         // when
-        tenants.create(id, "Family");
+        global(() -> applicationService.create(id, "Family"));
 
         // then
         verify(eventPublisher).publish(TOPIC, id, new TenantStatusEventDto(id, TenantStatusDto.READY));
-        assertThat(repository.findById(id).orElseThrow().version()).isZero();
+        assertThat(global(() -> repository.findById(id)).orElseThrow().version()).isZero();
     }
 
     @Test
     void thatLockingAndUnlockingATenantShouldResultIntoAnActiveTenantAndReady() {
         // given
         var id = UUID.randomUUID();
-        tenants.create(id, "Family");
-        tenants.lock(id);
-        assertThat(repository.findById(id).orElseThrow().status()).isEqualTo(TenantState.LOCKED);
+        global(() -> applicationService.create(id, "Family"));
+        global(() -> applicationService.lock(id));
+        assertThat(global(() -> repository.findById(id)).orElseThrow().status()).isEqualTo(TenantState.LOCKED);
         clearInvocations(eventPublisher);
 
         // when
-        tenants.unlock(id);
+        global(() -> applicationService.unlock(id));
 
         // then
-        assertThat(repository.findById(id).orElseThrow().status()).isEqualTo(TenantState.ACTIVE);
+        assertThat(global(() -> repository.findById(id)).orElseThrow().status()).isEqualTo(TenantState.ACTIVE);
         verify(eventPublisher).publish(TOPIC, id, new TenantStatusEventDto(id, TenantStatusDto.READY));
     }
 
@@ -104,18 +108,45 @@ class TenantIntegrationTest {
     void thatDeletingATenantShouldResultIntoNoSchemaNoEntryAndDeleted() {
         // given
         var id = UUID.randomUUID();
-        tenants.create(id, "Family");
-        var schemaName = repository.findById(id).orElseThrow().schemaName();
+        global(() -> applicationService.create(id, "Family"));
+        var schemaName = global(() -> repository.findById(id)).orElseThrow().schemaName();
 
         // when
-        tenants.delete(id);
+        global(() -> applicationService.delete(id));
 
         // then
-        assertThat(repository.findById(id)).isEmpty();
+        assertThat(global(() -> repository.findById(id))).isEmpty();
         assertThat(tablesOf(schemaName)).isEmpty();
-        assertThat(jdbcClient.sql("SELECT count(*) FROM information_schema.schemata WHERE schema_name = ?")
-                .param(schemaName).query(Long.class).single()).isZero();
+        assertThat(global(() -> jdbcClient.sql("SELECT count(*) FROM information_schema.schemata WHERE schema_name = ?")
+                .param(schemaName).query(Long.class).single())).isZero();
         verify(eventPublisher).publish(TOPIC, id, new TenantStatusEventDto(id, TenantStatusDto.DELETED));
+    }
+
+    @Test
+    void thatAskingWhetherTenantsAreActiveShouldResultIntoTrueOnlyForAnActiveOne() {
+        // given
+        var active = UUID.randomUUID();
+        var locked = UUID.randomUUID();
+        global(() -> applicationService.create(active, "Family"));
+        global(() -> applicationService.create(locked, "Club"));
+        global(() -> applicationService.lock(locked));
+
+        // when
+        var answers = global(() -> java.util.List.of(applicationService.isActive(active),
+                applicationService.isActive(locked), applicationService.isActive(UUID.randomUUID())));
+
+        // then
+        assertThat(answers).containsExactly(true, false, false);
+    }
+
+    @Test
+    void thatUsingTheDatabaseWithoutContextShouldResultIntoAnError() {
+        // given
+        var id = UUID.randomUUID();
+
+        // when / then
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> repository.findById(id))
+                .hasRootCauseInstanceOf(de.kirchrath.andy.platform.api.NoTenantContextException.class);
     }
 
     @Test
@@ -124,32 +155,40 @@ class TenantIntegrationTest {
         var id = UUID.randomUUID();
 
         // when
-        tenants.lock(id);
-        tenants.unlock(id);
-        tenants.delete(id);
+        global(() -> applicationService.lock(id));
+        global(() -> applicationService.unlock(id));
+        global(() -> applicationService.delete(id));
 
         // then
-        assertThat(repository.findById(id)).isEmpty();
+        assertThat(global(() -> repository.findById(id))).isEmpty();
         verify(eventPublisher, never()).publish(anyString(), any(), any());
     }
 
     @Test
-    void thatMigratingTheActiveTenantsShouldResultIntoReadyForEach() {
+    void thatMigratingAllShouldResultIntoReadyForEachActiveTenant() {
         // given
         var id = UUID.randomUUID();
-        tenants.create(id, "Family");
+        global(() -> applicationService.create(id, "Family"));
         clearInvocations(eventPublisher);
 
         // when
-        tenants.migrateActive();
+        global(() -> applicationService.migrateAll());
 
         // then
         verify(eventPublisher).publish(TOPIC, id, new TenantStatusEventDto(id, TenantStatusDto.READY));
-        assertThat(repository.findById(id).orElseThrow().status()).isEqualTo(TenantState.ACTIVE);
+        assertThat(global(() -> repository.findById(id)).orElseThrow().status()).isEqualTo(TenantState.ACTIVE);
     }
 
     private java.util.List<String> tablesOf(String schemaName) {
-        return jdbcClient.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = ?")
-                .param(schemaName).query(String.class).list();
+        return global(() -> jdbcClient.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = ?")
+                .param(schemaName).query(String.class).list());
+    }
+
+    private void global(Runnable action) {
+        context.runGlobal(action);
+    }
+
+    private <T> T global(java.util.function.Supplier<T> action) {
+        return context.callGlobal(action);
     }
 }

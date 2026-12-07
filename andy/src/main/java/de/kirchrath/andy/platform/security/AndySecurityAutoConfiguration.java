@@ -45,7 +45,8 @@ import org.springframework.web.filter.CorsFilter;
 public class AndySecurityAutoConfiguration {
 
     private static final Logger LOG = LoggerFactory.getLogger(AndySecurityAutoConfiguration.class);
-    private static final String[] OPEN_PATHS = {
+    /** The paths that work without a token and without a tenant. */
+    public static final String[] OPEN_PATHS = {
         "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui.html", "/swagger-ui/**", "/actuator/health"
     };
     private static final int TOKEN_BYTES = 32;

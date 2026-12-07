@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.tngtech.archunit.base.DescribedPredicate;
+import de.kirchrath.andy.platform.api.TenantContext;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
@@ -41,6 +42,8 @@ class ArchitectureTest {
     private static final String DTO = "de.kirchrath.andy.*.dto..";
     private static final String API = "de.kirchrath.andy.*.api..";
     private static final String PLATFORM = "de.kirchrath.andy.platform..";
+    private static final String TENANT = "de.kirchrath.andy.tenant..";
+    private static final java.util.Set<String> GLOBAL_CONTEXT_METHODS = java.util.Set.of("enterGlobal", "runGlobal", "callGlobal");
     private static final String REPOSITORY = "de.kirchrath.andy.*.data.repository..";
     private static final String INBOUND = "de.kirchrath.andy.*.inbound..";
     private static final String DOMAIN_SERVICE = "DomainService";
@@ -73,6 +76,19 @@ class ArchitectureTest {
     void thatCheckingModulesShouldResultIntoNoCycles(JavaClasses classes) {
         // given
         var rule = ModuleRules.beFreeOfCycles(ROOT);
+
+        // when / then
+        assertNoViolation(rule, classes);
+    }
+
+    @ArchTest
+    void thatCheckingTheGlobalContextShouldResultIntoUseByTheTenantRegisterAndThePlatformOnly(JavaClasses classes) {
+        // given
+        var rule = noClasses().that().resideOutsideOfPackages(TENANT, PLATFORM)
+                .should().callMethodWhere(describe("enter the global tenant context",
+                        call -> call.getTargetOwner().isEquivalentTo(TenantContext.class)
+                                && GLOBAL_CONTEXT_METHODS.contains(call.getName())))
+                .allowEmptyShould(true);
 
         // when / then
         assertNoViolation(rule, classes);

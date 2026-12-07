@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.api.TenantContext;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The event bus of the local edition: the events are rows in the database and handlers are called inside the process. */
@@ -34,8 +35,9 @@ public class LocalEventBusAutoConfiguration {
     }
 
     @Bean
-    LocalEventLog localEventLog(JdbcClient jdbcClient, PlatformTransactionManager transactionManager) {
-        var log = new LocalEventLog(jdbcClient, transactionManager);
+    LocalEventLog localEventLog(
+            JdbcClient jdbcClient, PlatformTransactionManager transactionManager, TenantContext tenantContext) {
+        var log = new LocalEventLog(jdbcClient, transactionManager, tenantContext);
         log.createTables();
         return log;
     }

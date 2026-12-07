@@ -17,8 +17,16 @@ public class TenantApplicationService {
         domainService.create(id, name);
     }
 
-    public void migrateActive() {
-        domainService.migrateActive();
+    public void migrateAll() {
+        domainService.migrateAll();
+    }
+
+    public long count() {
+        return domainService.count();
+    }
+
+    public boolean isActive(UUID id) {
+        return domainService.isActive(id);
     }
 
     public void lock(UUID id) {

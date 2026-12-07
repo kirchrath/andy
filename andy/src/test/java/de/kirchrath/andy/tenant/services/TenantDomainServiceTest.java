@@ -34,9 +34,10 @@ class TenantDomainServiceTest {
         doThrow(new IllegalStateException("broken")).when(schemas).migrate("t_failing");
 
         // when
-        service.migrateActive();
+        service.migrateAll();
 
         // then
+        verify(schemas).migrateGlobal();
         verify(repository).save(failing.withStatus(TenantState.LOCKED));
         verify(repository, never()).save(working);
         verify(events).publishEvent(new TenantStatusChangedEvent(

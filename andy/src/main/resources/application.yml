@@ -8,11 +8,13 @@ spring:
     url:
     username:
     password:
+  data:
+    jdbc:
+      # Detecting the dialect would need a connection without tenant context at start.
+      dialect: postgresql
   flyway:
-    # The global schema with the register of the tenants; the schemas of the tenants are migrated by andy itself.
-    schemas: andy
-    default-schema: andy
-    locations: classpath:db/migration/global
+    # Every connection needs a tenant context: andy migrates the global schema and the tenant schemas itself (TenantSchemas).
+    enabled: false
   kafka:
     bootstrap-servers:
     security:
@@ -50,6 +52,12 @@ spring:
           issuer-uri:
           jwk-set-uri:
 
+management:
+  health:
+    db:
+      # Needs a connection without tenant context; TenantRegisterHealthIndicator checks the database instead.
+      enabled: false
+
 server:
   port: 7091
   # Traefik terminates TLS and calls the service via http; its X-Forwarded-* headers give the original https URL,
@@ -60,6 +68,7 @@ app:
   cors:
     allowed-origins:
   tenant:
+    global-migration-location: classpath:db/migration/global
     migration-location: classpath:db/migration/tenant
   kafka:
     password:

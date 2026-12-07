@@ -18,6 +18,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.events.TestEvent;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -48,7 +49,7 @@ class LocalEventLogTest {
     void setUp() {
         var dataSource = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         jdbc = JdbcClient.create(dataSource);
-        log = new LocalEventLog(jdbc, new DataSourceTransactionManager(dataSource));
+        log = new LocalEventLog(jdbc, new DataSourceTransactionManager(dataSource), new TenantContext("andy"));
         log.createTables();
         jdbc.sql("TRUNCATE andy_events.event_log, andy_events.event_offset, andy_events.event_dead_letter").update();
     }

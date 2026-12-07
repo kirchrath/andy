@@ -18,6 +18,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import de.kirchrath.andy.TestcontainersConfig;
 import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.tenant.api.TenantStatusDto;
 import de.kirchrath.andy.tenant.api.TenantStatusEventDto;
 import de.kirchrath.andy.tenant.data.entity.TenantState;
@@ -30,7 +31,10 @@ import de.kirchrath.andy.tenant.services.TenantApplicationService;
 class TenantMigrationFailureIntegrationTest {
 
     @Autowired
-    private TenantApplicationService tenants;
+    private TenantApplicationService applicationService;
+
+    @Autowired
+    private TenantContext context;
 
     @Autowired
     private TenantRepository repository;
@@ -44,10 +48,10 @@ class TenantMigrationFailureIntegrationTest {
         var id = UUID.randomUUID();
 
         // when
-        tenants.create(id, "Family");
+        global(() -> applicationService.create(id, "Family"));
 
         // then
-        assertThat(repository.findById(id).orElseThrow().status()).isEqualTo(TenantState.LOCKED);
+        assertThat(global(() -> repository.findById(id)).orElseThrow().status()).isEqualTo(TenantState.LOCKED);
         verify(eventPublisher).publish("andy_tenant_status", id, new TenantStatusEventDto(id, TenantStatusDto.FAILED));
     }
 
@@ -55,13 +59,21 @@ class TenantMigrationFailureIntegrationTest {
     void thatCreatingALockedTenantAgainShouldResultIntoNoStatus() {
         // given
         var id = UUID.randomUUID();
-        tenants.create(id, "Family");
+        global(() -> applicationService.create(id, "Family"));
         clearInvocations(eventPublisher);
 
         // when
-        tenants.create(id, "Family");
+        global(() -> applicationService.create(id, "Family"));
 
         // then
         verify(eventPublisher, never()).publish(anyString(), any(), any());
+    }
+
+    private void global(Runnable action) {
+        context.runGlobal(action);
+    }
+
+    private <T> T global(java.util.function.Supplier<T> action) {
+        return context.callGlobal(action);
     }
 }
