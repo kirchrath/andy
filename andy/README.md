@@ -181,7 +181,7 @@ und wie `task` und `appointment` aufgebaut.
 ## Modul `analysis`
 
 Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3b“); bisher die **KI-Einstellung des Mandanten**
-(3b2), die **Eingaben** und ihre **Analyse** (3b3).
+(3b2), die **Eingaben** und ihre **Analyse** (3b3) sowie die **Element-Typen** (3c).
 
 - **Tabelle `ai_setting`** im Schema des Mandanten, höchstens eine Zeile: Anbieter (`OLLAMA`, `ANTHROPIC`, `OPENAI`), Basis-URL
   (leer = Standardadresse des Anbieters), Modell, **API-Key verschlüsselt** mit dem Datenschlüssel des Mandanten
@@ -222,6 +222,13 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
   Handlers, sondern ein Versuch: `fail` zählt `attempts`, trägt `failure` ein (höchstens 500 Zeichen) und setzt
   `next_attempt_at` mit Backoff `backoff-base` (1 min) verdoppelt bis `backoff-max` (60 min); ab `max-attempts` (5) ist die
   Eingabe `FAILED` (dann `…/retry`). Die KI wird **je Typ einzeln** gefragt (`ElementExtractor`: Aufgaben mit `prompts/task.st`, Termine mit `prompts/appointment.st`, Notizen mit `prompts/note.st`; ID der Elemente aus Eingabe, Typ und Position); die Prompts kommen ohne Tags aus (3f).
+
+- **Element-Typen (3c):** Welche Typen (`TASK`, `APPOINTMENT`, `NOTE`) die Analyse sucht, steht je Mandant in der Tabelle
+  `disabled_element_type` (**eine Zeile nur für einen ausgeschalteten Typ**, ohne Zeile ist er aktiv; ein neuer Mandant startet
+  mit allen aktiv). **Nur Owner** (Mitglieder `403`): `GET /t/{tenantId}/settings/element-types` (alle Typen mit `active`) und
+  `PUT …/{type}` mit `{active}` (wiederholt ohne Änderung). Der Arbeiter liest die aktiven Typen beim Start (`begin`) und fragt
+  nur diese; ein Mandant ohne aktiven Typ wird vom Planer übersprungen, ein Job, dessen Typen inzwischen alle aus sind, geht ohne
+  fehlgeschlagenen Versuch zurück auf `RECEIVED`.
 
 ## Modul `member`
 

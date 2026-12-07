@@ -20,6 +20,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import de.kirchrath.andy.TestcontainersConfig;
 import de.kirchrath.andy.analysis.dto.AnalysisJobDto;
+import de.kirchrath.andy.analysis.dto.ElementTypeDto;
 import de.kirchrath.andy.analysis.dto.InputChangedDto;
 import de.kirchrath.andy.analysis.services.InputAnalysisApplicationService;
 import de.kirchrath.andy.platform.api.EventPublisher;
@@ -136,6 +137,7 @@ class InputAnalysisIntegrationTest {
         // then
         assertThat(request).isNotNull();
         assertThat(request.apiKey()).isEqualTo("sk-secret");
+        assertThat(request.types()).containsExactlyInAnyOrder(ElementTypeDto.values());
         assertThat(request.text()).isEqualTo("text");
         assertThat(request.toString()).doesNotContain("sk-secret");
         assertThat(inTenant(() -> service.begin(received))).isNull();
@@ -183,6 +185,36 @@ class InputAnalysisIntegrationTest {
         assertThat(request).isNull();
         assertThat(attempts(queued)).isEqualTo(1);
         assertThat(failure(queued)).isNotBlank();
+    }
+
+    @Test
+    void thatSwitchedOffTypesShouldBeLeftOutAndAllTypesOffShouldResultIntoWaitingInputs() {
+        // given
+        setting("sk-secret");
+        var waiting = insert("RECEIVED", 0, "now() - interval '1 minutes'", null);
+        var queued = insert("QUEUED", 0, "now()", "now()");
+        disable("TASK");
+
+        // when / then
+        assertThat(inTenant(() -> service.begin(queued)).types())
+                .containsExactlyInAnyOrder(ElementTypeDto.APPOINTMENT, ElementTypeDto.NOTE);
+
+        // given
+        disable("APPOINTMENT");
+        disable("NOTE");
+        clearInvocations(eventPublisher, push);
+
+        // when
+        inTenant(service::plan);
+        var request = inTenant(() -> service.begin(queued));
+
+        // then
+        assertThat(status(waiting)).isEqualTo("RECEIVED");
+        assertThat(request).isNull();
+        assertThat(status(queued)).isEqualTo("RECEIVED");
+        assertThat(attempts(queued)).isZero();
+        verify(push).toTenant("inputs", new InputChangedDto(queued));
+        verifyNoInteractions(eventPublisher);
     }
 
     @Test
@@ -239,6 +271,14 @@ class InputAnalysisIntegrationTest {
                     last_modified_by, version)
                 VALUES (?, 'ANTHROPIC', 'claude', ?, now(), now(), 'system', 'system', 0)""")
                 .param(UUID.randomUUID()).param(apiKey == null ? null : encryption.encrypt(apiKey)).update());
+    }
+
+    private void disable(String type) {
+        context.callInTenant(tenantId, () -> jdbcClient.sql("""
+                INSERT INTO disabled_element_type (id, type, created_date, last_modified_date, created_by,
+                    last_modified_by, version)
+                VALUES (?, ?, now(), now(), 'system', 'system', 0)""")
+                .param(UUID.randomUUID()).param(type).update());
     }
 
     private UUID insert(String status, int attempts, String nextAttemptAt, String queuedAt) {

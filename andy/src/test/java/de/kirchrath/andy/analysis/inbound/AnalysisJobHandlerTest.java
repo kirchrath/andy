@@ -16,6 +16,7 @@ import de.kirchrath.andy.analysis.api.AnalysisTaskPriorityDto;
 import de.kirchrath.andy.analysis.dto.AiProviderTypeDto;
 import de.kirchrath.andy.analysis.dto.AnalysisJobDto;
 import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
+import de.kirchrath.andy.analysis.dto.ElementTypeDto;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
@@ -37,7 +38,8 @@ class AnalysisJobHandlerTest {
 
     private final UUID id = UUID.randomUUID();
     private final AnalysisRequestDto request =
-            new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key");
+            new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
+                    java.util.EnumSet.allOf(ElementTypeDto.class));
 
     @Test
     void thatAJobWithoutRequestShouldResultIntoNothingDone() {
@@ -122,5 +124,25 @@ class AnalysisJobHandlerTest {
         // then
         verify(applicationService).fail(id, "Broken");
         verify(applicationService, never()).complete(id);
+    }
+
+    @Test
+    void thatOnlyTheActiveTypesShouldBeAskedFor() {
+        // given
+        var only = new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
+                java.util.EnumSet.of(ElementTypeDto.NOTE));
+        var note = new ExtractedNoteDto("Trip", "Ideas");
+        when(timeProvider.now()).thenReturn(NOW);
+        when(applicationService.begin(id)).thenReturn(only);
+        when(extractor.extractNotes(only, NOW)).thenReturn(List.of(note));
+
+        // when
+        handler.handle(new AnalysisJobDto(id));
+
+        // then
+        verify(extractor, never()).extractTasks(any(), any());
+        verify(extractor, never()).extractAppointments(any(), any());
+        verify(publisher).publishNote(id, 0, note);
+        verify(applicationService).complete(id);
     }
 }

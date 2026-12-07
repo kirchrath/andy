@@ -35,7 +35,8 @@ class ElementExtractorTest {
     private final ChatModel chatModel = mock(ChatModel.class);
     private final ElementExtractor extractor = extractor(Duration.ofSeconds(5));
     private final AnalysisRequestDto request =
-            new AnalysisRequestDto(UUID.randomUUID(), "Buy milk", AiProviderTypeDto.ANTHROPIC, null, "claude", "key");
+            new AnalysisRequestDto(UUID.randomUUID(), "Buy milk", AiProviderTypeDto.ANTHROPIC, null, "claude", "key",
+                    java.util.Set.of());
 
     private ElementExtractor extractor(Duration timeout) {
         when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());

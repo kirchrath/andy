@@ -4,7 +4,7 @@ title: 'V1 Schritt 3: Analyse und Element-Typen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T17:56:59Z'
+updated_date: '2026-12-07T18:20:17Z'
 labels:
   - v1
 dependencies:
@@ -43,4 +43,6 @@ Entschieden für 3b3: drei Commits (Eingaben, Weg nach task, Planer/Arbeiter mit
 Teilschritt d) erledigt: Modul appointment in andy (REST, Event andy_appointment_appointment, Push), Weg analysis → appointment per Event, Analyse fragt die KI je Typ einzeln (ElementExtractor).
 
 Teilschritt e) erledigt: Modul note in andy (REST, Event andy_note_note, Push), Weg analysis → note per Event, dritter KI-Aufruf je Eingabe. Nächste Teilschritte: c) Typen aktivierbar, f) Tags, g) Projekte.
+
+Teilschritt c) erledigt: Element-Typen je Mandant aktivierbar (nur Owner, disabled_element_type). Offen: f) Tags, g) Projekte.
 <!-- SECTION:NOTES:END -->
