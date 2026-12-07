@@ -12,10 +12,12 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto;
+import de.kirchrath.andy.analysis.api.AnalysisNoteEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisTaskPriorityDto;
 import de.kirchrath.andy.analysis.config.AnalysisTopicProperties;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
+import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.platform.api.EventPublisher;
 
@@ -23,7 +25,7 @@ class AnalysisElementPublisherTest {
 
     private final EventPublisher eventPublisher = mock(EventPublisher.class);
     private final AnalysisElementPublisher publisher = new AnalysisElementPublisher(eventPublisher,
-            new AnalysisTopicProperties("job", "task", "appointment"));
+            new AnalysisTopicProperties("job", "task", "appointment", "note"));
 
     @Test
     void thatTheSamePositionOfTheSameInputShouldResultIntoTheSameTaskIdAndOtherPositionsIntoOtherOnes() {
@@ -69,5 +71,25 @@ class AnalysisElementPublisherTest {
                 .containsExactly(ids.getValue(), inputId, "Dentist", start, "Main street");
         verify(eventPublisher).publish(eq("task"), org.mockito.ArgumentMatchers.argThat(id -> !id.equals(ids.getValue())),
                 org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void thatANoteShouldResultIntoItsOwnIdAndTheStrippedTexts() {
+        // given
+        var inputId = UUID.randomUUID();
+
+        // when
+        publisher.publishNote(inputId, 0, new ExtractedNoteDto(" Trip ", " Ideas "));
+        publisher.publishNote(inputId, 1, new ExtractedNoteDto("Other", "Text"));
+
+        // then
+        var events = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher, org.mockito.Mockito.times(2)).publish(eq("note"), org.mockito.ArgumentMatchers.any(UUID.class),
+                events.capture());
+        var first = (AnalysisNoteEventDto) events.getAllValues().get(0);
+        var second = (AnalysisNoteEventDto) events.getAllValues().get(1);
+        assertThat(first.id()).isNotEqualTo(second.id());
+        assertThat(first).extracting(AnalysisNoteEventDto::inputId, AnalysisNoteEventDto::title,
+                AnalysisNoteEventDto::summary).containsExactly(inputId, "Trip", "Ideas");
     }
 }

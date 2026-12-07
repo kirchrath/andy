@@ -17,6 +17,7 @@ import de.kirchrath.andy.analysis.dto.AiProviderTypeDto;
 import de.kirchrath.andy.analysis.dto.AnalysisJobDto;
 import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
+import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.analysis.outbound.AnalysisElementPublisher;
 import de.kirchrath.andy.analysis.outbound.ElementExtractor;
@@ -60,7 +61,9 @@ class AnalysisJobHandlerTest {
         when(applicationService.begin(id)).thenReturn(request);
         var appointment = new ExtractedAppointmentDto("Dentist", NOW, null, false, null, null);
         when(extractor.extractTasks(request, NOW)).thenReturn(List.of(first, second));
+        var note = new ExtractedNoteDto("Trip", "Ideas");
         when(extractor.extractAppointments(request, NOW)).thenReturn(List.of(appointment));
+        when(extractor.extractNotes(request, NOW)).thenReturn(List.of(note));
 
         // when
         handler.handle(new AnalysisJobDto(id));
@@ -69,6 +72,7 @@ class AnalysisJobHandlerTest {
         verify(publisher).publishTask(id, 0, first);
         verify(publisher).publishTask(id, 1, second);
         verify(publisher).publishAppointment(id, 0, appointment);
+        verify(publisher).publishNote(id, 0, note);
         verify(applicationService).complete(id);
     }
 
@@ -101,6 +105,21 @@ class AnalysisJobHandlerTest {
 
         // then
         verify(publisher).publishTask(id, 0, task);
+        verify(applicationService).fail(id, "Broken");
+        verify(applicationService, never()).complete(id);
+    }
+
+    @Test
+    void thatAFailingNoteAnalysisShouldResultIntoAFailedAttempt() {
+        // given
+        when(timeProvider.now()).thenReturn(NOW);
+        when(applicationService.begin(id)).thenReturn(request);
+        when(extractor.extractNotes(request, NOW)).thenThrow(new IllegalStateException("Broken"));
+
+        // when
+        handler.handle(new AnalysisJobDto(id));
+
+        // then
         verify(applicationService).fail(id, "Broken");
         verify(applicationService, never()).complete(id);
     }

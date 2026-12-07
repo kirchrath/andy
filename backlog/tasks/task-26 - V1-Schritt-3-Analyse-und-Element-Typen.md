@@ -4,7 +4,7 @@ title: 'V1 Schritt 3: Analyse und Element-Typen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T17:50:19Z'
+updated_date: '2026-12-07T17:56:59Z'
 labels:
   - v1
 dependencies:
@@ -41,4 +41,6 @@ Entschieden für 3b3: drei Commits (Eingaben, Weg nach task, Planer/Arbeiter mit
 3b3 erledigt: Eingaben (REST, Push, Retry), Weg zur Aufgabe per Event andy_analysis_task, Planer und Arbeiter mit KI (Lease, Backoff, Wiederholung). Entschieden für 3c: verschoben hinter d) und e); Tabelle element_type_setting mit Zeile nur bei Abweichung, alle aus = Planer überspringt, nur Owner (V1.md „Typen aktivierbar (Schritt 3c)“). Nächster Teilschritt: d) Termin.
 
 Teilschritt d) erledigt: Modul appointment in andy (REST, Event andy_appointment_appointment, Push), Weg analysis → appointment per Event, Analyse fragt die KI je Typ einzeln (ElementExtractor).
+
+Teilschritt e) erledigt: Modul note in andy (REST, Event andy_note_note, Push), Weg analysis → note per Event, dritter KI-Aufruf je Eingabe. Nächste Teilschritte: c) Typen aktivierbar, f) Tags, g) Projekte.
 <!-- SECTION:NOTES:END -->

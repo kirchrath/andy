@@ -129,6 +129,73 @@ paths:
           description: Forbidden
         "404":
           description: Not Found
+  /t/{tenantId}/notes/{id}:
+    get:
+      tags:
+      - Notes
+      operationId: getNote
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Notes
+      operationId: updateNote
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
   /t/{tenantId}/appointments/{id}:
     get:
       tags:
@@ -277,6 +344,64 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
+        "404":
+          description: Not Found
+  /t/{tenantId}/notes/{id}/restore:
+    post:
+      tags:
+      - Notes
+      operationId: restoreNote
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/notes/{id}/archive:
+    post:
+      tags:
+      - Notes
+      operationId: archiveNote
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteDto"
+        "401":
+          description: Unauthorized
         "404":
           description: Not Found
   /t/{tenantId}/members:
@@ -595,6 +720,47 @@ paths:
           description: Unauthorized
         "404":
           description: Not Found
+  /t/{tenantId}/notes:
+    get:
+      tags:
+      - Notes
+      operationId: listNotes
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/NoteStatusDto"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
   /t/{tenantId}/appointments:
     get:
       tags:
@@ -830,6 +996,70 @@ components:
       - audit
       - model
       - type
+    NoteUpdateDto:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 500
+          minLength: 0
+        summary:
+          type: string
+          maxLength: 10000
+          minLength: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - summary
+      - title
+      - version
+    NoteDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+        summary:
+          type: string
+        status:
+          $ref: "#/components/schemas/NoteStatusDto"
+        archivedDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/NoteSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        edited:
+          type: boolean
+      required:
+      - edited
+      - source
+      - status
+      - summary
+      - title
+    NoteDto:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/NoteDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+    NoteSourceDto:
+      type: string
+      enum:
+      - MANUAL
+    NoteStatusDto:
+      type: string
+      enum:
+      - ACTIVE
+      - ARCHIVED
     AppointmentUpdateDto:
       type: object
       properties:
@@ -994,6 +1224,47 @@ components:
       - id
       - priority
       - status
+      - title
+    NoteListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NoteListItemDto"
+        totalPages:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int64
+      required:
+      - items
+      - totalCount
+      - totalPages
+    NoteListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        summary:
+          type: string
+        status:
+          $ref: "#/components/schemas/NoteStatusDto"
+        edited:
+          type: boolean
+        createdDate:
+          type: string
+          format: date-time
+      required:
+      - createdDate
+      - edited
+      - id
+      - status
+      - summary
       - title
     MemberListDto:
       type: object

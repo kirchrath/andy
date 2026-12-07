@@ -164,6 +164,20 @@ Termine des Mandanten (Entscheidungen in [V1.md](../V1.md), „Termine in andy (
 - **Nach jeder Änderung** (nach dem Commit): `AppointmentEventDto` auf **`andy_appointment_appointment`** (auch in
   `kafka-api.yaml`) und das Signal `AppointmentChangedDto(id)` an `/topic/tenants/{tenantId}/appointments`.
 
+## Modul `note`
+
+Notizen des Mandanten (Entscheidungen in [V1.md](../V1.md), „Notizen in andy (Schritt 3e)“), nach dem Vorbild von `andy-note`
+und wie `task` und `appointment` aufgebaut.
+
+- **Tabelle `note`**: Titel, Zusammenfassung, Status (`ACTIVE`, `ARCHIVED`), Archiv-Datum, `edited`, Herkunft (`source`,
+  `source_id`, `origin_from`, `origin_subject`), Audit mit Benutzer und `version`. Ohne Tags und Projekt (3f und 3g).
+- **Entstehen nur aus der Analyse:** `AnalysisNoteEventHandler` legt aus `AnalysisNoteEventDto` (`andy_analysis_note`, Retry
+  `andy_note_analysis_retry`) eine aktive Notiz an; dieselbe ID zweimal legt nur eine an.
+- **REST** unter **`/t/{tenantId}/notes`**: Liste (seitenweise, neueste zuerst, `?status=`), Details, `PUT` mit `version`
+  (`409` bei Konflikt; zählt als Bearbeitung), `POST …/archive` und `…/restore` (wiederholt ohne Änderung).
+- **Nach jeder Änderung** (nach dem Commit): `NoteEventDto` auf **`andy_note_note`** (auch in `kafka-api.yaml`) und das Signal
+  `NoteChangedDto(id)` an `/topic/tenants/{tenantId}/notes`.
+
 ## Modul `analysis`
 
 Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3b“); bisher die **KI-Einstellung des Mandanten**
@@ -204,10 +218,10 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
   mehreren Instanzen schützt `@Version` vor doppeltem Zugriff (der Lauf des Mandanten wird zurückgerollt, nächster Lauf).
 - **Arbeiter:** `AnalysisJobHandler` (`@EventHandler`) ruft `begin` (Transaktion: Text, Einstellung, entschlüsselter Key, Prüfung
   der Basis-URL), dann **außerhalb einer Transaktion** `ElementExtractor` (Spring AI, Timeout `timeout`, Antwort als Liste, ungültige Einträge entfallen), veröffentlicht je Aufgabe `AnalysisTaskEventDto` und je Termin
-  `AnalysisAppointmentEventDto` (feste IDs, daher ohne Duplikate bei Wiederholung) und ruft `complete` (`ANALYZED`). Ein Fehler ist kein Fehler des
+  `AnalysisAppointmentEventDto`, je Notiz `AnalysisNoteEventDto` (feste IDs, daher ohne Duplikate bei Wiederholung) und ruft `complete` (`ANALYZED`). Ein Fehler ist kein Fehler des
   Handlers, sondern ein Versuch: `fail` zählt `attempts`, trägt `failure` ein (höchstens 500 Zeichen) und setzt
   `next_attempt_at` mit Backoff `backoff-base` (1 min) verdoppelt bis `backoff-max` (60 min); ab `max-attempts` (5) ist die
-  Eingabe `FAILED` (dann `…/retry`). Die KI wird **je Typ einzeln** gefragt (`ElementExtractor`: Aufgaben mit `prompts/task.st`, Termine mit `prompts/appointment.st`; ID der Elemente aus Eingabe, Typ und Position); die Prompts kommen ohne Tags aus (3f).
+  Eingabe `FAILED` (dann `…/retry`). Die KI wird **je Typ einzeln** gefragt (`ElementExtractor`: Aufgaben mit `prompts/task.st`, Termine mit `prompts/appointment.st`, Notizen mit `prompts/note.st`; ID der Elemente aus Eingabe, Typ und Position); die Prompts kommen ohne Tags aus (3f).
 
 ## Modul `member`
 

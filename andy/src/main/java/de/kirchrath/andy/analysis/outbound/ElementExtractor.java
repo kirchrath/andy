@@ -17,6 +17,7 @@ import de.kirchrath.andy.analysis.config.AnalysisProperties;
 import de.kirchrath.andy.analysis.data.entity.AiProviderType;
 import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
+import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 
 /** Asks the AI provider of the tenant, once per element type, for the elements in an input, but not for longer than the timeout. */
@@ -27,6 +28,10 @@ public class ElementExtractor {
             new ParameterizedTypeReference<>() {
             };
     private static final ParameterizedTypeReference<List<ExtractedAppointmentDto>> APPOINTMENTS =
+            new ParameterizedTypeReference<>() {
+            };
+
+    private static final ParameterizedTypeReference<List<ExtractedNoteDto>> NOTES =
             new ParameterizedTypeReference<>() {
             };
 
@@ -52,6 +57,12 @@ public class ElementExtractor {
     public List<ExtractedAppointmentDto> extractAppointments(AnalysisRequestDto request, OffsetDateTime referenceTime) {
         return extract(request, referenceTime, properties.appointmentPrompt(), APPOINTMENTS,
                 appointment -> appointment != null && hasText(appointment.title()) && appointment.start() != null);
+    }
+
+    /** As {@link #extractTasks}, for notes. */
+    public List<ExtractedNoteDto> extractNotes(AnalysisRequestDto request, OffsetDateTime referenceTime) {
+        return extract(request, referenceTime, properties.notePrompt(), NOTES,
+                note -> note != null && hasText(note.title()) && hasText(note.summary()));
     }
 
     private <T> List<T> extract(AnalysisRequestDto request, OffsetDateTime referenceTime, Resource prompt,

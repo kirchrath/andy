@@ -21,7 +21,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import de.kirchrath.andy.TestcontainersConfig;
 import de.kirchrath.andy.analysis.api.AnalysisTaskPriorityDto;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
+import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
+import de.kirchrath.andy.note.data.repository.NoteRepository;
 import de.kirchrath.andy.analysis.outbound.ElementExtractor;
 import de.kirchrath.andy.appointment.data.repository.AppointmentRepository;
 import de.kirchrath.andy.platform.api.TenantContext;
@@ -54,6 +56,9 @@ class AnalysisJobIntegrationTest {
     @Autowired
     private AppointmentRepository appointmentRepository;
 
+    @Autowired
+    private NoteRepository noteRepository;
+
     private UUID tenantId;
 
     @BeforeEach
@@ -63,11 +68,12 @@ class AnalysisJobIntegrationTest {
     }
 
     @Test
-    void thatAnInputShouldResultIntoItsTasksAndAppointmentsAndAnAnalyzedInput() {
+    void thatAnInputShouldResultIntoItsTasksAppointmentsAndNotesAndAnAnalyzedInput() {
         // given
         when(extractor.extractAppointments(any(), any())).thenReturn(List.of(
                 new ExtractedAppointmentDto("Dentist", java.time.OffsetDateTime.parse("2026-12-08T10:00:00Z"), null, false,
                         null, null)));
+        when(extractor.extractNotes(any(), any())).thenReturn(List.of(new ExtractedNoteDto("Trip", "Ideas")));
         when(extractor.extractTasks(any(), any())).thenReturn(List.of(
                 new ExtractedTaskDto("Buy milk", null, null, AnalysisTaskPriorityDto.NORMAL),
                 new ExtractedTaskDto("Call Anna", "about the trip", null, AnalysisTaskPriorityDto.HIGH)));
@@ -96,6 +102,9 @@ class AnalysisJobIntegrationTest {
             assertThat(context.callInTenant(tenantId, () -> appointmentRepository.findAll()))
                     .extracting(appointment -> appointment.title(), appointment -> appointment.sourceId())
                     .containsExactly(org.assertj.core.groups.Tuple.tuple("Dentist", id));
+            assertThat(context.callInTenant(tenantId, () -> noteRepository.findAll()))
+                    .extracting(note -> note.title(), note -> note.sourceId())
+                    .containsExactly(org.assertj.core.groups.Tuple.tuple("Trip", id));
         });
     }
 }

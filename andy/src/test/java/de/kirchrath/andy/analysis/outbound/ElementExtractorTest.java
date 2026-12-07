@@ -42,7 +42,7 @@ class ElementExtractorTest {
         when(chatModelFactory.create(AiProviderType.ANTHROPIC, null, "claude", "key")).thenReturn(chatModel);
         var prompt = new ByteArrayResource("Elements at {referenceTime} in: {text}".getBytes());
         var properties = new AnalysisProperties(Duration.ofSeconds(5), 2, Duration.ofMinutes(10), 5, Duration.ofMinutes(1),
-                Duration.ofMinutes(60), timeout, prompt, prompt, false);
+                Duration.ofMinutes(60), timeout, prompt, prompt, prompt, false);
         return new ElementExtractor(chatModelFactory, properties);
     }
 
@@ -145,6 +145,27 @@ class ElementExtractorTest {
             assertThat(appointment.title()).isEqualTo("Dentist");
             assertThat(appointment.location()).isEqualTo("Main street");
             assertThat(appointment.start()).isEqualTo("2026-12-08T10:00:00Z");
+        });
+    }
+
+    @Test
+    void thatTheAnswerShouldResultIntoItsValidNotesOnly() {
+        // given
+        answer("""
+                [{"title": "Trip", "summary": "Ideas for the trip"},
+                 {"title": " ", "summary": "No title"},
+                 {"title": "No summary"},
+                 {"title": "Blank summary", "summary": " "},
+                 {"summary": "Missing title"},
+                 null]""");
+
+        // when
+        var notes = extractor.extractNotes(request, NOW);
+
+        // then
+        assertThat(notes).singleElement().satisfies(note -> {
+            assertThat(note.title()).isEqualTo("Trip");
+            assertThat(note.summary()).isEqualTo("Ideas for the trip");
         });
     }
 

@@ -14,6 +14,7 @@ import org.springframework.core.io.Resource;
  * @param timeout      how long the AI may take for one input
  * @param taskPrompt   the prompt that extracts the tasks of an input
  * @param appointmentPrompt the prompt that extracts the appointments of an input
+ * @param notePrompt   the prompt that extracts the notes of an input
  * @param planner      whether the planner runs at all
  */
 @ConfigurationProperties("app.analysis")
@@ -27,5 +28,6 @@ public record AnalysisProperties(
         Duration timeout,
         Resource taskPrompt,
         Resource appointmentPrompt,
+        Resource notePrompt,
         boolean planner) {
 }

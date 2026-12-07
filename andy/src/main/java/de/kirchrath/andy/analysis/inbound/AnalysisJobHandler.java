@@ -47,6 +47,8 @@ public class AnalysisJobHandler {
             var appointments = extractor.extractAppointments(request, now);
             IntStream.range(0, appointments.size())
                     .forEach(position -> publisher.publishAppointment(job.id(), position, appointments.get(position)));
+            var notes = extractor.extractNotes(request, now);
+            IntStream.range(0, notes.size()).forEach(position -> publisher.publishNote(job.id(), position, notes.get(position)));
         } catch (RuntimeException e) {
             applicationService.fail(job.id(), String.valueOf(e.getMessage()));
             return;

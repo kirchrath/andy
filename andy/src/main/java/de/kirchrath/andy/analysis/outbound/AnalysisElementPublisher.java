@@ -6,9 +6,11 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto;
+import de.kirchrath.andy.analysis.api.AnalysisNoteEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
 import de.kirchrath.andy.analysis.config.AnalysisTopicProperties;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
+import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.platform.api.EventPublisher;
 
@@ -38,6 +40,12 @@ public class AnalysisElementPublisher {
         eventPublisher.publish(topics.analysisAppointment(), id, new AnalysisAppointmentEventDto(id, inputId,
                 appointment.title().strip(), appointment.start(), appointment.end(), appointment.allDay(),
                 appointment.location(), appointment.description()));
+    }
+
+    public void publishNote(UUID inputId, int position, ExtractedNoteDto note) {
+        var id = idOf(inputId, "note", position);
+        eventPublisher.publish(topics.analysisNote(), id,
+                new AnalysisNoteEventDto(id, inputId, note.title().strip(), note.summary().strip()));
     }
 
     private static UUID idOf(UUID inputId, String type, int position) {
