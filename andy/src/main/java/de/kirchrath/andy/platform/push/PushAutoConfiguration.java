@@ -20,8 +20,8 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 import de.kirchrath.andy.platform.api.ActiveTenants;
 import de.kirchrath.andy.platform.api.Push;
 import de.kirchrath.andy.platform.api.TenantContext;
+import de.kirchrath.andy.platform.api.TenantMemberships;
 import de.kirchrath.andy.platform.tenancy.TenancyAutoConfiguration;
-import de.kirchrath.andy.platform.tenancy.TenantMemberships;
 
 /**
  * Push to the browsers per tenant: STOMP over WebSocket at {@code app.websocket.endpoint} with a simple broker, topics per

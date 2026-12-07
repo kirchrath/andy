@@ -11,5 +11,7 @@ spring:
           issuer-uri: http://localhost:7080/auth/realms/andy
 
 app:
+  keycloak:
+    server-url: http://localhost:7080/auth
   cors:
     allowed-origins: http://localhost:5173

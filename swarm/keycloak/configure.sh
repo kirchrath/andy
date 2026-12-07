@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Brings the realms of a running Keycloak up to date with the realm files next to this script. Keycloak imports a realm
 # file only when the realm does not exist yet, so later additions are applied here (idempotent, run by setup.sh):
-#   - realm andy: client andy-admin with its service account, mapper andy_tenants at andy-frontend, the user profile
-#     attribute andy_tenants, and the client secret of andy-admin (the value of the Docker secret)
+#   - realm andy: the service account clients andy-admin and andy with their roles, mapper andy_tenants at andy-frontend,
+#     the user profile attribute andy_tenants, and the client secret of andy-admin (the value of the Docker secret; the
+#     secret of andy follows once andy runs in the stack, TASK-35)
 #   - realm andy-admin: the public URL under which the operator signs in (frontendUrl)
 #
 #   swarm/keycloak/configure.sh <keycloak url> <admin password> <client secret of andy-admin> <public url of realm andy-admin>
@@ -16,7 +17,8 @@ if [[ $# -ne 4 ]]; then
 fi
 keycloak_url=$1 admin_password=$2 client_secret=$3 admin_realm_url=$4
 realm_file="$(dirname "$0")/andy-realm.json"
-service_client=andy-admin
+service_clients=(andy-admin andy)
+secret_client=andy-admin
 frontend_client=andy-frontend
 attribute=andy_tenants
 
@@ -33,19 +35,21 @@ api() {
 
 client_uuid() { api GET "/andy/clients?clientId=$1" | jq -r '.[0].id // empty'; }
 
-echo "  Realm andy: Client $service_client und sein Service-Konto"
-jq --arg client "$service_client" '{ifResourceExists: "SKIP", clients: [.clients[] | select(.clientId == $client)]}' \
-  "$realm_file" | api POST /andy/partialImport --data-binary @- > /dev/null
-# The partial import neither assigns the roles of the service account nor the scope of the client, so both are added
-# here; adding roles that are assigned already changes nothing.
-service_uuid="$(client_uuid "$service_client")"
-management_uuid="$(client_uuid realm-management)"
-roles="$(jq -c --arg client "$service_client" \
-  '.users[] | select(.serviceAccountClientId == $client) | .clientRoles["realm-management"][]' "$realm_file" |
-  while read -r role; do api GET "/andy/clients/$management_uuid/roles/$(jq -r . <<< "$role")"; done | jq -s -c .)"
-account_id="$(api GET "/andy/clients/$service_uuid/service-account-user" | jq -r .id)"
-api POST "/andy/users/$account_id/role-mappings/clients/$management_uuid" --data-binary "$roles" > /dev/null
-api POST "/andy/clients/$service_uuid/scope-mappings/clients/$management_uuid" --data-binary "$roles" > /dev/null
+for service_client in "${service_clients[@]}"; do
+  echo "  Realm andy: Client $service_client und sein Service-Konto"
+  jq --arg client "$service_client" '{ifResourceExists: "SKIP", clients: [.clients[] | select(.clientId == $client)]}' \
+    "$realm_file" | api POST /andy/partialImport --data-binary @- > /dev/null
+  # The partial import neither assigns the roles of the service account nor the scope of the client, so both are added
+  # here; adding roles that are assigned already changes nothing.
+  service_uuid="$(client_uuid "$service_client")"
+  management_uuid="$(client_uuid realm-management)"
+  roles="$(jq -c --arg client "$service_client" \
+    '.users[] | select(.serviceAccountClientId == $client) | .clientRoles["realm-management"][]' "$realm_file" |
+    while read -r role; do api GET "/andy/clients/$management_uuid/roles/$(jq -r . <<< "$role")"; done | jq -s -c .)"
+  account_id="$(api GET "/andy/clients/$service_uuid/service-account-user" | jq -r .id)"
+  api POST "/andy/users/$account_id/role-mappings/clients/$management_uuid" --data-binary "$roles" > /dev/null
+  api POST "/andy/clients/$service_uuid/scope-mappings/clients/$management_uuid" --data-binary "$roles" > /dev/null
+done
 
 echo "  Realm andy: Mapper $attribute am Client $frontend_client"
 frontend_uuid="$(client_uuid "$frontend_client")"
@@ -65,9 +69,10 @@ if [[ "$(jq --arg name "$attribute" '[.attributes[] | select(.name == $name)] | 
     api PUT /andy/users/profile --data-binary @- > /dev/null
 fi
 
-echo "  Realm andy: Secret des Clients $service_client"
-api GET "/andy/clients/$service_uuid" | jq --arg secret "$client_secret" '.secret = $secret' |
-  api PUT "/andy/clients/$service_uuid" --data-binary @- > /dev/null
+echo "  Realm andy: Secret des Clients $secret_client"
+secret_uuid="$(client_uuid "$secret_client")"
+api GET "/andy/clients/$secret_uuid" | jq --arg secret "$client_secret" '.secret = $secret' |
+  api PUT "/andy/clients/$secret_uuid" --data-binary @- > /dev/null
 
 echo "  Realm andy-admin: Adresse $admin_realm_url"
 jq -n --arg url "$admin_realm_url" '{attributes: {frontendUrl: $url}}' | api PUT /andy-admin --data-binary @- > /dev/null

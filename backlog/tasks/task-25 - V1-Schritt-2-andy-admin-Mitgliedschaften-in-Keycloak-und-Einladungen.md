@@ -4,7 +4,7 @@ title: 'V1 Schritt 2: andy-admin, Mitgliedschaften in Keycloak und Einladungen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T11:55:37Z'
+updated_date: '2026-12-07T13:40:13Z'
 labels:
   - v1
 dependencies:
@@ -43,4 +43,8 @@ Teilschritt d) erledigt: statt Keycloak Organizations das Benutzerattribut andy_
 Teilschritt e) erledigt: admin-frontend/ (Liste, Anlegen, Details mit Bearbeiten und Aktionen; Realm andy-admin mit Rolle operator und Client admin-frontend; Dev-Port 5174; Produktion alles unter admin.andy.internal). Offen für f): Stack für admin.andy.internal (Traefik, Zertifikat, Realm-Import andy-admin, Image andy-admin-frontend).
 
 Teilschritt f) erledigt: andy-admin und admin-frontend im Stack unter admin.andy.internal (swarm/andy-admin.yml, swarm/admin-frontend.yml, Traefik-Alias, /auth dort an Keycloak), Realm andy-admin per Import, frontendUrl und Nachziehen des Realms andy per swarm/keycloak/configure.sh (setup.sh), Client-Secret als Docker-Secret keycloak_andy_admin_client_secret, Kafka-Benutzer andy-admin, Betreiber-Konto per setup.sh. andy selbst noch nicht im Stack (TASK-35), SMTP für die Mail an den ersten Owner fehlt (TASK-36).
+
+Entschieden für g): Modul member in andy, nur Server; Tabelle member (sub, E-Mail, Name, Rolle, Status INVITED/ACTIVE), Eintrag beim ersten Zugriff; GET/POST /t/{tenantId}/members, Einladen nur durch OWNER und nur als MEMBER, doppelt 409, bestehende Konten ohne Mail; eigener Client andy im Realm andy (V1.md: Mitglieder in andy). Rest der Verwaltung: TASK-37.
+
+Teilschritt g) erledigt: Modul member in andy (andy/README.md), GET/POST /t/{tenantId}/members, Eintrag beim Zugriff, Client andy im Realm andy (configure.sh legt ihn an). Offen: TASK-37 (weitere Verwaltung), TASK-38 (Hinweis an bestehende Konten), TASK-39 (gleichzeitige Änderungen an andy_tenants); Secret von andy im Stack mit TASK-35.
 <!-- SECTION:NOTES:END -->

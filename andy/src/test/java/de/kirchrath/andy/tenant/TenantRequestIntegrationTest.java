@@ -93,7 +93,7 @@ class TenantRequestIntegrationTest {
     }
 
     private static MockHttpServletRequestBuilder member(MockHttpServletRequestBuilder request, UUID tenantId, String role) {
-        return request.with(jwt().jwt(token -> token.claim("andy_tenants",
+        return request.with(jwt().jwt(token -> token.subject(UUID.randomUUID().toString()).claim("andy_tenants",
                 List.of(Map.of("id", tenantId.toString(), "role", role)))));
     }
 

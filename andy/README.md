@@ -20,7 +20,8 @@ Aus `andy-platform` kopiert (ohne Secrets; `andy-platform` bleibt für Version 0
 [andy-platform/README.md](../andy-platform/README.md):
 
 - `platform.api`: was alle Module nutzen: `EventPublisher`, `@EventHandler`, `TimeProvider`, `UuidProvider`,
-  `EntityWithId` sowie `TenantContext`, `TenantRole`, `ActiveTenants` und `NoTenantContextException`.
+  `EntityWithId` sowie `TenantContext`, `TenantRole`, `TenantMemberships`, `ActiveTenants`, `NoTenantContextException`
+  und `@ServerEdition` (Bean nur in der Server-Ausgabe).
 - `platform.config`: Modus (`andy.mode`, `server` oder `local`), `JdbcConfig` (Auditing mit dem `TimeProvider`) und
   `EntityIdCallback` (ID vor dem ersten Speichern).
 - `platform.events`: Ereignisbus der Server-Ausgabe (Kafka), `platform.events.local`: Ereignisbus im Prozess.
@@ -97,6 +98,29 @@ Register der Mandanten und ihre Schemas.
   `DELETION_REQUESTED` sperren, `DELETING` löscht (ein unbekannter Mandant meldet sofort `DELETED`), `FAILED` und `DELETED`
   ändern nur die Daten. Name, Größengrenze (`max_file_size_bytes`) und Version des Events (`admin_version`) stehen im
   Register; ein Event, das nicht neuer ist, wird verworfen.
+
+## Modul `member`
+
+Mitglieder eines Mandanten und Einladungen (Entscheidungen in [V1.md](../V1.md), „Mitglieder in `andy`“). **Nur
+Server-Ausgabe** (`@ServerEdition` aus `platform.api`); lokal gibt es die Endpunkte nicht (`404`).
+
+- **Liste:** Tabelle `member` im Schema des Mandanten (`db/migration/tenant`): `id` = Keycloak-`sub`, E-Mail, Vor- und
+  Nachname, Rolle (`OWNER`, `MEMBER`), Status (`INVITED`, `ACTIVE`). Maßgeblich für den Zugriff bleibt der Claim
+  `andy_tenants`; die Tabelle ist nur die Liste.
+- **Eintrag beim Zugriff:** `MemberAccessInterceptor` trägt bei jeder Anfrage mit Mandant das Mitglied aus dem Token ein
+  (`sub`, `email`, `given_name`, `family_name`, Rolle aus `TenantMemberships`) bzw. gleicht die Zeile an und setzt
+  `INVITED` auf `ACTIVE`; ohne Änderung wird nichts geschrieben. So erscheint auch der erste Owner, den `andy-admin` in
+  Keycloak anlegt. Parallele erste Anfragen: die unterlegene scheitert am Schlüssel und wird nur geloggt.
+- **`GET /t/{tenantId}/members`** (alle Mitglieder; Seiten wie üblich, sortiert nach E-Mail) und **`POST
+  /t/{tenantId}/members`** mit `{email}` (nur `OWNER`, sonst `403`): `MemberAccounts` sucht das Konto zur E-Mail im Realm
+  `andy` oder legt es an (Keycloak schickt dann die Mail zum Passwortsetzen über das SMTP des Realms) und ergänzt
+  `andy_tenants` um `{id, MEMBER}`; die Zeile entsteht als `INVITED`. Schon in der Liste oder in `andy_tenants`: `409`.
+- **Keycloak:** Service-Account-Client **`andy`** im Realm `andy` (`view-users`, `manage-users`, Client-Scope
+  `kc-admin-api`, steht in `swarm/keycloak/andy-realm.json`); `app.keycloak.server-url` (lokal `http://localhost:7080/auth`,
+  im Stack `http://keycloak:8080/auth`), `realm`, `client-id`, `client-secret`. Die Tests starten einen Keycloak mit genau
+  dieser Realm-Datei und GreenMail als SMTP (`TestKeycloak`, eine Instanz für alle Testkontexte).
+- **Offen:** Entfernen, Rolle ändern, Austreten, Mail erneut senden (TASK-37); Hinweis an bestehende Konten (TASK-38).
+  `andy-admin` und `andy` ändern `andy_tenants` beide durch Lesen und Zurückschreiben, ohne Sperre (TASK-39).
 
 ## Betrieb
 

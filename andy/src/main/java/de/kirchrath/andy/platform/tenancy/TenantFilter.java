@@ -13,6 +13,7 @@ import org.springframework.web.util.UrlPathHelper;
 
 import de.kirchrath.andy.platform.api.ActiveTenants;
 import de.kirchrath.andy.platform.api.TenantContext;
+import de.kirchrath.andy.platform.api.TenantMemberships;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

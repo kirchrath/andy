@@ -68,7 +68,7 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
   `--import-realm` angelegt – **nur wenn er noch nicht existiert**. Spätere Änderungen an der Datei zieht
   **`swarm/keycloak/configure.sh`** nach (Admin-API, idempotent, `setup.sh` ruft es nach jedem Deploy auf); was das
   Skript nicht abdeckt, in der Admin-Konsole nachziehen und das Skript erweitern. Der Import enthält **keine Secrets** und
-  als einzigen Benutzer das Service-Konto von `andy-admin`. Dessen Client-Secret ist das Docker-Secret
+  als einzige Benutzer die Service-Konten von `andy-admin` und `andy`. Das Client-Secret von `andy-admin` ist das Docker-Secret
   `keycloak_andy_admin_client_secret` (erzeugt `setup.sh`); `configure.sh` setzt denselben Wert in Keycloak. Der
   `partialImport` von Keycloak übernimmt weder die Rollen des Service-Kontos noch die Scope-Zuordnung des Clients; das
   Skript weist beide ausdrücklich zu.
@@ -77,6 +77,8 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
   - Client **`andy-admin`** (Version 1): vertraulich, nur Service-Account mit `view-users` und `manage-users` von
     `realm-management`, Client-Scope `kc-admin-api` (Audience der Admin-API); pflegt `andy_tenants` (siehe
     [andy-admin/AGENTS.md](../andy-admin/AGENTS.md)).
+  - Client **`andy`** (Version 1): genauso, für die Einladungen in `andy` (siehe [andy/README.md](../andy/README.md));
+    sein Secret setzt `configure.sh` erst, wenn `andy` im Stack läuft (TASK-35).
   - Benutzerattribut **`andy_tenants`** (Version 1, JSON `[{id, role}]`) im Benutzerprofil, nur für Administratoren
     sichtbar und änderbar; der Mapper `andy_tenants` am Client `andy-frontend` schreibt es als JSON-Claim ins Access-Token.
   - Realm: Anmeldeseite Deutsch (Standard) und Englisch, „Angemeldet bleiben“, keine Registrierung.

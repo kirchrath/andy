@@ -14,6 +14,7 @@ import org.springframework.context.annotation.Bean;
 
 import de.kirchrath.andy.platform.api.ActiveTenants;
 import de.kirchrath.andy.platform.api.TenantContext;
+import de.kirchrath.andy.platform.api.TenantMemberships;
 import de.kirchrath.andy.platform.config.TenancyProperties;
 import de.kirchrath.andy.platform.security.AndySecurityAutoConfiguration;
 

@@ -16,6 +16,8 @@ spring:
           jwk-set-uri: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
 
 app:
+  keycloak:
+    server-url: http://keycloak:8080/auth
   cors:
     # Traefik forwards the WebSocket handshake with X-Forwarded-Proto wss, so the own origin never matches the computed
     # URL; it is therefore allowed explicitly.

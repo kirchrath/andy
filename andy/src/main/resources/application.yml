@@ -12,6 +12,10 @@ spring:
     jdbc:
       # Detecting the dialect would need a connection without tenant context at start.
       dialect: postgresql
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
   flyway:
     # Every connection needs a tenant context: andy migrates the global schema and the tenant schemas itself (TenantSchemas).
     enabled: false
@@ -65,6 +69,12 @@ server:
   forward-headers-strategy: framework
 
 app:
+  keycloak:
+    # The realm of the tenants; andy uses its own service account client there to invite members (server edition only).
+    server-url:
+    realm: andy
+    client-id: andy
+    client-secret:
   websocket:
     endpoint: /ws
   cors:

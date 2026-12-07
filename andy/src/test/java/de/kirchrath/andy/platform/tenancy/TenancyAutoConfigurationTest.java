@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 
 import de.kirchrath.andy.platform.api.ActiveTenants;
 import de.kirchrath.andy.platform.api.TenantAvailability;
+import de.kirchrath.andy.platform.api.TenantMemberships;
 import de.kirchrath.andy.platform.config.AndyPlatformAutoConfiguration;
 
 class TenancyAutoConfigurationTest {

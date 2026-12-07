@@ -23,7 +23,22 @@
         <openapi-generator-maven-plugin.version>7.27.0</openapi-generator-maven-plugin.version>
         <springdoc.version>3.2.1</springdoc.version>
         <build-helper-maven-plugin.version>3.8.0</build-helper-maven-plugin.version>
+        <mapstruct.version>1.6.3</mapstruct.version>
+        <keycloak-admin-client.version>26.0.13</keycloak-admin-client.version>
+        <testcontainers-keycloak.version>4.4.1</testcontainers-keycloak.version>
+        <commons-io.version>2.20.0</commons-io.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- keycloak-admin-client brings 2.11.0, Testcontainers (commons-compress 1.28.0) needs 2.20.0. -->
+            <dependency>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>${commons-io.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -33,6 +48,10 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-websocket</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -66,6 +85,16 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct</artifactId>
+            <version>${mapstruct.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.keycloak</groupId>
+            <artifactId>keycloak-admin-client</artifactId>
+            <version>${keycloak-admin-client.version}</version>
         </dependency>
 
         <dependency>
@@ -114,6 +143,12 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>com.github.dasniko</groupId>
+            <artifactId>testcontainers-keycloak</artifactId>
+            <version>${testcontainers-keycloak.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>com.tngtech.archunit</groupId>
             <artifactId>archunit-junit5</artifactId>
             <version>${archunit.version}</version>
@@ -127,6 +162,18 @@
     </dependencies>
 
     <build>
+        <testResources>
+            <testResource>
+                <directory>src/test/resources</directory>
+            </testResource>
+            <!-- The tests import the realm of the stack, so that they check its mapper, user profile and clients. -->
+            <testResource>
+                <directory>../swarm/keycloak</directory>
+                <includes>
+                    <include>andy-realm.json</include>
+                </includes>
+            </testResource>
+        </testResources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
@@ -142,7 +189,16 @@
                             <artifactId>lombok</artifactId>
                             <version>${lombok.version}</version>
                         </path>
+                        <path>
+                            <groupId>org.mapstruct</groupId>
+                            <artifactId>mapstruct-processor</artifactId>
+                            <version>${mapstruct.version}</version>
+                        </path>
                     </annotationProcessorPaths>
+                    <compilerArgs>
+                        <!-- Targets that are neither mapped nor ignored explicitly fail the build. -->
+                        <arg>-Amapstruct.unmappedTargetPolicy=ERROR</arg>
+                    </compilerArgs>
                 </configuration>
             </plugin>
             <plugin>
@@ -189,6 +245,7 @@
                         <exclude>de/kirchrath/andy/*/dto/**</exclude>
                         <exclude>de/kirchrath/andy/*/inbound/**</exclude>
                         <exclude>de/kirchrath/andy/*/exception/**</exclude>
+                        <exclude>de/kirchrath/andy/*/converter/*MapperImpl.class</exclude>
                     </excludes>
                 </configuration>
                 <executions>

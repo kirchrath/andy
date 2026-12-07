@@ -73,6 +73,25 @@
         "kc-admin-api"
       ],
       "optionalClientScopes": []
+    },
+    {
+      "clientId": "andy",
+      "name": "Andy (Service)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
     }
   ],
   "components": {
@@ -99,12 +118,30 @@
           "manage-users"
         ]
       }
+    },
+    {
+      "username": "service-account-andy",
+      "enabled": true,
+      "serviceAccountClientId": "andy",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "manage-users"
+        ]
+      }
     }
   ],
   "clientScopeMappings": {
     "realm-management": [
       {
         "client": "andy-admin",
+        "roles": [
+          "view-users",
+          "manage-users"
+        ]
+      },
+      {
+        "client": "andy",
         "roles": [
           "view-users",
           "manage-users"

@@ -24,6 +24,19 @@ public class TestcontainersConfig {
     }
 
     @Bean
+    TestKeycloak testKeycloak() {
+        return TestKeycloak.shared();
+    }
+
+    @Bean
+    DynamicPropertyRegistrar keycloakProperties(TestKeycloak testKeycloak) {
+        return registry -> {
+            registry.add("app.keycloak.server-url", testKeycloak::serverUrl);
+            registry.add("app.keycloak.client-secret", testKeycloak::serviceClientSecret);
+        };
+    }
+
+    @Bean
     DynamicPropertyRegistrar plainKafkaProperties() {
         return registry -> {
             registry.add("spring.kafka.security.protocol", () -> "PLAINTEXT");

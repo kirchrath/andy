@@ -12,6 +12,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
+import de.kirchrath.andy.platform.api.TenantMemberships;
 import de.kirchrath.andy.platform.api.TenantRole;
 
 class TenantMembershipsTest {

@@ -13,7 +13,7 @@ import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 
 import de.kirchrath.andy.platform.api.ActiveTenants;
-import de.kirchrath.andy.platform.tenancy.TenantMemberships;
+import de.kirchrath.andy.platform.api.TenantMemberships;
 
 /**
  * Guards the messages of the clients: a subscription is allowed only to the topics and user queues of an active tenant the
