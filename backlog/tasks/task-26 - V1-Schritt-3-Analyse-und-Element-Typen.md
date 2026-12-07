@@ -1,10 +1,10 @@
 ---
 id: TASK-26
 title: 'V1 Schritt 3: Analyse und Element-Typen'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T19:51:31Z'
+updated_date: '2026-12-07T21:44:31Z'
 labels:
   - v1
 dependencies:
@@ -47,4 +47,6 @@ Teilschritt e) erledigt: Modul note in andy (REST, Event andy_note_note, Push), 
 Teilschritt c) erledigt: Element-Typen je Mandant aktivierbar (nur Owner, disabled_element_type). Offen: f) Tags, g) Projekte.
 
 f) Tags fertig: f1 Aufgaben, f2 Termine und Notizen, f3 Modul tag (lernt per Events, KnownTags in platform.api wegen Modulzyklus) und Analyse (Tags im Prompt). Offen: g) Projekte.
+
+Schritt 3 vollständig umgesetzt (a–g inkl. g3b: KI ordnet Projekte zu bzw. schlägt neue vor).
 <!-- SECTION:NOTES:END -->
