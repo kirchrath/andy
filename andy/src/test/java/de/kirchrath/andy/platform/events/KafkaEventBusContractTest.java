@@ -7,6 +7,7 @@ import de.kirchrath.andy.platform.api.TenantContext;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,6 +24,7 @@ import org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
+import org.springframework.kafka.listener.MessageListenerContainer;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
@@ -45,6 +47,7 @@ class KafkaEventBusContractTest extends EventBusContract {
     static final KafkaContainer KAFKA = new KafkaContainer(DockerImageName.parse("apache/kafka:4.4.0"));
 
     private static final String DLT = "andy_platform_dlt";
+    private static final String DEAD_LETTERS = "andy-dead-letters";
 
     @TestConfiguration(proxyBeanMethods = false)
     @ImportAutoConfiguration({
@@ -152,7 +155,27 @@ class KafkaEventBusContractTest extends EventBusContract {
 
     @Test
     void thatTheHandlersOfAModuleShouldResultIntoTheConsumerGroupOfTheModule() {
-        assertThat(registry.getListenerContainers()).isNotEmpty()
+        assertThat(registry.getListenerContainers())
+                .filteredOn(container -> !DEAD_LETTERS.equals(container.getListenerId()))
+                .isNotEmpty()
                 .allSatisfy(container -> assertThat(container.getGroupId()).startsWith("andy-platform"));
+    }
+
+    @Test
+    void thatTheDeadLetterTopicShouldResultIntoOneRunningReaderForTheService() {
+        // when
+        var readers = registry.getListenerContainers().stream()
+                .filter(container -> DEAD_LETTERS.equals(container.getListenerId())
+                        || Arrays.asList(container.getContainerProperties().getTopics()).contains(DLT))
+                .toList();
+
+        // then
+        assertThat(readers).filteredOn(MessageListenerContainer::isRunning)
+                .singleElement()
+                .satisfies(reader -> {
+                    assertThat(reader.getListenerId()).isEqualTo(DEAD_LETTERS);
+                    assertThat(reader.getGroupId()).isEqualTo(DEAD_LETTERS);
+                });
+        assertThat(readers).hasSizeGreaterThan(1);
     }
 }

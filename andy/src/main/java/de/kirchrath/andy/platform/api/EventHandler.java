@@ -16,7 +16,8 @@ import org.springframework.kafka.retrytopic.SameIntervalTopicReuseStrategy;
  * Marks a method that handles the events of a topic; its parameter is the event. It runs in the context of the tenant of the
  * event. In the server edition it is a Kafka listener in the consumer group of its module ({@code andy-<module>}); a failing
  * event is retried on the retry topic of the handler and then goes to the dead letter topic of the service
- * ({@code app.kafka.topics.dlt}), both keep the tenant header. In the local edition the event bus of the process delivers to
+ * ({@code app.kafka.topics.dlt}), both keep the tenant header; one reader logs the dead letters for the whole service
+ * ({@code DeadLetterReader}). In the local edition the event bus of the process delivers to
  * it. Both editions retry {@code andy.events.retries} times after {@code andy.events.retry-delay}.
  */
 @Documented
@@ -28,6 +29,7 @@ import org.springframework.kafka.retrytopic.SameIntervalTopicReuseStrategy;
         backOff = @BackOff(delayString = "#{T(org.springframework.boot.convert.DurationStyle)"
                 + ".detectAndParse('${andy.events.retry-delay:10s}').toMillis()}"),
         dltTopicSuffix = "${app.kafka.topics.dlt}",
+        autoStartDltHandler = "false",
         sameIntervalTopicReuseStrategy = SameIntervalTopicReuseStrategy.SINGLE_TOPIC)
 public @interface EventHandler {
 

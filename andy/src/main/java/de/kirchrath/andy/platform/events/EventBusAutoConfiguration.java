@@ -41,6 +41,11 @@ public class EventBusAutoConfiguration {
     }
 
     @Bean
+    DeadLetterReader deadLetterReader(TenancyProperties properties) {
+        return new DeadLetterReader(properties.header());
+    }
+
+    @Bean
     TenantHeaderRecordInterceptor tenantHeaderRecordInterceptor(EventTenant eventTenant, TenancyProperties properties) {
         return new TenantHeaderRecordInterceptor(eventTenant, properties.header());
     }

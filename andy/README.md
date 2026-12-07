@@ -57,7 +57,9 @@ sie mit auf und übernimmt ihre Ausschlüsse.
   `andy_<modul>_<inhalt>_retry` aus der `application.yml`); danach landet das Event im Dead-Letter-Topic des Service
   **`andy_andy_dlt`** (`app.kafka.topics.dlt`). Beide behalten den Header `andy-tenant`. Wiederholungen und Wartezeit gelten
   für beide Ausgaben: `andy.events.retries` (10) und `andy.events.retry-delay` (10 s). Umgesetzt mit `@RetryableTopic` an
-  `@EventHandler` und `RetryTopics` (volle Namen statt Suffixe, eigener Scheduler).
+  `@EventHandler` und `RetryTopics` (volle Namen statt Suffixe, eigener Scheduler). Das Dead-Letter-Topic liest **ein
+  Leser für den ganzen Service** (`DeadLetterReader`, Gruppe `andy-dead-letters`) und loggt jedes Event einmal mit
+  Ursprungs-Topic, Mandant und Fehler; die Handler starten keine eigenen Leser.
 - **Consumer-Gruppe je Modul (Server):** `ModuleConsumerGroups` setzt für jeden Handler die Gruppe `andy-<modul>` (Paket unter
   `de.kirchrath.andy`), damit Module, die dasselbe Topic lesen, jeweils alle Events bekommen. Lokal hat ohnehin jeder Handler
   seine eigene Position im Log.
