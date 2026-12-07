@@ -7,12 +7,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.kirchrath.andy.platform.api.TenantAvailability;
+import de.kirchrath.andy.platform.api.TenantRole;
 import de.kirchrath.andy.tenant.api.TenantStatusDto;
 import de.kirchrath.andy.tenant.api.TenantStatusEventDto;
 import de.kirchrath.andy.tenant.data.entity.Tenant;
 import de.kirchrath.andy.tenant.data.entity.TenantState;
 import de.kirchrath.andy.tenant.data.repository.TenantRepository;
 import de.kirchrath.andy.tenant.dto.admin.TenantEventDto;
+import de.kirchrath.andy.tenant.exception.TenantForbiddenException;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -146,6 +148,17 @@ public class TenantDomainService {
             repository.delete(tenant);
             report(id, TenantStatusDto.DELETED);
         }, () -> log.warn("Tenant {} to delete is unknown", id));
+    }
+
+    /**
+     * An owner asks andy-admin to delete the tenant after the deletion delay; the tenant is locked only once andy-admin
+     * accepted it, and the requesting owner is known to andy-admin from the user of the event.
+     */
+    public void requestDeletion(UUID id, TenantRole role) {
+        if (role != TenantRole.OWNER) {
+            throw new TenantForbiddenException("Only an owner may request the deletion of the tenant");
+        }
+        report(id, TenantStatusDto.DELETION_REQUESTED);
     }
 
     private TenantState migrate(Tenant tenant) {

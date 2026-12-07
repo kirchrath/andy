@@ -57,6 +57,10 @@ public class TenantApplicationService {
         return tenantDomainService.retryProvisioning(id);
     }
 
+    public void deleteExpired() {
+        tenantDomainService.deleteExpired();
+    }
+
     public void applyStatus(TenantStatusEventDto event) {
         tenantDomainService.applyStatus(event);
     }

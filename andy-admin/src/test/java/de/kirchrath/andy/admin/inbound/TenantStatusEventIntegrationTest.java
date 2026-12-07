@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -82,6 +83,7 @@ class TenantStatusEventIntegrationTest {
         "READY, PROVISIONING, ACTIVE",
         "FAILED, PROVISIONING, FAILED",
         "FAILED, ACTIVE, FAILED",
+        "DELETION_REQUESTED, ACTIVE, DELETION_REQUESTED",
         "DELETED, DELETING, DELETED"
     })
     void thatAStatusOfAndyShouldResultIntoTheNextStatus(String reported, TenantStatus from, TenantStatus to) {
@@ -100,7 +102,9 @@ class TenantStatusEventIntegrationTest {
     @CsvSource({
         "READY, LOCKED",
         "FAILED, DELETION_REQUESTED",
-        "DELETED, ACTIVE"
+        "DELETED, ACTIVE",
+        "DELETION_REQUESTED, LOCKED",
+        "DELETION_REQUESTED, DELETING"
     })
     void thatAStatusThatDoesNotFitShouldResultIntoTheSameStatus(String reported, TenantStatus current) {
         // given
@@ -142,6 +146,40 @@ class TenantStatusEventIntegrationTest {
                     .extracting(Tenant::status, Tenant::lastModifiedBy)
                     .containsExactly(TenantStatus.FAILED, CurrentUser.SYSTEM);
         });
+    }
+
+    @Test
+    void thatADeletionRequestOfAnOwnerShouldResultIntoADeletionRequestedByTheOwnerWithTheDeletionDelay() {
+        // given
+        var tenant = save(TenantStatus.ACTIVE);
+        var record = new ProducerRecord<>(TENANT_STATUS_TOPIC, tenant.id(), """
+                {"id": "%s", "status": "DELETION_REQUESTED"}
+                """.formatted(tenant.id()));
+        record.headers().add(USER_HEADER, OWNER.getBytes(StandardCharsets.UTF_8));
+        var before = OffsetDateTime.now();
+
+        // when
+        andyProducer.send(record).join();
+
+        // then
+        await().atMost(TIMEOUT).untilAsserted(() -> assertThat(tenantRepository.findById(tenant.id())).get()
+                .extracting(Tenant::status, Tenant::lastModifiedBy)
+                .containsExactly(TenantStatus.DELETION_REQUESTED, OWNER));
+        assertThat(tenantRepository.findById(tenant.id()).orElseThrow().deleteAfter())
+                .isBetween(before.plusDays(30), OffsetDateTime.now().plusDays(30));
+    }
+
+    @Test
+    void thatAReadyTenantWhoseOwnerCannotBeSetInKeycloakShouldResultIntoFailed() {
+        // given
+        var tenant = tenantRepository.save(save(TenantStatus.PROVISIONING).toBuilder().ownerEmail("no e-mail").build());
+
+        // when
+        sendStatus(tenant.id(), "READY");
+
+        // then
+        await().atMost(TIMEOUT).untilAsserted(() -> assertThat(tenantRepository.findById(tenant.id())).get()
+                .extracting(Tenant::status).isEqualTo(TenantStatus.FAILED));
     }
 
     @Test

@@ -27,7 +27,8 @@ Datenmodell und Besonderheiten von `andy-admin`. Zweck, Konfiguration und API: [
 | `lock` | `ACTIVE` | `LOCKED` |
 | `unlock` (nimmt auch einen Löschantrag zurück, `deleteAfter` entfällt) | `LOCKED`, `DELETION_REQUESTED` | `ACTIVE` |
 | `request-deletion` (setzt `deleteAfter`) | `ACTIVE`, `LOCKED`, `FAILED` | `DELETION_REQUESTED` |
-| `delete-now`, später auch Ablauf der Frist (Teilschritt h) | `DELETION_REQUESTED` | `DELETING` |
+| Rückmeldung `DELETION_REQUESTED` von `andy` (Löschantrag eines Owners, setzt `deleteAfter`) | `ACTIVE` | `DELETION_REQUESTED` |
+| `delete-now`, Ablauf der Frist (`TenantDeletionScheduler`) | `DELETION_REQUESTED` | `DELETING` |
 | Rückmeldung `DELETED` von `andy` | `DELETING` | `DELETED` (bleibt als Protokoll) |
 
 Bei `READY` macht `andy-admin` zuerst die E-Mail `ownerEmail` zum Owner in Keycloak (`TenantMemberships`); gelingt das

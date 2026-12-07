@@ -106,11 +106,23 @@ public class TenantDomainService {
     /** The tenant is locked at once and deleted after the delay, unless the operator deletes it earlier. */
     public TenantDto requestDeletion(UUID id) {
         return transition(id, "be requested for deletion",
-                Set.of(TenantStatus.ACTIVE, TenantStatus.LOCKED, TenantStatus.FAILED),
-                tenant -> tenant.toBuilder()
-                        .status(TenantStatus.DELETION_REQUESTED)
-                        .deleteAfter(timeProvider.now().plus(tenantProperties.deletionDelay()))
-                        .build());
+                Set.of(TenantStatus.ACTIVE, TenantStatus.LOCKED, TenantStatus.FAILED), this::deletionRequested);
+    }
+
+    /** Deletes the tenants whose deletion delay is over. */
+    public void deleteExpired() {
+        tenantRepository.findAllByStatusAndDeleteAfterLessThanEqual(TenantStatus.DELETION_REQUESTED, timeProvider.now())
+                .forEach(tenant -> {
+                    log.info("Deletion delay of tenant {} is over; the tenant is deleted", tenant.id());
+                    saveAndPublish(tenant.withStatus(TenantStatus.DELETING));
+                });
+    }
+
+    private Tenant deletionRequested(Tenant tenant) {
+        return tenant.toBuilder()
+                .status(TenantStatus.DELETION_REQUESTED)
+                .deleteAfter(timeProvider.now().plus(tenantProperties.deletionDelay()))
+                .build();
     }
 
     public TenantDto deleteNow(UUID id) {
@@ -123,7 +135,10 @@ public class TenantDomainService {
                 tenant -> tenant.withStatus(TenantStatus.PROVISIONING));
     }
 
-    /** A report that does not fit the status of the tenant (e.g. a repeated one) is only logged. */
+    /**
+     * A report that does not fit the status of the tenant (e.g. a repeated one) is only logged. An owner may request the
+     * deletion of an active tenant in andy; it is handled like a request of the operator.
+     */
     public void applyStatus(TenantStatusEventDto event) {
         var tenant = tenantRepository.findById(event.getId());
         if (tenant.isEmpty()) {
@@ -134,6 +149,7 @@ public class TenantDomainService {
         var next = switch (event.getStatus()) {
             case READY -> current == TenantStatus.PROVISIONING ? TenantStatus.ACTIVE : null;
             case FAILED -> current == TenantStatus.PROVISIONING || current == TenantStatus.ACTIVE ? TenantStatus.FAILED : null;
+            case DELETION_REQUESTED -> current == TenantStatus.ACTIVE ? TenantStatus.DELETION_REQUESTED : null;
             case DELETED -> current == TenantStatus.DELETING ? TenantStatus.DELETED : null;
         };
         if (next == null) {
@@ -142,7 +158,9 @@ public class TenantDomainService {
         }
         next = afterReport(tenant.get(), next);
         log.info("Tenant {} is {} now", event.getId(), next);
-        saveAndPublish(tenant.get().withStatus(next));
+        saveAndPublish(next == TenantStatus.DELETION_REQUESTED
+                ? deletionRequested(tenant.get())
+                : tenant.get().withStatus(next));
     }
 
     /**

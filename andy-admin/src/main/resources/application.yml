@@ -69,6 +69,8 @@ app:
     # 10 MiB, the largest upload of a member of a new tenant, unless the operator gives another
     default-max-file-size-bytes: 10485760
     deletion-delay: 30d
+    # How often tenants whose deletion delay is over are deleted
+    deletion-check-interval: 1h
   cors:
     allowed-origins:
   kafka:

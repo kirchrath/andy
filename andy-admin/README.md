@@ -23,6 +23,8 @@ Läuft nur in der Server-Ausgabe; die lokale Ausgabe legt Mandanten in `andy` se
 - **Benutzer im Audit:** `Tenant` hat `createdBy` und `lastModifiedBy` (`CurrentUser`: `sub` des Betreibers, ohne Benutzer
   `system`), beide auch in `AuditDto`. `TenantEventPublisher` schreibt den Benutzer in den Header **`andy-user`**
   (`app.kafka.headers.user`); `TenantStatusEventHandler` übernimmt den Header der Rückmeldung für seine Änderungen.
+- **Löschfrist:** `TenantDeletionScheduler` löscht alle `app.tenant.deletion-check-interval` (Standard `1h`) die Mandanten,
+  deren Frist (`deleteAfter`) abgelaufen ist (`DELETION_REQUESTED` → `DELETING`, Benutzer `system`).
 - **Rückmeldung von `andy`:** `TenantStatusEventHandler` liest `andy_tenant_status` (`app.kafka.topics.tenant-status`);
   die DTOs entstehen beim Build aus der Kopie `src/main/resources/kafka-api/andy.yaml` (Package `dto.andy`). Fehler gehen
   nach `app.kafka.retry` (Standard 10 × 10 s) über `andy_admin_tenant_status_retry` in `andy_admin_dlt` (`KafkaConfig`).
@@ -49,7 +51,7 @@ Realm-Rolle `operator`.
 | Port | 7092, Pfad `/api/andy-admin` |
 | Realm | `andy-admin` aus [`swarm/keycloak/andy-admin-realm.json`](../swarm/keycloak/andy-admin-realm.json) (lokal `http://localhost:7080/auth/realms/andy-admin`); Konten des Betreibers mit der Realm-Rolle `operator` legt `setup.sh` auf Wunsch an, sonst die Admin-Konsole |
 | Größengrenze je Datei | `app.tenant.default-max-file-size-bytes`, Standard 10485760 (10 MiB) |
-| Löschfrist | `app.tenant.deletion-delay`, Standard `30d` |
+| Löschfrist | `app.tenant.deletion-delay`, Standard `30d`; geprüft alle `app.tenant.deletion-check-interval`, Standard `1h` |
 | Keycloak der Mandanten | `app.keycloak.server-url` (lokal `http://localhost:7080/auth`, im Stack `http://keycloak:8080/auth`), `realm` (`andy`), `client-id` (`andy-admin`), `client-secret` (Secret des Clients; im Stack das Docker-Secret `keycloak_andy_admin_client_secret`, das `swarm/keycloak/configure.sh` auch in Keycloak setzt) |
 | CORS | `app.cors.allowed-origins`; lokal `http://localhost:5174` (Vite-Dev-Server von `admin-frontend/`) |
 | Issuer in Produktion | `https://admin.andy.internal/auth/realms/andy-admin` (Attribut `frontendUrl` des Realms); Schlüssel intern über `jwk-set-uri` |

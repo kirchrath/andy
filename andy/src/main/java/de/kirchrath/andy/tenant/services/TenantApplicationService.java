@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import de.kirchrath.andy.platform.api.TenantAvailability;
+import de.kirchrath.andy.platform.api.TenantRole;
 import de.kirchrath.andy.tenant.dto.admin.TenantEventDto;
 
 @Service
@@ -46,6 +47,10 @@ public class TenantApplicationService {
 
     public void delete(UUID id) {
         domainService.delete(id);
+    }
+
+    public void requestDeletion(UUID id, TenantRole role) {
+        domainService.requestDeletion(id, role);
     }
 }
 

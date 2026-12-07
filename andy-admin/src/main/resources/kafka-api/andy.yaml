@@ -11,6 +11,7 @@ components:
       enum:
       - READY
       - FAILED
+      - DELETION_REQUESTED
       - DELETED
     TenantStatusEventDto:
       type: object

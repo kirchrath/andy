@@ -92,8 +92,8 @@ Register der Mandanten und ihre Schemas.
   beantwortet für den `TenantFilter`, ob ein Mandant aktiv ist. Schlägt eine Migration fehl, wird **nur dieser Mandant gesperrt**. Unbekannte Mandanten werden
   mit einer Warnung übergangen.
 - **Rückmeldung:** nach dem Commit `TenantStatusEventDto(id, status)` auf `andy_tenant_status`
-  (`app.kafka.topics.tenant-status`): `READY` nach erfolgreicher Migration, `FAILED` nach fehlgeschlagener, `DELETED` nach dem
-  Löschen; Key ist die ID des Mandanten. Beschrieben in [kafka-api.yaml](kafka-api.yaml); `GenerateOpenApiTest` (Profil
+  (`app.kafka.topics.tenant-status`): `READY` nach erfolgreicher Migration, `FAILED` nach fehlgeschlagener, `DELETION_REQUESTED` beim
+  Löschantrag eines Owners, `DELETED` nach dem Löschen; Key ist die ID des Mandanten. Beschrieben in [kafka-api.yaml](kafka-api.yaml); `GenerateOpenApiTest` (Profil
   `openapi`) schreibt sie und ihre Kopie `andy-admin/src/main/resources/kafka-api/andy.yaml`, dazu `openapi.yaml` (springdoc).
 - **Stand aus `andy-admin`:** `AdminTenantEventHandler` (global, ohne Mandantenkontext) liest `andy_admin_tenant`
   (`app.kafka.topics.admin-tenant`, Retry `andy_andy_tenant_retry`); die DTOs entstehen beim Build aus der Kopie
@@ -102,6 +102,10 @@ Register der Mandanten und ihre Schemas.
   `DELETION_REQUESTED` sperren, `DELETING` löscht (ein unbekannter Mandant meldet sofort `DELETED`), `FAILED` und `DELETED`
   ändern nur die Daten. Name, Größengrenze (`max_file_size_bytes`) und Version des Events (`admin_version`) stehen im
   Register; ein Event, das nicht neuer ist, wird verworfen.
+- **Löschantrag eines Owners:** **`POST /t/{tenantId}/deletion-request`** (`TenantController`, nur Server-Ausgabe, lokal
+  `404`) antwortet `202` und meldet `DELETION_REQUESTED` an `andy-admin`; der Header `andy-user` nennt den Owner. Nur
+  `OWNER`, sonst `403`. `andy` ändert dabei nichts: gesperrt wird erst, wenn `andy-admin` den Antrag angenommen hat
+  (`andy_admin_tenant` mit `DELETION_REQUESTED`); gelöscht nach der Frist von `andy-admin` (`DELETING`).
 
 ## Modul `member`
 
