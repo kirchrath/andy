@@ -27,5 +27,6 @@
         <module>andy-graph</module>
         <module>andy-local</module>
         <module>andy</module>
+        <module>andy-admin</module>
     </modules>
 </project>

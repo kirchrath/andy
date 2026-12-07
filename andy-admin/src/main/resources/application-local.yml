@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:7432/andy?currentSchema=andy_admin
+    username: andy
+  kafka:
+    bootstrap-servers: localhost:7094
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:7080/auth/realms/andy-admin

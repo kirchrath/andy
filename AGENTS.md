@@ -69,6 +69,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | `desktop` | **Hülle der lokalen Ausgabe (Electron), gebaut mit `./build-desktop.sh`:** startet `andy-local`, Fenster mit Token, Tray, Benachrichtigungen, Geheimnisse im Schlüsselbund; kein Backend. | [desktop/README.md](desktop/README.md) |
 | `andy-local` | **Lokale Ausgabe:** startet alle Services in einem Prozess (je Service ein Class Loader) mit eingebettetem PostgreSQL und einem Port (Gateway, 7090); kein Image. | [andy-local/README.md](andy-local/README.md) |
 | `andy-platform` | **Bibliothek, kein Service:** gemeinsame Bausteine von Server- und lokaler Ausgabe (Modus, Ereignisbus, Authentifizierung); kein Port, kein Image. | [andy-platform/README.md](andy-platform/README.md) |
+| `andy-admin` | **Version 1, Betreiber:** Mandanten anlegen, sperren, löschen (im Aufbau, siehe [V1.md](V1.md)); eigener Realm `andy-admin`, Spring Kafka direkt statt `platform`. | [andy-admin/README.md](andy-admin/README.md) |
 | `andy-mail` | **Quelle E-Mail:** holt neue E-Mails der konfigurierten IMAP-Konten (TLS, nur lesend) und veröffentlicht sie auf `andy_mail_email`; keine REST-Endpunkte. | [andy-mail/README.md](andy-mail/README.md) |
 
 ## Grundprinzipien
@@ -284,7 +285,7 @@ Ports für Backends werden **ab 7080 fortlaufend** vergeben (7080 ist durch Keyc
 | `andy-graph` | 7089 | `/api/andy-graph` |
 | `andy-local` (Gateway der lokalen Ausgabe) | 7090 | `/api/andy-<service>` (ein Port für alle Services) |
 | `andy` (Version 1, siehe [V1.md](V1.md)) | 7091 | `/api/andy` |
-| `andy-admin` (Version 1, geplant) | 7092 | `/api/andy-admin` |
+| `andy-admin` (Version 1, im Aufbau) | 7092 | `/api/andy-admin` |
 | _nächstes Backend_ | 7093 | `/api/<backend-name>` |
 
 ## Betrieb
@@ -331,6 +332,7 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ├── andy-local/      # Lokale Ausgabe: alle Services in einem Prozess, eingebettetes PostgreSQL, ein Port (7090)
 ├── andy-platform/   # Bibliothek (kein Service): Modus und Schnittstellen, die Server- und lokale Ausgabe gemeinsam haben
 ├── andy/            # Version 1: ein Service (modularer Monolith) mit Mandanten, Port 7091 (im Aufbau, siehe V1.md)
+├── andy-admin/      # Version 1: Verwaltung der Mandanten durch den Betreiber, Port 7092 (im Aufbau)
 ├── <backend-name>/  # Weitere Backends nach demselben Muster
 ├── e2e/             # E2E-Tests (Playwright) mit eigener Test-Umgebung (Docker Compose)
 └── frontend/        # React-Frontend (Vite, npm, nginx-Image: Dockerfile, nginx/)
