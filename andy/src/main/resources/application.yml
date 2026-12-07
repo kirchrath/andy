@@ -46,6 +46,17 @@ spring:
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
       properties:
         "[spring.json.add.type.headers]": false
+  ai:
+    model:
+      # The chat models are built per tenant from its AI setting (module analysis), not by Spring AI's auto-configuration.
+      chat: none
+      decision: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
   jackson:
     # Optional fields are left out instead of sent as null, as the OpenAPI specification describes them.
     default-property-inclusion: non_null
@@ -86,6 +97,10 @@ app:
       tasks: tasks
   cors:
     allowed-origins:
+  ai-test:
+    # Sent by the connection test of the AI setting of a tenant.
+    prompt: Reply with the single word OK.
+    timeout: 20s
   tenant:
     global-migration-location: classpath:db/migration/global
     migration-location: classpath:db/migration/tenant

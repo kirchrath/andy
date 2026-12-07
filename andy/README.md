@@ -144,6 +144,24 @@ Aufgaben des Mandanten (Entscheidungen in [V1.md](../V1.md), „Aufgaben in `and
   (`app.kafka.topics.task`, Key = ID; Event-Records im Paket `task.api`) und das Signal `TaskChangedDto(id)` an
   `/topic/tenants/{tenantId}/tasks` (`app.websocket.paths.tasks`).
 
+## Modul `analysis`
+
+Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3b“); bisher die **KI-Einstellung des Mandanten**
+(3b2), die Eingaben folgen in 3b3.
+
+- **Tabelle `ai_setting`** im Schema des Mandanten, höchstens eine Zeile: Anbieter (`OLLAMA`, `ANTHROPIC`, `OPENAI`), Basis-URL
+  (leer = Standardadresse des Anbieters), Modell, **API-Key verschlüsselt** mit dem Datenschlüssel des Mandanten
+  (`TenantEncryption`), Audit mit Benutzer.
+- **REST** unter **`/t/{tenantId}/settings/ai`, alles nur für Owner** (Mitglieder `403`): `GET` (Anbieter, URL, Modell,
+  `apiKeySet`; der Key wird nie ausgegeben, `404` ohne Einstellung), `PUT` (mit `apiKey` wird er ersetzt, ohne bleibt der alte)
+  und `POST …/test` (fragt den Anbieter etwas Kleines, `ok` und `message` wie in V0; `app.ai-test.prompt`, `timeout`).
+- **Basis-URL (`BaseUrlPolicy`):** Server: nur **https**, ohne Benutzerangaben, und der Host darf nicht auf private, Loopback-,
+  Link-Local-, Multicast- oder Unique-Local-Adressen zeigen (sonst `400`), damit ein Mandant keine Dienste des Servers erreicht
+  (SSRF); ohne Adresse nur für Anthropic und OpenAI, Ollama braucht eine öffentliche Adresse. Lokal ist jede Adresse erlaubt.
+  Die Prüfung gilt beim Speichern und beim Test.
+- **Spring AI 2.1.0** wie in `andy-core` (Ollama, Anthropic, OpenAI); die Modelle baut `ChatModelFactory` je Aufruf aus der
+  Einstellung des Mandanten, die Auto-Konfiguration ist mit `spring.ai.model.*: none` abgeschaltet.
+
 ## Modul `member`
 
 Mitglieder eines Mandanten und Einladungen (Entscheidungen in [V1.md](../V1.md), „Mitglieder in `andy`“). **Nur

@@ -6,6 +6,26 @@ info:
   version: 0.0.1-SNAPSHOT
 components:
   schemas:
+    TenantStatusDto:
+      type: string
+      enum:
+      - READY
+      - FAILED
+      - DELETION_REQUESTED
+      - DELETED
+    TenantStatusEventDto:
+      type: object
+      description: Published on topic andy_tenant_status. The key of each message
+        is the id of the tenant.
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/TenantStatusDto"
+      required:
+      - id
+      - status
     AuditDto:
       type: object
       properties:
@@ -99,23 +119,3 @@ components:
       enum:
       - OPEN
       - DONE
-    TenantStatusDto:
-      type: string
-      enum:
-      - READY
-      - FAILED
-      - DELETION_REQUESTED
-      - DELETED
-    TenantStatusEventDto:
-      type: object
-      description: Published on topic andy_tenant_status. The key of each message
-        is the id of the tenant.
-      properties:
-        id:
-          type: string
-          format: uuid
-        status:
-          $ref: "#/components/schemas/TenantStatusDto"
-      required:
-      - id
-      - status

@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
+import java.util.LinkedHashMap;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,11 +70,12 @@ class GenerateOpenApiTest {
     void thatGeneratingTheKafkaApiDocsShouldResultIntoAKafkaApiFileAndItsCopies() throws Exception {
         // given
         var kafkaApiFile = Path.of("kafka-api.yaml");
-        var events = Map.<Class<?>, String>of(
-                TenantStatusEventDto.class, "Published on topic " + tenantTopics.tenantStatus()
-                        + ". The key of each message is the id of the tenant.",
-                TaskEventDto.class, "Published on topic " + taskTopics.task()
-                        + ". The key of each message is the id of the task.");
+        // A fixed order keeps the generated files stable.
+        var events = new LinkedHashMap<Class<?>, String>();
+        events.put(TenantStatusEventDto.class, "Published on topic " + tenantTopics.tenantStatus()
+                + ". The key of each message is the id of the tenant.");
+        events.put(TaskEventDto.class, "Published on topic " + taskTopics.task()
+                + ". The key of each message is the id of the task.");
         var kafkaApi = new OpenAPI(SpecVersion.V31)
                 .openapi("3.1.0")
                 .info(new Info()
