@@ -1,10 +1,10 @@
 ---
 id: TASK-24
 title: 'V1 Schritt 1: Gerüst des Service andy'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-06T14:49:19Z'
-updated_date: '2026-12-07T05:51:43Z'
+updated_date: '2026-12-07T06:22:26Z'
 labels:
   - v1
 dependencies:
@@ -30,4 +30,6 @@ Quelle: V1.md (Reihenfolge der Umsetzung)
 TASK-2 erledigt: Struktur siehe V1.md (Aufbau von andy, Modulgrenzen, andy-platform und andy-local).
 
 Geändert in 1d: Mandant im REST-Pfad /t/{tenantId}/… statt Header X-Andy-Tenant (V1.md, Aktiver Mandant).
+
+Umgesetzt in den Teilschritten a) bis f): Gerüst und Modulregeln, platform, Register und Flyway, Mandant im REST-Pfad, Mandant im Event-Header (global = true nur in tenant und platform), Push je Mandant (/topic/tenants/{id}/…, /user/queue/tenants/{id}/…, SUBSCRIBE nur als Mitglied eines aktiven Mandanten). Offen für spätere Schritte: Retry/DLT-Konfiguration für andy, kafka-api.yaml (TASK-25), Prüfung gesperrter Mandanten in Handlern.
 <!-- SECTION:NOTES:END -->

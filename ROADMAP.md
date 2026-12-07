@@ -7,7 +7,8 @@ und umgesetzt ist. **Neue offene Aufgaben kommen in das Backlog** (`backlog/`, s
 **Phase: Konzeption.** Keine Fachfunktionen implementieren, solange sie nicht ausdrücklich beauftragt sind.
 
 **Version 1:** Reihenfolge der Umsetzung festgelegt, Schritte 1–10 als TASK-24 bis TASK-33 im Backlog (Details in
-[V1.md](V1.md#umsetzung)). Bisher ist nichts davon umgesetzt; jeder Schritt nur mit ausdrücklichem Auftrag.
+[V1.md](V1.md#umsetzung)). Schritt 1 (Gerüst `andy`, TASK-24) ist erledigt; jeder weitere Schritt nur mit ausdrücklichem
+Auftrag.
 
 Version 0 (Bestand):
 
