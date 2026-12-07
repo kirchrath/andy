@@ -44,12 +44,12 @@ Realm-Rolle `operator`.
 | Thema | Wert |
 |---|---|
 | Port | 7092, Pfad `/api/andy-admin` |
-| Realm | `andy-admin` aus [`swarm/keycloak/andy-admin-realm.json`](../swarm/keycloak/andy-admin-realm.json) (lokal `http://localhost:7080/auth/realms/andy-admin`); Konten des Betreibers mit der Realm-Rolle `operator` legt man in der Admin-Konsole an |
+| Realm | `andy-admin` aus [`swarm/keycloak/andy-admin-realm.json`](../swarm/keycloak/andy-admin-realm.json) (lokal `http://localhost:7080/auth/realms/andy-admin`); Konten des Betreibers mit der Realm-Rolle `operator` legt `setup.sh` auf Wunsch an, sonst die Admin-Konsole |
 | Größengrenze je Datei | `app.tenant.default-max-file-size-bytes`, Standard 10485760 (10 MiB) |
 | Löschfrist | `app.tenant.deletion-delay`, Standard `30d` |
-| Keycloak der Mandanten | `app.keycloak.server-url` (lokal `http://localhost:7080/auth`, im Stack `http://keycloak:8080/auth`), `realm` (`andy`), `client-id` (`andy-admin`), `client-secret` (Secret des Clients, kommt mit dem Stack, Teilschritt f) |
+| Keycloak der Mandanten | `app.keycloak.server-url` (lokal `http://localhost:7080/auth`, im Stack `http://keycloak:8080/auth`), `realm` (`andy`), `client-id` (`andy-admin`), `client-secret` (Secret des Clients; im Stack das Docker-Secret `keycloak_andy_admin_client_secret`, das `swarm/keycloak/configure.sh` auch in Keycloak setzt) |
 | CORS | `app.cors.allowed-origins`; lokal `http://localhost:5174` (Vite-Dev-Server von `admin-frontend/`) |
-| Issuer in Produktion | kommt mit der Adresse des Betreibers im Stack (Teilschritt f); bis dahin nur `jwk-set-uri` |
+| Issuer in Produktion | `https://admin.andy.internal/auth/realms/andy-admin` (Attribut `frontendUrl` des Realms); Schlüssel intern über `jwk-set-uri` |
 
 ## Betrieb
 

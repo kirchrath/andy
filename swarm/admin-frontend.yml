@@ -1,0 +1,32 @@
+# Frontend of the operator (Version 1, nginx with the static build of admin-frontend/) under admin.andy.internal.
+#
+# Build the image first: docker build --platform linux/amd64 -t andy-admin-frontend:<version> admin-frontend
+# Deploy together with the other stack files (setup.sh does all of this):
+#   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml \
+#     -c swarm/andy-task.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml \
+#     -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/frontend.yml \
+#     -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
+#
+# Required variable: ANDY_ADMIN_FRONTEND_VERSION (see README.md).
+
+services:
+  admin-frontend:
+    image: andy-admin-frontend:${ANDY_ADMIN_FRONTEND_VERSION:?set ANDY_ADMIN_FRONTEND_VERSION to the version of the admin frontend image}
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+    networks:
+      - andy
+    deploy:
+      labels:
+        traefik.enable: "true"
+        # Every request to admin.andy.internal that /api/andy-admin and /auth do not claim; Traefik prefers longer rules.
+        traefik.http.routers.admin-frontend.rule: Host(`admin.andy.internal`)
+        traefik.http.routers.admin-frontend.entrypoints: websecure
+        traefik.http.routers.admin-frontend.tls.certresolver: stepca
+        traefik.http.services.admin-frontend.loadbalancer.server.port: "8080"
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true

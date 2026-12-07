@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Brings the realms of a running Keycloak up to date with the realm files next to this script. Keycloak imports a realm
+# file only when the realm does not exist yet, so later additions are applied here (idempotent, run by setup.sh):
+#   - realm andy: client andy-admin with its service account, mapper andy_tenants at andy-frontend, the user profile
+#     attribute andy_tenants, and the client secret of andy-admin (the value of the Docker secret)
+#   - realm andy-admin: the public URL under which the operator signs in (frontendUrl)
+#
+#   swarm/keycloak/configure.sh <keycloak url> <admin password> <client secret of andy-admin> <public url of realm andy-admin>
+#
+# Needs curl and jq. Existing clients, mappers and attributes are kept as they are.
+set -euo pipefail
+
+if [[ $# -ne 4 ]]; then
+  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2
+  exit 1
+fi
+keycloak_url=$1 admin_password=$2 client_secret=$3 admin_realm_url=$4
+realm_file="$(dirname "$0")/andy-realm.json"
+service_client=andy-admin
+frontend_client=andy-frontend
+attribute=andy_tenants
+
+token="$(curl -sf "$keycloak_url/realms/master/protocol/openid-connect/token" \
+  --data-urlencode client_id=admin-cli --data-urlencode username=admin \
+  --data-urlencode "password=$admin_password" --data-urlencode grant_type=password | jq -r .access_token)"
+
+api() {
+  local method=$1 path=$2
+  shift 2
+  curl -sf -X "$method" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+    "$keycloak_url/admin/realms$path" "$@"
+}
+
+client_uuid() { api GET "/andy/clients?clientId=$1" | jq -r '.[0].id // empty'; }
+
+echo "  Realm andy: Client $service_client und sein Service-Konto"
+jq --arg client "$service_client" '{ifResourceExists: "SKIP", clients: [.clients[] | select(.clientId == $client)]}' \
+  "$realm_file" | api POST /andy/partialImport --data-binary @- > /dev/null
+# The partial import neither assigns the roles of the service account nor the scope of the client, so both are added
+# here; adding roles that are assigned already changes nothing.
+service_uuid="$(client_uuid "$service_client")"
+management_uuid="$(client_uuid realm-management)"
+roles="$(jq -c --arg client "$service_client" \
+  '.users[] | select(.serviceAccountClientId == $client) | .clientRoles["realm-management"][]' "$realm_file" |
+  while read -r role; do api GET "/andy/clients/$management_uuid/roles/$(jq -r . <<< "$role")"; done | jq -s -c .)"
+account_id="$(api GET "/andy/clients/$service_uuid/service-account-user" | jq -r .id)"
+api POST "/andy/users/$account_id/role-mappings/clients/$management_uuid" --data-binary "$roles" > /dev/null
+api POST "/andy/clients/$service_uuid/scope-mappings/clients/$management_uuid" --data-binary "$roles" > /dev/null
+
+echo "  Realm andy: Mapper $attribute am Client $frontend_client"
+frontend_uuid="$(client_uuid "$frontend_client")"
+if [[ -z "$(api GET "/andy/clients/$frontend_uuid/protocol-mappers/models" |
+  jq -r --arg name "$attribute" '.[] | select(.name == $name) | .id')" ]]; then
+  jq --arg client "$frontend_client" --arg name "$attribute" \
+    '.clients[] | select(.clientId == $client) | .protocolMappers[] | select(.name == $name)' "$realm_file" |
+    api POST "/andy/clients/$frontend_uuid/protocol-mappers/models" --data-binary @- > /dev/null
+fi
+
+echo "  Realm andy: Benutzerattribut $attribute im Benutzerprofil"
+profile="$(api GET /andy/users/profile)"
+if [[ "$(jq --arg name "$attribute" '[.attributes[] | select(.name == $name)] | length' <<< "$profile")" -eq 0 ]]; then
+  definition="$(jq --arg name "$attribute" '.components["org.keycloak.userprofile.UserProfileProvider"][0].config
+    ["kc.user.profile.config"][0] | fromjson | .attributes[] | select(.name == $name)' "$realm_file")"
+  jq --argjson definition "$definition" '.attributes += [$definition]' <<< "$profile" |
+    api PUT /andy/users/profile --data-binary @- > /dev/null
+fi
+
+echo "  Realm andy: Secret des Clients $service_client"
+api GET "/andy/clients/$service_uuid" | jq --arg secret "$client_secret" '.secret = $secret' |
+  api PUT "/andy/clients/$service_uuid" --data-binary @- > /dev/null
+
+echo "  Realm andy-admin: Adresse $admin_realm_url"
+jq -n --arg url "$admin_realm_url" '{attributes: {frontendUrl: $url}}' | api PUT /andy-admin --data-binary @- > /dev/null

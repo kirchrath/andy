@@ -7,8 +7,9 @@
 #
 # What it does: initializes the swarm, creates all secrets (generated passwords are shown once at the end), asks for
 # the AI providers, the mail accounts, the foreign Kafka clusters and the Outlook directory, builds the images, deploys the stack in the right order (step-ca first,
-# then the Kafka certificate, then everything), exports the root certificate of step-ca and offers to create the
-# Andy account in Keycloak. Non-secret answers are kept in .andy-setup.env (not checked in), secrets only in Docker.
+# then the Kafka certificate, then everything), brings the Keycloak realms up to date (swarm/keycloak/configure.sh),
+# exports the root certificate of step-ca and offers to create the Andy account and the operator account in Keycloak.
+# Non-secret answers are kept in .andy-setup.env (not checked in), secrets only in Docker.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -19,9 +20,11 @@ ROOT_CERT_FILE=andy-root-ca.crt
 DOMAIN=andy.internal
 KEYCLOAK_LOCAL_URL=http://localhost:7080/auth
 KEYCLOAK_REALM=andy
-KAFKA_SERVICES=(core task alert note appointment project mail kafka graph)
-STACK_FILES=(infrastructure kafka andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph frontend)
-BACKENDS=(andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph)
+KEYCLOAK_OPERATOR_REALM=andy-admin
+KEYCLOAK_OPERATOR_ROLE=operator
+KAFKA_SERVICES=(core task alert note appointment project mail kafka graph admin)
+STACK_FILES=(infrastructure kafka andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph frontend andy-admin admin-frontend)
+BACKENDS=(andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph andy-admin)
 READY_TIMEOUT_SECONDS=600
 
 reconfigure=false
@@ -31,7 +34,7 @@ for argument in "$@"; do
     --reconfigure) reconfigure=true ;;
     --no-build) build=false ;;
     -h | --help)
-      sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -285,9 +288,20 @@ create_kafka_sources_secret() {
   echo "  created secret kafka_sources_v${version}"
 }
 
+# Reads a Docker secret from the running container of a service of the stack (Docker shows no secret values).
+secret_of_service() {
+  local service=$1 file=$2 container
+  container="$(docker ps -q --filter "label=com.docker.swarm.service.name=${STACK}_${service}" | head -n 1)"
+  [[ -n "$container" ]] || fail "The service $service is not running."
+  docker exec "$container" cat "/run/secrets/$file"
+}
+
+keycloak_admin_password() { secret_of_service keycloak keycloak_admin_password; }
+
+# create_keycloak_user <admin password> <realm> [realm role] – the role is assigned to a newly created account only.
 create_keycloak_user() {
-  local admin_password=$1 username email first_name last_name password token existing
-  echo "Andy-Konto in Keycloak (Realm '$KEYCLOAK_REALM'):"
+  local admin_password=$1 realm=$2 role=${3:-} username email first_name last_name password token existing user_id
+  echo "Konto in Keycloak (Realm '$realm'${role:+, Rolle '$role'}):"
   read -r -p "  Benutzername: " username
   read -r -p "  E-Mail: " email
   read -r -p "  Vorname (erscheint im Benutzermenü): " first_name
@@ -318,7 +332,7 @@ create_keycloak_user() {
 # ---------------------------------------------------------------------------------------------------------------------
 
 log "Voraussetzungen prüfen"
-for command in docker openssl curl awk sed; do require "$command"; done
+for command in docker openssl curl awk sed jq; do require "$command"; done
 docker info > /dev/null 2>&1 || fail "Docker is not running."
 if [[ "$(docker info --format '{{.Swarm.LocalNodeState}}')" != active ]]; then
   echo "  Swarm wird initialisiert ..."
@@ -348,6 +362,8 @@ generate_secret andy_db_password
 generate_secret keycloak_admin_password true
 generate_secret kafka_admin_password
 for service in "${KAFKA_SERVICES[@]}"; do generate_secret "kafka_andy_${service}_password"; done
+# Set in Keycloak as the secret of the service account client andy-admin (swarm/keycloak/configure.sh).
+generate_secret keycloak_andy_admin_client_secret
 ensure_api_key_secret PERSONAL Privat
 ensure_api_key_secret WORK Beruflich
 
@@ -380,6 +396,9 @@ done
 ANDY_FRONTEND_VERSION="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' frontend/package.json | head -n 1)"
 export ANDY_FRONTEND_VERSION
 echo "  ANDY_FRONTEND_VERSION=$ANDY_FRONTEND_VERSION"
+ANDY_ADMIN_FRONTEND_VERSION="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' admin-frontend/package.json | head -n 1)"
+export ANDY_ADMIN_FRONTEND_VERSION
+echo "  ANDY_ADMIN_FRONTEND_VERSION=$ANDY_ADMIN_FRONTEND_VERSION"
 export ANDY_KAFKA_HOST
 unset ANDY_KEYCLOAK_URL
 
@@ -433,28 +452,33 @@ if [[ "$build" == true ]]; then
 fi
 docker stack services "$STACK" --format 'table {{.Name}}\t{{.Replicas}}\t{{.Image}}'
 
+log "Keycloak-Realms aktualisieren"
+# Keycloak imports a realm file only once; configure.sh adds what came later and sets the client secret of andy-admin.
+wait_until "Keycloak" "curl -sf '$KEYCLOAK_LOCAL_URL/realms/$KEYCLOAK_OPERATOR_REALM' > /dev/null"
+swarm/keycloak/configure.sh "$KEYCLOAK_LOCAL_URL" "$(keycloak_admin_password)" \
+  "$(secret_of_service andy-admin app.keycloak.client-secret)" "https://admin.$DOMAIN/auth"
+
 log "Root-Zertifikat von step-ca"
 docker exec "$(docker ps -q -f "name=${STACK}_step-ca" | head -n 1)" cat /home/step/certs/root_ca.crt > "$ROOT_CERT_FILE"
 openssl x509 -in "$ROOT_CERT_FILE" -noout -subject -enddate -fingerprint -sha256
 
-log "Andy-Konto"
+log "Konten"
 if [[ "$first_start" == true ]]; then default_create=y; else default_create=n; fi
 if ask_yes_no "Andy-Konto in Keycloak anlegen?" "$default_create"; then
-  admin_password=""
-  for entry in "${generated_secrets[@]:-}"; do
-    [[ "${entry%%|*}" == keycloak_admin_password ]] && admin_password="${entry#*|}"
-  done
-  [[ -n "$admin_password" ]] || admin_password="$(ask_secret "Keycloak-Admin-Passwort (Benutzer 'admin')")"
-  create_keycloak_user "$admin_password"
+  create_keycloak_user "$(keycloak_admin_password)" "$KEYCLOAK_REALM"
+fi
+if ask_yes_no "Betreiber-Konto (Verwaltung der Mandanten unter https://admin.$DOMAIN/) anlegen?" "$default_create"; then
+  create_keycloak_user "$(keycloak_admin_password)" "$KEYCLOAK_OPERATOR_REALM" "$KEYCLOAK_OPERATOR_ROLE"
 fi
 
 log "Zusammenfassung"
 # Neither command exists everywhere (macOS has no "hostname -I"); a failure here must not end the script (set -e).
 server_ip="$( (hostname -I 2> /dev/null || ipconfig getifaddr en0 2> /dev/null || true) | awk '{print $1}')"
 echo "  Andy:            https://$DOMAIN/"
+echo "  Betreiber:       https://admin.$DOMAIN/"
 echo "  Keycloak-Admin:  https://$DOMAIN/auth/admin  (Benutzer: admin)"
 echo "  Root-Zertifikat: $ROOT_CERT_FILE (auf jedem Gerät installieren)"
-echo "  hosts-Eintrag:   ${server_ip:-<IP des Servers>}  $DOMAIN  (auf jedem Gerät)"
+echo "  hosts-Eintrag:   ${server_ip:-<IP des Servers>}  $DOMAIN admin.$DOMAIN  (auf jedem Gerät)"
 if [[ "${#generated_secrets[@]}" -gt 0 ]]; then
   echo
   echo "  Neu erzeugte Passwörter – jetzt notieren, sie werden nicht wieder angezeigt:"

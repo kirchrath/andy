@@ -12,6 +12,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
+          # Public issuer of realm andy-admin (frontendUrl, set by swarm/keycloak/configure.sh).
+          issuer-uri: https://admin.andy.internal/auth/realms/andy-admin
           jwk-set-uri: http://keycloak:8080/auth/realms/andy-admin/protocol/openid-connect/certs
 
 app:

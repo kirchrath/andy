@@ -65,9 +65,13 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
 - PostgreSQL legt beim ersten Start per Init-Skript die Datenbanken `keycloak` und `andy` mit je einem Benutzer an.
 - Der **Keycloak-Realm** für Andy heißt **`andy`** (Issuer lokal `http://localhost:7080/auth/realms/andy`,
   im Stack `https://andy.internal/auth/realms/andy`). Er wird aus **`swarm/keycloak/andy-realm.json`** per
-  `--import-realm` angelegt – **nur wenn er noch nicht existiert**; spätere Änderungen an der Datei zusätzlich in der
-  Admin-Konsole nachziehen. Der Import enthält **keine Secrets** und als einzigen Benutzer das Service-Konto von
-  `andy-admin` (Keycloak erzeugt das Client-Secret beim Import).
+  `--import-realm` angelegt – **nur wenn er noch nicht existiert**. Spätere Änderungen an der Datei zieht
+  **`swarm/keycloak/configure.sh`** nach (Admin-API, idempotent, `setup.sh` ruft es nach jedem Deploy auf); was das
+  Skript nicht abdeckt, in der Admin-Konsole nachziehen und das Skript erweitern. Der Import enthält **keine Secrets** und
+  als einzigen Benutzer das Service-Konto von `andy-admin`. Dessen Client-Secret ist das Docker-Secret
+  `keycloak_andy_admin_client_secret` (erzeugt `setup.sh`); `configure.sh` setzt denselben Wert in Keycloak. Der
+  `partialImport` von Keycloak übernimmt weder die Rollen des Service-Kontos noch die Scope-Zuordnung des Clients; das
+  Skript weist beide ausdrücklich zu.
   - Client **`andy-frontend`**: öffentlich, nur Authorization Code mit **PKCE (S256)**, Weiterleitungen nur an
     `https://andy.internal/*` und `http://localhost:5173/*`.
   - Client **`andy-admin`** (Version 1): vertraulich, nur Service-Account mit `view-users` und `manage-users` von
@@ -77,9 +81,17 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
     sichtbar und änderbar; der Mapper `andy_tenants` am Client `andy-frontend` schreibt es als JSON-Claim ins Access-Token.
   - Realm: Anmeldeseite Deutsch (Standard) und Englisch, „Angemeldet bleiben“, keine Registrierung.
 - Der **Realm des Betreibers** (Version 1) heißt **`andy-admin`** und steht in **`swarm/keycloak/andy-admin-realm.json`**
-  (Import im Stack kommt mit Teilschritt f von TASK-25): Realm-Rolle **`operator`** (Zugriff auf `andy-admin`), Client
+  (Import wie beim Realm `andy`): Realm-Rolle **`operator`** (Zugriff auf `andy-admin`), Client
   **`admin-frontend`** öffentlich mit **PKCE (S256)**, Weiterleitungen nur an `https://admin.andy.internal/*` und
   `http://localhost:5174/*`; keine Benutzer, keine Registrierung. Die Tests von `andy-admin` importieren die Datei.
+  Keycloak hat einen festen `KC_HOSTNAME` (`https://andy.internal/auth`); damit der Betreiber sich unter
+  **`admin.andy.internal`** anmeldet, setzt `configure.sh` am Realm das Attribut **`frontendUrl`**
+  (`https://admin.andy.internal/auth`, Issuer `https://admin.andy.internal/auth/realms/andy-admin`). Konten des Betreibers
+  (Rolle `operator`) bietet `setup.sh` an.
+- **Adresse des Betreibers:** Traefik leitet auf `admin.andy.internal` `/api/andy-admin` an `andy-admin`, `/auth` an
+  Keycloak und alles andere an `admin-frontend` (eigene Stack-Dateien `swarm/andy-admin.yml`, `swarm/admin-frontend.yml`);
+  `admin.andy.internal` ist wie `andy.internal` ein Netzwerk-Alias von Traefik. `andy` (Version 1) läuft noch nicht im
+  Stack, neue Mandanten bleiben daher in `PROVISIONING` (siehe Backlog).
 - **Schema-Namen** in der Andy-Datenbank: Service-Name mit `_` statt `-` (z. B. `andy_core`).
 - Traefik entfernt das Pfad-Präfix vor der Weiterleitung; Backends kennen ihr Präfix nicht und haben
   lokal und in Produktion dieselben Pfade.

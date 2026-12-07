@@ -43,8 +43,8 @@ Die Infrastruktur-Services (Traefik, step-ca, PostgreSQL, Keycloak) stehen in
 Das Skript erledigt die Schritte unten selbst: Swarm initialisieren, alle Secrets anlegen (erzeugte Passwörter wie das
 Keycloak-Admin-Passwort werden am Ende **einmal** angezeigt), KI-Anbieter je Lebensbereich und E-Mail-Konten abfragen
 (API-Keys und Passwörter verdeckt), Images bauen, in der richtigen Reihenfolge deployen (step-ca, Kafka-Zertifikat,
-dann alles), auf die Services warten, das Root-Zertifikat nach `andy-root-ca.crt` exportieren und auf Wunsch das
-Andy-Konto in Keycloak anlegen. Nicht geheime Antworten stehen in `.andy-setup.env` (nicht eingecheckt); Geheimnisse
+dann alles), auf die Services warten, die Keycloak-Realms aktualisieren (`swarm/keycloak/configure.sh`, Schritt 11a), das
+Root-Zertifikat nach `andy-root-ca.crt` exportieren und auf Wunsch das Andy-Konto und das Betreiber-Konto in Keycloak anlegen. Nicht geheime Antworten stehen in `.andy-setup.env` (nicht eingecheckt); Geheimnisse
 liegen nur in Docker. Bereits vorhandene Secrets werden nie überschrieben; Docker-Secrets sind unveränderlich, die
 API-Keys lassen sich daher nur durch Entfernen des Stacks und des Secrets ändern, die E-Mail-Konten über eine neue
 Version (`--reconfigure`). Neu gebaute Images behalten ihren Tag (die Version aus der `pom.xml`) und Swarm startet einen
@@ -82,7 +82,8 @@ Beispiel mit zufälligen Passwörtern:
 for secret in step_ca_password postgres_password keycloak_db_password andy_db_password keycloak_admin_password \
               kafka_admin_password kafka_andy_core_password kafka_andy_task_password \
               kafka_andy_alert_password kafka_andy_note_password kafka_andy_appointment_password \
-              kafka_andy_project_password kafka_andy_mail_password kafka_andy_graph_password; do
+              kafka_andy_project_password kafka_andy_mail_password kafka_andy_kafka_password kafka_andy_graph_password \
+              kafka_andy_admin_password keycloak_andy_admin_client_secret; do
   openssl rand -base64 24 | tr -d '\n' | docker secret create "$secret" -
 done
 ```
@@ -130,6 +131,7 @@ printf '%s' 'mein-passwort' | docker secret create keycloak_admin_password -
 | `kafka_admin_password` | Kafka-Superuser `admin` (wird nur beim allerersten Start von Kafka übernommen) |
 | `kafka_<service>_password` | Kafka-Benutzer je Service, z. B. `kafka_andy_core_password` für `andy-core` |
 | `kafka_keystore_v<n>`, `kafka_keystore_password_v<n>` | TLS-Zertifikat von Kafka in Version `<n>` – erzeugt das Skript in Schritt 8 |
+| `keycloak_andy_admin_client_secret` | Secret des Service-Kontos `andy-admin` im Realm `andy` (Version 1); `swarm/keycloak/configure.sh` setzt denselben Wert in Keycloak |
 | `andy_core_ai_personal_api_key`, `andy_core_ai_work_api_key` | API-Key des KI-Anbieters je Lebensbereich für `andy-core` (bei Ollama ein Platzhalter) |
 
 #### 4. Umgebungsvariablen setzen
@@ -173,6 +175,10 @@ export ANDY_OUTLOOK_DIR=$HOME/andy-inbox/outlook
 
 # Frontend: Version des lokal gebauten Images (siehe frontend/package.json). Pflicht.
 export ANDY_FRONTEND_VERSION=0.0.1
+
+# Version 1, Betreiber: andy-admin (andy-admin/pom.xml) und admin-frontend (admin-frontend/package.json). Pflicht.
+export ANDY_ADMIN_VERSION=0.0.1-SNAPSHOT
+export ANDY_ADMIN_FRONTEND_VERSION=0.0.1
 
 # andy-core: KI-Anbieter je Lebensbereich: Typ (ollama, anthropic oder openai) und Modell Pflicht,
 # Basis-URL optional (sonst die Standard-Adresse des Typs). Jede Eingabe nutzt nur den Anbieter ihres Bereichs.
@@ -237,7 +243,7 @@ Tests des Frontends Node 24):
 ./build.sh                              # alle Projekte mit Tests (Backends `./mvnw -pl <service> -am verify`, Frontend Lint und Coverage)
 ```
 
-Projekte: `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka`, `andy-graph`, `frontend`.
+Projekte: `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka`, `andy-graph`, `andy`, `andy-admin`, `frontend`, `admin-frontend`.
 Getaggt wird mit der Version aus der jeweiligen `pom.xml` (zusätzlich `latest`) bzw. aus `frontend/package.json`;
 diese Versionen gehören in die Variablen aus Schritt 4. Das Frontend-Image baut Node im Build-Container, ohne Tests
 ist auf dem Server also kein Node nötig.
@@ -247,7 +253,8 @@ ist auf dem Server also kein Node nötig.
 ```bash
 docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml -c swarm/andy-task.yml \
   -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml \
-  -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/frontend.yml andy
+  -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/frontend.yml \
+  -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 ```
 
 Beim ersten Start von Kafka legt das Startskript ([`swarm/kafka/start.sh`](swarm/kafka/start.sh)) den Superuser
@@ -275,10 +282,27 @@ docker service ps andy_frontend
   meldet `UP`. Ebenso `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka` und `andy-graph` unter
   `https://andy.internal/api/<service>/actuator/health`.
 - `https://andy.internal/` leitet zur Anmeldung bei Keycloak weiter und zeigt danach Andy.
+- `https://admin.andy.internal/` leitet zur Anmeldung im Realm `andy-admin` weiter und zeigt danach die Mandanten.
+
+#### 11a. Keycloak-Realms aktualisieren (jeder Start)
+
+Keycloak importiert eine Realm-Datei nur, wenn es den Realm noch nicht gibt. Was später in
+[`swarm/keycloak/andy-realm.json`](swarm/keycloak/andy-realm.json) dazukam (Client `andy-admin` mit Service-Konto, Mapper
+und Attribut `andy_tenants`), das Secret des Clients `andy-admin` und die öffentliche Adresse des Realms `andy-admin`
+setzt [`swarm/keycloak/configure.sh`](swarm/keycloak/configure.sh) (idempotent, braucht `jq`). Die beiden Secrets liest
+man aus den laufenden Containern:
+
+```bash
+swarm/keycloak/configure.sh http://localhost:7080/auth \
+  "$(docker exec "$(docker ps -q -f name=andy_keycloak | head -n 1)" cat /run/secrets/keycloak_admin_password)" \
+  "$(docker exec "$(docker ps -q -f name=andy_andy-admin | head -n 1)" cat /run/secrets/app.keycloak.client-secret)" \
+  https://admin.andy.internal/auth
+```
 
 #### 12. Geräte einrichten (First start only)
 
-- Auf jedem Gerät in der hosts-Datei: `<IP des Servers>  andy.internal`
+- Auf jedem Gerät in der hosts-Datei: `<IP des Servers>  andy.internal admin.andy.internal` (`admin.andy.internal` nur auf
+  Geräten des Betreibers nötig)
 - Root-Zertifikat aus Schritt 7 installieren.
 
 #### 13. Andy-Konto anlegen (First start only)
@@ -295,6 +319,9 @@ Keycloak legt beim ersten Start den Realm `andy` mit dem Client `andy-frontend` 
 
 Danach meldet sich Andy mit diesem Konto an.
 
+Das **Betreiber-Konto** (Version 1) entsteht genauso im Realm **andy-admin**; zusätzlich unter **Role mapping → Assign
+role** die Realm-Rolle `operator` zuweisen. Damit meldet sich der Betreiber unter `https://admin.andy.internal/` an.
+
 Danach ist Keycloak unter `https://andy.internal/auth` erreichbar (Admin-Konsole: `https://andy.internal/auth/admin`).
 Lokal: PostgreSQL unter `localhost:7432`, Keycloak unter `http://localhost:7080/auth`, Kafka unter
 `localhost:7094` (TLS + SCRAM).
@@ -308,7 +335,8 @@ export ANDY_KAFKA_CERT_VERSION=2
 swarm/kafka/create-certificate.sh "$ANDY_KAFKA_CERT_VERSION"
 docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml -c swarm/andy-task.yml \
   -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml \
-  -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/frontend.yml andy
+  -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/frontend.yml \
+  -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 ```
 
 Alte Versionen können danach mit `docker secret rm kafka_keystore_v1 kafka_keystore_password_v1` entfernt werden.

@@ -4,7 +4,7 @@ title: 'V1 Schritt 2: andy-admin, Mitgliedschaften in Keycloak und Einladungen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T11:28:39Z'
+updated_date: '2026-12-07T11:55:37Z'
 labels:
   - v1
 dependencies:
@@ -41,4 +41,6 @@ Teilschritt c2 erledigt: andy-admin veröffentlicht andy_admin_tenant (vollstän
 Teilschritt d) erledigt: statt Keycloak Organizations das Benutzerattribut andy_tenants mit Mapper (V1.md, Keycloak in andy-admin); erster Owner nach READY, Entfernen nach DELETED (TenantMemberships). Offen für f): Client-Secret von andy-admin als Docker Secret, Realm-Änderungen im laufenden Stack nachziehen (Import nur bei neuem Realm).
 
 Teilschritt e) erledigt: admin-frontend/ (Liste, Anlegen, Details mit Bearbeiten und Aktionen; Realm andy-admin mit Rolle operator und Client admin-frontend; Dev-Port 5174; Produktion alles unter admin.andy.internal). Offen für f): Stack für admin.andy.internal (Traefik, Zertifikat, Realm-Import andy-admin, Image andy-admin-frontend).
+
+Teilschritt f) erledigt: andy-admin und admin-frontend im Stack unter admin.andy.internal (swarm/andy-admin.yml, swarm/admin-frontend.yml, Traefik-Alias, /auth dort an Keycloak), Realm andy-admin per Import, frontendUrl und Nachziehen des Realms andy per swarm/keycloak/configure.sh (setup.sh), Client-Secret als Docker-Secret keycloak_andy_admin_client_secret, Kafka-Benutzer andy-admin, Betreiber-Konto per setup.sh. andy selbst noch nicht im Stack (TASK-35), SMTP für die Mail an den ersten Owner fehlt (TASK-36).
 <!-- SECTION:NOTES:END -->
