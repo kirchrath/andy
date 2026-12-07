@@ -1,0 +1,79 @@
+{
+  "app": {
+    "title": "Andy Admin"
+  },
+  "language": {
+    "label": "Language",
+    "de": "German",
+    "en": "English"
+  },
+  "auth": {
+    "signingIn": "Signing in …",
+    "errorTitle": "Sign-in failed",
+    "errorText": "Andy Admin could not sign you in with Keycloak. Check that Keycloak is reachable and try again.",
+    "retry": "Try again",
+    "logout": "Sign out"
+  },
+  "common": {
+    "loadFailed": "The data could not be loaded.",
+    "retry": "Try again",
+    "reload": "Reload",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "saveError": {
+    "conflict": "The tenant was changed in the meantime. Reload it and change it again.",
+    "invalid": "The input is invalid.",
+    "failed": "Saving failed."
+  },
+  "tenants": {
+    "title": "Tenants",
+    "create": "Create tenant",
+    "empty": "There are no tenants yet.",
+    "back": "← All tenants",
+    "pages": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{pages}} ({{count}} tenants)"
+  },
+  "tenant": {
+    "name": "Name",
+    "ownerEmail": "E-mail of the first owner",
+    "ownerEmailHelp": "As soon as the tenant is ready, this account becomes owner; if it is missing, Keycloak creates it and sends an e-mail to set the password.",
+    "maxFileSizeBytes": "Size limit per file (bytes)",
+    "maxFileSizeDefault": "Leave empty for the default of andy-admin.",
+    "maxFileSizeRequired": "Required, in bytes.",
+    "note": "Note of the operator",
+    "status": "Status",
+    "deleteAfter": "Deletion from",
+    "createdDate": "Created",
+    "lastModifiedDate": "Last modified",
+    "edit": "Edit",
+    "notFound": "This tenant does not exist."
+  },
+  "tenantStatus": {
+    "PROVISIONING": "Provisioning",
+    "ACTIVE": "Active",
+    "FAILED": "Failed",
+    "LOCKED": "Locked",
+    "DELETION_REQUESTED": "Deletion requested",
+    "DELETING": "Deleting",
+    "DELETED": "Deleted"
+  },
+  "action": {
+    "title": "Actions",
+    "lock": "Lock",
+    "unlock": "Unlock",
+    "request-deletion": "Request deletion",
+    "delete-now": "Delete now",
+    "retry": "Retry provisioning",
+    "confirm": {
+      "request-deletion": "Request the deletion of “{{name}}”? The tenant is locked and deleted when the period ends.",
+      "delete-now": "Delete “{{name}}” for good now? This cannot be undone."
+    },
+    "error": {
+      "conflict": "This action does not fit the status anymore. Reload the tenant.",
+      "failed": "The action failed."
+    }
+  }
+}

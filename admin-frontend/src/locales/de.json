@@ -1,0 +1,79 @@
+{
+  "app": {
+    "title": "Andy Admin"
+  },
+  "language": {
+    "label": "Sprache",
+    "de": "Deutsch",
+    "en": "Englisch"
+  },
+  "auth": {
+    "signingIn": "Anmeldung läuft …",
+    "errorTitle": "Anmeldung fehlgeschlagen",
+    "errorText": "Andy Admin konnte dich nicht bei Keycloak anmelden. Prüfe, ob Keycloak erreichbar ist, und versuche es erneut.",
+    "retry": "Erneut versuchen",
+    "logout": "Abmelden"
+  },
+  "common": {
+    "loadFailed": "Die Daten konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "reload": "Neu laden",
+    "save": "Speichern",
+    "cancel": "Abbrechen"
+  },
+  "saveError": {
+    "conflict": "Der Mandant wurde inzwischen geändert. Lade ihn neu und ändere ihn dann erneut.",
+    "invalid": "Die Angaben sind ungültig.",
+    "failed": "Das Speichern ist fehlgeschlagen."
+  },
+  "tenants": {
+    "title": "Mandanten",
+    "create": "Mandant anlegen",
+    "empty": "Es gibt noch keine Mandanten.",
+    "back": "← Alle Mandanten",
+    "pages": "Seiten",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "page": "Seite {{page}} von {{pages}} ({{count}} Mandanten)"
+  },
+  "tenant": {
+    "name": "Name",
+    "ownerEmail": "E-Mail des ersten Owners",
+    "ownerEmailHelp": "Sobald der Mandant bereit ist, wird dieses Konto Owner; fehlt es, legt Keycloak es an und schickt eine Mail zum Passwortsetzen.",
+    "maxFileSizeBytes": "Größengrenze je Datei (Bytes)",
+    "maxFileSizeDefault": "Leer lassen für den Standard von andy-admin.",
+    "maxFileSizeRequired": "Pflichtangabe in Bytes.",
+    "note": "Notiz des Betreibers",
+    "status": "Status",
+    "deleteAfter": "Löschung ab",
+    "createdDate": "Angelegt",
+    "lastModifiedDate": "Zuletzt geändert",
+    "edit": "Bearbeiten",
+    "notFound": "Diesen Mandanten gibt es nicht."
+  },
+  "tenantStatus": {
+    "PROVISIONING": "Wird angelegt",
+    "ACTIVE": "Aktiv",
+    "FAILED": "Fehlgeschlagen",
+    "LOCKED": "Gesperrt",
+    "DELETION_REQUESTED": "Löschung beantragt",
+    "DELETING": "Wird gelöscht",
+    "DELETED": "Gelöscht"
+  },
+  "action": {
+    "title": "Aktionen",
+    "lock": "Sperren",
+    "unlock": "Entsperren",
+    "request-deletion": "Löschung beantragen",
+    "delete-now": "Sofort löschen",
+    "retry": "Anlegen wiederholen",
+    "confirm": {
+      "request-deletion": "Löschung von „{{name}}“ beantragen? Der Mandant wird gesperrt und nach Ablauf der Frist gelöscht.",
+      "delete-now": "„{{name}}“ jetzt endgültig löschen? Das lässt sich nicht rückgängig machen."
+    },
+    "error": {
+      "conflict": "Diese Aktion passt nicht mehr zum Status. Lade den Mandanten neu.",
+      "failed": "Die Aktion ist fehlgeschlagen."
+    }
+  }
+}

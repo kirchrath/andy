@@ -45,6 +45,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | `backlog/` | Offene Aufgaben (Backlog.md, siehe [Aufgaben](#aufgaben-backlogmd)) |
 | [docs/java-conventions.md](docs/java-conventions.md) | Regeln für alle Java-Services (Pakete, Entities, Schichten, DTOs, Tests) |
 | [frontend/AGENTS.md](frontend/AGENTS.md) | Regeln für das Frontend (React, Stores, i18n, Tests) |
+| [admin-frontend/AGENTS.md](admin-frontend/AGENTS.md) | Abweichungen des Frontends des Betreibers (Version 1) |
 | [e2e/AGENTS.md](e2e/AGENTS.md) | Regeln für die E2E-Tests |
 | [swarm/AGENTS.md](swarm/AGENTS.md) | Betrieb im Detail: Stack-Dateien, Secrets, Kafka-Sicherheit, Keycloak, Zertifikate |
 | `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-admin` (`<service>/AGENTS.md`) | Datenmodell und Besonderheiten des jeweiligen Services |
@@ -271,6 +272,7 @@ Ports für Backends werden **ab 7080 fortlaufend** vergeben (7080 ist durch Keyc
 | Service | Port lokal | Pfad-Präfix (Produktion) |
 |---|---|---|
 | Frontend (Vite-Dev-Server) | 5173 | `/` |
+| `admin-frontend` (Vite-Dev-Server, Version 1) | 5174 | `/` auf `admin.andy.internal` |
 | PostgreSQL | 7432 | – |
 | Kafka | 7094 | – |
 | Keycloak | 7080 | `/auth` (Keycloak mit relativem Pfad `/auth` konfiguriert, **ohne** StripPrefix) |
@@ -335,6 +337,7 @@ Monorepo mit mehreren Backends (je ein Top-Level-Ordner) und einem Frontend:
 ├── andy-admin/      # Version 1: Verwaltung der Mandanten durch den Betreiber, Port 7092 (im Aufbau)
 ├── <backend-name>/  # Weitere Backends nach demselben Muster
 ├── e2e/             # E2E-Tests (Playwright) mit eigener Test-Umgebung (Docker Compose)
+├── admin-frontend/  # Version 1: Frontend des Betreibers für andy-admin (wie frontend/), Port 5174
 └── frontend/        # React-Frontend (Vite, npm, nginx-Image: Dockerfile, nginx/)
     ├── docs/        # Visuelle Planung: Wireframes (SVG) und Festlegungen zum Aufbau der Anwendung
     └── src/

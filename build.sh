@@ -5,15 +5,15 @@
 #   ./build.sh andy-core frontend       only the given projects
 #   ./build.sh --skip-tests [project…]  images only, e.g. on the server after git pull
 #
-# Backends need Java 25 or newer (and Docker for Testcontainers), the frontend tests need Node 24; the frontend image itself
-# is built in Docker. Images are tagged with the version of pom.xml (plus latest) or frontend/package.json.
+# Backends need Java 25 or newer (and Docker for Testcontainers), the frontend tests need Node 24; the frontend images
+# themselves are built in Docker. Images are tagged with the version of pom.xml (plus latest) or package.json.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 
 BACKENDS=(andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph andy andy-admin)
-FRONTEND=frontend
-PROJECTS=("${BACKENDS[@]}" "$FRONTEND")
+FRONTENDS=(frontend admin-frontend)
+PROJECTS=("${BACKENDS[@]}" "${FRONTENDS[@]}")
 
 usage() {
   echo "Usage: $0 [--skip-tests] [project ...]"
@@ -58,20 +58,29 @@ build_backend() {
   fi
 }
 
+# frontend -> andy-frontend, admin-frontend -> andy-admin-frontend; backends keep their name.
+image_of() {
+  case "$1" in
+    frontend) echo andy-frontend ;;
+    admin-frontend) echo andy-admin-frontend ;;
+    *) echo "$1" ;;
+  esac
+}
+
 build_frontend() {
-  local version
-  version=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$FRONTEND/package.json")
+  local frontend=$1 version
+  version=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$frontend/package.json")
   if [[ "$skip_tests" == false ]]; then
-    (cd "$FRONTEND" && npm ci && npm run lint && npm run coverage)
+    (cd "$frontend" && npm ci && npm run lint && npm run coverage)
   fi
-  docker build --platform linux/amd64 -t "andy-frontend:$version" "$FRONTEND"
+  docker build --platform linux/amd64 -t "$(image_of "$frontend"):$version" "$frontend"
 }
 
 built=()
 for project in "${selected[@]}"; do
   echo "==> Building $project"
-  if [[ "$project" == "$FRONTEND" ]]; then
-    build_frontend
+  if [[ " ${FRONTENDS[*]} " == *" $project "* ]]; then
+    build_frontend "$project"
   else
     build_backend "$project"
   fi
@@ -79,4 +88,8 @@ for project in "${selected[@]}"; do
 done
 
 echo "==> Built: ${built[*]}"
-docker images --format '{{.Repository}}:{{.Tag}}' | grep -E "^($(IFS='|'; echo "${built[*]/#$FRONTEND/andy-frontend}")):" | sort
+images=()
+for project in "${built[@]}"; do
+  images+=("$(image_of "$project")")
+done
+docker images --format '{{.Repository}}:{{.Tag}}' | grep -E "^($(IFS='|'; echo "${images[*]}")):" | sort
