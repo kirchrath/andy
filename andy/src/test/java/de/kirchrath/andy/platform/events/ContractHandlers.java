@@ -42,18 +42,19 @@ public class ContractHandlers {
         return received;
     }
 
-    @EventHandler(topics = "contract_a", properties = TYPE)
+    @EventHandler(topics = "contract_a", retryTopic = "andy_platform_contract_a_retry", properties = TYPE)
     public void handleA(TestEvent event) {
         a.add(event.name());
         received.add(new Received(event.name(), context.current()));
     }
 
-    @EventHandler(topics = "contract_b", properties = TYPE)
+    @EventHandler(topics = "contract_b", retryTopic = "andy_platform_contract_b_retry", properties = TYPE)
     public void handleB(TestEvent event) {
         b.add(event.name());
     }
 
-    @EventHandler(topics = "contract_global", properties = TYPE, global = true)
+    @EventHandler(topics = "contract_global", retryTopic = "andy_platform_contract_global_retry", properties = TYPE,
+            global = true)
     public void handleGlobal(TestEvent event) {
         received.add(new Received(event.name(), context.current()));
     }

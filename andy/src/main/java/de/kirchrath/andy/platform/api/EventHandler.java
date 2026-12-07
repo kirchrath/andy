@@ -7,23 +7,40 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 import org.springframework.core.annotation.AliasFor;
+import org.springframework.kafka.annotation.BackOff;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.annotation.RetryableTopic;
+import org.springframework.kafka.retrytopic.SameIntervalTopicReuseStrategy;
 
 /**
  * Marks a method that handles the events of a topic; its parameter is the event. It runs in the context of the tenant of the
- * event. In the server edition it is a Kafka
- * listener (the retry and dead letter topics are set up per service, see {@code KafkaConfig}), in the local edition the event
- * bus of the process delivers to it.
+ * event. In the server edition it is a Kafka listener in the consumer group of its module ({@code andy-<module>}); a failing
+ * event is retried on the retry topic of the handler and then goes to the dead letter topic of the service
+ * ({@code app.kafka.topics.dlt}), both keep the tenant header. In the local edition the event bus of the process delivers to
+ * it. Both editions retry {@code andy.events.retries} times after {@code andy.events.retry-delay}.
  */
 @Documented
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)
 @KafkaListener
+@RetryableTopic(
+        attempts = "#{${andy.events.retries:10} + 1}",
+        backOff = @BackOff(delayString = "#{T(org.springframework.boot.convert.DurationStyle)"
+                + ".detectAndParse('${andy.events.retry-delay:10s}').toMillis()}"),
+        dltTopicSuffix = "${app.kafka.topics.dlt}",
+        sameIntervalTopicReuseStrategy = SameIntervalTopicReuseStrategy.SINGLE_TOPIC)
 public @interface EventHandler {
 
     /** The topics to listen to (property placeholders are resolved). */
     @AliasFor(annotation = KafkaListener.class, attribute = "topics")
     String[] topics();
+
+    /**
+     * The retry topic of this handler, {@code andy_<module>_<content>_retry} (property placeholders are resolved); only the
+     * server edition uses it.
+     */
+    @AliasFor(annotation = RetryableTopic.class, attribute = "retryTopicSuffix")
+    String retryTopic();
 
     /**
      * Consumer properties of this listener, e.g. the Java type of the events ({@code spring.json.value.default.type=...});

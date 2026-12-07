@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 
 import de.kirchrath.andy.platform.api.ActiveTenants;
+import de.kirchrath.andy.platform.api.TenantAvailability;
 import de.kirchrath.andy.platform.config.AndyPlatformAutoConfiguration;
 
 class TenancyAutoConfigurationTest {
@@ -16,14 +17,14 @@ class TenancyAutoConfigurationTest {
 
     @Test
     void thatTheServerModeShouldResultIntoTheMembershipsOfTheToken() {
-        runner.withBean(ActiveTenants.class, () -> tenantId -> true)
+        runner.withBean(ActiveTenants.class, () -> tenantId -> TenantAvailability.ACTIVE)
                 .run(context -> assertThat(context.getBean(TenantMemberships.class))
                         .isInstanceOf(JwtTenantMemberships.class));
     }
 
     @Test
     void thatTheLocalModeShouldResultIntoTheOneUserAsOwner() {
-        runner.withBean(ActiveTenants.class, () -> tenantId -> true)
+        runner.withBean(ActiveTenants.class, () -> tenantId -> TenantAvailability.ACTIVE)
                 .withPropertyValues("andy.mode=local")
                 .run(context -> assertThat(context.getBean(TenantMemberships.class))
                         .isInstanceOf(LocalTenantMemberships.class));

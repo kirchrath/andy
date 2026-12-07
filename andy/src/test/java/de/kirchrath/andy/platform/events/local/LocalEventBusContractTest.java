@@ -22,6 +22,7 @@ import org.testcontainers.utility.DockerImageName;
 import de.kirchrath.andy.platform.config.AndyPlatformAutoConfiguration;
 import de.kirchrath.andy.platform.events.ContractHandlers;
 import de.kirchrath.andy.platform.events.EventBusContract;
+import de.kirchrath.andy.platform.api.ActiveTenants;
 import de.kirchrath.andy.platform.api.EventPublisher;
 import de.kirchrath.andy.platform.api.TenantContext;
 
@@ -47,6 +48,11 @@ class LocalEventBusContractTest extends EventBusContract {
         LocalEventBusAutoConfiguration.class
     })
     static class Config {
+
+        @Bean
+        ActiveTenants activeTenants() {
+            return EventBusContract.register();
+        }
 
         @Bean
         ContractHandlers contractHandlers(TenantContext context) {

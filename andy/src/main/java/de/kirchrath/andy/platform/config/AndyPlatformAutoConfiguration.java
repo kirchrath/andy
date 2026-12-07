@@ -5,6 +5,7 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 
+import de.kirchrath.andy.platform.api.ActiveTenants;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.events.EventHandlerTenantInterceptor;
 import de.kirchrath.andy.platform.events.EventHandlerTenantPostProcessor;
@@ -30,8 +31,9 @@ public class AndyPlatformAutoConfiguration {
     }
 
     @Bean
-    EventHandlerTenantInterceptor eventHandlerTenantInterceptor(TenantContext context, EventTenant eventTenant) {
-        return new EventHandlerTenantInterceptor(context, eventTenant);
+    EventHandlerTenantInterceptor eventHandlerTenantInterceptor(
+            TenantContext context, EventTenant eventTenant, ObjectProvider<ActiveTenants> activeTenants) {
+        return new EventHandlerTenantInterceptor(context, eventTenant, activeTenants);
     }
 
     /** Static: a post processor is created before the other beans. */

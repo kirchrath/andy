@@ -17,6 +17,7 @@ import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.MessageBuilder;
 
+import de.kirchrath.andy.platform.api.TenantAvailability;
 import de.kirchrath.andy.platform.api.TenantRole;
 
 class TenantSubscriptionInterceptorTest {
@@ -31,7 +32,7 @@ class TenantSubscriptionInterceptorTest {
             (principal, tenantId) -> tenantId.equals(member) || tenantId.equals(inactive)
                     ? Optional.of(TenantRole.MEMBER)
                     : Optional.empty(),
-            active::contains);
+            tenantId -> active.contains(tenantId) ? TenantAvailability.ACTIVE : TenantAvailability.LOCKED);
     private final MessageChannel channel = mock(MessageChannel.class);
 
     private Message<byte[]> frame(StompCommand command, String destination, Principal user) {

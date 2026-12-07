@@ -4,6 +4,8 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import de.kirchrath.andy.platform.api.TenantAvailability;
+
 @Service
 public class TenantApplicationService {
 
@@ -25,8 +27,8 @@ public class TenantApplicationService {
         return domainService.count();
     }
 
-    public boolean isActive(UUID id) {
-        return domainService.isActive(id);
+    public TenantAvailability availability(UUID id) {
+        return domainService.availability(id);
     }
 
     public void lock(UUID id) {
@@ -41,3 +43,4 @@ public class TenantApplicationService {
         domainService.delete(id);
     }
 }
+

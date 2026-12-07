@@ -12,7 +12,7 @@ class EventHandlerRegistrarTest {
 
     static class Handlers {
 
-        @EventHandler(topics = {"${app.kafka.topics.task}", "plain_topic"})
+        @EventHandler(topics = {"${app.kafka.topics.task}", "plain_topic"}, retryTopic = "andy_graph_task_retry")
         public void handleTask(TestEvent event) {
         }
 

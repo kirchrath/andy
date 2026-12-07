@@ -13,6 +13,7 @@ import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.core.Ordered;
 
+import de.kirchrath.andy.platform.api.ActiveTenants;
 import de.kirchrath.andy.platform.api.EventHandler;
 import de.kirchrath.andy.platform.api.TenantContext;
 
@@ -22,7 +23,7 @@ class EventHandlerTenantPostProcessorTest {
 
         TenantContext context;
 
-        @EventHandler(topics = "tenant_data")
+        @EventHandler(topics = "tenant_data", retryTopic = "andy_platform_tenant_data_retry")
         public Optional<UUID> handle(TestEvent event) {
             return context.current();
         }
@@ -37,7 +38,7 @@ class EventHandlerTenantPostProcessorTest {
 
     private EventHandlerTenantPostProcessor postProcessor() {
         var beans = new StaticListableBeanFactory();
-        beans.addBean("interceptor", new EventHandlerTenantInterceptor(context, eventTenant));
+        beans.addBean("interceptor", new EventHandlerTenantInterceptor(context, eventTenant, new StaticListableBeanFactory().getBeanProvider(ActiveTenants.class)));
         return new EventHandlerTenantPostProcessor(beans.getBeanProvider(EventHandlerTenantInterceptor.class));
     }
 

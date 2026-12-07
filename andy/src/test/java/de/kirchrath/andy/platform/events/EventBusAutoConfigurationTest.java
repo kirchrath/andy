@@ -6,23 +6,34 @@ import de.kirchrath.andy.platform.config.AndyPlatformAutoConfiguration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import java.util.Map;
+
+import org.apache.kafka.clients.producer.ProducerConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.core.ProducerFactory;
+import org.springframework.kafka.retrytopic.RetryTopicBeanNames;
 
 class EventBusAutoConfigurationTest {
 
     @SuppressWarnings("unchecked")
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(AndyPlatformAutoConfiguration.class, EventBusAutoConfiguration.class))
-            .withBean(KafkaTemplate.class, () -> mock(KafkaTemplate.class));
+            .withBean(KafkaTemplate.class, () -> mock(KafkaTemplate.class))
+            .withBean(ProducerFactory.class, () -> new DefaultKafkaProducerFactory<>(
+                    Map.<String, Object>of(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, "localhost:1")));
 
     @Test
     void thatTheServerModeShouldResultIntoTheKafkaEventPublisherAndTheTenantHeaderForTheHandlers() {
         runner.run(context -> {
             assertThat(context.getBean(EventPublisher.class)).isInstanceOf(KafkaEventPublisher.class);
-            assertThat(context).hasSingleBean(TenantHeaderRecordInterceptor.class);
+            assertThat(context).hasSingleBean(TenantHeaderRecordInterceptor.class)
+                    .hasSingleBean(ModuleConsumerGroups.class)
+                    .hasBean(RetryTopicBeanNames.DEFAULT_KAFKA_TEMPLATE_BEAN_NAME)
+                    .hasBean(RetryTopicBeanNames.DEFAULT_SCHEDULER_WRAPPER_BEAN_NAME);
         });
         runner.withPropertyValues("andy.mode=server")
                 .run(context -> assertThat(context).hasSingleBean(EventPublisher.class));

@@ -11,7 +11,9 @@ import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
+import de.kirchrath.andy.platform.api.ActiveTenants;
 import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.api.TenantAvailability;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.events.ContractHandlers.Received;
 
@@ -23,6 +25,16 @@ public abstract class EventBusContract {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
     private static final UUID TENANT = UUID.randomUUID();
+    /** A locked tenant in the register of the tests. */
+    public static final UUID LOCKED = UUID.randomUUID();
+    /** A tenant the register of the tests does not know (e.g. deleted). */
+    public static final UUID UNKNOWN = UUID.randomUUID();
+
+    /** The register of the tests: every tenant is active, except {@link #LOCKED} and {@link #UNKNOWN}. */
+    public static ActiveTenants register() {
+        return tenantId -> tenantId.equals(LOCKED) ? TenantAvailability.LOCKED
+                : tenantId.equals(UNKNOWN) ? TenantAvailability.UNKNOWN : TenantAvailability.ACTIVE;
+    }
 
     protected abstract EventPublisher publisher();
 
@@ -31,7 +43,11 @@ public abstract class EventBusContract {
     protected abstract TenantContext context();
 
     private void publish(String topic, UUID key, String name) {
-        try (var ignored = context().enterTenant(TENANT)) {
+        publish(TENANT, topic, key, name);
+    }
+
+    protected void publish(UUID tenantId, String topic, UUID key, String name) {
+        try (var ignored = context().enterTenant(tenantId)) {
             publisher().publish(topic, key, new TestEvent(name));
         }
     }
@@ -104,6 +120,21 @@ public abstract class EventBusContract {
         // then
         await().atMost(TIMEOUT).untilAsserted(() -> assertThat(handlers().a()).contains("after-without-tenant"));
         assertThat(handlers().a()).doesNotContain("without-tenant");
+    }
+
+    @Test
+    void thatEventsOfALockedOrUnknownTenantShouldResultIntoNoCallOfTheHandler() {
+        // given
+        var key = UUID.randomUUID();
+
+        // when
+        publish(LOCKED, "contract_a", key, "of-locked");
+        publish(UNKNOWN, "contract_a", key, "of-unknown");
+        publish("contract_a", key, "after-locked-and-unknown");
+
+        // then
+        await().atMost(TIMEOUT).untilAsserted(() -> assertThat(handlers().a()).contains("after-locked-and-unknown"));
+        assertThat(handlers().a()).doesNotContain("of-locked", "of-unknown");
     }
 
     private List<String> ordered(List<String> received) {

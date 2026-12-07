@@ -6,6 +6,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.kirchrath.andy.platform.api.TenantAvailability;
 import de.kirchrath.andy.tenant.api.TenantStatusDto;
 import de.kirchrath.andy.tenant.api.TenantStatusEventDto;
 import de.kirchrath.andy.tenant.data.entity.Tenant;
@@ -59,8 +60,10 @@ public class TenantDomainService {
         return repository.count();
     }
 
-    public boolean isActive(UUID id) {
-        return repository.findById(id).filter(tenant -> tenant.status() == TenantState.ACTIVE).isPresent();
+    public TenantAvailability availability(UUID id) {
+        return repository.findById(id)
+                .map(tenant -> tenant.status() == TenantState.ACTIVE ? TenantAvailability.ACTIVE : TenantAvailability.LOCKED)
+                .orElse(TenantAvailability.UNKNOWN);
     }
 
     public void lock(UUID id) {

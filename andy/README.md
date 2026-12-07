@@ -50,6 +50,17 @@ sie mit auf und übernimmt ihre Ausschlüsse.
   (`EventHandlerTenantPostProcessor`) und dem Mandanten des Events je Thread (`EventTenant`, auf dem Server gesetzt von
   `TenantHeaderRecordInterceptor`). **Folge:** Handler-Beans sind CGLIB-Proxys; Handler-Methoden dürfen nicht `final` oder
   `private` sein, und von außen nur über Methoden, nie über Felder lesen.
+- **Gesperrte und gelöschte Mandanten:** Vor jedem Handler fragt `platform` das Register (`ActiveTenants.availability`):
+  gesperrt ist ein Fehler (`TenantLockedException`, also Retry und Dead-Letter), unbekannt bzw. gelöscht verwirft das Event
+  mit einer Warnung.
+- **Retry und Dead-Letter (Server):** Jeder Handler nennt sein Retry-Topic (`@EventHandler(retryTopic = …)`,
+  `andy_<modul>_<inhalt>_retry` aus der `application.yml`); danach landet das Event im Dead-Letter-Topic des Service
+  **`andy_andy_dlt`** (`app.kafka.topics.dlt`). Beide behalten den Header `andy-tenant`. Wiederholungen und Wartezeit gelten
+  für beide Ausgaben: `andy.events.retries` (10) und `andy.events.retry-delay` (10 s). Umgesetzt mit `@RetryableTopic` an
+  `@EventHandler` und `RetryTopics` (volle Namen statt Suffixe, eigener Scheduler).
+- **Consumer-Gruppe je Modul (Server):** `ModuleConsumerGroups` setzt für jeden Handler die Gruppe `andy-<modul>` (Paket unter
+  `de.kirchrath.andy`), damit Module, die dasselbe Topic lesen, jeweils alle Events bekommen. Lokal hat ohnehin jeder Handler
+  seine eigene Position im Log.
 - **Push:** STOMP über WebSocket am Endpunkt `/ws` (`app.websocket.endpoint`, Token im Header oder als `access_token`),
   einfacher Broker, in beiden Ausgaben gleich. Module senden Signale über `Push` (nach dem Commit): `toTenant(path, signal)`
   an **`/topic/tenants/{tenantId}/{path}`** und `toUser(sub, path, signal)` an das Benutzerziel

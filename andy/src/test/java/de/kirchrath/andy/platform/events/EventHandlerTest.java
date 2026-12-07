@@ -9,16 +9,18 @@ import java.lang.reflect.Method;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.annotation.RetryableTopic;
+import org.springframework.kafka.retrytopic.SameIntervalTopicReuseStrategy;
 
 class EventHandlerTest {
 
     static class Handlers {
 
-        @EventHandler(topics = "andy_task_task", properties = "spring.json.value.default.type=a.B")
+        @EventHandler(topics = "andy_task_task", retryTopic = "andy_graph_task_retry", properties = "spring.json.value.default.type=a.B")
         public void withProperties(Object event) {
         }
 
-        @EventHandler(topics = {"one", "two"})
+        @EventHandler(topics = {"one", "two"}, retryTopic = "andy_graph_one_retry")
         public void withoutProperties(Object event) {
         }
     }
@@ -36,6 +38,19 @@ class EventHandlerTest {
         assertThat(listener).isNotNull();
         assertThat(listener.topics()).containsExactly("andy_task_task");
         assertThat(listener.properties()).containsExactly("spring.json.value.default.type=a.B");
+    }
+
+    @Test
+    void thatAnEventHandlerShouldResultIntoARetryTopicOfItsOwnAndTheDeadLetterTopicOfTheService() throws Exception {
+        // when
+        var retry = AnnotatedElementUtils.findMergedAnnotation(method("withProperties"), RetryableTopic.class);
+
+        // then
+        assertThat(retry).isNotNull();
+        assertThat(retry.retryTopicSuffix()).isEqualTo("andy_graph_task_retry");
+        assertThat(retry.dltTopicSuffix()).isEqualTo("${app.kafka.topics.dlt}");
+        assertThat(retry.attempts()).isEqualTo("#{${andy.events.retries:10} + 1}");
+        assertThat(retry.sameIntervalTopicReuseStrategy()).isEqualTo(SameIntervalTopicReuseStrategy.SINGLE_TOPIC);
     }
 
     @Test

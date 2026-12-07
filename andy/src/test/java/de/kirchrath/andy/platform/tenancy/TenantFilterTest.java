@@ -13,6 +13,7 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import de.kirchrath.andy.platform.api.TenantAvailability;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.api.TenantRole;
 import jakarta.servlet.http.HttpServlet;
@@ -30,7 +31,7 @@ class TenantFilterTest {
     private final TenantFilter filter = new TenantFilter(List.of("/actuator/health", "/v3/api-docs/**"),
             (principal, tenantId) -> tenantId.equals(MEMBER_OF) || tenantId.equals(LOCKED)
                     ? Optional.of(TenantRole.MEMBER) : Optional.empty(),
-            tenantId -> !tenantId.equals(LOCKED),
+            tenantId -> tenantId.equals(LOCKED) ? TenantAvailability.LOCKED : TenantAvailability.ACTIVE,
             context);
 
     @Test

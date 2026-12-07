@@ -20,6 +20,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import de.kirchrath.andy.TestcontainersConfig;
 import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.api.TenantAvailability;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.tenant.api.TenantStatusDto;
 import de.kirchrath.andy.tenant.api.TenantStatusEventDto;
@@ -123,7 +124,7 @@ class TenantIntegrationTest {
     }
 
     @Test
-    void thatAskingWhetherTenantsAreActiveShouldResultIntoTrueOnlyForAnActiveOne() {
+    void thatAskingForTheAvailabilityOfTenantsShouldResultIntoActiveLockedAndUnknown() {
         // given
         var active = UUID.randomUUID();
         var locked = UUID.randomUUID();
@@ -132,11 +133,11 @@ class TenantIntegrationTest {
         global(() -> applicationService.lock(locked));
 
         // when
-        var answers = global(() -> java.util.List.of(applicationService.isActive(active),
-                applicationService.isActive(locked), applicationService.isActive(UUID.randomUUID())));
+        var answers = global(() -> java.util.List.of(applicationService.availability(active),
+                applicationService.availability(locked), applicationService.availability(UUID.randomUUID())));
 
         // then
-        assertThat(answers).containsExactly(true, false, false);
+        assertThat(answers).containsExactly(TenantAvailability.ACTIVE, TenantAvailability.LOCKED, TenantAvailability.UNKNOWN);
     }
 
     @Test
