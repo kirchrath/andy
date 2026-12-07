@@ -1,6 +1,7 @@
 package de.kirchrath.andy.appointment.inbound;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
@@ -59,8 +60,21 @@ public class AppointmentController {
             })
     public AppointmentListDto listAppointments(@PathVariable UUID tenantId,
             @RequestParam(defaultValue = "UPCOMING") AppointmentPeriodDto period,
+            @RequestParam(required = false) String tag,
             @Parameter(hidden = true) Pageable pageable) {
-        return applicationService.listAppointments(period, pageable);
+        return applicationService.listAppointments(period, tag, pageable);
+    }
+
+    @GetMapping(path = "/tags", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "listAppointmentTags",
+            responses = {
+                @ApiResponse(responseCode = "200"),
+                @ApiResponse(responseCode = "401", content = @Content),
+                @ApiResponse(responseCode = "404", content = @Content)
+            })
+    public List<String> listAppointmentTags(@PathVariable UUID tenantId) {
+        return applicationService.listTags();
     }
 
     @GetMapping(path = "/range", produces = MediaType.APPLICATION_JSON_VALUE)

@@ -69,6 +69,12 @@ class NoteIntegrationTest {
     @Autowired
     private NoteRepository noteRepository;
 
+    @Autowired
+    private de.kirchrath.andy.note.services.NoteTags noteTags;
+
+    @Autowired
+    private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+
     @MockitoBean
     private EventPublisher eventPublisher;
 
@@ -263,6 +269,70 @@ class NoteIntegrationTest {
                         .header("X-Forwarded-Host", "andy.internal")
                         .header("X-Forwarded-Port", "443"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void thatTagsOfAnUpdateShouldBeNormalizedStoredReturnedAndPublished() throws Exception {
+        // given
+        var note = save(note("Trip").build());
+
+        // when
+        mockMvc.perform(member(put(PATH + "/{id}", tenantId, note.id()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "Trip", "summary": "Ideas", "tags": [" Travel ", "#ideas", "travel", " "],
+                                 "version": 0}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.tags[0]").value("ideas"))
+                .andExpect(jsonPath("$.data.tags[1]").value("travel"))
+                .andExpect(jsonPath("$.data.tags.length()").value(2));
+
+        // then
+        var event = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher).publish(eq(TOPIC), eq(note.id()), event.capture());
+        assertThat(((NoteEventDto) event.getValue()).data().tags()).containsExactly("ideas", "travel");
+        mockMvc.perform(member(get(PATH + "/{id}", tenantId, note.id())))
+                .andExpect(jsonPath("$.data.tags.length()").value(2));
+        mockMvc.perform(member(put(PATH + "/{id}", tenantId, note.id()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "Trip", "summary": "Ideas", "version": 1}"""))
+                .andExpect(jsonPath("$.data.tags.length()").value(0));
+    }
+
+    @Test
+    void thatListingByTagShouldResultIntoOnlyTheNotesWithTheTagAndTheTagsShouldBeListed() throws Exception {
+        // given
+        var trip = save(note("Trip").build());
+        var archived = save(note("Archived").status(NoteStatus.ARCHIVED).build());
+        var other = save(note("Other").build());
+        tagsOf(trip, "travel", "ideas");
+        tagsOf(archived, "travel");
+        tagsOf(other, "home");
+
+        // when / then
+        mockMvc.perform(member(get(PATH, tenantId)).param("tag", " #Travel "))
+                .andExpect(jsonPath("$.totalCount").value(2))
+                .andExpect(jsonPath("$.items[0].tags").isArray());
+        mockMvc.perform(member(get(PATH, tenantId)).param("tag", "travel").param("status", "ARCHIVED"))
+                .andExpect(jsonPath("$.totalCount").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(archived.id().toString()));
+        mockMvc.perform(member(get(PATH, tenantId)).param("tag", "unknown"))
+                .andExpect(jsonPath("$.totalCount").value(0))
+                .andExpect(jsonPath("$.items.length()").value(0));
+        mockMvc.perform(member(get(PATH, tenantId)).param("tag", " "))
+                .andExpect(jsonPath("$.totalCount").value(0));
+        mockMvc.perform(member(get(PATH + "/tags", tenantId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").value("home"))
+                .andExpect(jsonPath("$[1]").value("ideas"))
+                .andExpect(jsonPath("$[2]").value("travel"))
+                .andExpect(jsonPath("$.length()").value(3));
+    }
+
+    private void tagsOf(Note note, String... tags) {
+        context.runInTenant(tenantId,
+                () -> transactionTemplate.executeWithoutResult(status -> noteTags.replace(note, List.of(tags))));
     }
 
     private Note.NoteBuilder note(String title) {

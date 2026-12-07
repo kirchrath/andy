@@ -1,6 +1,7 @@
 package de.kirchrath.andy.appointment.data.entity;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.annotation.CreatedBy;
@@ -8,6 +9,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.LastModifiedBy;
 import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.annotation.Transient;
 import org.springframework.data.annotation.Version;
 
 import de.kirchrath.andy.platform.api.EntityWithId;
@@ -38,6 +40,7 @@ public record Appointment(
         AppointmentStatus status,
         OffsetDateTime cancelledDate,
         boolean edited,
+        @Transient List<String> tags,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,
         @CreatedBy String createdBy,

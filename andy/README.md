@@ -135,7 +135,7 @@ Aufgaben des Mandanten (Entscheidungen in [V1.md](../V1.md), „Aufgaben in `and
 - **Tabelle `task`** im Schema des Mandanten: Titel, Beschreibung, Fälligkeit, Priorität (`LOW`, `NORMAL`, `HIGH`,
   `CRITICAL`), Status (`OPEN`, `DONE`), Erledigt-Datum, `edited`, Herkunft (`source`: `MANUAL` bzw. Art der Quelle ab Schritt
   4; `source_id`; `origin_from`, `origin_subject` bei E-Mails), Audit mit Benutzer und `version`. Ohne Lebensbereich (den
-  ersetzt der Mandant), Tags und Projekt folgen in 3f und 3g.
+  ersetzt der Mandant), Projekt folgt in 3g (Tags: siehe unten).
 - **Entstehen nur aus der Analyse** (Handler ab Schritt 3b); manuelles Anlegen gibt es in Version 1 nicht.
 - **REST** unter **`/t/{tenantId}/tasks`**: Liste (seitenweise, fällige zuerst, ohne Fälligkeit zuletzt; `?status=`),
   `/due?from=&to=` (fällig in `[from, to)`, eine Seite), Details, `PUT` mit `version` (`409` bei Konflikt; zählt als
@@ -156,8 +156,7 @@ Termine des Mandanten (Entscheidungen in [V1.md](../V1.md), „Termine in andy (
 - **Tabelle `appointment`**: Titel, Beginn, Ende (optional, nicht vor dem Beginn), `all_day`, Ort, Beschreibung, Status
   (`SCHEDULED`, `CANCELLED`), Absage-Datum, `edited`, Herkunft (`source`, `source_id`, `origin_from`, `origin_subject`), Audit mit
   Benutzer und `version`. `effective_end` (nur intern) ist der Zeitpunkt, zu dem der Termin vorbei ist (Ende, ohne Ende der Beginn,
-  ganztägig das Ende des letzten Tages); ganztägige Termine beginnen um 00:00 Ortszeit, `end` ist der letzte Tag. Ohne Tags und
-  Projekt (folgen in 3f und 3g).
+  ganztägig das Ende des letzten Tages); ganztägige Termine beginnen um 00:00 Ortszeit, `end` ist der letzte Tag. Tags wie bei Aufgaben (`appointment_tag`, `AppointmentTags`, `GET …/appointments/tags`, `?tag=` zusätzlich zu `period`; 3f2); Projekt folgt in 3g.
 - **Entstehen nur aus der Analyse:** der Handler `AnalysisAppointmentEventHandler` legt aus `AnalysisAppointmentEventDto`
   (`andy_analysis_appointment`, Retry `andy_appointment_analysis_retry`) einen geplanten Termin an; dieselbe ID zweimal legt nur
   einen an, ein Ende vor dem Beginn entfällt.
@@ -174,7 +173,7 @@ Notizen des Mandanten (Entscheidungen in [V1.md](../V1.md), „Notizen in andy (
 und wie `task` und `appointment` aufgebaut.
 
 - **Tabelle `note`**: Titel, Zusammenfassung, Status (`ACTIVE`, `ARCHIVED`), Archiv-Datum, `edited`, Herkunft (`source`,
-  `source_id`, `origin_from`, `origin_subject`), Audit mit Benutzer und `version`. Ohne Tags und Projekt (3f und 3g).
+  `source_id`, `origin_from`, `origin_subject`), Audit mit Benutzer und `version`. Tags wie bei Aufgaben (`note_tag`, `NoteTags`, `GET …/notes/tags`, `?tag=`; 3f2), Projekt folgt in 3g.
 - **Entstehen nur aus der Analyse:** `AnalysisNoteEventHandler` legt aus `AnalysisNoteEventDto` (`andy_analysis_note`, Retry
   `andy_note_analysis_retry`) eine aktive Notiz an; dieselbe ID zweimal legt nur eine an.
 - **REST** unter **`/t/{tenantId}/notes`**: Liste (seitenweise, neueste zuerst, `?status=`), Details, `PUT` mit `version`

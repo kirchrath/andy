@@ -47,6 +47,12 @@ class AnalysisAppointmentEventHandlerIntegrationTest {
     @Autowired
     private AppointmentRepository appointmentRepository;
 
+    @Autowired
+    private de.kirchrath.andy.appointment.services.AppointmentTags appointmentTags;
+
+    @Autowired
+    private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+
     private UUID tenantId;
 
     @BeforeEach
@@ -62,7 +68,8 @@ class AnalysisAppointmentEventHandlerIntegrationTest {
         var inputId = UUID.randomUUID();
         var json = """
                 {"id": "%s", "inputId": "%s", "title": "Dentist", "start": "2026-12-08T10:00:00Z",
-                 "end": "2026-12-08T11:00:00Z", "allDay": false, "location": "Main street", "description": "Checkup"}"""
+                 "end": "2026-12-08T11:00:00Z", "allDay": false, "location": "Main street", "description": "Checkup",
+                 "tags": ["Health", "#health", "Care"]}"""
                 .formatted(id, inputId);
         var allDay = """
                 {"id": "%s", "inputId": "%s", "title": "Holiday", "start": "2026-12-09T00:00:00Z",
@@ -81,6 +88,7 @@ class AnalysisAppointmentEventHandlerIntegrationTest {
                 Appointment::edited)
                 .containsExactly(AppointmentSource.MANUAL, inputId, "Dentist", "Main street", "Checkup",
                         AppointmentStatus.SCHEDULED, false, false);
+        assertThat(context.callInTenant(tenantId, () -> tagsOf(appointment))).containsExactly("care", "health");
         assertThat(appointment.start()).isEqualTo("2026-12-08T10:00:00Z");
         assertThat(appointment.effectiveEnd()).isEqualTo("2026-12-08T11:00:00Z");
         var holiday = context.callInTenant(tenantId, () -> appointmentRepository.findAll()).stream()
@@ -88,6 +96,10 @@ class AnalysisAppointmentEventHandlerIntegrationTest {
         assertThat(holiday.end()).isNull();
         assertThat(holiday.effectiveEnd()).isEqualTo("2026-12-10T00:00:00Z");
         assertThat(count()).isEqualTo(2);
+    }
+
+    private java.util.List<String> tagsOf(Appointment appointment) {
+        return transactionTemplate.execute(status -> appointmentTags.load(appointment).tags());
     }
 
     private long count() {

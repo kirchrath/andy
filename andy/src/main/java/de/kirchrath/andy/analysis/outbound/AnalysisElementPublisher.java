@@ -43,13 +43,14 @@ public class AnalysisElementPublisher {
         var id = idOf(inputId, "appointment", position);
         eventPublisher.publish(topics.analysisAppointment(), id, new AnalysisAppointmentEventDto(id, inputId,
                 appointment.title().strip(), appointment.start(), appointment.end(), appointment.allDay(),
-                appointment.location(), appointment.description()));
+                appointment.location(), appointment.description(), TagNames.normalize(appointment.tags(), MAX_TAGS)));
     }
 
     public void publishNote(UUID inputId, int position, ExtractedNoteDto note) {
         var id = idOf(inputId, "note", position);
         eventPublisher.publish(topics.analysisNote(), id,
-                new AnalysisNoteEventDto(id, inputId, note.title().strip(), note.summary().strip()));
+                new AnalysisNoteEventDto(id, inputId, note.title().strip(), note.summary().strip(),
+                        TagNames.normalize(note.tags(), MAX_TAGS)));
     }
 
     private static UUID idOf(UUID inputId, String type, int position) {

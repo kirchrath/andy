@@ -155,12 +155,17 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - allDay
       - edited
       - source
       - start
       - status
+      - tags
       - title
     AppointmentEventDto:
       type: object
@@ -208,11 +213,16 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - edited
       - source
       - status
       - summary
+      - tags
       - title
     NoteEventDto:
       type: object

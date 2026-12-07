@@ -1,5 +1,6 @@
 package de.kirchrath.andy.note.services;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
@@ -24,8 +25,12 @@ public class NoteApplicationService {
         domainService.createFromAnalysis(event);
     }
 
-    public NoteListDto listNotes(NoteStatusDto status, Pageable pageable) {
-        return domainService.listNotes(status, pageable);
+    public NoteListDto listNotes(NoteStatusDto status, String tag, Pageable pageable) {
+        return domainService.listNotes(status, tag, pageable);
+    }
+
+    public List<String> listTags() {
+        return domainService.listTags();
     }
 
     public NoteDto getNote(UUID id) {

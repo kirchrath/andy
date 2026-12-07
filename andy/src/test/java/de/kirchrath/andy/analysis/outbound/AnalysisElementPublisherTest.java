@@ -54,7 +54,8 @@ class AnalysisElementPublisherTest {
         // given
         var inputId = UUID.randomUUID();
         var start = OffsetDateTime.parse("2026-12-08T10:00:00Z");
-        var appointment = new ExtractedAppointmentDto(" Dentist ", start, null, false, "Main street", null);
+        var appointment = new ExtractedAppointmentDto(" Dentist ", start, null, false, "Main street", null,
+                java.util.List.of("Health", "#health", "care"));
 
         // when
         publisher.publishAppointment(inputId, 0, appointment);
@@ -67,8 +68,9 @@ class AnalysisElementPublisherTest {
         var published = (AnalysisAppointmentEventDto) events.getValue();
         assertThat(published).extracting(AnalysisAppointmentEventDto::id, AnalysisAppointmentEventDto::inputId,
                 AnalysisAppointmentEventDto::title, AnalysisAppointmentEventDto::start,
-                AnalysisAppointmentEventDto::location)
-                .containsExactly(ids.getValue(), inputId, "Dentist", start, "Main street");
+                AnalysisAppointmentEventDto::location, AnalysisAppointmentEventDto::tags)
+                .containsExactly(ids.getValue(), inputId, "Dentist", start, "Main street",
+                        java.util.List.of("health", "care"));
         verify(eventPublisher).publish(eq("task"), org.mockito.ArgumentMatchers.argThat(id -> !id.equals(ids.getValue())),
                 org.mockito.ArgumentMatchers.any());
     }
@@ -79,8 +81,8 @@ class AnalysisElementPublisherTest {
         var inputId = UUID.randomUUID();
 
         // when
-        publisher.publishNote(inputId, 0, new ExtractedNoteDto(" Trip ", " Ideas "));
-        publisher.publishNote(inputId, 1, new ExtractedNoteDto("Other", "Text"));
+        publisher.publishNote(inputId, 0, new ExtractedNoteDto(" Trip ", " Ideas ", java.util.List.of("Travel", "travel")));
+        publisher.publishNote(inputId, 1, new ExtractedNoteDto("Other", "Text", null));
 
         // then
         var events = ArgumentCaptor.forClass(Object.class);
@@ -90,6 +92,7 @@ class AnalysisElementPublisherTest {
         var second = (AnalysisNoteEventDto) events.getAllValues().get(1);
         assertThat(first.id()).isNotEqualTo(second.id());
         assertThat(first).extracting(AnalysisNoteEventDto::inputId, AnalysisNoteEventDto::title,
-                AnalysisNoteEventDto::summary).containsExactly(inputId, "Trip", "Ideas");
+                AnalysisNoteEventDto::summary, AnalysisNoteEventDto::tags)
+                .containsExactly(inputId, "Trip", "Ideas", java.util.List.of("travel"));
     }
 }

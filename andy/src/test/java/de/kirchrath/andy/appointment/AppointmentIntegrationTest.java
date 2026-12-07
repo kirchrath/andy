@@ -71,6 +71,12 @@ class AppointmentIntegrationTest {
     @Autowired
     private AppointmentRepository appointmentRepository;
 
+    @Autowired
+    private de.kirchrath.andy.appointment.services.AppointmentTags appointmentTags;
+
+    @Autowired
+    private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+
     @MockitoBean
     private EventPublisher eventPublisher;
 
@@ -314,6 +320,79 @@ class AppointmentIntegrationTest {
                         .header("X-Forwarded-Host", "andy.internal")
                         .header("X-Forwarded-Port", "443"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void thatTagsOfAnUpdateShouldBeNormalizedStoredReturnedAndPublished() throws Exception {
+        // given
+        var appointment = save(appointment("Dentist", NOW.plusDays(1), null, false));
+
+        // when
+        mockMvc.perform(member(put(PATH + "/{id}", tenantId, appointment.id()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "Dentist", "start": "2030-01-01T00:00:00Z", "allDay": false,
+                                 "tags": [" Health ", "#care", "health", " "], "version": 0}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.tags[0]").value("care"))
+                .andExpect(jsonPath("$.data.tags[1]").value("health"))
+                .andExpect(jsonPath("$.data.tags.length()").value(2));
+
+        // then
+        var event = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher).publish(eq(TOPIC), eq(appointment.id()), event.capture());
+        assertThat(((AppointmentEventDto) event.getValue()).data().tags()).containsExactly("care", "health");
+        mockMvc.perform(member(get(PATH + "/{id}", tenantId, appointment.id())))
+                .andExpect(jsonPath("$.data.tags.length()").value(2));
+        mockMvc.perform(member(put(PATH + "/{id}", tenantId, appointment.id()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title": "Dentist", "start": "2030-01-01T00:00:00Z", "allDay": false, "version": 1}"""))
+                .andExpect(jsonPath("$.data.tags.length()").value(0));
+    }
+
+    @Test
+    void thatListingByTagShouldResultIntoOnlyTheAppointmentsWithTheTagOfThePeriodAndTheTagsShouldBeListed()
+            throws Exception {
+        // given
+        var upcoming = save(appointment("Upcoming", NOW.plusDays(1), null, false));
+        var past = save(appointment("Past", NOW.minusDays(3), null, false));
+        var other = save(appointment("Other", NOW.plusDays(2), null, false));
+        var range = save(appointment("Range", NOW.plusDays(20), null, false));
+        tagsOf(upcoming, "health", "work");
+        tagsOf(past, "health");
+        tagsOf(other, "home");
+        tagsOf(range, "health");
+
+        // when / then
+        mockMvc.perform(member(get(PATH, tenantId)).param("tag", " #Health "))
+                .andExpect(jsonPath("$.totalCount").value(2))
+                .andExpect(jsonPath("$.items[0].tags").isArray());
+        mockMvc.perform(member(get(PATH, tenantId)).param("tag", "health").param("period", "PAST"))
+                .andExpect(jsonPath("$.totalCount").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(past.id().toString()));
+        mockMvc.perform(member(get(PATH, tenantId)).param("tag", "health").param("period", "ALL"))
+                .andExpect(jsonPath("$.totalCount").value(3));
+        mockMvc.perform(member(get(PATH, tenantId)).param("tag", "unknown"))
+                .andExpect(jsonPath("$.totalCount").value(0))
+                .andExpect(jsonPath("$.items.length()").value(0));
+        mockMvc.perform(member(get(PATH, tenantId)).param("tag", " "))
+                .andExpect(jsonPath("$.totalCount").value(0));
+        mockMvc.perform(member(get(PATH + "/tags", tenantId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").value("health"))
+                .andExpect(jsonPath("$[1]").value("home"))
+                .andExpect(jsonPath("$[2]").value("work"))
+                .andExpect(jsonPath("$.length()").value(3));
+        mockMvc.perform(member(get(PATH + "/range", tenantId))
+                        .param("from", range.start().minusHours(1).toString())
+                        .param("to", range.start().plusHours(1).toString()))
+                .andExpect(jsonPath("$.items[0].tags[0]").value("health"));
+    }
+
+    private void tagsOf(Appointment appointment, String... tags) {
+        context.runInTenant(tenantId, () -> transactionTemplate
+                .executeWithoutResult(status -> appointmentTags.replace(appointment, List.of(tags))));
     }
 
     private Appointment appointment(String title, OffsetDateTime start, OffsetDateTime end, boolean allDay) {

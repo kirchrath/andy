@@ -47,6 +47,12 @@ class AnalysisNoteEventHandlerIntegrationTest {
     @Autowired
     private NoteRepository noteRepository;
 
+    @Autowired
+    private de.kirchrath.andy.note.services.NoteTags noteTags;
+
+    @Autowired
+    private org.springframework.transaction.support.TransactionTemplate transactionTemplate;
+
     private UUID tenantId;
 
     @BeforeEach
@@ -61,7 +67,8 @@ class AnalysisNoteEventHandlerIntegrationTest {
         var id = UUID.randomUUID();
         var inputId = UUID.randomUUID();
         var json = """
-                {"id": "%s", "inputId": "%s", "title": "Trip", "summary": "Ideas for the trip"}""".formatted(id, inputId);
+                {"id": "%s", "inputId": "%s", "title": "Trip", "summary": "Ideas for the trip",
+                 "tags": ["Travel", "#travel", "Ideas"]}""".formatted(id, inputId);
         var other = """
                 {"id": "%s", "inputId": "%s", "title": "Other", "summary": "Text"}""".formatted(UUID.randomUUID(), inputId);
 
@@ -75,7 +82,12 @@ class AnalysisNoteEventHandlerIntegrationTest {
         var note = context.callInTenant(tenantId, () -> noteRepository.findById(id)).orElseThrow();
         assertThat(note).extracting(Note::source, Note::sourceId, Note::title, Note::summary, Note::status, Note::edited)
                 .containsExactly(NoteSource.MANUAL, inputId, "Trip", "Ideas for the trip", NoteStatus.ACTIVE, false);
+        assertThat(context.callInTenant(tenantId, () -> tagsOf(note))).containsExactly("ideas", "travel");
         assertThat(count()).isEqualTo(2);
+    }
+
+    private java.util.List<String> tagsOf(Note note) {
+        return transactionTemplate.execute(status -> noteTags.load(note).tags());
     }
 
     private long count() {

@@ -1,6 +1,7 @@
 package de.kirchrath.andy.appointment.services;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
@@ -25,8 +26,12 @@ public class AppointmentApplicationService {
         domainService.createFromAnalysis(event);
     }
 
-    public AppointmentListDto listAppointments(AppointmentPeriodDto period, Pageable pageable) {
-        return domainService.listAppointments(period, pageable);
+    public AppointmentListDto listAppointments(AppointmentPeriodDto period, String tag, Pageable pageable) {
+        return domainService.listAppointments(period, tag, pageable);
+    }
+
+    public List<String> listTags() {
+        return domainService.listTags();
     }
 
     public AppointmentListDto listAppointmentsInRange(OffsetDateTime from, OffsetDateTime to) {

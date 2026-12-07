@@ -61,9 +61,9 @@ class AnalysisJobHandlerTest {
         var second = new ExtractedTaskDto("Two", null, null, AnalysisTaskPriorityDto.HIGH, null);
         when(timeProvider.now()).thenReturn(NOW);
         when(applicationService.begin(id)).thenReturn(request);
-        var appointment = new ExtractedAppointmentDto("Dentist", NOW, null, false, null, null);
+        var appointment = new ExtractedAppointmentDto("Dentist", NOW, null, false, null, null, null);
         when(extractor.extractTasks(request, NOW)).thenReturn(List.of(first, second));
-        var note = new ExtractedNoteDto("Trip", "Ideas");
+        var note = new ExtractedNoteDto("Trip", "Ideas", null);
         when(extractor.extractAppointments(request, NOW)).thenReturn(List.of(appointment));
         when(extractor.extractNotes(request, NOW)).thenReturn(List.of(note));
 
@@ -131,7 +131,7 @@ class AnalysisJobHandlerTest {
         // given
         var only = new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
                 java.util.EnumSet.of(ElementTypeDto.NOTE));
-        var note = new ExtractedNoteDto("Trip", "Ideas");
+        var note = new ExtractedNoteDto("Trip", "Ideas", null);
         when(timeProvider.now()).thenReturn(NOW);
         when(applicationService.begin(id)).thenReturn(only);
         when(extractor.extractNotes(only, NOW)).thenReturn(List.of(note));

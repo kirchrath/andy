@@ -1,5 +1,6 @@
 package de.kirchrath.andy.note.inbound;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
@@ -56,8 +57,20 @@ public class NoteController {
                 @ApiResponse(responseCode = "404", content = @Content)
             })
     public NoteListDto listNotes(@PathVariable UUID tenantId, @RequestParam(required = false) NoteStatusDto status,
-            @Parameter(hidden = true) Pageable pageable) {
-        return applicationService.listNotes(status, pageable);
+            @RequestParam(required = false) String tag, @Parameter(hidden = true) Pageable pageable) {
+        return applicationService.listNotes(status, tag, pageable);
+    }
+
+    @GetMapping(path = "/tags", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "listNoteTags",
+            responses = {
+                @ApiResponse(responseCode = "200"),
+                @ApiResponse(responseCode = "401", content = @Content),
+                @ApiResponse(responseCode = "404", content = @Content)
+            })
+    public List<String> listNoteTags(@PathVariable UUID tenantId) {
+        return applicationService.listTags();
     }
 
     @GetMapping(path = ID, produces = MediaType.APPLICATION_JSON_VALUE)

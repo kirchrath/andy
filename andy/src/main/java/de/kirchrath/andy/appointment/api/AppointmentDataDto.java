@@ -1,6 +1,7 @@
 package de.kirchrath.andy.appointment.api;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import de.kirchrath.andy.platform.api.ElementOriginDto;
@@ -22,5 +23,6 @@ public record AppointmentDataDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) AppointmentSourceDto source,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID sourceId,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) ElementOriginDto origin,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean edited) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean edited,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> tags) {
 }

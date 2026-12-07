@@ -72,8 +72,8 @@ class AnalysisJobIntegrationTest {
         // given
         when(extractor.extractAppointments(any(), any())).thenReturn(List.of(
                 new ExtractedAppointmentDto("Dentist", java.time.OffsetDateTime.parse("2026-12-08T10:00:00Z"), null, false,
-                        null, null)));
-        when(extractor.extractNotes(any(), any())).thenReturn(List.of(new ExtractedNoteDto("Trip", "Ideas")));
+                        null, null, null)));
+        when(extractor.extractNotes(any(), any())).thenReturn(List.of(new ExtractedNoteDto("Trip", "Ideas", null)));
         when(extractor.extractTasks(any(), any())).thenReturn(List.of(
                 new ExtractedTaskDto("Buy milk", null, null, AnalysisTaskPriorityDto.NORMAL, null),
                 new ExtractedTaskDto("Call Anna", "about the trip", null, AnalysisTaskPriorityDto.HIGH, null)));
