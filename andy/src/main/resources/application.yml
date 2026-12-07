@@ -96,6 +96,7 @@ app:
     paths:
       tasks: tasks
       inputs: inputs
+      appointments: appointments
   cors:
     allowed-origins:
   analysis:
@@ -109,6 +110,7 @@ app:
     backoff-max: 60m
     timeout: 120s
     task-prompt: classpath:prompts/task.st
+    appointment-prompt: classpath:prompts/appointment.st
   ai-test:
     # Sent by the connection test of the AI setting of a tenant.
     prompt: Reply with the single word OK.
@@ -122,6 +124,9 @@ app:
       dlt: andy_andy_dlt
       tenant-status: andy_tenant_status
       task: andy_task_task
+      appointment: andy_appointment_appointment
+      analysis-appointment: andy_analysis_appointment
+      analysis-appointment-retry: andy_appointment_analysis_retry
       analysis-task: andy_analysis_task
       analysis-task-retry: andy_task_analysis_retry
       analysis-job: andy_analysis_job
@@ -133,3 +138,4 @@ app:
       admin-tenant: de.kirchrath.andy.tenant.dto.admin.TenantEventDto
       analysis-task: de.kirchrath.andy.analysis.api.AnalysisTaskEventDto
       analysis-job: de.kirchrath.andy.analysis.dto.AnalysisJobDto
+      analysis-appointment: de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto

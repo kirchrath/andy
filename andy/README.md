@@ -144,6 +144,26 @@ Aufgaben des Mandanten (Entscheidungen in [V1.md](../V1.md), „Aufgaben in `and
   (`app.kafka.topics.task`, Key = ID; Event-Records im Paket `task.api`) und das Signal `TaskChangedDto(id)` an
   `/topic/tenants/{tenantId}/tasks` (`app.websocket.paths.tasks`).
 
+## Modul `appointment`
+
+Termine des Mandanten (Entscheidungen in [V1.md](../V1.md), „Termine in andy (Schritt 3d)“), nach dem Vorbild von
+`andy-appointment` und wie `task` aufgebaut.
+
+- **Tabelle `appointment`**: Titel, Beginn, Ende (optional, nicht vor dem Beginn), `all_day`, Ort, Beschreibung, Status
+  (`SCHEDULED`, `CANCELLED`), Absage-Datum, `edited`, Herkunft (`source`, `source_id`, `origin_from`, `origin_subject`), Audit mit
+  Benutzer und `version`. `effective_end` (nur intern) ist der Zeitpunkt, zu dem der Termin vorbei ist (Ende, ohne Ende der Beginn,
+  ganztägig das Ende des letzten Tages); ganztägige Termine beginnen um 00:00 Ortszeit, `end` ist der letzte Tag. Ohne Tags und
+  Projekt (folgen in 3f und 3g).
+- **Entstehen nur aus der Analyse:** der Handler `AnalysisAppointmentEventHandler` legt aus `AnalysisAppointmentEventDto`
+  (`andy_analysis_appointment`, Retry `andy_appointment_analysis_retry`) einen geplanten Termin an; dieselbe ID zweimal legt nur
+  einen an, ein Ende vor dem Beginn entfällt.
+- **REST** unter **`/t/{tenantId}/appointments`**: Liste (`period` `UPCOMING` (Standard, früheste zuerst, laufende zählen
+  dazu), `PAST` (späteste zuerst) oder `ALL`; seitenweise), `/range?from=&to=` (Überschneidung mit `[from, to)`, eine Seite,
+  früheste zuerst), Details, `PUT` mit `version` (`409` bei Konflikt, `400` bei Ende vor Beginn; zählt als Bearbeitung),
+  `POST …/cancel` und `…/restore` (wiederholt ohne Änderung).
+- **Nach jeder Änderung** (nach dem Commit): `AppointmentEventDto` auf **`andy_appointment_appointment`** (auch in
+  `kafka-api.yaml`) und das Signal `AppointmentChangedDto(id)` an `/topic/tenants/{tenantId}/appointments`.
+
 ## Modul `analysis`
 
 Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3b“); bisher die **KI-Einstellung des Mandanten**
@@ -183,12 +203,11 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
   `AnalysisJobDto` auf `andy_analysis_job` (nach dem Commit; ein verlorener Auftrag wird mit der Lease wieder eingesammelt). Bei
   mehreren Instanzen schützt `@Version` vor doppeltem Zugriff (der Lauf des Mandanten wird zurückgerollt, nächster Lauf).
 - **Arbeiter:** `AnalysisJobHandler` (`@EventHandler`) ruft `begin` (Transaktion: Text, Einstellung, entschlüsselter Key, Prüfung
-  der Basis-URL), dann **außerhalb einer Transaktion** `TaskExtractor` (Spring AI, Prompt `prompts/task.st`, Timeout `timeout`,
-  Antwort als Liste `ExtractedTaskDto`, ungültige Einträge entfallen), veröffentlicht je Aufgabe `AnalysisTaskEventDto` (ID aus
-  Eingabe und Position, daher ohne Duplikate bei Wiederholung) und ruft `complete` (`ANALYZED`). Ein Fehler ist kein Fehler des
+  der Basis-URL), dann **außerhalb einer Transaktion** `ElementExtractor` (Spring AI, Timeout `timeout`, Antwort als Liste, ungültige Einträge entfallen), veröffentlicht je Aufgabe `AnalysisTaskEventDto` und je Termin
+  `AnalysisAppointmentEventDto` (feste IDs, daher ohne Duplikate bei Wiederholung) und ruft `complete` (`ANALYZED`). Ein Fehler ist kein Fehler des
   Handlers, sondern ein Versuch: `fail` zählt `attempts`, trägt `failure` ein (höchstens 500 Zeichen) und setzt
   `next_attempt_at` mit Backoff `backoff-base` (1 min) verdoppelt bis `backoff-max` (60 min); ab `max-attempts` (5) ist die
-  Eingabe `FAILED` (dann `…/retry`). Der Prompt kommt ohne Tags aus und kennt nur Aufgaben (3b3 c–g erweitern ihn).
+  Eingabe `FAILED` (dann `…/retry`). Die KI wird **je Typ einzeln** gefragt (`ElementExtractor`: Aufgaben mit `prompts/task.st`, Termine mit `prompts/appointment.st`; ID der Elemente aus Eingabe, Typ und Position); die Prompts kommen ohne Tags aus (3f).
 
 ## Modul `member`
 

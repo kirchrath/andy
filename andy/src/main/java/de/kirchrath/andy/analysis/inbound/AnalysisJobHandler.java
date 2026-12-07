@@ -5,29 +5,29 @@ import java.util.stream.IntStream;
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.analysis.dto.AnalysisJobDto;
-import de.kirchrath.andy.analysis.outbound.AnalysisTaskPublisher;
-import de.kirchrath.andy.analysis.outbound.TaskExtractor;
+import de.kirchrath.andy.analysis.outbound.AnalysisElementPublisher;
+import de.kirchrath.andy.analysis.outbound.ElementExtractor;
 import de.kirchrath.andy.analysis.services.InputAnalysisApplicationService;
 import de.kirchrath.andy.platform.api.EventHandler;
 import de.kirchrath.andy.platform.api.TimeProvider;
 
 /**
- * The worker: analyzes the input of a job. The AI is called outside of any transaction, so no connection waits for it. A failed
+ * The worker: analyzes the input of a job, asking the AI once per element type. The AI is called outside of any transaction, so no connection waits for it. A failed
  * analysis is not an error of the handler (that would retry it at once), it is noted at the input and tried again later.
  */
 @Component
 public class AnalysisJobHandler {
 
     private final InputAnalysisApplicationService applicationService;
-    private final TaskExtractor taskExtractor;
-    private final AnalysisTaskPublisher taskPublisher;
+    private final ElementExtractor extractor;
+    private final AnalysisElementPublisher publisher;
     private final TimeProvider timeProvider;
 
-    public AnalysisJobHandler(InputAnalysisApplicationService applicationService, TaskExtractor taskExtractor,
-            AnalysisTaskPublisher taskPublisher, TimeProvider timeProvider) {
+    public AnalysisJobHandler(InputAnalysisApplicationService applicationService, ElementExtractor extractor,
+            AnalysisElementPublisher publisher, TimeProvider timeProvider) {
         this.applicationService = applicationService;
-        this.taskExtractor = taskExtractor;
-        this.taskPublisher = taskPublisher;
+        this.extractor = extractor;
+        this.publisher = publisher;
         this.timeProvider = timeProvider;
     }
 
@@ -41,8 +41,12 @@ public class AnalysisJobHandler {
             return;
         }
         try {
-            var tasks = taskExtractor.extract(request, timeProvider.now());
-            IntStream.range(0, tasks.size()).forEach(position -> taskPublisher.publish(job.id(), position, tasks.get(position)));
+            var now = timeProvider.now();
+            var tasks = extractor.extractTasks(request, now);
+            IntStream.range(0, tasks.size()).forEach(position -> publisher.publishTask(job.id(), position, tasks.get(position)));
+            var appointments = extractor.extractAppointments(request, now);
+            IntStream.range(0, appointments.size())
+                    .forEach(position -> publisher.publishAppointment(job.id(), position, appointments.get(position)));
         } catch (RuntimeException e) {
             applicationService.fail(job.id(), String.valueOf(e.getMessage()));
             return;

@@ -119,3 +119,66 @@ components:
       enum:
       - OPEN
       - DONE
+    AppointmentDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        allDay:
+          type: boolean
+        location:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/AppointmentStatusDto"
+        cancelledDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/AppointmentSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        edited:
+          type: boolean
+      required:
+      - allDay
+      - edited
+      - source
+      - start
+      - status
+      - title
+    AppointmentEventDto:
+      type: object
+      description: Published on topic andy_appointment_appointment. The key of each
+        message is the id of the appointment.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/AppointmentDataDto"
+      required:
+      - audit
+      - data
+      - id
+    AppointmentSourceDto:
+      type: string
+      enum:
+      - MANUAL
+    AppointmentStatusDto:
+      type: string
+      enum:
+      - SCHEDULED
+      - CANCELLED

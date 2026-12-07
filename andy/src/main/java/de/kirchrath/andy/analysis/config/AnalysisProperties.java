@@ -13,6 +13,7 @@ import org.springframework.core.io.Resource;
  * @param backoffBase  the pause after the first failed analysis; it doubles with every one up to {@code backoffMax}
  * @param timeout      how long the AI may take for one input
  * @param taskPrompt   the prompt that extracts the tasks of an input
+ * @param appointmentPrompt the prompt that extracts the appointments of an input
  * @param planner      whether the planner runs at all
  */
 @ConfigurationProperties("app.analysis")
@@ -25,5 +26,6 @@ public record AnalysisProperties(
         Duration backoffMax,
         Duration timeout,
         Resource taskPrompt,
+        Resource appointmentPrompt,
         boolean planner) {
 }

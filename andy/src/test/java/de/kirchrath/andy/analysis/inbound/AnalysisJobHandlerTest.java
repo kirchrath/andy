@@ -16,9 +16,10 @@ import de.kirchrath.andy.analysis.api.AnalysisTaskPriorityDto;
 import de.kirchrath.andy.analysis.dto.AiProviderTypeDto;
 import de.kirchrath.andy.analysis.dto.AnalysisJobDto;
 import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
+import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
-import de.kirchrath.andy.analysis.outbound.AnalysisTaskPublisher;
-import de.kirchrath.andy.analysis.outbound.TaskExtractor;
+import de.kirchrath.andy.analysis.outbound.AnalysisElementPublisher;
+import de.kirchrath.andy.analysis.outbound.ElementExtractor;
 import de.kirchrath.andy.analysis.services.InputAnalysisApplicationService;
 import de.kirchrath.andy.platform.api.TimeProvider;
 
@@ -27,8 +28,8 @@ class AnalysisJobHandlerTest {
     private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-12-07T10:00:00Z");
 
     private final InputAnalysisApplicationService applicationService = mock(InputAnalysisApplicationService.class);
-    private final TaskExtractor extractor = mock(TaskExtractor.class);
-    private final AnalysisTaskPublisher publisher = mock(AnalysisTaskPublisher.class);
+    private final ElementExtractor extractor = mock(ElementExtractor.class);
+    private final AnalysisElementPublisher publisher = mock(AnalysisElementPublisher.class);
     private final TimeProvider timeProvider = mock(TimeProvider.class);
     private final AnalysisJobHandler handler =
             new AnalysisJobHandler(applicationService, extractor, publisher, timeProvider);
@@ -46,7 +47,7 @@ class AnalysisJobHandlerTest {
         handler.handle(new AnalysisJobDto(id));
 
         // then
-        verify(extractor, never()).extract(any(), any());
+        verify(extractor, never()).extractTasks(any(), any());
         verify(applicationService, never()).complete(any());
     }
 
@@ -57,14 +58,17 @@ class AnalysisJobHandlerTest {
         var second = new ExtractedTaskDto("Two", null, null, AnalysisTaskPriorityDto.HIGH);
         when(timeProvider.now()).thenReturn(NOW);
         when(applicationService.begin(id)).thenReturn(request);
-        when(extractor.extract(request, NOW)).thenReturn(List.of(first, second));
+        var appointment = new ExtractedAppointmentDto("Dentist", NOW, null, false, null, null);
+        when(extractor.extractTasks(request, NOW)).thenReturn(List.of(first, second));
+        when(extractor.extractAppointments(request, NOW)).thenReturn(List.of(appointment));
 
         // when
         handler.handle(new AnalysisJobDto(id));
 
         // then
-        verify(publisher).publish(id, 0, first);
-        verify(publisher).publish(id, 1, second);
+        verify(publisher).publishTask(id, 0, first);
+        verify(publisher).publishTask(id, 1, second);
+        verify(publisher).publishAppointment(id, 0, appointment);
         verify(applicationService).complete(id);
     }
 
@@ -73,13 +77,31 @@ class AnalysisJobHandlerTest {
         // given
         when(timeProvider.now()).thenReturn(NOW);
         when(applicationService.begin(id)).thenReturn(request);
-        when(extractor.extract(request, NOW)).thenThrow(new IllegalStateException("No answer"));
+        when(extractor.extractTasks(request, NOW)).thenThrow(new IllegalStateException("No answer"));
 
         // when
         handler.handle(new AnalysisJobDto(id));
 
         // then
         verify(applicationService).fail(id, "No answer");
+        verify(applicationService, never()).complete(id);
+    }
+
+    @Test
+    void thatAFailingAppointmentAnalysisShouldResultIntoAFailedAttemptAfterTheTasksWerePublished() {
+        // given
+        var task = new ExtractedTaskDto("One", null, null, AnalysisTaskPriorityDto.LOW);
+        when(timeProvider.now()).thenReturn(NOW);
+        when(applicationService.begin(id)).thenReturn(request);
+        when(extractor.extractTasks(request, NOW)).thenReturn(List.of(task));
+        when(extractor.extractAppointments(request, NOW)).thenThrow(new IllegalStateException("Broken"));
+
+        // when
+        handler.handle(new AnalysisJobDto(id));
+
+        // then
+        verify(publisher).publishTask(id, 0, task);
+        verify(applicationService).fail(id, "Broken");
         verify(applicationService, never()).complete(id);
     }
 }

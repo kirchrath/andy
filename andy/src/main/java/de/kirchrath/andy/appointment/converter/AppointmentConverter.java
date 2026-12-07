@@ -1,0 +1,70 @@
+package de.kirchrath.andy.appointment.converter;
+
+import java.time.OffsetDateTime;
+
+import org.springframework.stereotype.Component;
+
+import de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto;
+import de.kirchrath.andy.appointment.api.AppointmentEventDto;
+import de.kirchrath.andy.appointment.data.entity.Appointment;
+import de.kirchrath.andy.appointment.data.entity.AppointmentSource;
+import de.kirchrath.andy.appointment.data.entity.AppointmentStatus;
+import de.kirchrath.andy.appointment.dto.AppointmentDto;
+import de.kirchrath.andy.appointment.dto.AppointmentListItemDto;
+import de.kirchrath.andy.appointment.dto.AppointmentUpdateDto;
+
+@Component
+public class AppointmentConverter {
+
+    private final AppointmentMapper appointmentMapper;
+
+    public AppointmentConverter(AppointmentMapper appointmentMapper) {
+        this.appointmentMapper = appointmentMapper;
+    }
+
+    /** A scheduled, unedited appointment of a manual input; the id comes from the event. An end before the start is dropped. */
+    public Appointment toNewAppointment(AnalysisAppointmentEventDto event) {
+        var end = event.end() != null && event.end().isBefore(event.start()) ? null : event.end();
+        return withTimes(Appointment.builder()
+                .id(event.id())
+                .source(AppointmentSource.MANUAL)
+                .sourceId(event.inputId())
+                .title(event.title())
+                .location(event.location())
+                .description(event.description())
+                .status(AppointmentStatus.SCHEDULED), event.start(), end, event.allDay());
+    }
+
+    /** The data edited by a member; the appointment counts as edited from now on. */
+    public Appointment applyUpdate(Appointment appointment, AppointmentUpdateDto update) {
+        return withTimes(appointment.toBuilder()
+                .title(update.title())
+                .location(update.location())
+                .description(update.description())
+                .edited(true), update.start(), update.end(), update.allDay());
+    }
+
+    public AppointmentDto toDto(Appointment appointment) {
+        return appointmentMapper.toDto(appointment);
+    }
+
+    public AppointmentEventDto toEventDto(Appointment appointment) {
+        return appointmentMapper.toEventDto(appointment);
+    }
+
+    public AppointmentListItemDto toListItemDto(Appointment appointment) {
+        return appointmentMapper.toListItemDto(appointment);
+    }
+
+    /** An appointment is over at its end, without end at its start; an all-day appointment at the end of its last day. */
+    private static Appointment withTimes(
+            Appointment.AppointmentBuilder builder, OffsetDateTime start, OffsetDateTime end, boolean allDay) {
+        var last = end == null ? start : end;
+        return builder
+                .start(start)
+                .end(end)
+                .allDay(allDay)
+                .effectiveEnd(allDay ? last.plusDays(1) : last)
+                .build();
+    }
+}

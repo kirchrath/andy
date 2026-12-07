@@ -6,28 +6,34 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Predicate;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.analysis.config.AnalysisProperties;
 import de.kirchrath.andy.analysis.data.entity.AiProviderType;
 import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
+import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 
-/** Asks the AI provider of the tenant for the tasks in an input, but not for longer than the timeout. */
+/** Asks the AI provider of the tenant, once per element type, for the elements in an input, but not for longer than the timeout. */
 @Component
-public class TaskExtractor {
+public class ElementExtractor {
 
-    private static final ParameterizedTypeReference<List<ExtractedTaskDto>> RESULT_TYPE =
+    private static final ParameterizedTypeReference<List<ExtractedTaskDto>> TASKS =
+            new ParameterizedTypeReference<>() {
+            };
+    private static final ParameterizedTypeReference<List<ExtractedAppointmentDto>> APPOINTMENTS =
             new ParameterizedTypeReference<>() {
             };
 
     private final ChatModelFactory chatModelFactory;
     private final AnalysisProperties properties;
 
-    public TaskExtractor(ChatModelFactory chatModelFactory, AnalysisProperties properties) {
+    public ElementExtractor(ChatModelFactory chatModelFactory, AnalysisProperties properties) {
         this.chatModelFactory = chatModelFactory;
         this.properties = properties;
     }
@@ -37,18 +43,30 @@ public class TaskExtractor {
      * @return the valid tasks of the answer; none if the input holds none
      * @throws IllegalStateException if the provider fails, does not answer in time or answers nonsense
      */
-    public List<ExtractedTaskDto> extract(AnalysisRequestDto request, OffsetDateTime referenceTime) {
+    public List<ExtractedTaskDto> extractTasks(AnalysisRequestDto request, OffsetDateTime referenceTime) {
+        return extract(request, referenceTime, properties.taskPrompt(), TASKS,
+                task -> task != null && hasText(task.title()) && task.priority() != null);
+    }
+
+    /** As {@link #extractTasks}, for appointments. */
+    public List<ExtractedAppointmentDto> extractAppointments(AnalysisRequestDto request, OffsetDateTime referenceTime) {
+        return extract(request, referenceTime, properties.appointmentPrompt(), APPOINTMENTS,
+                appointment -> appointment != null && hasText(appointment.title()) && appointment.start() != null);
+    }
+
+    private <T> List<T> extract(AnalysisRequestDto request, OffsetDateTime referenceTime, Resource prompt,
+            ParameterizedTypeReference<List<T>> resultType, Predicate<T> valid) {
         var model = chatModelFactory.create(AiProviderType.valueOf(request.type().name()), request.baseUrl(),
                 request.model(), request.apiKey());
         var answer = CompletableFuture.supplyAsync(() -> ChatClient.create(model).prompt()
-                .user(user -> user.text(properties.taskPrompt())
+                .user(user -> user.text(prompt)
                         .param("text", request.text())
                         .param("referenceTime", referenceTime.toString()))
                 .call()
-                .entity(RESULT_TYPE));
+                .entity(resultType));
         try {
-            var tasks = answer.get(properties.timeout().toMillis(), TimeUnit.MILLISECONDS);
-            return tasks == null ? List.of() : tasks.stream().filter(TaskExtractor::isValid).toList();
+            var elements = answer.get(properties.timeout().toMillis(), TimeUnit.MILLISECONDS);
+            return elements == null ? List.of() : elements.stream().filter(valid).toList();
         } catch (TimeoutException exception) {
             answer.cancel(true);
             throw new IllegalStateException("No answer within " + properties.timeout().toSeconds() + " seconds", exception);
@@ -60,7 +78,7 @@ public class TaskExtractor {
         }
     }
 
-    private static boolean isValid(ExtractedTaskDto task) {
-        return task != null && task.title() != null && !task.title().isBlank() && task.priority() != null;
+    private static boolean hasText(String text) {
+        return text != null && !text.isBlank();
     }
 }

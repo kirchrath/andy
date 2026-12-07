@@ -129,6 +129,73 @@ paths:
           description: Forbidden
         "404":
           description: Not Found
+  /t/{tenantId}/appointments/{id}:
+    get:
+      tags:
+      - Appointments
+      operationId: getAppointment
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Appointments
+      operationId: updateAppointment
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
   /t/{tenantId}/tasks/{id}/reopen:
     post:
       tags:
@@ -392,6 +459,64 @@ paths:
           description: Forbidden
         "404":
           description: Not Found
+  /t/{tenantId}/appointments/{id}/restore:
+    post:
+      tags:
+      - Appointments
+      operationId: restoreAppointment
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/appointments/{id}/cancel:
+    post:
+      tags:
+      - Appointments
+      operationId: cancelAppointment
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
   /t/{tenantId}/tasks:
     get:
       tags:
@@ -464,6 +589,85 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TaskListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/appointments:
+    get:
+      tags:
+      - Appointments
+      operationId: listAppointments
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: period
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/AppointmentPeriodDto"
+          default: UPCOMING
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/appointments/range:
+    get:
+      tags:
+      - Appointments
+      operationId: listAppointmentsInRange
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentListDto"
         "400":
           description: Bad Request
         "401":
@@ -626,6 +830,94 @@ components:
       - audit
       - model
       - type
+    AppointmentUpdateDto:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 500
+          minLength: 0
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        allDay:
+          type: boolean
+        location:
+          type: string
+          maxLength: 500
+          minLength: 0
+        description:
+          type: string
+          maxLength: 10000
+          minLength: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - allDay
+      - start
+      - title
+      - version
+    AppointmentDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        allDay:
+          type: boolean
+        location:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/AppointmentStatusDto"
+        cancelledDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/AppointmentSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        edited:
+          type: boolean
+      required:
+      - allDay
+      - edited
+      - source
+      - start
+      - status
+      - title
+    AppointmentDto:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AppointmentDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+    AppointmentSourceDto:
+      type: string
+      enum:
+      - MANUAL
+    AppointmentStatusDto:
+      type: string
+      enum:
+      - SCHEDULED
+      - CANCELLED
     AiTestResultDto:
       type: object
       properties:
@@ -797,3 +1089,55 @@ components:
       - QUEUED
       - ANALYZED
       - FAILED
+    AppointmentPeriodDto:
+      type: string
+      enum:
+      - UPCOMING
+      - PAST
+      - ALL
+    AppointmentListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppointmentListItemDto"
+        totalPages:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int64
+      required:
+      - items
+      - totalCount
+      - totalPages
+    AppointmentListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        allDay:
+          type: boolean
+        location:
+          type: string
+        status:
+          $ref: "#/components/schemas/AppointmentStatusDto"
+        edited:
+          type: boolean
+      required:
+      - allDay
+      - edited
+      - id
+      - start
+      - status
+      - title

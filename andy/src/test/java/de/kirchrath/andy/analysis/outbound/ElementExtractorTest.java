@@ -27,23 +27,23 @@ import de.kirchrath.andy.analysis.data.entity.AiProviderType;
 import de.kirchrath.andy.analysis.dto.AiProviderTypeDto;
 import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
 
-class TaskExtractorTest {
+class ElementExtractorTest {
 
     private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-12-07T10:00:00Z");
 
     private final ChatModelFactory chatModelFactory = mock(ChatModelFactory.class);
     private final ChatModel chatModel = mock(ChatModel.class);
-    private final TaskExtractor extractor = extractor(Duration.ofSeconds(5));
+    private final ElementExtractor extractor = extractor(Duration.ofSeconds(5));
     private final AnalysisRequestDto request =
             new AnalysisRequestDto(UUID.randomUUID(), "Buy milk", AiProviderTypeDto.ANTHROPIC, null, "claude", "key");
 
-    private TaskExtractor extractor(Duration timeout) {
+    private ElementExtractor extractor(Duration timeout) {
         when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
         when(chatModelFactory.create(AiProviderType.ANTHROPIC, null, "claude", "key")).thenReturn(chatModel);
-        var prompt = new ByteArrayResource("Tasks at {referenceTime} in: {text}".getBytes());
+        var prompt = new ByteArrayResource("Elements at {referenceTime} in: {text}".getBytes());
         var properties = new AnalysisProperties(Duration.ofSeconds(5), 2, Duration.ofMinutes(10), 5, Duration.ofMinutes(1),
-                Duration.ofMinutes(60), timeout, prompt, false);
-        return new TaskExtractor(chatModelFactory, properties);
+                Duration.ofMinutes(60), timeout, prompt, prompt, false);
+        return new ElementExtractor(chatModelFactory, properties);
     }
 
     @Test
@@ -57,7 +57,7 @@ class TaskExtractorTest {
                  null]""");
 
         // when
-        var tasks = extractor.extract(request, NOW);
+        var tasks = extractor.extractTasks(request, NOW);
 
         // then
         assertThat(tasks).singleElement().satisfies(task -> {
@@ -72,12 +72,12 @@ class TaskExtractorTest {
     void thatNoTasksInTheAnswerShouldResultIntoAnEmptyList() {
         // given
         answer("[]");
-        var emptyAnswer = extractor.extract(request, NOW);
+        var emptyAnswer = extractor.extractTasks(request, NOW);
         answer("null");
 
         // when / then
         assertThat(emptyAnswer).isEmpty();
-        assertThat(extractor.extract(request, NOW)).isEmpty();
+        assertThat(extractor.extractTasks(request, NOW)).isEmpty();
     }
 
     @Test
@@ -86,7 +86,7 @@ class TaskExtractorTest {
         when(chatModel.call(any(Prompt.class))).thenThrow(new IllegalStateException("connection refused"));
 
         // when / then
-        assertThatThrownBy(() -> extractor.extract(request, NOW))
+        assertThatThrownBy(() -> extractor.extractTasks(request, NOW))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("connection refused");
     }
@@ -102,7 +102,7 @@ class TaskExtractorTest {
         var impatient = extractor(Duration.ofMillis(200));
 
         // when / then
-        assertThatThrownBy(() -> impatient.extract(request, NOW))
+        assertThatThrownBy(() -> impatient.extractTasks(request, NOW))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("No answer within 0 seconds");
         never.countDown();
@@ -119,11 +119,33 @@ class TaskExtractorTest {
         Thread.currentThread().interrupt();
 
         // when / then
-        assertThatThrownBy(() -> extractor.extract(request, NOW))
+        assertThatThrownBy(() -> extractor.extractTasks(request, NOW))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessage("The analysis was interrupted");
         assertThat(Thread.interrupted()).isTrue();
         never.countDown();
+    }
+
+    @Test
+    void thatTheAnswerShouldResultIntoItsValidAppointmentsOnly() {
+        // given
+        answer("""
+                [{"title": "Dentist", "start": "2026-12-08T10:00:00Z", "end": "2026-12-08T11:00:00Z", "allDay": false,
+                  "location": "Main street"},
+                 {"title": " ", "start": "2026-12-08T10:00:00Z", "allDay": false},
+                 {"title": "No start", "allDay": false},
+                 {"start": "2026-12-08T10:00:00Z", "allDay": true},
+                 null]""");
+
+        // when
+        var appointments = extractor.extractAppointments(request, NOW);
+
+        // then
+        assertThat(appointments).singleElement().satisfies(appointment -> {
+            assertThat(appointment.title()).isEqualTo("Dentist");
+            assertThat(appointment.location()).isEqualTo("Main street");
+            assertThat(appointment.start()).isEqualTo("2026-12-08T10:00:00Z");
+        });
     }
 
     private void answer(String json) {
