@@ -4,7 +4,7 @@ title: 'V1 Schritt 3: Analyse und Element-Typen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T15:34:46Z'
+updated_date: '2026-12-07T15:54:26Z'
 labels:
   - v1
 dependencies:
@@ -29,4 +29,6 @@ Entschieden: erst ein Typ ganz; Teilschritte a) task, b) analysis (manuelle Eing
 Entschieden für a): siehe V1.md „Aufgaben in andy (Schritt 3a)“ (nur aus der Analyse, Felder mit Herkunft, source MANUAL bzw. Art der Quelle ersetzt origin.source, alle Endpunkte außer Tags, Push). Manuelles Anlegen gibt es in V1 nicht.
 
 Teilschritt a) erledigt: Modul task in andy (REST, Event andy_task_task, Push); AuditDto und ElementOriginDto in platform.api.
+
+Entschieden für 3b: Teilschritte b1) Schlüssel, b2) KI-Einstellung je Mandant, b3) Analyse mit Planer/Arbeitern; Weg analysis → task per Event ohne Projection (V1.md).
 <!-- SECTION:NOTES:END -->
