@@ -87,7 +87,10 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
    [Backlog](#aufgaben-backlogmd)), nicht stillschweigend festgelegt.
 4. **Einfachheit vor Abstraktion.** Keine spekulativen Erweiterungspunkte, keine unnötigen Abhängigkeiten.
 5. **Ehrlich berichten.** Fehlgeschlagene Tests, übersprungene Schritte und offene Punkte klar benennen.
-6. **Persönliche Ansprache.** Den Benutzer mit seinem Namen ansprechen. Ist der Name nicht bekannt,
+6. **Erst fertig machen, dann Neues anfangen („Stop starting, start finishing“).** Eine begonnene Aufgabe wird
+   abgeschlossen (umgesetzt, getestet, dokumentiert, committet und gepusht), bevor eine neue beginnt. Neue Ideen und
+   Nebenbefunde kommen als Aufgabe ins [Backlog](#aufgaben-backlogmd), statt sie sofort anzugehen.
+7. **Persönliche Ansprache.** Den Benutzer mit seinem Namen ansprechen. Ist der Name nicht bekannt,
    nachfragen und keinen Namen annehmen. Der Name wird **niemals** in `AGENTS.md` oder ähnliche Dateien (Dokumentation,
    Regeln für Agenten, Gedächtnis) eingetragen; er gilt nur im jeweiligen Gespräch.
 
