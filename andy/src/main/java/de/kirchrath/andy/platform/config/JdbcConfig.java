@@ -9,19 +9,26 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.data.auditing.DateTimeProvider;
+import org.springframework.data.domain.AuditorAware;
 import org.springframework.data.convert.ReadingConverter;
 import org.springframework.data.jdbc.core.convert.JdbcCustomConversions;
 import org.springframework.data.jdbc.repository.config.EnableJdbcAuditing;
 
+import de.kirchrath.andy.platform.api.CurrentUser;
 import de.kirchrath.andy.platform.api.TimeProvider;
 
 @Configuration
-@EnableJdbcAuditing(dateTimeProviderRef = "auditingDateTimeProvider")
+@EnableJdbcAuditing(dateTimeProviderRef = "auditingDateTimeProvider", auditorAwareRef = "auditorAware")
 public class JdbcConfig {
 
     @Bean
     DateTimeProvider auditingDateTimeProvider(TimeProvider timeProvider) {
         return () -> Optional.of(timeProvider.now());
+    }
+
+    @Bean
+    AuditorAware<String> auditorAware(CurrentUser currentUser) {
+        return () -> Optional.of(currentUser.auditor());
     }
 
     @Bean

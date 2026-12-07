@@ -14,7 +14,7 @@ Datenmodell und Besonderheiten von `andy-admin`. Zweck, Konfiguration und API: [
 | `note` | Notiz des Betreibers, höchstens 2000 Zeichen, optional |
 | `status` | siehe unten |
 | `deleteAfter` | Ende der Löschfrist (`app.tenant.deletion-delay`, 30 Tage), gesetzt beim Löschantrag |
-| Audit, `version` | wie in allen Services; `PUT` mit Optimistic Locking (`409`) |
+| Audit, `version` | wie in allen Services, dazu `createdBy`/`lastModifiedBy` (`sub` oder `system`); `PUT` mit Optimistic Locking (`409`) |
 
 ## Zustände
 

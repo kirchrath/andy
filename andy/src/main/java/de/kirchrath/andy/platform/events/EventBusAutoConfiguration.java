@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.core.KafkaTemplate;
 
+import de.kirchrath.andy.platform.api.CurrentUser;
 import de.kirchrath.andy.platform.api.EventPublisher;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.config.TenancyProperties;
@@ -36,8 +37,9 @@ public class EventBusAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(EventPublisher.class)
     EventPublisher kafkaEventPublisher(
-            KafkaTemplate<UUID, Object> kafkaTemplate, TenantContext context, TenancyProperties properties) {
-        return new KafkaEventPublisher(kafkaTemplate, context, properties.header());
+            KafkaTemplate<UUID, Object> kafkaTemplate, TenantContext context, TenancyProperties properties,
+            CurrentUser currentUser) {
+        return new KafkaEventPublisher(kafkaTemplate, context, properties.header(), currentUser, properties.userHeader());
     }
 
     @Bean
@@ -46,7 +48,8 @@ public class EventBusAutoConfiguration {
     }
 
     @Bean
-    TenantHeaderRecordInterceptor tenantHeaderRecordInterceptor(EventTenant eventTenant, TenancyProperties properties) {
-        return new TenantHeaderRecordInterceptor(eventTenant, properties.header());
+    TenantHeaderRecordInterceptor tenantHeaderRecordInterceptor(EventTenant eventTenant, TenancyProperties properties,
+            CurrentUser currentUser) {
+        return new TenantHeaderRecordInterceptor(eventTenant, properties.header(), currentUser, properties.userHeader());
     }
 }

@@ -3,6 +3,7 @@ package de.kirchrath.andy.tenant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
@@ -43,12 +44,12 @@ class AdminTenantEventHandlerIntegrationTest {
     private TenantRepository repository;
 
     @Test
-    void thatATenantOfAndyAdminWithoutTenantHeaderShouldResultIntoAnActiveTenant() {
+    void thatATenantOfAndyAdminWithoutTenantHeaderShouldResultIntoAnActiveTenantChangedByTheUserOfTheEvent() {
         // given
         var id = UUID.randomUUID();
         var json = """
                 {"id": "%s", "audit": {"createdDate": "2026-12-07T08:00:00Z", "lastModifiedDate": "2026-12-07T08:00:00Z",
-                 "version": 0}, "data": {"name": "Family", "maxFileSizeBytes": 1024, "status": "PROVISIONING"}}
+                 "createdBy": "operator-sub", "lastModifiedBy": "operator-sub", "version": 0}, "data": {"name": "Family", "maxFileSizeBytes": 1024, "status": "PROVISIONING"}}
                 """.formatted(id);
         var producer = new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(
                 Map.<String, Object>of(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG,
@@ -56,11 +57,14 @@ class AdminTenantEventHandlerIntegrationTest {
                 new UUIDSerializer(), new StringSerializer()));
 
         // when
-        producer.send(new ProducerRecord<>("andy_admin_tenant", id, json)).join();
+        var record = new ProducerRecord<>("andy_admin_tenant", id, json);
+        record.headers().add("andy-user", "operator-sub".getBytes(StandardCharsets.UTF_8));
+        producer.send(record).join();
         producer.destroy();
 
         // then
         await().atMost(TIMEOUT).untilAsserted(() -> assertThat(context.callGlobal(() -> repository.findById(id)))
-                .get().extracting(Tenant::status).isEqualTo(TenantState.ACTIVE));
+                .get().extracting(Tenant::status, Tenant::createdBy, Tenant::lastModifiedBy)
+                .containsExactly(TenantState.ACTIVE, "operator-sub", "operator-sub"));
     }
 }

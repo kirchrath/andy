@@ -1,0 +1,4 @@
+ALTER TABLE member ADD COLUMN created_by TEXT NOT NULL DEFAULT 'system';
+ALTER TABLE member ADD COLUMN last_modified_by TEXT NOT NULL DEFAULT 'system';
+ALTER TABLE member ALTER COLUMN created_by DROP DEFAULT;
+ALTER TABLE member ALTER COLUMN last_modified_by DROP DEFAULT;

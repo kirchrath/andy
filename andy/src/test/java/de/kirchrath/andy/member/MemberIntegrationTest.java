@@ -99,6 +99,7 @@ class MemberIntegrationTest {
         var id = jsonMapper.readTree(answer).get("id").asString();
         var account = account(email);
         assertThat(account.getId()).isEqualTo(id);
+        assertThat(auditors(UUID.fromString(id))).containsExactly(ownerId.toString(), ownerId.toString());
         assertThat(membershipsOf(account)).containsExactly(Map.of("id", tenantId.toString(), "role", "MEMBER"));
         assertThat(account.getRequiredActions()).contains("UPDATE_PASSWORD");
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(greenMailUsers()).contains(email));
@@ -197,6 +198,7 @@ class MemberIntegrationTest {
 
         // then
         assertThat(unchanged).isEqualTo(first);
+        assertThat(auditors(id)).containsExactly(id.toString(), id.toString());
         assertThat(version(id)).isGreaterThan(first);
         mockMvc.perform(owner(get("/t/{tenantId}/members", tenantId)))
                 .andExpect(jsonPath("$.items[?(@.id == '%s')].email", id).value("b@andy.test"))
@@ -287,6 +289,14 @@ class MemberIntegrationTest {
                 token.claim("given_name", firstName).claim("family_name", lastName);
             }
         }));
+    }
+
+    private List<String> auditors(UUID id) {
+        return context.callInTenant(tenantId, () -> jdbcClient
+                .sql("SELECT created_by, last_modified_by FROM member WHERE id = ?")
+                .param(id)
+                .query((rs, row) -> List.of(rs.getString(1), rs.getString(2)))
+                .single());
     }
 
     private long version(UUID id) {

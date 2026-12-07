@@ -91,6 +91,8 @@ class TenantControllerTest {
                 .andExpect(jsonPath("$.data.note").value("Paid until May"))
                 .andExpect(jsonPath("$.data.status").value("PROVISIONING"))
                 .andExpect(jsonPath("$.audit.version").value(0))
+                .andExpect(jsonPath("$.audit.createdBy").value("user"))
+                .andExpect(jsonPath("$.audit.lastModifiedBy").value("user"))
                 .andExpect(content().string(not(containsString(":null"))));
     }
 

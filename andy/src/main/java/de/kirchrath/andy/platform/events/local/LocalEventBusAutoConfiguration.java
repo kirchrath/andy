@@ -12,6 +12,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import de.kirchrath.andy.platform.api.CurrentUser;
 import de.kirchrath.andy.platform.api.EventPublisher;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.events.EventTenant;
@@ -49,14 +50,16 @@ public class LocalEventBusAutoConfiguration {
             JsonMapper jsonMapper,
             EventHandlerRegistrar registrar,
             LocalEventBusProperties properties,
-            EventTenant eventTenant) {
-        return new LocalEventDispatcher(log, jsonMapper, registrar::subscriptions, properties, eventTenant);
+            EventTenant eventTenant,
+            CurrentUser currentUser) {
+        return new LocalEventDispatcher(log, jsonMapper, registrar::subscriptions, properties, eventTenant, currentUser);
     }
 
     @Bean
     @ConditionalOnMissingBean(EventPublisher.class)
     EventPublisher localEventPublisher(
-            LocalEventLog log, JsonMapper jsonMapper, LocalEventDispatcher dispatcher, TenantContext tenantContext) {
-        return new LocalEventPublisher(log, jsonMapper, dispatcher::wake, tenantContext);
+            LocalEventLog log, JsonMapper jsonMapper, LocalEventDispatcher dispatcher, TenantContext tenantContext,
+            CurrentUser currentUser) {
+        return new LocalEventPublisher(log, jsonMapper, dispatcher::wake, tenantContext, currentUser);
     }
 }

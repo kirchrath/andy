@@ -283,11 +283,17 @@ components:
         lastModifiedDate:
           type: string
           format: date-time
+        createdBy:
+          type: string
+        lastModifiedBy:
+          type: string
         version:
           type: integer
           format: int64
       required:
+      - createdBy
       - createdDate
+      - lastModifiedBy
       - lastModifiedDate
       - version
     TenantDataDto:

@@ -20,9 +20,9 @@ Aus `andy-platform` kopiert (ohne Secrets; `andy-platform` bleibt für Version 0
 [andy-platform/README.md](../andy-platform/README.md):
 
 - `platform.api`: was alle Module nutzen: `EventPublisher`, `@EventHandler`, `TimeProvider`, `UuidProvider`,
-  `EntityWithId` sowie `TenantContext`, `TenantRole`, `TenantMemberships`, `ActiveTenants`, `NoTenantContextException`
-  und `@ServerEdition` (Bean nur in der Server-Ausgabe).
-- `platform.config`: Modus (`andy.mode`, `server` oder `local`), `JdbcConfig` (Auditing mit dem `TimeProvider`) und
+  `EntityWithId` sowie `TenantContext`, `TenantRole`, `TenantMemberships`, `ActiveTenants`, `NoTenantContextException`,
+  `CurrentUser` (Benutzer der Anfrage bzw. des Events) und `@ServerEdition` (Bean nur in der Server-Ausgabe).
+- `platform.config`: Modus (`andy.mode`, `server` oder `local`), `JdbcConfig` (Auditing mit dem `TimeProvider` und `CurrentUser`) und
   `EntityIdCallback` (ID vor dem ersten Speichern).
 - `platform.events`: Ereignisbus der Server-Ausgabe (Kafka), `platform.events.local`: Ereignisbus im Prozess.
 - `platform.security`: Authentifizierung (Keycloak-JWT bzw. Token der lokalen Ausgabe).
@@ -51,6 +51,10 @@ sie mit auf und übernimmt ihre Ausschlüsse.
   (`EventHandlerTenantPostProcessor`) und dem Mandanten des Events je Thread (`EventTenant`, auf dem Server gesetzt von
   `TenantHeaderRecordInterceptor`). **Folge:** Handler-Beans sind CGLIB-Proxys; Handler-Methoden dürfen nicht `final` oder
   `private` sein, und von außen nur über Methoden, nie über Felder lesen.
+- **Benutzer im Audit:** Alle Entitäten haben `createdBy` und `lastModifiedBy` (Spring Data Auditing über `CurrentUser`):
+  die `sub` des angemeldeten Benutzers (lokal `local`), ohne Benutzer `system`. `EventPublisher` schreibt den Benutzer in den
+  Header **`andy-user`** (`andy.tenancy.user-header`; ohne Benutzer kein Header), lokal in die Spalte `user_id` des Logs;
+  Handler übernehmen ihn für ihre Änderungen (`TenantHeaderRecordInterceptor` bzw. `LocalEventConsumer`).
 - **Gesperrte und gelöschte Mandanten:** Vor jedem Handler fragt `platform` das Register (`ActiveTenants.availability`):
   gesperrt ist ein Fehler (`TenantLockedException`, also Retry und Dead-Letter), unbekannt bzw. gelöscht verwirft das Event
   mit einer Warnung.

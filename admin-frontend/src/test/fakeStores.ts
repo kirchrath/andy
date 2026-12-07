@@ -13,7 +13,13 @@ export const TENANT: TenantDto = {
     note: 'Pilot tenant',
     status: 'ACTIVE',
   },
-  audit: { createdDate: '2026-12-01T08:00:00Z', lastModifiedDate: '2026-12-02T09:30:00Z', version: 2 },
+  audit: {
+    createdDate: '2026-12-01T08:00:00Z',
+    lastModifiedDate: '2026-12-02T09:30:00Z',
+    createdBy: 'system',
+    lastModifiedBy: 'system',
+    version: 2,
+  },
 };
 
 export const TENANT_ITEM: TenantListItemDto = {

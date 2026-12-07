@@ -4,7 +4,7 @@ title: 'V1 Schritt 2: andy-admin, Mitgliedschaften in Keycloak und Einladungen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T13:40:13Z'
+updated_date: '2026-12-07T14:13:39Z'
 labels:
   - v1
 dependencies:
@@ -47,4 +47,8 @@ Teilschritt f) erledigt: andy-admin und admin-frontend im Stack unter admin.andy
 Entschieden für g): Modul member in andy, nur Server; Tabelle member (sub, E-Mail, Name, Rolle, Status INVITED/ACTIVE), Eintrag beim ersten Zugriff; GET/POST /t/{tenantId}/members, Einladen nur durch OWNER und nur als MEMBER, doppelt 409, bestehende Konten ohne Mail; eigener Client andy im Realm andy (V1.md: Mitglieder in andy). Rest der Verwaltung: TASK-37.
 
 Teilschritt g) erledigt: Modul member in andy (andy/README.md), GET/POST /t/{tenantId}/members, Eintrag beim Zugriff, Client andy im Realm andy (configure.sh legt ihn an). Offen: TASK-37 (weitere Verwaltung), TASK-38 (Hinweis an bestehende Konten), TASK-39 (gleichzeitige Änderungen an andy_tenants); Secret von andy im Stack mit TASK-35.
+
+Entschieden: neuer Teilschritt h) Audit mit Benutzer (createdBy/lastModifiedBy in allen Entitäten von andy und andy-admin, sub oder system, Header andy-user in Events, Spalte im lokalen Ereignis-Log, in AuditDto ohne Anzeige; V1.md: Audit mit Benutzer); Löschantrag wird i). Für i) entschieden: Ablauf der Frist per Scheduler in andy-admin (stündlich, app.tenant.deletion-check-interval) und Antrag des Owners in andy (POST /t/{id}/deletion-request, nur OWNER, 202), gemeldet als neuer Wert DELETION_REQUESTED in andy_tenant_status; andy sperrt erst mit der Rückmeldung von andy-admin.
+
+Teilschritt h) erledigt: createdBy/lastModifiedBy an allen Entitäten von andy und andy-admin, Header andy-user, Spalte user_id im lokalen Log.
 <!-- SECTION:NOTES:END -->

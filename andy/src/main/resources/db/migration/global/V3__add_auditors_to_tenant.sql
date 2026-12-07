@@ -1,0 +1,4 @@
+ALTER TABLE tenant ADD COLUMN created_by TEXT NOT NULL DEFAULT 'system';
+ALTER TABLE tenant ADD COLUMN last_modified_by TEXT NOT NULL DEFAULT 'system';
+ALTER TABLE tenant ALTER COLUMN created_by DROP DEFAULT;
+ALTER TABLE tenant ALTER COLUMN last_modified_by DROP DEFAULT;

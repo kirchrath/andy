@@ -78,6 +78,9 @@ app:
       tenant-status-retry: andy_admin_tenant_status_retry
       dlt: andy_admin_dlt
       tenant: andy_admin_tenant
+    headers:
+      # The sub of the user that caused an event, as in andy; events without a user have none.
+      user: andy-user
     retry:
       retries: 10
       delay: 10s

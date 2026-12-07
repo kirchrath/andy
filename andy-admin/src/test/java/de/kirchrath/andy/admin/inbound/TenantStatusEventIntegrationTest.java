@@ -3,6 +3,7 @@ package de.kirchrath.andy.admin.inbound;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,7 @@ import de.kirchrath.andy.admin.TestcontainersConfig;
 import de.kirchrath.andy.admin.data.entity.Tenant;
 import de.kirchrath.andy.admin.data.entity.TenantStatus;
 import de.kirchrath.andy.admin.data.repository.TenantRepository;
+import de.kirchrath.andy.admin.services.CurrentUser;
 
 @SpringBootTest(properties = {"app.kafka.retry.retries=1", "app.kafka.retry.delay=100ms"})
 @Import(TestcontainersConfig.class)
@@ -40,6 +42,8 @@ class TenantStatusEventIntegrationTest {
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
     private static final String TENANT_STATUS_TOPIC = "andy_tenant_status";
     private static final String DLT = "andy_admin_dlt";
+    private static final String USER_HEADER = "andy-user";
+    private static final String OWNER = "5f0e8a4c-0000-4000-8000-000000000001";
 
     @Autowired
     private KafkaConnectionDetails kafkaConnectionDetails;
@@ -113,6 +117,31 @@ class TenantStatusEventIntegrationTest {
                 .extracting(Tenant::status).isEqualTo(TenantStatus.ACTIVE));
         await().during(Duration.ofSeconds(1)).atMost(TIMEOUT).untilAsserted(() ->
                 assertThat(tenantRepository.findById(tenant.id())).get().extracting(Tenant::status).isEqualTo(current));
+    }
+
+    @Test
+    void thatAStatusWithAUserShouldResultIntoAChangeByTheUserAndWithoutOneByTheSystem() {
+        // given
+        var withUser = save(TenantStatus.PROVISIONING);
+        var withoutUser = save(TenantStatus.PROVISIONING);
+        var record = new ProducerRecord<>(TENANT_STATUS_TOPIC, withUser.id(), """
+                {"id": "%s", "status": "FAILED"}
+                """.formatted(withUser.id()));
+        record.headers().add(USER_HEADER, OWNER.getBytes(StandardCharsets.UTF_8));
+
+        // when
+        andyProducer.send(record).join();
+        sendStatus(withoutUser.id(), "FAILED");
+
+        // then
+        await().atMost(TIMEOUT).untilAsserted(() -> {
+            assertThat(tenantRepository.findById(withUser.id())).get()
+                    .extracting(Tenant::status, Tenant::createdBy, Tenant::lastModifiedBy)
+                    .containsExactly(TenantStatus.FAILED, CurrentUser.SYSTEM, OWNER);
+            assertThat(tenantRepository.findById(withoutUser.id())).get()
+                    .extracting(Tenant::status, Tenant::lastModifiedBy)
+                    .containsExactly(TenantStatus.FAILED, CurrentUser.SYSTEM);
+        });
     }
 
     @Test

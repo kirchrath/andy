@@ -133,6 +133,8 @@ export interface components {
             createdDate: string;
             /** Format: date-time */
             lastModifiedDate: string;
+            createdBy: string;
+            lastModifiedBy: string;
             /** Format: int64 */
             version: number;
         };

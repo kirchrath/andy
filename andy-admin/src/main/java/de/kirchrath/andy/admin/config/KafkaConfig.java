@@ -31,7 +31,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
  */
 @Configuration
 @EnableKafka
-@EnableConfigurationProperties({TopicProperties.class, RetryProperties.class})
+@EnableConfigurationProperties({TopicProperties.class, RetryProperties.class, HeaderProperties.class})
 public class KafkaConfig extends RetryTopicConfigurationSupport {
 
     private final TopicProperties topicProperties;

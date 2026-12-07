@@ -20,6 +20,9 @@ Läuft nur in der Server-Ausgabe; die lokale Ausgabe legt Mandanten in `andy` se
   Konto zur E-Mail des ersten Owners gesucht oder angelegt (neues Konto: Keycloak schickt die Mail zum Passwortsetzen) und
   bekommt `{id, OWNER}`; schlägt das fehl, wird der Mandant `FAILED`. Nach `DELETED` verschwindet der Mandant aus dem
   Attribut aller Konten; schlägt das fehl, wird die Rückmeldung wiederholt.
+- **Benutzer im Audit:** `Tenant` hat `createdBy` und `lastModifiedBy` (`CurrentUser`: `sub` des Betreibers, ohne Benutzer
+  `system`), beide auch in `AuditDto`. `TenantEventPublisher` schreibt den Benutzer in den Header **`andy-user`**
+  (`app.kafka.headers.user`); `TenantStatusEventHandler` übernimmt den Header der Rückmeldung für seine Änderungen.
 - **Rückmeldung von `andy`:** `TenantStatusEventHandler` liest `andy_tenant_status` (`app.kafka.topics.tenant-status`);
   die DTOs entstehen beim Build aus der Kopie `src/main/resources/kafka-api/andy.yaml` (Package `dto.andy`). Fehler gehen
   nach `app.kafka.retry` (Standard 10 × 10 s) über `andy_admin_tenant_status_retry` in `andy_admin_dlt` (`KafkaConfig`).

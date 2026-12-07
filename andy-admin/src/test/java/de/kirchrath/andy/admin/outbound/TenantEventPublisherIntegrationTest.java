@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +46,9 @@ class TenantEventPublisherIntegrationTest {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
     private static final String TENANT_TOPIC = "andy_admin_tenant";
+    private static final String USER_HEADER = "andy-user";
+    private static final String OPERATOR = "9b2d5c1e-0000-4000-8000-000000000001";
+    private static final String OTHER_OPERATOR = "9b2d5c1e-0000-4000-8000-000000000002";
 
     @Autowired
     private KafkaConnectionDetails kafkaConnectionDetails;
@@ -86,7 +90,7 @@ class TenantEventPublisherIntegrationTest {
         var body = """
                 {"name": "Family", "ownerEmail": "owner@example.org", "maxFileSizeBytes": 2048, "note": "Internal"}
                 """;
-        var created = mockMvc.perform(post("/tenants").with(operator())
+        var created = mockMvc.perform(post("/tenants").with(operator(OPERATOR))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andReturn();
@@ -95,7 +99,7 @@ class TenantEventPublisherIntegrationTest {
                 .withStatus(TenantStatus.ACTIVE));
 
         // when
-        mockMvc.perform(post("/tenants/{id}/lock", id).with(operator())).andExpect(status().isOk());
+        mockMvc.perform(post("/tenants/{id}/lock", id).with(operator(OTHER_OPERATOR))).andExpect(status().isOk());
 
         // then
         var records = awaitRecords(2);
@@ -107,13 +111,24 @@ class TenantEventPublisherIntegrationTest {
         assertThat(first.get("data").get("status").asString()).isEqualTo("PROVISIONING");
         assertThat(first.get("data").has("note")).isFalse();
         assertThat(first.get("audit").get("version").asLong()).isZero();
+        assertThat(first.get("audit").get("createdBy").asString()).isEqualTo(OPERATOR);
+        assertThat(first.get("audit").get("lastModifiedBy").asString()).isEqualTo(OPERATOR);
+        assertThat(userOf(records.get(0))).isEqualTo(OPERATOR);
         var second = jsonMapper.readTree(records.get(1).value());
         assertThat(second.get("data").get("status").asString()).isEqualTo("LOCKED");
         assertThat(second.get("audit").get("version").asLong()).isEqualTo(2);
+        assertThat(second.get("audit").get("createdBy").asString()).isEqualTo(OPERATOR);
+        assertThat(second.get("audit").get("lastModifiedBy").asString()).isEqualTo(OTHER_OPERATOR);
+        assertThat(userOf(records.get(1))).isEqualTo(OTHER_OPERATOR);
     }
 
-    private static RequestPostProcessor operator() {
-        return jwt().authorities(new SimpleGrantedAuthority("ROLE_operator"));
+    private static RequestPostProcessor operator(String sub) {
+        return jwt().jwt(token -> token.subject(sub)).authorities(new SimpleGrantedAuthority("ROLE_operator"));
+    }
+
+    private static String userOf(ConsumerRecord<UUID, String> record) {
+        var header = record.headers().lastHeader(USER_HEADER);
+        return header == null ? null : new String(header.value(), StandardCharsets.UTF_8);
     }
 
     private List<ConsumerRecord<UUID, String>> awaitRecords(int count) {

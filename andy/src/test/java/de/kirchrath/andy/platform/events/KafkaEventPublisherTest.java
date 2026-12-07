@@ -19,6 +19,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 
+import de.kirchrath.andy.platform.api.CurrentUser;
 import de.kirchrath.andy.platform.api.NoTenantContextException;
 import de.kirchrath.andy.platform.api.TenantContext;
 
@@ -27,7 +28,9 @@ class KafkaEventPublisherTest {
     @SuppressWarnings("unchecked")
     private final KafkaTemplate<UUID, Object> kafkaTemplate = mock(KafkaTemplate.class);
     private final TenantContext context = new TenantContext("andy");
-    private final KafkaEventPublisher publisher = new KafkaEventPublisher(kafkaTemplate, context, "andy-tenant");
+    private final CurrentUser currentUser = new CurrentUser();
+    private final KafkaEventPublisher publisher =
+            new KafkaEventPublisher(kafkaTemplate, context, "andy-tenant", currentUser, "andy-user");
 
     @SuppressWarnings("unchecked")
     private ProducerRecord<UUID, Object> sent() {
@@ -43,16 +46,20 @@ class KafkaEventPublisherTest {
     }
 
     @Test
-    void thatPublishingAnEventOfATenantShouldResultIntoItSentToTheTopicWithTheKeyAndTheTenantHeader() {
+    void thatPublishingAnEventOfATenantShouldResultIntoItSentToTheTopicWithTheKeyAndTheTenantAndUserHeaders() {
         // given
         kafkaAccepts();
         var key = UUID.randomUUID();
         var tenantId = UUID.randomUUID();
         var event = new Object();
 
+        currentUser.setEventUser("owner-sub");
+
         // when
         try (var ignored = context.enterTenant(tenantId)) {
             publisher.publish("andy_task_task", key, event);
+        } finally {
+            currentUser.clearEventUser();
         }
 
         // then
@@ -62,10 +69,12 @@ class KafkaEventPublisherTest {
         assertThat(record.value()).isSameAs(event);
         assertThat(new String(record.headers().lastHeader("andy-tenant").value(), StandardCharsets.UTF_8))
                 .isEqualTo(tenantId.toString());
+        assertThat(new String(record.headers().lastHeader("andy-user").value(), StandardCharsets.UTF_8))
+                .isEqualTo("owner-sub");
     }
 
     @Test
-    void thatPublishingFromTheGlobalContextShouldResultIntoARecordWithoutTenantHeader() {
+    void thatPublishingFromTheGlobalContextWithoutUserShouldResultIntoARecordWithoutHeaders() {
         // given
         kafkaAccepts();
 
@@ -73,7 +82,9 @@ class KafkaEventPublisherTest {
         context.runGlobal(() -> publisher.publish("andy_tenant_status", UUID.randomUUID(), new Object()));
 
         // then
-        assertThat(sent().headers().lastHeader("andy-tenant")).isNull();
+        var record = sent();
+        assertThat(record.headers().lastHeader("andy-tenant")).isNull();
+        assertThat(record.headers().lastHeader("andy-user")).isNull();
     }
 
     @SuppressWarnings("unchecked")

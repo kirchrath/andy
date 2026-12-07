@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 
 import de.kirchrath.andy.platform.api.ActiveTenants;
+import de.kirchrath.andy.platform.api.CurrentUser;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.events.EventHandlerTenantInterceptor;
 import de.kirchrath.andy.platform.events.EventHandlerTenantPostProcessor;
@@ -23,6 +24,11 @@ public class AndyPlatformAutoConfiguration {
     @Bean
     TenantContext tenantContext(TenancyProperties properties) {
         return new TenantContext(properties.globalSchema());
+    }
+
+    @Bean
+    CurrentUser currentUser() {
+        return new CurrentUser();
     }
 
     @Bean

@@ -48,6 +48,7 @@ public class LocalEventLog {
                         payload TEXT NOT NULL,
                         created_date TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now())""".formatted(SCHEMA)).update();
             jdbc.sql("ALTER TABLE %s.event_log ADD COLUMN IF NOT EXISTS tenant_id UUID".formatted(SCHEMA)).update();
+            jdbc.sql("ALTER TABLE %s.event_log ADD COLUMN IF NOT EXISTS user_id TEXT".formatted(SCHEMA)).update();
             jdbc.sql("CREATE INDEX IF NOT EXISTS event_log_topic_idx ON %s.event_log (topic, id)".formatted(SCHEMA)).update();
             jdbc.sql("""
                     CREATE TABLE IF NOT EXISTS %s.event_offset (
@@ -66,15 +67,16 @@ public class LocalEventLog {
         });
     }
 
-    /** Appends an event of the tenant (none for a global event) and returns its position. */
-    public long append(String topic, UUID key, UUID tenantId, String payload) {
+    /** Appends an event of the tenant (none for a global event) and its user (none without) and returns its position. */
+    public long append(String topic, UUID key, UUID tenantId, String userId, String payload) {
         return context.callGlobal(() -> Objects.requireNonNull(ownTransaction.execute(status -> jdbc
                     .sql("""
-                            INSERT INTO %s.event_log (topic, event_key, tenant_id, payload)
-                            VALUES (:topic, :key, :tenantId, :payload) RETURNING id""".formatted(SCHEMA))
+                            INSERT INTO %s.event_log (topic, event_key, tenant_id, user_id, payload)
+                            VALUES (:topic, :key, :tenantId, :userId, :payload) RETURNING id""".formatted(SCHEMA))
                     .param("topic", topic)
                     .param("key", key)
                     .param("tenantId", tenantId)
+                    .param("userId", userId)
                     .param("payload", payload)
                     .query(Long.class)
                     .single())));
@@ -83,7 +85,7 @@ public class LocalEventLog {
     /** The events of the topics after the position, in the order they were published. */
     public List<LoggedEvent> next(Collection<String> topics, long afterId, int limit) {
         return context.callGlobal(() -> jdbc.sql("""
-                    SELECT id, topic, event_key, tenant_id, payload FROM %s.event_log
+                    SELECT id, topic, event_key, tenant_id, user_id, payload FROM %s.event_log
                     WHERE topic IN (:topics) AND id > :after ORDER BY id LIMIT :limit""".formatted(SCHEMA))
                     .param("topics", topics)
                     .param("after", afterId)
@@ -93,6 +95,7 @@ public class LocalEventLog {
                             rs.getString("topic"),
                             rs.getObject("event_key", UUID.class),
                             rs.getObject("tenant_id", UUID.class),
+                            rs.getString("user_id"),
                             rs.getString("payload")))
                     .list());
     }
