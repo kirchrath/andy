@@ -10,7 +10,8 @@ import org.springframework.core.annotation.AliasFor;
 import org.springframework.kafka.annotation.KafkaListener;
 
 /**
- * Marks a method that handles the events of a topic; its parameter is the event. In the server edition it is a Kafka
+ * Marks a method that handles the events of a topic; its parameter is the event. It runs in the context of the tenant of the
+ * event. In the server edition it is a Kafka
  * listener (the retry and dead letter topics are set up per service, see {@code KafkaConfig}), in the local edition the event
  * bus of the process delivers to it.
  */
@@ -30,4 +31,11 @@ public @interface EventHandler {
      */
     @AliasFor(annotation = KafkaListener.class, attribute = "properties")
     String[] properties() default {};
+
+    /**
+     * Whether the events have no tenant (e.g. the tenants themselves): the handler then runs in the global context. Only the
+     * tenant register and the platform have such handlers; every other handler runs in the tenant of the event (header
+     * {@code andy-tenant}), an event without it is an error.
+     */
+    boolean global() default false;
 }

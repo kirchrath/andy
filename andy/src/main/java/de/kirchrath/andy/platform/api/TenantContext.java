@@ -53,13 +53,18 @@ public class TenantContext {
         return Optional.ofNullable(scope.get()).map(Scope::tenantId);
     }
 
-    /** The schema of the current context. */
-    public String schema() {
+    /** The tenant of the current context, empty in the global context; without a context it is an error. */
+    public Optional<UUID> current() {
         var current = scope.get();
         if (current == null) {
             throw new NoTenantContextException();
         }
-        return current.tenantId() == null ? globalSchema : schemaOf(current.tenantId());
+        return Optional.ofNullable(current.tenantId());
+    }
+
+    /** The schema of the current context. */
+    public String schema() {
+        return current().map(this::schemaOf).orElse(globalSchema);
     }
 
     /** The schema of a tenant: {@code t_} and its id without hyphens. */

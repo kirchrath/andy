@@ -42,6 +42,14 @@ sie mit auf und übernimmt ihre Ausschlüsse.
   `andy.tenancy.claim`; lokal ist der eine Benutzer Owner aller Mandanten) und bei jeder Anfrage im Register, ob der Mandant
   aktiv ist (`ActiveTenants`); dann läuft die Anfrage im Kontext des Mandanten. Fehlt etwas davon: **`404`**. Ohne Mandant
   gehen nur die offenen Pfade (Health, API-Doku).
+- **Events:** `EventPublisher` schreibt den Mandanten des Kontexts in den Header **`andy-tenant`** (`andy.tenancy.header`;
+  aus dem Kontext „global“ ohne Header, ohne Kontext `NoTenantContextException`), lokal in die Spalte `tenant_id` des Logs.
+  Jeder Handler (`@EventHandler`) läuft im Kontext des Mandanten seines Events; fehlt der Mandant, ist das ein Fehler
+  (`MissingEventTenantException`, also Retry und Dead-Letter). Nur Handler mit `global = true` laufen im Kontext „global“; die
+  gibt es nur in `tenant` und `platform` (`ArchitectureTest`). Umgesetzt mit einem Proxy um jede Bean mit Handlern
+  (`EventHandlerTenantPostProcessor`) und dem Mandanten des Events je Thread (`EventTenant`, auf dem Server gesetzt von
+  `TenantHeaderRecordInterceptor`). **Folge:** Handler-Beans sind CGLIB-Proxys; Handler-Methoden dürfen nicht `final` oder
+  `private` sein, und von außen nur über Methoden, nie über Felder lesen.
 - **Folgen:** Spring Boots Flyway ist aus (`andy` migriert selbst, siehe `tenant`), der Dialekt von Spring Data JDBC steht fest
   (`spring.data.jdbc.dialect: postgresql`, die Erkennung bräuchte eine Verbindung ohne Kontext), und der Datenbank-Check von
   Health ist durch `TenantRegisterHealthIndicator` ersetzt.

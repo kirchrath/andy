@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.tngtech.archunit.base.DescribedPredicate;
+import de.kirchrath.andy.platform.api.EventHandler;
 import de.kirchrath.andy.platform.api.TenantContext;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -88,6 +89,23 @@ class ArchitectureTest {
                 .should().callMethodWhere(describe("enter the global tenant context",
                         call -> call.getTargetOwner().isEquivalentTo(TenantContext.class)
                                 && GLOBAL_CONTEXT_METHODS.contains(call.getName())))
+                .allowEmptyShould(true);
+
+        // when / then
+        assertNoViolation(rule, classes);
+    }
+
+    @ArchTest
+    void thatCheckingGlobalEventHandlersShouldResultIntoOnesOfTheTenantRegisterAndThePlatformOnly(JavaClasses classes) {
+        // given
+        var rule = noMethods().that().areDeclaredInClassesThat().resideOutsideOfPackages(TENANT, PLATFORM)
+                .should(new ArchCondition<JavaMethod>("be a global event handler") {
+                    @Override
+                    public void check(JavaMethod method, ConditionEvents events) {
+                        var global = method.tryGetAnnotationOfType(EventHandler.class).map(EventHandler::global).orElse(false);
+                        events.add(new SimpleConditionEvent(method, global, method.getFullName() + " is a global event handler"));
+                    }
+                })
                 .allowEmptyShould(true);
 
         // when / then

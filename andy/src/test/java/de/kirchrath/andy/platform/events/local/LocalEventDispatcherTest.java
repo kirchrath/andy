@@ -18,10 +18,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import de.kirchrath.andy.platform.events.EventTenant;
 import de.kirchrath.andy.platform.events.TestEvent;
 import tools.jackson.databind.json.JsonMapper;
 
 class LocalEventDispatcherTest {
+
+    private static final UUID TENANT = UUID.randomUUID();
 
     static class Probe {
 
@@ -51,7 +54,7 @@ class LocalEventDispatcherTest {
         Method method = Probe.class.getMethod("handle", TestEvent.class);
         var subscription = new LocalSubscription("probe#handle(TestEvent)", List.of("topic"), probe, method, TestEvent.class);
         var properties = new LocalEventBusProperties(1, retryDelay, pollInterval);
-        dispatcher = new LocalEventDispatcher(log, JsonMapper.builder().build(), () -> List.of(subscription), properties);
+        dispatcher = new LocalEventDispatcher(log, JsonMapper.builder().build(), () -> List.of(subscription), properties, new EventTenant());
         return dispatcher;
     }
 
@@ -66,7 +69,7 @@ class LocalEventDispatcherTest {
     @Test
     void thatStartingShouldResultIntoRunningHandlersThatDeliverEventsAndStoppingIntoNone() throws Exception {
         // given
-        var event = new LoggedEvent(1, "topic", UUID.randomUUID(), "{\"name\":\"one\"}");
+        var event = new LoggedEvent(1, "topic", UUID.randomUUID(), TENANT, "{\"name\":\"one\"}");
         var first = new AtomicInteger();
         when(log.next(any(), anyLong(), anyInt())).thenAnswer(invocation ->
                 first.getAndIncrement() == 0 ? List.of(event) : List.of());
@@ -90,7 +93,7 @@ class LocalEventDispatcherTest {
     @Test
     void thatWakingShouldResultIntoAHandlerThatSleepsLongBeingBusyAtOnce() throws Exception {
         // given
-        var event = new LoggedEvent(1, "topic", UUID.randomUUID(), "{\"name\":\"late\"}");
+        var event = new LoggedEvent(1, "topic", UUID.randomUUID(), TENANT, "{\"name\":\"late\"}");
         var available = new AtomicInteger();
         when(log.next(any(), anyLong(), anyInt())).thenAnswer(invocation ->
                 available.get() > 0 && probe.handled.isEmpty() ? List.of(event) : List.of());
@@ -109,7 +112,7 @@ class LocalEventDispatcherTest {
     @Test
     void thatAFailingDatabaseShouldResultIntoAHandlerThatTriesAgain() throws Exception {
         // given
-        var event = new LoggedEvent(1, "topic", UUID.randomUUID(), "{\"name\":\"again\"}");
+        var event = new LoggedEvent(1, "topic", UUID.randomUUID(), TENANT, "{\"name\":\"again\"}");
         var calls = new AtomicInteger();
         when(log.next(any(), anyLong(), anyInt())).thenAnswer(invocation -> {
             if (calls.getAndIncrement() == 0) {
@@ -144,7 +147,7 @@ class LocalEventDispatcherTest {
     @Test
     void thatAHandlerThatFailsOnceShouldResultIntoANewAttemptAfterTheRealDelay() throws Exception {
         // given
-        var event = new LoggedEvent(1, "topic", UUID.randomUUID(), "{\"name\":\"retried\"}");
+        var event = new LoggedEvent(1, "topic", UUID.randomUUID(), TENANT, "{\"name\":\"retried\"}");
         probe.failures = 1;
         when(log.next(any(), anyLong(), anyInt())).thenAnswer(invocation ->
                 probe.handled.isEmpty() ? List.of(event) : List.of());
@@ -160,7 +163,7 @@ class LocalEventDispatcherTest {
     @Test
     void thatStoppingWhileAHandlerWaitsForANewAttemptShouldResultIntoAHandlerThatEnds() throws Exception {
         // given
-        var event = new LoggedEvent(1, "topic", UUID.randomUUID(), "{\"name\":\"stuck\"}");
+        var event = new LoggedEvent(1, "topic", UUID.randomUUID(), TENANT, "{\"name\":\"stuck\"}");
         probe.failures = 100;
         when(log.next(any(), anyLong(), anyInt())).thenReturn(List.of(event));
         var started = dispatcher(Duration.ofMillis(20), Duration.ofHours(1));

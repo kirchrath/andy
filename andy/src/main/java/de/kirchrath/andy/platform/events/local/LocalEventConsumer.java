@@ -5,6 +5,7 @@ import java.lang.reflect.InvocationTargetException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import de.kirchrath.andy.platform.events.EventTenant;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -23,13 +24,16 @@ public class LocalEventConsumer {
     private final LocalSubscription subscription;
     private final LocalEventBusProperties properties;
     private final Sleeper sleeper;
+    private final EventTenant eventTenant;
 
     public LocalEventConsumer(
             LocalEventLog log,
             JsonMapper jsonMapper,
             LocalSubscription subscription,
             LocalEventBusProperties properties,
-            Sleeper sleeper) {
+            Sleeper sleeper,
+            EventTenant eventTenant) {
+        this.eventTenant = eventTenant;
         this.log = log;
         this.jsonMapper = jsonMapper;
         this.subscription = subscription;
@@ -71,10 +75,13 @@ public class LocalEventConsumer {
 
     private void invoke(LoggedEvent event) throws Exception {
         var value = jsonMapper.readValue(event.payload(), subscription.eventType());
+        eventTenant.set(event.tenantId());
         try {
             subscription.method().invoke(subscription.bean(), value);
         } catch (InvocationTargetException exception) {
             throw exception.getCause() instanceof Exception cause ? cause : exception;
+        } finally {
+            eventTenant.clear();
         }
     }
 }

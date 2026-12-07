@@ -6,9 +6,15 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 
 import de.kirchrath.andy.platform.api.TenantContext;
+import de.kirchrath.andy.platform.events.EventHandlerTenantInterceptor;
+import de.kirchrath.andy.platform.events.EventHandlerTenantPostProcessor;
+import de.kirchrath.andy.platform.events.EventTenant;
 import de.kirchrath.andy.platform.tenancy.TenantSchemaDataSourcePostProcessor;
 
-/** Registers what every Andy module shares: the mode and the tenant context that chooses the schema of each connection. */
+/**
+ * Registers what every Andy module shares: the mode, the tenant context that chooses the schema of each connection and the
+ * tenant of the events for their handlers.
+ */
 @AutoConfiguration
 @EnableConfigurationProperties({AndyProperties.class, TenancyProperties.class})
 public class AndyPlatformAutoConfiguration {
@@ -18,9 +24,26 @@ public class AndyPlatformAutoConfiguration {
         return new TenantContext(properties.globalSchema());
     }
 
+    @Bean
+    EventTenant eventTenant() {
+        return new EventTenant();
+    }
+
+    @Bean
+    EventHandlerTenantInterceptor eventHandlerTenantInterceptor(TenantContext context, EventTenant eventTenant) {
+        return new EventHandlerTenantInterceptor(context, eventTenant);
+    }
+
     /** Static: a post processor is created before the other beans. */
     @Bean
     static TenantSchemaDataSourcePostProcessor tenantSchemaDataSourcePostProcessor(ObjectProvider<TenantContext> context) {
         return new TenantSchemaDataSourcePostProcessor(context);
+    }
+
+    /** Static: a post processor is created before the other beans. */
+    @Bean
+    static EventHandlerTenantPostProcessor eventHandlerTenantPostProcessor(
+            ObjectProvider<EventHandlerTenantInterceptor> interceptor) {
+        return new EventHandlerTenantPostProcessor(interceptor);
     }
 }

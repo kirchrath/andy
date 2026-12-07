@@ -1,16 +1,19 @@
 package de.kirchrath.andy.platform.events;
 
-import de.kirchrath.andy.platform.api.EventPublisher;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
+
+import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.api.TenantContext;
+import de.kirchrath.andy.platform.events.ContractHandlers.Received;
 
 /**
  * What every implementation of the event bus must do; the tests of the server edition (Kafka) and of the local edition
@@ -19,31 +22,40 @@ import org.junit.jupiter.api.Test;
 public abstract class EventBusContract {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(30);
+    private static final UUID TENANT = UUID.randomUUID();
 
     protected abstract EventPublisher publisher();
 
     protected abstract ContractHandlers handlers();
 
+    protected abstract TenantContext context();
+
+    private void publish(String topic, UUID key, String name) {
+        try (var ignored = context().enterTenant(TENANT)) {
+            publisher().publish(topic, key, new TestEvent(name));
+        }
+    }
+
     @Test
     void thatAPublishedEventShouldResultIntoTheHandlerOfItsTopic() {
         // when
-        publisher().publish("contract_a", UUID.randomUUID(), new TestEvent("first"));
+        publish("contract_a", UUID.randomUUID(), "first");
 
         // then
-        await().atMost(TIMEOUT).untilAsserted(() -> assertThat(handlers().a).contains("first"));
-        assertThat(handlers().b).doesNotContain("first");
+        await().atMost(TIMEOUT).untilAsserted(() -> assertThat(handlers().a()).contains("first"));
+        assertThat(handlers().b()).doesNotContain("first");
     }
 
     @Test
     void thatEventsOfDifferentTopicsShouldResultIntoTheirOwnHandlers() {
         // when
-        publisher().publish("contract_b", UUID.randomUUID(), new TestEvent("for-b"));
-        publisher().publish("contract_a", UUID.randomUUID(), new TestEvent("for-a"));
+        publish("contract_b", UUID.randomUUID(), "for-b");
+        publish("contract_a", UUID.randomUUID(), "for-a");
 
         // then
         await().atMost(TIMEOUT).untilAsserted(() -> {
-            assertThat(handlers().a).contains("for-a").doesNotContain("for-b");
-            assertThat(handlers().b).contains("for-b").doesNotContain("for-a");
+            assertThat(handlers().a()).contains("for-a").doesNotContain("for-b");
+            assertThat(handlers().b()).contains("for-b").doesNotContain("for-a");
         });
     }
 
@@ -54,10 +66,44 @@ public abstract class EventBusContract {
         var names = IntStream.range(0, 20).mapToObj(index -> "ordered-" + index).toList();
 
         // when
-        names.forEach(name -> publisher().publish("contract_b", key, new TestEvent(name)));
+        names.forEach(name -> publish("contract_b", key, name));
 
         // then
-        await().atMost(TIMEOUT).untilAsserted(() -> assertThat(ordered(handlers().b)).isEqualTo(names));
+        await().atMost(TIMEOUT).untilAsserted(() -> assertThat(ordered(handlers().b())).isEqualTo(names));
+    }
+
+    @Test
+    void thatAnEventOfATenantShouldResultIntoItsHandlerRunningInThatTenant() {
+        // when
+        publish("contract_a", UUID.randomUUID(), "tenant-event");
+
+        // then
+        await().atMost(TIMEOUT).untilAsserted(() ->
+                assertThat(handlers().received()).contains(new Received("tenant-event", Optional.of(TENANT))));
+    }
+
+    @Test
+    void thatAGlobalEventShouldResultIntoTheGlobalHandlerRunningInTheGlobalContext() {
+        // when
+        context().runGlobal(() -> publisher().publish("contract_global", UUID.randomUUID(), new TestEvent("global-event")));
+
+        // then
+        await().atMost(TIMEOUT).untilAsserted(() ->
+                assertThat(handlers().received()).contains(new Received("global-event", Optional.empty())));
+    }
+
+    @Test
+    void thatAnEventWithoutTenantShouldResultIntoNoCallOfAHandlerOfTenantData() {
+        // given
+        var key = UUID.randomUUID();
+
+        // when
+        context().runGlobal(() -> publisher().publish("contract_a", key, new TestEvent("without-tenant")));
+        publish("contract_a", key, "after-without-tenant");
+
+        // then
+        await().atMost(TIMEOUT).untilAsserted(() -> assertThat(handlers().a()).contains("after-without-tenant"));
+        assertThat(handlers().a()).doesNotContain("without-tenant");
     }
 
     private List<String> ordered(List<String> received) {

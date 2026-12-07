@@ -19,6 +19,17 @@ class TenantContextTest {
     }
 
     @Test
+    void thatAskingForTheCurrentTenantShouldResultIntoItsIdEmptyGloballyAndAnErrorWithoutContext() {
+        // given
+        var tenantId = UUID.randomUUID();
+
+        // when / then
+        assertThat(context.callInTenant(tenantId, context::current)).contains(tenantId);
+        assertThat(context.callGlobal(context::current)).isEmpty();
+        assertThatThrownBy(context::current).isInstanceOf(NoTenantContextException.class);
+    }
+
+    @Test
     void thatWorkingForATenantShouldResultIntoItsSchemaAndNoContextAfterwards() {
         // given
         var tenantId = UUID.fromString("0f8fad5b-d9cb-469f-a165-70867728950e");

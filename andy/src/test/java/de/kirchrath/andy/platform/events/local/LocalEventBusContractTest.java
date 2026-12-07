@@ -23,13 +23,14 @@ import de.kirchrath.andy.platform.config.AndyPlatformAutoConfiguration;
 import de.kirchrath.andy.platform.events.ContractHandlers;
 import de.kirchrath.andy.platform.events.EventBusContract;
 import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.api.TenantContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** The local edition: the log in the database. It must do what the server edition does (see EventBusContract). */
 @Testcontainers
 @SpringJUnitConfig(LocalEventBusContractTest.Config.class)
-@TestPropertySource(properties = "andy.mode=local")
+@TestPropertySource(properties = {"andy.mode=local", "andy.events.retries=1", "andy.events.retry-delay=10ms"})
 class LocalEventBusContractTest extends EventBusContract {
 
     @Container
@@ -48,8 +49,8 @@ class LocalEventBusContractTest extends EventBusContract {
     static class Config {
 
         @Bean
-        ContractHandlers contractHandlers() {
-            return new ContractHandlers();
+        ContractHandlers contractHandlers(TenantContext context) {
+            return new ContractHandlers(context);
         }
     }
 
@@ -66,6 +67,9 @@ class LocalEventBusContractTest extends EventBusContract {
     @Autowired
     private ContractHandlers handlers;
 
+    @Autowired
+    private TenantContext context;
+
     @Override
     protected EventPublisher publisher() {
         return publisher;
@@ -74,6 +78,11 @@ class LocalEventBusContractTest extends EventBusContract {
     @Override
     protected ContractHandlers handlers() {
         return handlers;
+    }
+
+    @Override
+    protected TenantContext context() {
+        return context;
     }
 
     @Test

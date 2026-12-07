@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.SmartLifecycle;
 
+import de.kirchrath.andy.platform.events.EventTenant;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -25,6 +26,7 @@ public class LocalEventDispatcher implements SmartLifecycle {
     private final JsonMapper jsonMapper;
     private final Supplier<List<LocalSubscription>> subscriptions;
     private final LocalEventBusProperties properties;
+    private final EventTenant eventTenant;
     private final List<Thread> threads = new ArrayList<>();
     private volatile boolean running;
 
@@ -32,8 +34,10 @@ public class LocalEventDispatcher implements SmartLifecycle {
             LocalEventLog log,
             JsonMapper jsonMapper,
             Supplier<List<LocalSubscription>> subscriptions,
-            LocalEventBusProperties properties) {
+            LocalEventBusProperties properties,
+            EventTenant eventTenant) {
         this.log = log;
+        this.eventTenant = eventTenant;
         this.jsonMapper = jsonMapper;
         this.subscriptions = subscriptions;
         this.properties = properties;
@@ -43,7 +47,7 @@ public class LocalEventDispatcher implements SmartLifecycle {
     public synchronized void start() {
         running = true;
         for (var subscription : subscriptions.get()) {
-            var consumer = new LocalEventConsumer(log, jsonMapper, subscription, properties, this::sleep);
+            var consumer = new LocalEventConsumer(log, jsonMapper, subscription, properties, this::sleep, eventTenant);
             threads.add(Thread.ofVirtual().name("events-" + consumer.name()).start(() -> run(consumer)));
         }
     }

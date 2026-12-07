@@ -19,12 +19,15 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import de.kirchrath.andy.platform.api.TenantContext;
+import de.kirchrath.andy.platform.events.EventTenant;
 import de.kirchrath.andy.platform.events.TestEvent;
 import tools.jackson.databind.json.JsonMapper;
 
 /** The log with a real database: what the handlers rely on after a restart. */
 @Testcontainers
 class LocalEventLogTest {
+
+    private static final UUID TENANT = UUID.randomUUID();
 
     @Container
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(DockerImageName.parse("postgres:18.7"));
@@ -58,7 +61,7 @@ class LocalEventLogTest {
         Method method = Probe.class.getMethod("handle", TestEvent.class);
         var subscription = new LocalSubscription(name, List.of("topic_a", "topic_b"), probe, method, TestEvent.class);
         var properties = new LocalEventBusProperties(retries, Duration.ofMillis(1), Duration.ofSeconds(1));
-        return new LocalEventConsumer(log, JsonMapper.builder().build(), subscription, properties, d -> { });
+        return new LocalEventConsumer(log, JsonMapper.builder().build(), subscription, properties, d -> { }, new EventTenant());
     }
 
     @Test
@@ -73,9 +76,9 @@ class LocalEventLogTest {
     void thatAppendedEventsShouldResultIntoPositionsInTheOrderOfPublishingAndOnlyThoseOfTheTopics() {
         // given
         var key = UUID.randomUUID();
-        var first = log.append("topic_a", key, "{\"name\":\"1\"}");
-        log.append("other_topic", key, "{\"name\":\"x\"}");
-        var third = log.append("topic_b", key, "{\"name\":\"3\"}");
+        var first = log.append("topic_a", key, TENANT, "{\"name\":\"1\"}");
+        log.append("other_topic", key, TENANT, "{\"name\":\"x\"}");
+        var third = log.append("topic_b", key, null, "{\"name\":\"3\"}");
 
         // when
         var all = log.next(List.of("topic_a", "topic_b"), 0, 10);
@@ -87,6 +90,7 @@ class LocalEventLogTest {
         assertThat(all).extracting(LoggedEvent::payload).containsExactly("{\"name\":\"1\"}", "{\"name\":\"3\"}");
         assertThat(all).extracting(LoggedEvent::key).containsOnly(key);
         assertThat(all).extracting(LoggedEvent::topic).containsExactly("topic_a", "topic_b");
+        assertThat(all).extracting(LoggedEvent::tenantId).containsExactly(TENANT, null);
         assertThat(afterFirst).extracting(LoggedEvent::id).containsExactly(third);
         assertThat(limited).hasSize(1);
     }
@@ -108,7 +112,7 @@ class LocalEventLogTest {
     @Test
     void thatADeadLetterShouldBeKeptAndALongErrorBeCut() {
         // given
-        var event = new LoggedEvent(7, "topic_a", UUID.randomUUID(), "{\"name\":\"bad\"}");
+        var event = new LoggedEvent(7, "topic_a", UUID.randomUUID(), TENANT, "{\"name\":\"bad\"}");
 
         // when
         log.deadLetter("handler", event, "short");
@@ -124,13 +128,13 @@ class LocalEventLogTest {
     void thatAHandlerAfterARestartShouldContinueAfterTheLastHandledEventAndANewHandlerReadTheWholeHistory() throws Exception {
         // given
         var key = UUID.randomUUID();
-        log.append("topic_a", key, "{\"name\":\"one\"}");
-        log.append("topic_b", key, "{\"name\":\"two\"}");
+        log.append("topic_a", key, TENANT, "{\"name\":\"one\"}");
+        log.append("topic_b", key, null, "{\"name\":\"two\"}");
         var before = new Probe();
         consumer("handler", before, 0).poll();
 
         // when: the application restarts, one more event came, and a second handler is new
-        log.append("topic_a", key, "{\"name\":\"three\"}");
+        log.append("topic_a", key, TENANT, "{\"name\":\"three\"}");
         var after = new Probe();
         consumer("handler", after, 0).poll();
         var newcomer = new Probe();
@@ -146,12 +150,12 @@ class LocalEventLogTest {
     void thatAnEventThatFailsShouldResultIntoADeadLetterInTheDatabaseAndTheHandlerGoingOn() throws Exception {
         // given
         var key = UUID.randomUUID();
-        log.append("topic_a", key, "{\"name\":\"bad\"}");
+        log.append("topic_a", key, TENANT, "{\"name\":\"bad\"}");
         var probe = new Probe();
         probe.fail = true;
         consumer("handler", probe, 1).poll();
         probe.fail = false;
-        log.append("topic_a", key, "{\"name\":\"good\"}");
+        log.append("topic_a", key, TENANT, "{\"name\":\"good\"}");
 
         // when
         consumer("handler", probe, 1).poll();

@@ -1,6 +1,7 @@
 package de.kirchrath.andy.platform.events;
 
 import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.config.AndyPlatformAutoConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -14,19 +15,24 @@ class EventBusAutoConfigurationTest {
 
     @SuppressWarnings("unchecked")
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(EventBusAutoConfiguration.class))
+            .withConfiguration(AutoConfigurations.of(AndyPlatformAutoConfiguration.class, EventBusAutoConfiguration.class))
             .withBean(KafkaTemplate.class, () -> mock(KafkaTemplate.class));
 
     @Test
-    void thatTheServerModeShouldResultIntoTheKafkaEventPublisher() {
-        runner.run(context -> assertThat(context.getBean(EventPublisher.class)).isInstanceOf(KafkaEventPublisher.class));
+    void thatTheServerModeShouldResultIntoTheKafkaEventPublisherAndTheTenantHeaderForTheHandlers() {
+        runner.run(context -> {
+            assertThat(context.getBean(EventPublisher.class)).isInstanceOf(KafkaEventPublisher.class);
+            assertThat(context).hasSingleBean(TenantHeaderRecordInterceptor.class);
+        });
         runner.withPropertyValues("andy.mode=server")
                 .run(context -> assertThat(context).hasSingleBean(EventPublisher.class));
     }
 
     @Test
     void thatTheLocalModeShouldResultIntoNoKafkaEventPublisher() {
-        runner.withPropertyValues("andy.mode=local").run(context -> assertThat(context).doesNotHaveBean(EventPublisher.class));
+        runner.withPropertyValues("andy.mode=local").run(context -> assertThat(context)
+                .doesNotHaveBean(EventPublisher.class)
+                .doesNotHaveBean(TenantHeaderRecordInterceptor.class));
     }
 
     @Test

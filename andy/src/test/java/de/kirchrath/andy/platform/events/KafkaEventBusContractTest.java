@@ -1,6 +1,7 @@
 package de.kirchrath.andy.platform.events;
 
 import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.api.TenantContext;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,8 +42,8 @@ class KafkaEventBusContractTest extends EventBusContract {
     static class Config {
 
         @Bean
-        ContractHandlers contractHandlers() {
-            return new ContractHandlers();
+        ContractHandlers contractHandlers(TenantContext context) {
+            return new ContractHandlers(context);
         }
     }
 
@@ -73,6 +74,9 @@ class KafkaEventBusContractTest extends EventBusContract {
     @Autowired
     private ContractHandlers handlers;
 
+    @Autowired
+    private TenantContext context;
+
     @Override
     protected EventPublisher publisher() {
         return publisher;
@@ -81,6 +85,11 @@ class KafkaEventBusContractTest extends EventBusContract {
     @Override
     protected ContractHandlers handlers() {
         return handlers;
+    }
+
+    @Override
+    protected TenantContext context() {
+        return context;
     }
 
     @Test

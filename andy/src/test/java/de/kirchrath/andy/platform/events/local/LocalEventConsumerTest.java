@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import de.kirchrath.andy.platform.events.EventTenant;
 import de.kirchrath.andy.platform.events.TestEvent;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -28,6 +29,8 @@ class LocalEventConsumerTest {
     static class Probe {
 
         final List<String> handled = new ArrayList<>();
+        final List<UUID> tenants = new ArrayList<>();
+        EventTenant eventTenant;
         int failuresLeft;
         Throwable failure = new IllegalStateException("boom");
 
@@ -37,20 +40,24 @@ class LocalEventConsumerTest {
                 throw failure;
             }
             handled.add(event.name());
+            tenants.add(eventTenant.current().orElse(null));
         }
     }
 
+    private static final UUID TENANT = UUID.randomUUID();
     private static final Duration DELAY = Duration.ofSeconds(7);
 
     private final LocalEventLog log = mock(LocalEventLog.class);
+    private final EventTenant eventTenant = new EventTenant();
     private final Probe probe = new Probe();
     private final List<Duration> sleeps = new ArrayList<>();
     private final LocalEventBusProperties properties = new LocalEventBusProperties(2, DELAY, Duration.ofSeconds(1));
 
     private LocalEventConsumer consumer(Sleeper sleeper) throws NoSuchMethodException {
+        probe.eventTenant = eventTenant;
         Method method = Probe.class.getMethod("handle", TestEvent.class);
         var subscription = new LocalSubscription("probe#handle(TestEvent)", List.of("topic"), probe, method, TestEvent.class);
-        return new LocalEventConsumer(log, JsonMapper.builder().build(), subscription, properties, sleeper);
+        return new LocalEventConsumer(log, JsonMapper.builder().build(), subscription, properties, sleeper, eventTenant);
     }
 
     private LocalEventConsumer consumer() throws NoSuchMethodException {
@@ -58,7 +65,7 @@ class LocalEventConsumerTest {
     }
 
     private LoggedEvent event(long id, String name) {
-        return new LoggedEvent(id, "topic", UUID.randomUUID(), "{\"name\":\"" + name + "\"}");
+        return new LoggedEvent(id, "topic", UUID.randomUUID(), TENANT, "{\"name\":\"" + name + "\"}");
     }
 
     @Test
@@ -73,6 +80,8 @@ class LocalEventConsumerTest {
         // then
         assertThat(count).isEqualTo(2);
         assertThat(probe.handled).containsExactly("a", "b");
+        assertThat(probe.tenants).containsExactly(TENANT, TENANT);
+        assertThat(eventTenant.current()).isEmpty();
         verify(log).saveOffset("probe#handle(TestEvent)", 5);
         verify(log).saveOffset("probe#handle(TestEvent)", 6);
         assertThat(sleeps).isEmpty();
@@ -139,7 +148,7 @@ class LocalEventConsumerTest {
     @Test
     void thatAnUnreadableEventShouldResultIntoTheDeadLetters() throws Exception {
         // given
-        var unreadable = new LoggedEvent(1, "topic", UUID.randomUUID(), "{not json");
+        var unreadable = new LoggedEvent(1, "topic", UUID.randomUUID(), TENANT, "{not json");
         when(log.next(any(), anyLong(), anyInt())).thenReturn(List.of(unreadable));
 
         // when
