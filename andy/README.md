@@ -147,7 +147,7 @@ Aufgaben des Mandanten (Entscheidungen in [V1.md](../V1.md), „Aufgaben in `and
 ## Modul `analysis`
 
 Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3b“); bisher die **KI-Einstellung des Mandanten**
-(3b2), die Eingaben folgen in 3b3.
+(3b2) und die **Eingaben** (3b3 i); Planer und Arbeiter folgen.
 
 - **Tabelle `ai_setting`** im Schema des Mandanten, höchstens eine Zeile: Anbieter (`OLLAMA`, `ANTHROPIC`, `OPENAI`), Basis-URL
   (leer = Standardadresse des Anbieters), Modell, **API-Key verschlüsselt** mit dem Datenschlüssel des Mandanten
@@ -161,6 +161,13 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
   Die Prüfung gilt beim Speichern und beim Test.
 - **Spring AI 2.1.0** wie in `andy-core` (Ollama, Anthropic, OpenAI); die Modelle baut `ChatModelFactory` je Aufruf aus der
   Einstellung des Mandanten, die Auto-Konfiguration ist mit `spring.ai.model.*: none` abgeschaltet.
+
+- **Eingaben (3b3 i):** Tabelle `input` (Text bis 10 000 Zeichen, Status `RECEIVED`/`QUEUED`/`ANALYZED`/`FAILED`, `attempts`,
+  Audit mit Benutzer). **`POST /t/{tenantId}/inputs`** (jedes Mitglied) antwortet `202` mit `{id}`; **`GET`** listet alle Eingaben
+  des Mandanten seitenweise, neueste zuerst (`page`, `size`); **`POST …/{id}/retry`** setzt `FAILED` auf `RECEIVED` zurück
+  (`attempts` = 0), sonst `409`, unbekannt `404`. Nach dem Commit geht ein Signal `InputChangedDto(id)` an `/topic/tenants/{id}/inputs`
+  (`app.websocket.paths.inputs`). `ResourceReferenceDto` liegt jetzt in `platform.api`. Die Migration `V5` ersetzt den eindeutigen
+  Index `task_source` durch einen normalen, da `sourceId` die ID der Eingabe ist.
 
 ## Modul `member`
 

@@ -95,6 +95,7 @@ app:
     # Paths below /topic/tenants/{tenantId}/ for the signals of the modules
     paths:
       tasks: tasks
+      inputs: inputs
   cors:
     allowed-origins:
   ai-test:

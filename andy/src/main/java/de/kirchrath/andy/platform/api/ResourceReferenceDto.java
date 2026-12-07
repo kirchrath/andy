@@ -1,4 +1,4 @@
-package de.kirchrath.andy.member.dto;
+package de.kirchrath.andy.platform.api;
 
 import java.util.UUID;
 

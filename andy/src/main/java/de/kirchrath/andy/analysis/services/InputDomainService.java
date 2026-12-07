@@ -1,0 +1,65 @@
+package de.kirchrath.andy.analysis.services;
+
+import java.util.UUID;
+
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import de.kirchrath.andy.analysis.converter.InputMapper;
+import de.kirchrath.andy.analysis.data.entity.Input;
+import de.kirchrath.andy.analysis.data.entity.InputStatus;
+import de.kirchrath.andy.analysis.data.repository.InputRepository;
+import de.kirchrath.andy.analysis.dto.InputCreateDto;
+import de.kirchrath.andy.analysis.dto.InputListDto;
+import de.kirchrath.andy.analysis.exception.InputNotFailedException;
+import de.kirchrath.andy.analysis.exception.InputNotFoundException;
+import de.kirchrath.andy.platform.api.ResourceReferenceDto;
+
+/** The inputs of the members of the tenant of the context. */
+@Service
+@Transactional
+public class InputDomainService {
+
+    /** The newest first. */
+    private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc("createdDate"), Sort.Order.asc("id"));
+
+    private final InputRepository repository;
+    private final InputMapper mapper;
+    private final ApplicationEventPublisher eventPublisher;
+
+    public InputDomainService(InputRepository repository, InputMapper mapper, ApplicationEventPublisher eventPublisher) {
+        this.repository = repository;
+        this.mapper = mapper;
+        this.eventPublisher = eventPublisher;
+    }
+
+    public ResourceReferenceDto create(InputCreateDto create) {
+        var input = repository.save(Input.builder()
+                .text(create.text().strip())
+                .status(InputStatus.RECEIVED)
+                .build());
+        eventPublisher.publishEvent(new InputChangedEvent(input.id()));
+        return new ResourceReferenceDto(input.id());
+    }
+
+    @Transactional(readOnly = true)
+    public InputListDto list(Pageable pageable) {
+        var inputs = repository.findAll(PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER));
+        var items = inputs.getContent().stream().map(mapper::toListItemDto).toList();
+        return new InputListDto(items, inputs.getTotalPages(), inputs.getTotalElements());
+    }
+
+    /** A failed input gets a fresh chance, e.g. after the AI setting was corrected. */
+    public void retry(UUID id) {
+        var input = repository.findById(id).orElseThrow(() -> new InputNotFoundException(id));
+        if (input.status() != InputStatus.FAILED) {
+            throw new InputNotFailedException(id);
+        }
+        repository.save(input.toBuilder().status(InputStatus.RECEIVED).attempts(0).build());
+        eventPublisher.publishEvent(new InputChangedEvent(id));
+    }
+}

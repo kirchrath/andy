@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import de.kirchrath.andy.member.dto.MemberInviteDto;
 import de.kirchrath.andy.member.dto.MemberListDto;
-import de.kirchrath.andy.member.dto.ResourceReferenceDto;
+import de.kirchrath.andy.platform.api.ResourceReferenceDto;
 import de.kirchrath.andy.member.services.MemberApplicationService;
 import de.kirchrath.andy.platform.api.ServerEdition;
 import de.kirchrath.andy.platform.api.TenantMemberships;

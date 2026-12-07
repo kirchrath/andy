@@ -14,7 +14,7 @@ import de.kirchrath.andy.member.data.repository.MemberRepository;
 import de.kirchrath.andy.member.dto.MemberAccessDto;
 import de.kirchrath.andy.member.dto.MemberInviteDto;
 import de.kirchrath.andy.member.dto.MemberListDto;
-import de.kirchrath.andy.member.dto.ResourceReferenceDto;
+import de.kirchrath.andy.platform.api.ResourceReferenceDto;
 import de.kirchrath.andy.member.exception.MemberConflictException;
 import de.kirchrath.andy.member.exception.MemberForbiddenException;
 import de.kirchrath.andy.member.outbound.MemberAccounts;

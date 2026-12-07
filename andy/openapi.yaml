@@ -280,6 +280,97 @@ paths:
           description: Not Found
         "409":
           description: Conflict
+  /t/{tenantId}/inputs:
+    get:
+      tags:
+      - Inputs
+      operationId: listInputs
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Inputs
+      operationId: createInput
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputCreateDto"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceReferenceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/inputs/{id}/retry:
+    post:
+      tags:
+      - Inputs
+      operationId: retryInput
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "202":
+          description: Accepted
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
   /t/{tenantId}/deletion-request:
     post:
       tags:
@@ -563,6 +654,15 @@ components:
           format: uuid
       required:
       - id
+    InputCreateDto:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 10000
+          minLength: 0
+      required:
+      - text
     TaskListDto:
       type: object
       properties:
@@ -650,3 +750,48 @@ components:
       enum:
       - INVITED
       - ACTIVE
+    InputListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InputListItemDto"
+        totalPages:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int64
+      required:
+      - items
+      - totalCount
+      - totalPages
+    InputListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        text:
+          type: string
+        status:
+          $ref: "#/components/schemas/InputStatusDto"
+        createdDate:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+      required:
+      - createdBy
+      - createdDate
+      - id
+      - status
+      - text
+    InputStatusDto:
+      type: string
+      enum:
+      - RECEIVED
+      - QUEUED
+      - ANALYZED
+      - FAILED
