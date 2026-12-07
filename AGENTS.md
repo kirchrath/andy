@@ -47,7 +47,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | [frontend/AGENTS.md](frontend/AGENTS.md) | Regeln für das Frontend (React, Stores, i18n, Tests) |
 | [e2e/AGENTS.md](e2e/AGENTS.md) | Regeln für die E2E-Tests |
 | [swarm/AGENTS.md](swarm/AGENTS.md) | Betrieb im Detail: Stack-Dateien, Secrets, Kafka-Sicherheit, Keycloak, Zertifikate |
-| `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project` (`<service>/AGENTS.md`) | Datenmodell und Besonderheiten des jeweiligen Services |
+| `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-admin` (`<service>/AGENTS.md`) | Datenmodell und Besonderheiten des jeweiligen Services |
 | `<service>/README.md` | Zweck, Konfiguration, API und Betrieb des Services |
 | [TENANCY.md](TENANCY.md) | Entwurf zu Mandantenfähigkeit (Andy als Service für Dritte); **nur bei Fragen dazu lesen** |
 | [ASK.md](ASK.md) | Entwurf „Fragen an Andy“ (neuer Service `andy-ask`, KI beantwortet Fragen mit den vorhandenen Daten); **nur bei Fragen dazu lesen** |

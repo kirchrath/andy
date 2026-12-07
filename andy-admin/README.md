@@ -10,6 +10,22 @@ Läuft nur in der Server-Ausgabe; die lokale Ausgabe legt Mandanten in `andy` se
 - **Kein `platform`:** Ereignisbus ist Spring Kafka direkt (`KafkaTemplate`, `@KafkaListener`), die Sicherheit steht in
   `SecurityConfig` (Resource-Server des Betreiber-Realms **`andy-admin`**; ohne Token nur Health und API-Doku).
 - Eigenes Schema `andy_admin` (Flyway) in der Andy-Datenbank.
+- Datenmodell und Zustände der Mandanten: [AGENTS.md](AGENTS.md).
+
+## API
+
+Spezifikation: [openapi.yaml](openapi.yaml) (`./mvnw -pl andy-admin -am verify -Popenapi`). Alle Endpunkte brauchen die
+Realm-Rolle `operator`.
+
+| Endpunkt | Zweck |
+|---|---|
+| `GET /tenants` | Mandanten nach Name (seitenweise) |
+| `POST /tenants` | Mandant anlegen (`PROVISIONING`), Antwort `201` mit `id` |
+| `GET /tenants/{id}` | Details |
+| `PUT /tenants/{id}` | Name, Größengrenze, Notiz ändern (`version`, `409` bei Konflikt) |
+| `POST /tenants/{id}/lock`, `/unlock` | sperren, entsperren |
+| `POST /tenants/{id}/request-deletion`, `/delete-now` | Löschung mit Frist beantragen, sofort löschen |
+| `POST /tenants/{id}/retry` | fehlgeschlagenes Anlegen wiederholen |
 
 ## Konfiguration
 
@@ -17,6 +33,8 @@ Läuft nur in der Server-Ausgabe; die lokale Ausgabe legt Mandanten in `andy` se
 |---|---|
 | Port | 7092, Pfad `/api/andy-admin` |
 | Realm | `andy-admin` (lokal `http://localhost:7080/auth/realms/andy-admin`) |
+| Größengrenze je Datei | `app.tenant.default-max-file-size-bytes`, Standard 10485760 (10 MiB) |
+| Löschfrist | `app.tenant.deletion-delay`, Standard `30d` |
 | CORS | `app.cors.allowed-origins` (kommt mit dem Frontend `admin-frontend/`, Teilschritt e) |
 | Issuer in Produktion | kommt mit der Adresse des Betreibers im Stack (Teilschritt f); bis dahin nur `jwk-set-uri` |
 

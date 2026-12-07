@@ -4,7 +4,7 @@ title: 'V1 Schritt 2: andy-admin und Keycloak Organizations'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T06:47:13Z'
+updated_date: '2026-12-07T07:08:38Z'
 labels:
   - v1
 dependencies:
@@ -29,4 +29,6 @@ Offen aus TASK-2: andy-platform geht in andy auf; klären, was andy-admin davon 
 Aus Schritt 1c: andy veröffentlicht TenantStatusEventDto (READY, FAILED, DELETED) auf andy_tenant_status; die kafka-api.yaml von andy (GenerateOpenApiTest) fehlt noch und wird mit andy-admin gebraucht. Die Abläufe create/lock/unlock/delete stehen im TenantApplicationService bereit, der Handler für andy_admin_tenant fehlt.
 
 Entschieden: Spring Kafka direkt (kein platform), Teilschritte a) bis h) Backend zuerst (V1.md, Vorgehen in Schritt 2), Frontend in admin-frontend/, Realm andy-admin.
+
+Teilschritt b) erledigt: Mandanten mit Zuständen und REST in andy-admin (andy-admin/AGENTS.md). Offen: Kann der Betreiber einen Löschantrag zurücknehmen (unlock aus DELETION_REQUESTED)? Bisher nur LOCKED -> ACTIVE.
 <!-- SECTION:NOTES:END -->
