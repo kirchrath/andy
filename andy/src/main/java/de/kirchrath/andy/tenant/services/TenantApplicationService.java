@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import de.kirchrath.andy.platform.api.TenantAvailability;
+import de.kirchrath.andy.tenant.dto.admin.TenantEventDto;
 
 @Service
 public class TenantApplicationService {
@@ -17,6 +18,10 @@ public class TenantApplicationService {
 
     public void create(UUID id, String name) {
         domainService.create(id, name);
+    }
+
+    public void apply(TenantEventDto event) {
+        domainService.apply(event);
     }
 
     public void migrateAll() {

@@ -4,6 +4,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.UnaryOperator;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -45,16 +46,19 @@ public class TenantDomainService {
     private final TenantConverter tenantConverter;
     private final TenantProperties tenantProperties;
     private final TimeProvider timeProvider;
+    private final ApplicationEventPublisher eventPublisher;
 
     public TenantDomainService(
             TenantRepository tenantRepository,
             TenantConverter tenantConverter,
             TenantProperties tenantProperties,
-            TimeProvider timeProvider) {
+            TimeProvider timeProvider,
+            ApplicationEventPublisher eventPublisher) {
         this.tenantRepository = tenantRepository;
         this.tenantConverter = tenantConverter;
         this.tenantProperties = tenantProperties;
         this.timeProvider = timeProvider;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -71,8 +75,7 @@ public class TenantDomainService {
     }
 
     public ResourceReferenceDto createTenant(TenantCreateDto create) {
-        var tenant = tenantRepository.save(
-                tenantConverter.fromCreate(create, tenantProperties.defaultMaxFileSizeBytes()));
+        var tenant = saveAndPublish(tenantConverter.fromCreate(create, tenantProperties.defaultMaxFileSizeBytes()));
         return new ResourceReferenceDto(tenant.id());
     }
 
@@ -134,7 +137,7 @@ public class TenantDomainService {
             return;
         }
         log.info("Tenant {} is {} now", event.getId(), next);
-        tenantRepository.save(tenant.get().withStatus(next));
+        saveAndPublish(tenant.get().withStatus(next));
     }
 
     private TenantDto transition(UUID id, String action, Set<TenantStatus> allowed, UnaryOperator<Tenant> change) {
@@ -154,6 +157,12 @@ public class TenantDomainService {
     }
 
     private TenantDto save(Tenant tenant) {
-        return tenantConverter.toDto(tenantRepository.save(tenant));
+        return tenantConverter.toDto(saveAndPublish(tenant));
+    }
+
+    private Tenant saveAndPublish(Tenant tenant) {
+        var saved = tenantRepository.save(tenant);
+        eventPublisher.publishEvent(new TenantChangedEvent(tenantConverter.toEventDto(saved)));
+        return saved;
     }
 }

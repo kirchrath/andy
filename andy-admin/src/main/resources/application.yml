@@ -71,6 +71,7 @@ app:
       tenant-status: andy_tenant_status
       tenant-status-retry: andy_admin_tenant_status_retry
       dlt: andy_admin_dlt
+      tenant: andy_admin_tenant
     retry:
       retries: 10
       delay: 10s

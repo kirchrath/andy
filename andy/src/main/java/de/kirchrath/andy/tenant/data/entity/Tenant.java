@@ -12,13 +12,18 @@ import de.kirchrath.andy.platform.api.EntityWithId;
 import lombok.Builder;
 import lombok.With;
 
-/** A tenant in the register (global schema); its data lives in its own schema {@code schemaName}. */
+/**
+ * A tenant in the register (global schema); its data lives in its own schema {@code schemaName}. {@code maxFileSizeBytes}
+ * and {@code adminVersion} (the version of the last applied event of andy-admin) are only set by andy-admin.
+ */
 @Builder(toBuilder = true)
 public record Tenant(
         @With @Id UUID id,
         String name,
         @With TenantState status,
         String schemaName,
+        Long maxFileSizeBytes,
+        Long adminVersion,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,
         @Version Long version) implements EntityWithId<Tenant> {

@@ -90,7 +90,13 @@ Register der Mandanten und ihre Schemas.
   (`app.kafka.topics.tenant-status`): `READY` nach erfolgreicher Migration, `FAILED` nach fehlgeschlagener, `DELETED` nach dem
   Löschen; Key ist die ID des Mandanten. Beschrieben in [kafka-api.yaml](kafka-api.yaml); `GenerateOpenApiTest` (Profil
   `openapi`) schreibt sie und ihre Kopie `andy-admin/src/main/resources/kafka-api/andy.yaml`, dazu `openapi.yaml` (springdoc).
-- **Noch offen:** Der Handler für `andy_admin_tenant` kommt mit Teilschritt c2 (TASK-25).
+- **Stand aus `andy-admin`:** `AdminTenantEventHandler` (global, ohne Mandantenkontext) liest `andy_admin_tenant`
+  (`app.kafka.topics.admin-tenant`, Retry `andy_andy_tenant_retry`); die DTOs entstehen beim Build aus der Kopie
+  `src/main/resources/kafka-api/andy-admin.yaml` (Package `tenant.dto.admin`). `PROVISIONING` legt an bzw. migriert einen
+  gesperrten Mandanten erneut (ein aktiver meldet `READY` noch einmal), `ACTIVE` entsperrt, `LOCKED` und
+  `DELETION_REQUESTED` sperren, `DELETING` löscht (ein unbekannter Mandant meldet sofort `DELETED`), `FAILED` und `DELETED`
+  ändern nur die Daten. Name, Größengrenze (`max_file_size_bytes`) und Version des Events (`admin_version`) stehen im
+  Register; ein Event, das nicht neuer ist, wird verworfen.
 
 ## Betrieb
 

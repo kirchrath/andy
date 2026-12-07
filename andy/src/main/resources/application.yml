@@ -77,3 +77,8 @@ app:
     topics:
       dlt: andy_andy_dlt
       tenant-status: andy_tenant_status
+      admin-tenant: andy_admin_tenant
+      admin-tenant-retry: andy_andy_tenant_retry
+    # Java types of the events of the consumed topics, set per handler.
+    value-types:
+      admin-tenant: de.kirchrath.andy.tenant.dto.admin.TenantEventDto

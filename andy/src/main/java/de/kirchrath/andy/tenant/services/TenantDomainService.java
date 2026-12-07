@@ -12,6 +12,7 @@ import de.kirchrath.andy.tenant.api.TenantStatusEventDto;
 import de.kirchrath.andy.tenant.data.entity.Tenant;
 import de.kirchrath.andy.tenant.data.entity.TenantState;
 import de.kirchrath.andy.tenant.data.repository.TenantRepository;
+import de.kirchrath.andy.tenant.dto.admin.TenantEventDto;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -54,6 +55,65 @@ public class TenantDomainService {
                 repository.save(tenant.withStatus(TenantState.LOCKED));
             }
         });
+    }
+
+    /**
+     * Follows the state of a tenant in andy-admin: sets it up, locks, unlocks or deletes it and keeps its name and file
+     * size. An event that is not newer than the last applied one (e.g. one overtaken on the retry topic) is dropped.
+     */
+    public void apply(TenantEventDto event) {
+        var id = event.getId();
+        var version = event.getAudit().getVersion();
+        var existing = repository.findById(id);
+        if (existing.isPresent() && existing.get().adminVersion() != null && existing.get().adminVersion() >= version) {
+            log.debug("Ignored tenant {} of andy-admin in version {}; version {} was applied already", id, version,
+                    existing.get().adminVersion());
+            return;
+        }
+        var status = event.getData().getStatus();
+        if (existing.isEmpty()) {
+            applyToUnknown(event);
+            return;
+        }
+        var tenant = withAdminData(existing.get(), event);
+        switch (status) {
+            case PROVISIONING -> repository.save(tenant.withStatus(
+                    tenant.status() == TenantState.ACTIVE ? readyAgain(tenant) : migrate(tenant)));
+            case ACTIVE -> repository.save(tenant.status() == TenantState.ACTIVE ? tenant : tenant.withStatus(migrate(tenant)));
+            case LOCKED, DELETION_REQUESTED -> repository.save(tenant.withStatus(TenantState.LOCKED));
+            case DELETING -> delete(id);
+            // FAILED and DELETED only report what andy did; the data is kept.
+            default -> repository.save(tenant);
+        }
+    }
+
+    /** Only a tenant to set up is created; one to delete is reported as deleted, so andy-admin can finish. */
+    private void applyToUnknown(TenantEventDto event) {
+        switch (event.getData().getStatus()) {
+            case PROVISIONING -> {
+                var tenant = withAdminData(Tenant.builder()
+                        .id(event.getId())
+                        .schemaName(schemas.schemaName(event.getId()))
+                        .build(), event);
+                repository.save(tenant.withStatus(migrate(tenant)));
+            }
+            case DELETING -> report(event.getId(), TenantStatusDto.DELETED);
+            default -> log.warn("Tenant {} in status {} of andy-admin is unknown", event.getId(), event.getData().getStatus());
+        }
+    }
+
+    private Tenant withAdminData(Tenant tenant, TenantEventDto event) {
+        return tenant.toBuilder()
+                .name(event.getData().getName())
+                .maxFileSizeBytes(event.getData().getMaxFileSizeBytes())
+                .adminVersion(event.getAudit().getVersion())
+                .build();
+    }
+
+    /** andy-admin may ask again, e.g. after it missed the report; the tenant is ready already. */
+    private TenantState readyAgain(Tenant tenant) {
+        report(tenant.id(), TenantStatusDto.READY);
+        return TenantState.ACTIVE;
     }
 
     public long count() {

@@ -4,7 +4,7 @@ title: 'V1 Schritt 2: andy-admin und Keycloak Organizations'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T07:33:51Z'
+updated_date: '2026-12-07T07:44:46Z'
 labels:
   - v1
 dependencies:
@@ -35,4 +35,6 @@ Teilschritt b) erledigt: Mandanten mit Zuständen und REST in andy-admin (andy-a
 Entschieden: Der Betreiber nimmt einen Löschantrag per unlock zurück (DELETION_REQUESTED -> ACTIVE, deleteAfter entfällt).
 
 Teilschritt c1 erledigt: kafka-api.yaml von andy (springdoc), Rückmeldung andy_tenant_status in andy-admin (Retry, andy_admin_dlt). Entschieden für c2: andy_admin_tenant als vollständiger Stand, Größengrenze im Register von andy (V1.md, Events zwischen andy-admin und andy).
+
+Teilschritt c2 erledigt: andy-admin veröffentlicht andy_admin_tenant (vollständiger Stand), andy wendet ihn an (AdminTenantEventHandler, Version im Register). Topics und ACLs im Stack (andy_admin_tenant, andy_tenant_status, andy_andy_tenant_retry, andy_admin_tenant_status_retry, andy_admin_dlt) kommen mit Teilschritt f.
 <!-- SECTION:NOTES:END -->

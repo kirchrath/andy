@@ -6,6 +6,7 @@ import de.kirchrath.andy.admin.data.entity.Tenant;
 import de.kirchrath.andy.admin.data.entity.TenantStatus;
 import de.kirchrath.andy.admin.dto.TenantCreateDto;
 import de.kirchrath.andy.admin.dto.TenantDto;
+import de.kirchrath.andy.admin.dto.TenantEventDto;
 import de.kirchrath.andy.admin.dto.TenantListItemDto;
 import de.kirchrath.andy.admin.dto.TenantUpdateDto;
 
@@ -40,6 +41,10 @@ public class TenantConverter {
 
     public TenantDto toDto(Tenant tenant) {
         return tenantMapper.toDto(tenant);
+    }
+
+    public TenantEventDto toEventDto(Tenant tenant) {
+        return tenantMapper.toEventDto(tenant);
     }
 
     public TenantListItemDto toListItemDto(Tenant tenant) {
