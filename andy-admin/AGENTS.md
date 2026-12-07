@@ -21,13 +21,17 @@ Datenmodell und Besonderheiten von `andy-admin`. Zweck, Konfiguration und API: [
 | Aktion | von | nach |
 |---|---|---|
 | anlegen (`POST /tenants`) | – | `PROVISIONING` |
-| Rückmeldung „bereit“ / „fehlgeschlagen“ von `andy` (Teilschritt c) | `PROVISIONING` | `ACTIVE` / `FAILED` |
+| Rückmeldung `READY` / `FAILED` von `andy` | `PROVISIONING` | `ACTIVE` / `FAILED` |
+| Rückmeldung `FAILED` von `andy` | `ACTIVE` | `FAILED` |
 | `retry` | `FAILED` | `PROVISIONING` |
 | `lock` | `ACTIVE` | `LOCKED` |
 | `unlock` (nimmt auch einen Löschantrag zurück, `deleteAfter` entfällt) | `LOCKED`, `DELETION_REQUESTED` | `ACTIVE` |
 | `request-deletion` (setzt `deleteAfter`) | `ACTIVE`, `LOCKED`, `FAILED` | `DELETION_REQUESTED` |
 | `delete-now`, später auch Ablauf der Frist (Teilschritt h) | `DELETION_REQUESTED` | `DELETING` |
-| Rückmeldung „gelöscht“ von `andy` (Teilschritt c) | `DELETING` | `DELETED` (bleibt als Protokoll) |
+| Rückmeldung `DELETED` von `andy` | `DELETING` | `DELETED` (bleibt als Protokoll) |
+
+Eine Rückmeldung von `andy`, die nicht zum Zustand passt (z. B. eine wiederholte), wird nur protokolliert; ebenso eine zu
+einem unbekannten Mandanten. `FAILED` wirkt auch aus `ACTIVE` (ein Schema ließ sich beim Start oder Entsperren nicht migrieren).
 
 Jede andere Aktion im jeweiligen Zustand ergibt `409` (`TenantTransitionException`). Bearbeiten (`PUT`) geht in allen
 Zuständen außer `DELETING` und `DELETED`. Zugriff nur mit der Realm-Rolle **`operator`** (`realm_access.roles`), sonst `403`.

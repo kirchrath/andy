@@ -67,3 +67,13 @@ app:
     allowed-origins:
   kafka:
     password:
+    topics:
+      tenant-status: andy_tenant_status
+      tenant-status-retry: andy_admin_tenant_status_retry
+      dlt: andy_admin_dlt
+    retry:
+      retries: 10
+      delay: 10s
+    # Java types of the events of the consumed topics, set per listener.
+    value-types:
+      tenant-status: de.kirchrath.andy.admin.dto.andy.TenantStatusEventDto

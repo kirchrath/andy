@@ -88,9 +88,9 @@ Register der Mandanten und ihre Schemas.
   mit einer Warnung übergangen.
 - **Rückmeldung:** nach dem Commit `TenantStatusEventDto(id, status)` auf `andy_tenant_status`
   (`app.kafka.topics.tenant-status`): `READY` nach erfolgreicher Migration, `FAILED` nach fehlgeschlagener, `DELETED` nach dem
-  Löschen; Key ist die ID des Mandanten.
-- **Noch offen:** Der Handler für `andy_admin_tenant` kommt mit `andy-admin` (Schritt 2, TASK-25); die `kafka-api.yaml` mit
-  dem Status-Event ebenso.
+  Löschen; Key ist die ID des Mandanten. Beschrieben in [kafka-api.yaml](kafka-api.yaml); `GenerateOpenApiTest` (Profil
+  `openapi`) schreibt sie und ihre Kopie `andy-admin/src/main/resources/kafka-api/andy.yaml`, dazu `openapi.yaml` (springdoc).
+- **Noch offen:** Der Handler für `andy_admin_tenant` kommt mit Teilschritt c2 (TASK-25).
 
 ## Betrieb
 
@@ -98,5 +98,6 @@ Register der Mandanten und ihre Schemas.
 
 ```bash
 ./mvnw -pl andy -am verify                  # Tests, Abdeckung von 100 % prüfen
+./mvnw -pl andy -am verify -Popenapi        # zusätzlich openapi.yaml, kafka-api.yaml und deren Kopien schreiben
 ./mvnw -pl andy -am package jib:dockerBuild # Image lokal bauen
 ```

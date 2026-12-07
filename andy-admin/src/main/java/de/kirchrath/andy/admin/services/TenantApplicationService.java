@@ -10,6 +10,7 @@ import de.kirchrath.andy.admin.dto.TenantCreateDto;
 import de.kirchrath.andy.admin.dto.TenantDto;
 import de.kirchrath.andy.admin.dto.TenantListDto;
 import de.kirchrath.andy.admin.dto.TenantUpdateDto;
+import de.kirchrath.andy.admin.dto.andy.TenantStatusEventDto;
 
 @Service
 public class TenantApplicationService {
@@ -54,5 +55,9 @@ public class TenantApplicationService {
 
     public TenantDto retryProvisioning(UUID id) {
         return tenantDomainService.retryProvisioning(id);
+    }
+
+    public void applyStatus(TenantStatusEventDto event) {
+        tenantDomainService.applyStatus(event);
     }
 }

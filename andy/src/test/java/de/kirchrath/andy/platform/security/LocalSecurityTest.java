@@ -47,7 +47,7 @@ class LocalSecurityTest {
 
     @Test
     void givenNoToken_whenCallingTheApiDocs_thenTheyAreOpenLikeOnTheServer() throws Exception {
-        mvc.perform(get("/v3/api-docs").with(loopback())).andExpect(status().isNotFound());
+        mvc.perform(get("/v3/api-docs").with(loopback())).andExpect(status().isOk());
     }
 
     @Test

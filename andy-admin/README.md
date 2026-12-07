@@ -11,6 +11,9 @@ Läuft nur in der Server-Ausgabe; die lokale Ausgabe legt Mandanten in `andy` se
   `SecurityConfig` (Resource-Server des Betreiber-Realms **`andy-admin`**; ohne Token nur Health und API-Doku).
 - Eigenes Schema `andy_admin` (Flyway) in der Andy-Datenbank.
 - Datenmodell und Zustände der Mandanten: [AGENTS.md](AGENTS.md).
+- **Rückmeldung von `andy`:** `TenantStatusEventHandler` liest `andy_tenant_status` (`app.kafka.topics.tenant-status`);
+  die DTOs entstehen beim Build aus der Kopie `src/main/resources/kafka-api/andy.yaml` (Package `dto.andy`). Fehler gehen
+  nach `app.kafka.retry` (Standard 10 × 10 s) über `andy_admin_tenant_status_retry` in `andy_admin_dlt` (`KafkaConfig`).
 
 ## API
 

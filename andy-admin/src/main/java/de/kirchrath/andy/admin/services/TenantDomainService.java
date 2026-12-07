@@ -20,11 +20,17 @@ import de.kirchrath.andy.admin.dto.TenantCreateDto;
 import de.kirchrath.andy.admin.dto.TenantDto;
 import de.kirchrath.andy.admin.dto.TenantListDto;
 import de.kirchrath.andy.admin.dto.TenantUpdateDto;
+import de.kirchrath.andy.admin.dto.andy.TenantStatusEventDto;
 import de.kirchrath.andy.admin.exception.TenantNotFoundException;
 import de.kirchrath.andy.admin.exception.TenantTransitionException;
 import de.kirchrath.andy.admin.exception.TenantVersionConflictException;
+import lombok.extern.slf4j.Slf4j;
 
-/** The tenants and the actions of the operator on them; each action is only possible in certain states. */
+/**
+ * The tenants, the actions of the operator on them and the status reported by andy; each action is only possible in
+ * certain states.
+ */
+@Slf4j
 @Service
 @Transactional
 public class TenantDomainService {
@@ -108,6 +114,27 @@ public class TenantDomainService {
     public TenantDto retryProvisioning(UUID id) {
         return transition(id, "be provisioned again", Set.of(TenantStatus.FAILED),
                 tenant -> tenant.withStatus(TenantStatus.PROVISIONING));
+    }
+
+    /** A report that does not fit the status of the tenant (e.g. a repeated one) is only logged. */
+    public void applyStatus(TenantStatusEventDto event) {
+        var tenant = tenantRepository.findById(event.getId());
+        if (tenant.isEmpty()) {
+            log.warn("Status {} of unknown tenant {} is ignored", event.getStatus(), event.getId());
+            return;
+        }
+        var current = tenant.get().status();
+        var next = switch (event.getStatus()) {
+            case READY -> current == TenantStatus.PROVISIONING ? TenantStatus.ACTIVE : null;
+            case FAILED -> current == TenantStatus.PROVISIONING || current == TenantStatus.ACTIVE ? TenantStatus.FAILED : null;
+            case DELETED -> current == TenantStatus.DELETING ? TenantStatus.DELETED : null;
+        };
+        if (next == null) {
+            log.info("Status {} of tenant {} is ignored in status {}", event.getStatus(), event.getId(), current);
+            return;
+        }
+        log.info("Tenant {} is {} now", event.getId(), next);
+        tenantRepository.save(tenant.get().withStatus(next));
     }
 
     private TenantDto transition(UUID id, String action, Set<TenantStatus> allowed, UnaryOperator<Tenant> change) {
