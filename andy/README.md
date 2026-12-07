@@ -189,6 +189,25 @@ in der Tabelle `tag` (`name` eindeutig, `last_used_at` = Zeit der neuesten Ände
 ändert nichts). Entfernte Tags bleiben bekannt. `platform.api.KnownTags.newest()` liefert die **50 zuletzt benutzten** Tags (neueste
 zuerst); die Analyse reicht sie der KI als Vorschläge an. Keine REST-Endpunkte.
 
+## Modul `project`
+
+Projekte sammeln Aufgaben, Termine und Notizen zu einem Thema (Umzug, Steuererklärung). Sie werden **nie gelöscht** und haben
+keine Unterprojekte; der Lebensbereich entfällt (den ersetzt der Mandant).
+
+- **Daten:** Tabelle `project` (`name`, `name_key` = Name ohne Groß-/Kleinschreibung, `description`, `status`, Audit mit Benutzer und
+  `version`). Der Name ist unter den nicht abgelehnten Projekten eindeutig (Index `project_name_key`, nicht beachtet werden
+  `REJECTED`).
+- **Status:** `PROPOSED` (Vorschlag der KI, ab 3g3), `ACTIVE`, `ARCHIVED`, `REJECTED`. Übergänge: `PROPOSED → ACTIVE` (`confirm`) oder
+  `REJECTED` (`reject`), `ACTIVE → ARCHIVED` (`archive`), `ARCHIVED → ACTIVE` (`reactivate`); derselbe Status noch einmal ändert
+  nichts, jeder andere Übergang antwortet mit `409`. Umbenennen nur bei `PROPOSED` und `ACTIVE`. Von Hand angelegte Projekte sind sofort
+  `ACTIVE`.
+- **REST** unter **`/t/{tenantId}/projects`**: Liste (seitenweise, neueste zuerst, `?status=`), `POST` (`201` mit `ResourceReferenceDto`,
+  `409` bei doppeltem Namen), Details, `PUT` mit `version` (`409` bei Konflikt oder doppeltem Namen), `POST …/{id}/archive|reactivate|confirm|reject`.
+- **Nach jeder Änderung** (nach dem Commit): `ProjectEventDto(id, audit, data)` auf **`andy_project_project`** (Key = ID) und das Signal
+  `ProjectChangedDto` an `projects`.
+- **Folgt:** `projectId` an Aufgaben, Terminen und Notizen mit der Prüfung über `platform.api.ProjectLookup` (3g2), Zuordnung und
+  Vorschläge durch die KI (3g3).
+
 ## Modul `analysis`
 
 Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3b“); bisher die **KI-Einstellung des Mandanten**

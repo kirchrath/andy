@@ -249,3 +249,38 @@ components:
       enum:
       - ACTIVE
       - ARCHIVED
+    ProjectDataDto:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/ProjectStatusDto"
+      required:
+      - name
+      - status
+    ProjectEventDto:
+      type: object
+      description: Published on topic andy_project_project. The key of each message
+        is the id of the project.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/ProjectDataDto"
+      required:
+      - audit
+      - data
+      - id
+    ProjectStatusDto:
+      type: string
+      enum:
+      - PROPOSED
+      - ACTIVE
+      - ARCHIVED
+      - REJECTED

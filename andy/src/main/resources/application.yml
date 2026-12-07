@@ -98,6 +98,7 @@ app:
       inputs: inputs
       appointments: appointments
       notes: notes
+      projects: projects
   cors:
     allowed-origins:
   analysis:
@@ -128,6 +129,7 @@ app:
       task: andy_task_task
       appointment: andy_appointment_appointment
       note: andy_note_note
+      project: andy_project_project
       tag-task-retry: andy_tag_task_retry
       tag-appointment-retry: andy_tag_appointment_retry
       tag-note-retry: andy_tag_note_retry

@@ -21,6 +21,8 @@ import de.kirchrath.andy.appointment.api.AppointmentEventDto;
 import de.kirchrath.andy.appointment.config.AppointmentTopicProperties;
 import de.kirchrath.andy.note.api.NoteEventDto;
 import de.kirchrath.andy.note.config.NoteTopicProperties;
+import de.kirchrath.andy.project.api.ProjectEventDto;
+import de.kirchrath.andy.project.config.ProjectTopicProperties;
 import de.kirchrath.andy.task.api.TaskEventDto;
 import de.kirchrath.andy.task.config.TaskTopicProperties;
 import de.kirchrath.andy.tenant.api.TenantStatusEventDto;
@@ -56,6 +58,9 @@ class GenerateOpenApiTest {
     @Autowired
     private NoteTopicProperties noteTopics;
 
+    @Autowired
+    private ProjectTopicProperties projectTopics;
+
     @Value("${spring.application.version}")
     private String version;
 
@@ -90,6 +95,8 @@ class GenerateOpenApiTest {
                 + ". The key of each message is the id of the appointment.");
         events.put(NoteEventDto.class, "Published on topic " + noteTopics.note()
                 + ". The key of each message is the id of the note.");
+        events.put(ProjectEventDto.class, "Published on topic " + projectTopics.project()
+                + ". The key of each message is the id of the project.");
         var kafkaApi = new OpenAPI(SpecVersion.V31)
                 .openapi("3.1.0")
                 .info(new Info()
@@ -112,7 +119,7 @@ class GenerateOpenApiTest {
         }
 
         // then
-        assertThat(kafkaApiFile).content().contains("TenantStatusEventDto", "TenantStatusDto", "TaskEventDto", "AppointmentEventDto", "NoteEventDto", "AuditDto",
+        assertThat(kafkaApiFile).content().contains("TenantStatusEventDto", "TenantStatusDto", "TaskEventDto", "AppointmentEventDto", "NoteEventDto", "ProjectEventDto", "AuditDto",
                 "Published on topic " + tenantTopics.tenantStatus(), "Published on topic " + taskTopics.task());
         KAFKA_API_COPIES.forEach(copy -> assertThat(copy).hasContent(content));
     }
