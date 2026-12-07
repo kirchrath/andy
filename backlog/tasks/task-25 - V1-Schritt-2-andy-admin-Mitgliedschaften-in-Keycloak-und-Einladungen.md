@@ -1,10 +1,10 @@
 ---
 id: TASK-25
 title: 'V1 Schritt 2: andy-admin, Mitgliedschaften in Keycloak und Einladungen'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T14:31:52Z'
+updated_date: '2026-12-07T14:42:08Z'
 labels:
   - v1
 dependencies:
@@ -53,4 +53,6 @@ Entschieden: neuer Teilschritt h) Audit mit Benutzer (createdBy/lastModifiedBy i
 Teilschritt h) erledigt: createdBy/lastModifiedBy an allen Entitäten von andy und andy-admin, Header andy-user, Spalte user_id im lokalen Log.
 
 Teilschritt i) erledigt: Löschantrag des Owners (POST /t/{tenantId}/deletion-request, nur Server-Ausgabe), Annahme in andy-admin und stündliche Prüfung der Frist (TenantDeletionScheduler).
+
+Schritt 2 abgeschlossen (Teilschritte a bis i). Der Export ist in eine eigene Aufgabe ausgelagert.
 <!-- SECTION:NOTES:END -->
