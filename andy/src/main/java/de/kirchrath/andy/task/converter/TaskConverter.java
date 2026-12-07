@@ -2,9 +2,12 @@ package de.kirchrath.andy.task.converter;
 
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
 import de.kirchrath.andy.task.api.TaskEventDto;
 import de.kirchrath.andy.task.api.TaskStatusDto;
 import de.kirchrath.andy.task.data.entity.Task;
+import de.kirchrath.andy.task.data.entity.TaskPriority;
+import de.kirchrath.andy.task.data.entity.TaskSource;
 import de.kirchrath.andy.task.data.entity.TaskStatus;
 import de.kirchrath.andy.task.dto.TaskDto;
 import de.kirchrath.andy.task.dto.TaskListItemDto;
@@ -27,6 +30,20 @@ public class TaskConverter {
                 .dueDate(update.dueDate())
                 .priority(taskMapper.toEntity(update.priority()))
                 .edited(true)
+                .build();
+    }
+
+    /** An open, unedited task of a manual input; the id comes from the event. */
+    public Task toNewTask(AnalysisTaskEventDto event) {
+        return Task.builder()
+                .id(event.id())
+                .source(TaskSource.MANUAL)
+                .sourceId(event.inputId())
+                .title(event.title())
+                .description(event.description())
+                .dueDate(event.dueDate())
+                .priority(TaskPriority.valueOf(event.priority().name()))
+                .status(TaskStatus.OPEN)
                 .build();
     }
 

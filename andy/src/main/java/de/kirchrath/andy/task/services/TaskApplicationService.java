@@ -6,6 +6,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
 import de.kirchrath.andy.task.api.TaskStatusDto;
 import de.kirchrath.andy.task.dto.TaskDto;
 import de.kirchrath.andy.task.dto.TaskListDto;
@@ -26,6 +27,10 @@ public class TaskApplicationService {
 
     public TaskListDto listTasksDueInRange(OffsetDateTime from, OffsetDateTime to) {
         return taskDomainService.listTasksDueInRange(from, to);
+    }
+
+    public void createFromAnalysis(AnalysisTaskEventDto event) {
+        taskDomainService.createFromAnalysis(event);
     }
 
     public TaskDto getTask(UUID id) {

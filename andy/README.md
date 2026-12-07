@@ -169,6 +169,12 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
   (`app.websocket.paths.inputs`). `ResourceReferenceDto` liegt jetzt in `platform.api`. Die Migration `V5` ersetzt den eindeutigen
   Index `task_source` durch einen normalen, da `sourceId` die ID der Eingabe ist.
 
+- **Pfad zur Aufgabe (3b3 ii):** `analysis.api.AnalysisTaskEventDto` (`id` = ID der neuen Aufgabe, `inputId`, Titel,
+  Beschreibung, Fälligkeit, Priorität) auf `app.kafka.topics.analysis-task` (`andy_analysis_task`, Retry
+  `andy_task_analysis_retry`); der Handler im Modul `task` legt daraus eine offene Aufgabe (`MANUAL`, `sourceId` = Eingabe) an und
+  veröffentlicht sie wie jede Änderung; dieselbe Aufgaben-ID zweimal legt nur eine an. Das Event ist intern und steht nicht in
+  `kafka-api.yaml`. Der Absender (Planer und Arbeiter) folgt in 3b3 iii.
+
 ## Modul `member`
 
 Mitglieder eines Mandanten und Einladungen (Entscheidungen in [V1.md](../V1.md), „Mitglieder in `andy`“). **Nur

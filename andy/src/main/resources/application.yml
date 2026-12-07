@@ -111,8 +111,11 @@ app:
       dlt: andy_andy_dlt
       tenant-status: andy_tenant_status
       task: andy_task_task
+      analysis-task: andy_analysis_task
+      analysis-task-retry: andy_task_analysis_retry
       admin-tenant: andy_admin_tenant
       admin-tenant-retry: andy_andy_tenant_retry
     # Java types of the events of the consumed topics, set per handler.
     value-types:
       admin-tenant: de.kirchrath.andy.tenant.dto.admin.TenantEventDto
+      analysis-task: de.kirchrath.andy.analysis.api.AnalysisTaskEventDto

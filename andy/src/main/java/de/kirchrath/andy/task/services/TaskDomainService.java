@@ -10,6 +10,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
 import de.kirchrath.andy.platform.api.TimeProvider;
 import de.kirchrath.andy.task.api.TaskStatusDto;
 import de.kirchrath.andy.task.converter.TaskConverter;
@@ -64,6 +65,14 @@ public class TaskDomainService {
                 .map(taskConverter::toListItemDto)
                 .toList();
         return new TaskListDto(items, SINGLE_PAGE, items.size());
+    }
+
+    /** Creates the task the analysis found; an event delivered again (same task id) changes nothing. */
+    public void createFromAnalysis(AnalysisTaskEventDto event) {
+        if (taskRepository.existsById(event.id())) {
+            return;
+        }
+        save(taskConverter.toNewTask(event));
     }
 
     @Transactional(readOnly = true)
