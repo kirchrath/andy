@@ -4,7 +4,7 @@ title: 'V1 Schritt 1: Gerüst des Service andy'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:19Z'
-updated_date: '2026-12-06T20:56:32Z'
+updated_date: '2026-12-07T05:51:43Z'
 labels:
   - v1
 dependencies:
@@ -28,4 +28,6 @@ Quelle: V1.md (Reihenfolge der Umsetzung)
 
 <!-- SECTION:NOTES:BEGIN -->
 TASK-2 erledigt: Struktur siehe V1.md (Aufbau von andy, Modulgrenzen, andy-platform und andy-local).
+
+Geändert in 1d: Mandant im REST-Pfad /t/{tenantId}/… statt Header X-Andy-Tenant (V1.md, Aktiver Mandant).
 <!-- SECTION:NOTES:END -->
