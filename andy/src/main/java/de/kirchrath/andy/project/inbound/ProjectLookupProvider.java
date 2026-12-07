@@ -6,6 +6,8 @@ import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.platform.api.ProjectLookup;
 import de.kirchrath.andy.project.services.ProjectApplicationService;
+import java.util.List;
+import de.kirchrath.andy.platform.api.ProjectOptionDto;
 
 @Component
 public class ProjectLookupProvider implements ProjectLookup {
@@ -14,6 +16,11 @@ public class ProjectLookupProvider implements ProjectLookup {
 
     public ProjectLookupProvider(ProjectApplicationService applicationService) {
         this.applicationService = applicationService;
+    }
+
+    @Override
+    public List<ProjectOptionDto> options() {
+        return applicationService.options();
     }
 
     @Override

@@ -23,6 +23,9 @@ import de.kirchrath.andy.project.exception.ProjectNameConflictException;
 import de.kirchrath.andy.project.exception.ProjectNotFoundException;
 import de.kirchrath.andy.project.exception.ProjectTransitionException;
 import de.kirchrath.andy.project.exception.ProjectVersionConflictException;
+import java.util.List;
+import de.kirchrath.andy.platform.api.ProjectOptionDto;
+import de.kirchrath.andy.analysis.api.AnalysisProjectEventDto;
 
 /** The projects of the tenant of the context. They are never deleted. */
 @Service
@@ -31,6 +34,8 @@ public class ProjectDomainService {
 
     /** The newest first. */
     private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc("createdDate"), Sort.Order.asc("id"));
+
+    private static final Sort OPTION_ORDER = Sort.by(Sort.Order.asc("nameKey"), Sort.Order.asc("id"));
 
     private final ProjectRepository projectRepository;
     private final ProjectConverter projectConverter;
@@ -108,6 +113,29 @@ public class ProjectDomainService {
             throw new ProjectTransitionException(id, project.status().name(), to.name());
         }
         return projectConverter.toDto(save(project.toBuilder().status(to).build()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProjectOptionDto> options() {
+        return projectRepository.findByStatusIn(List.of(ProjectStatus.ACTIVE, ProjectStatus.PROPOSED), OPTION_ORDER)
+                .stream()
+                .map(project -> new ProjectOptionDto(project.id(), project.name(), project.description()))
+                .toList();
+    }
+
+    /**
+     * Stores a project the analysis proposes under the id it already gave to the elements. A proposal delivered again is
+     * ignored; one whose name is taken is stored as rejected, so that the elements drop it.
+     */
+    public void createProposal(AnalysisProjectEventDto event) {
+        if (projectRepository.existsById(event.id())) {
+            return;
+        }
+        var project = projectConverter.fromProposal(event);
+        if (projectRepository.existsByNameKeyAndStatusNot(project.nameKey(), ProjectStatus.REJECTED)) {
+            project = project.toBuilder().status(ProjectStatus.REJECTED).build();
+        }
+        save(project);
     }
 
     @Transactional(readOnly = true)

@@ -11,6 +11,9 @@ import de.kirchrath.andy.project.dto.ProjectCreateDto;
 import de.kirchrath.andy.project.dto.ProjectDto;
 import de.kirchrath.andy.project.dto.ProjectListDto;
 import de.kirchrath.andy.project.dto.ProjectUpdateDto;
+import java.util.List;
+import de.kirchrath.andy.platform.api.ProjectOptionDto;
+import de.kirchrath.andy.analysis.api.AnalysisProjectEventDto;
 
 @Service
 public class ProjectApplicationService {
@@ -35,6 +38,14 @@ public class ProjectApplicationService {
 
     public ProjectDto updateProject(UUID id, ProjectUpdateDto update) {
         return domainService.updateProject(id, update);
+    }
+
+    public List<ProjectOptionDto> options() {
+        return domainService.options();
+    }
+
+    public void createProposal(AnalysisProjectEventDto event) {
+        domainService.createProposal(event);
     }
 
     public boolean isActive(UUID id) {

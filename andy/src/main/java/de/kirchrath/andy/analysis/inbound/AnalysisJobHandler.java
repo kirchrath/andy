@@ -11,6 +11,8 @@ import de.kirchrath.andy.analysis.outbound.ElementExtractor;
 import de.kirchrath.andy.analysis.services.InputAnalysisApplicationService;
 import de.kirchrath.andy.platform.api.EventHandler;
 import de.kirchrath.andy.platform.api.TimeProvider;
+import java.util.UUID;
+import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
 
 /**
  * The worker: analyzes the input of a job, asking the AI once per active element type. The AI is called outside of any transaction, so no connection waits for it. A failed
@@ -43,25 +45,51 @@ public class AnalysisJobHandler {
         }
         try {
             var now = timeProvider.now();
+            var projectId = projectOf(job, request);
             if (request.types().contains(ElementTypeDto.TASK)) {
                 var tasks = extractor.extractTasks(request, now);
                 IntStream.range(0, tasks.size())
-                        .forEach(position -> publisher.publishTask(job.id(), request.projectId(), position, tasks.get(position)));
+                        .forEach(position -> publisher.publishTask(job.id(), projectId, position, tasks.get(position)));
             }
             if (request.types().contains(ElementTypeDto.APPOINTMENT)) {
                 var appointments = extractor.extractAppointments(request, now);
                 IntStream.range(0, appointments.size())
-                        .forEach(position -> publisher.publishAppointment(job.id(), request.projectId(), position, appointments.get(position)));
+                        .forEach(position -> publisher.publishAppointment(job.id(), projectId, position, appointments.get(position)));
             }
             if (request.types().contains(ElementTypeDto.NOTE)) {
                 var notes = extractor.extractNotes(request, now);
                 IntStream.range(0, notes.size())
-                        .forEach(position -> publisher.publishNote(job.id(), request.projectId(), position, notes.get(position)));
+                        .forEach(position -> publisher.publishNote(job.id(), projectId, position, notes.get(position)));
             }
         } catch (RuntimeException e) {
             applicationService.fail(job.id(), String.valueOf(e.getMessage()));
             return;
         }
         applicationService.complete(job.id());
+    }
+
+    /** The project the member chose; otherwise the one the AI picks among the existing ones or proposes anew. */
+    private UUID projectOf(AnalysisJobDto job, AnalysisRequestDto request) {
+        if (request.projectId() != null) {
+            return request.projectId();
+        }
+        var decision = extractor.decideProject(request);
+        if (decision == null) {
+            return null;
+        }
+        var chosen = request.projects().stream()
+                .filter(project -> project.id().toString().equals(decision.projectId()))
+                .findFirst();
+        if (chosen.isPresent()) {
+            return chosen.get().id();
+        }
+        var proposal = decision.proposal();
+        if (proposal == null || proposal.name() == null || proposal.name().isBlank()) {
+            return null;
+        }
+        var taken = request.projects().stream()
+                .filter(project -> project.name().strip().equalsIgnoreCase(proposal.name().strip()))
+                .findFirst();
+        return taken.isPresent() ? taken.get().id() : publisher.publishProject(job.id(), proposal);
     }
 }

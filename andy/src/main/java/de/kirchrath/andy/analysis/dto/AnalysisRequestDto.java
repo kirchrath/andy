@@ -3,10 +3,11 @@ package de.kirchrath.andy.analysis.dto;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import de.kirchrath.andy.platform.api.ProjectOptionDto;
 
 /**
  * What a worker needs to analyze an input: the text, the provider of the tenant with its decrypted key and the element types
- * to look for, the tags the tenant knows (as suggestions for the AI) and the project the member chose for the input (if any).
+ * to look for, the tags the tenant knows (as suggestions for the AI) and the project the member chose for the input (if any) or, without one, the projects the AI may choose from.
  */
 public record AnalysisRequestDto(
         UUID inputId,
@@ -17,7 +18,8 @@ public record AnalysisRequestDto(
         String apiKey,
         Set<ElementTypeDto> types,
         List<String> knownTags,
-        UUID projectId) {
+        UUID projectId,
+        List<ProjectOptionDto> projects) {
 
     @Override
     public String toString() {

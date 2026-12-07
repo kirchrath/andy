@@ -26,6 +26,8 @@ import de.kirchrath.andy.analysis.dto.ElementTypeDto;
 import de.kirchrath.andy.platform.api.TenantEncryption;
 import de.kirchrath.andy.platform.api.TimeProvider;
 import de.kirchrath.andy.platform.api.KnownTags;
+import de.kirchrath.andy.platform.api.ProjectLookup;
+import java.util.List;
 
 /**
  * The life of an input in the analysis of the tenant of the context: the planner queues it, a worker begins, completes or
@@ -44,19 +46,21 @@ public class InputAnalysisDomainService {
     private final DisabledElementTypeRepository disabledElementTypeRepository;
     private final TenantEncryption encryption;
     private final KnownTags knownTags;
+    private final ProjectLookup projectLookup;
     private final BaseUrlPolicy baseUrlPolicy;
     private final AnalysisProperties properties;
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
 
     public InputAnalysisDomainService(InputRepository inputRepository, AiSettingRepository aiSettingRepository,
-            DisabledElementTypeRepository disabledElementTypeRepository, TenantEncryption encryption, KnownTags knownTags, BaseUrlPolicy baseUrlPolicy, AnalysisProperties properties,
+            DisabledElementTypeRepository disabledElementTypeRepository, TenantEncryption encryption, KnownTags knownTags, ProjectLookup projectLookup, BaseUrlPolicy baseUrlPolicy, AnalysisProperties properties,
             TimeProvider timeProvider, ApplicationEventPublisher eventPublisher) {
         this.inputRepository = inputRepository;
         this.aiSettingRepository = aiSettingRepository;
         this.disabledElementTypeRepository = disabledElementTypeRepository;
         this.encryption = encryption;
         this.knownTags = knownTags;
+        this.projectLookup = projectLookup;
         this.baseUrlPolicy = baseUrlPolicy;
         this.properties = properties;
         this.timeProvider = timeProvider;
@@ -111,7 +115,8 @@ public class InputAnalysisDomainService {
             baseUrlPolicy.check(setting.type(), setting.baseUrl());
             var apiKey = setting.apiKey() == null ? null : encryption.decrypt(setting.apiKey());
             return new AnalysisRequestDto(id, input.text(), AiProviderTypeDto.valueOf(setting.type().name()),
-                    setting.baseUrl(), setting.model(), apiKey, types, knownTags.newest(), input.projectId());
+                    setting.baseUrl(), setting.model(), apiKey, types, knownTags.newest(), input.projectId(),
+                    input.projectId() == null ? projectLookup.options() : List.of());
         } catch (RuntimeException e) {
             fail(input, String.valueOf(e.getMessage()));
             return null;

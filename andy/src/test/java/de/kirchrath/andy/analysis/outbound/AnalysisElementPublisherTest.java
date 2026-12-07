@@ -13,6 +13,8 @@ import org.mockito.ArgumentCaptor;
 
 import de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisNoteEventDto;
+import de.kirchrath.andy.analysis.api.AnalysisProjectEventDto;
+import de.kirchrath.andy.analysis.dto.ProjectSuggestionDto;
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisTaskPriorityDto;
 import de.kirchrath.andy.analysis.config.AnalysisTopicProperties;
@@ -25,7 +27,7 @@ class AnalysisElementPublisherTest {
 
     private final EventPublisher eventPublisher = mock(EventPublisher.class);
     private final AnalysisElementPublisher publisher = new AnalysisElementPublisher(eventPublisher,
-            new AnalysisTopicProperties("job", "task", "appointment", "note"));
+            new AnalysisTopicProperties("job", "task", "appointment", "note", "project"));
 
     @Test
     void thatTheSamePositionOfTheSameInputShouldResultIntoTheSameTaskIdAndOtherPositionsIntoOtherOnes() {
@@ -74,6 +76,25 @@ class AnalysisElementPublisherTest {
                         java.util.List.of("health", "care"));
         verify(eventPublisher).publish(eq("task"), org.mockito.ArgumentMatchers.argThat(id -> !id.equals(ids.getValue())),
                 org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void thatAProjectShouldResultIntoTheSameIdForTheSameInputAndTheStrippedTexts() {
+        // given
+        var inputId = UUID.randomUUID();
+
+        // when
+        var first = publisher.publishProject(inputId, new ProjectSuggestionDto(" Moving ", " New flat "));
+        var second = publisher.publishProject(inputId, new ProjectSuggestionDto("Moving", " "));
+        publisher.publishProject(inputId, new ProjectSuggestionDto("Moving", null));
+
+        // then
+        assertThat(first).isEqualTo(second).isNotEqualTo(inputId);
+        var events = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher, org.mockito.Mockito.times(3)).publish(eq("project"), eq(first), events.capture());
+        assertThat(events.getAllValues().get(0)).isEqualTo(new AnalysisProjectEventDto(first, inputId, "Moving", "New flat"));
+        assertThat(events.getAllValues().get(1)).isEqualTo(new AnalysisProjectEventDto(first, inputId, "Moving", null));
+        assertThat(events.getAllValues().get(2)).isEqualTo(events.getAllValues().get(1));
     }
 
     @Test

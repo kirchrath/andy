@@ -36,14 +36,15 @@ class ElementExtractorTest {
     private final ElementExtractor extractor = extractor(Duration.ofSeconds(5));
     private final AnalysisRequestDto request =
             new AnalysisRequestDto(UUID.randomUUID(), "Buy milk", AiProviderTypeDto.ANTHROPIC, null, "claude", "key",
-                    java.util.Set.of(), java.util.List.of(), null);
+                    java.util.Set.of(), java.util.List.of(), null, java.util.List.of());
 
     private ElementExtractor extractor(Duration timeout) {
         when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
         when(chatModelFactory.create(AiProviderType.ANTHROPIC, null, "claude", "key")).thenReturn(chatModel);
         var prompt = new ByteArrayResource("Elements at {referenceTime} in: {text}; known: {knownTags}".getBytes());
         var properties = new AnalysisProperties(Duration.ofSeconds(5), 2, Duration.ofMinutes(10), 5, Duration.ofMinutes(1),
-                Duration.ofMinutes(60), timeout, prompt, prompt, prompt, false);
+                Duration.ofMinutes(60), timeout, prompt, prompt, prompt,
+                new ByteArrayResource("Projects: {projects} for: {text}".getBytes()), false);
         return new ElementExtractor(chatModelFactory, properties);
     }
 
@@ -175,7 +176,7 @@ class ElementExtractorTest {
         // given
         answer("[]");
         var withTags = new AnalysisRequestDto(request.inputId(), "Buy milk", request.type(), null, "claude", "key",
-                java.util.Set.of(), List.of("home", "work"), null);
+                java.util.Set.of(), List.of("home", "work"), null, List.of());
 
         // when
         extractor.extractTasks(withTags, NOW);
@@ -186,6 +187,45 @@ class ElementExtractorTest {
         org.mockito.Mockito.verify(chatModel, org.mockito.Mockito.times(2)).call(prompts.capture());
         assertThat(prompts.getAllValues().get(0).getContents()).contains("known: home, work");
         assertThat(prompts.getAllValues().get(1).getContents()).contains("known: (none yet)");
+    }
+
+    @Test
+    void thatTheDecisionOfTheAnswerShouldBeReturnedWithTheProjectsInThePrompt() {
+        // given
+        var id = UUID.randomUUID();
+        var withProjects = new AnalysisRequestDto(request.inputId(), "Pack boxes", request.type(), null, "claude", "key",
+                java.util.Set.of(), List.of(), null, List.of(
+                        new de.kirchrath.andy.platform.api.ProjectOptionDto(id, "Moving", "New flat"),
+                        new de.kirchrath.andy.platform.api.ProjectOptionDto(UUID.randomUUID(), "Taxes", null)));
+        answer("{\"projectId\": \"" + id + "\"}");
+
+        // when
+        var decision = extractor.decideProject(withProjects);
+
+        // then
+        assertThat(decision.projectId()).isEqualTo(id.toString());
+        assertThat(decision.proposal()).isNull();
+        var prompts = org.mockito.ArgumentCaptor.forClass(Prompt.class);
+        org.mockito.Mockito.verify(chatModel).call(prompts.capture());
+        assertThat(prompts.getValue().getContents()).contains(id + ": Moving - New flat", ": Taxes", "Pack boxes");
+    }
+
+    @Test
+    void thatAProposalOrNoProjectsShouldBeHandled() {
+        // given
+        answer("{\"proposal\": {\"name\": \"Moving\", \"description\": \"New flat\"}}");
+
+        // when
+        var decision = extractor.decideProject(request);
+
+        // then
+        assertThat(decision.projectId()).isNull();
+        assertThat(decision.proposal().name()).isEqualTo("Moving");
+        var prompts = org.mockito.ArgumentCaptor.forClass(Prompt.class);
+        org.mockito.Mockito.verify(chatModel).call(prompts.capture());
+        assertThat(prompts.getValue().getContents()).contains("Projects: (none yet)");
+        answer("null");
+        assertThat(extractor.decideProject(request)).isNull();
     }
 
     private void answer(String json) {

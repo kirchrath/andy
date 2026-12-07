@@ -9,10 +9,15 @@ import org.springframework.data.repository.PagingAndSortingRepository;
 
 import de.kirchrath.andy.project.data.entity.Project;
 import de.kirchrath.andy.project.data.entity.ProjectStatus;
+import java.util.Collection;
+import java.util.List;
+import org.springframework.data.domain.Sort;
 
 public interface ProjectRepository extends ListCrudRepository<Project, UUID>, PagingAndSortingRepository<Project, UUID> {
 
     Page<Project> findByStatus(ProjectStatus status, Pageable pageable);
+
+    List<Project> findByStatusIn(Collection<ProjectStatus> statuses, Sort sort);
 
     boolean existsByNameKeyAndStatusNot(String nameKey, ProjectStatus status);
 

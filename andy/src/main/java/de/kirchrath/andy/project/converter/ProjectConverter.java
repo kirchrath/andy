@@ -12,6 +12,7 @@ import de.kirchrath.andy.project.dto.ProjectCreateDto;
 import de.kirchrath.andy.project.dto.ProjectDto;
 import de.kirchrath.andy.project.dto.ProjectListItemDto;
 import de.kirchrath.andy.project.dto.ProjectUpdateDto;
+import de.kirchrath.andy.analysis.api.AnalysisProjectEventDto;
 
 @Component
 public class ProjectConverter {
@@ -25,6 +26,11 @@ public class ProjectConverter {
     /** An active project; name and description are stripped. */
     public Project fromCreate(ProjectCreateDto create) {
         return named(Project.builder().status(ProjectStatus.ACTIVE), create.name(), create.description());
+    }
+
+    /** A proposed project of the analysis; the id is the one the elements already carry. */
+    public Project fromProposal(AnalysisProjectEventDto event) {
+        return named(Project.builder().id(event.id()).status(ProjectStatus.PROPOSED), event.name(), event.description());
     }
 
     public Project applyUpdate(Project project, ProjectUpdateDto update) {

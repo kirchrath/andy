@@ -135,7 +135,7 @@ Aufgaben des Mandanten (Entscheidungen in [V1.md](../V1.md), „Aufgaben in `and
 - **Tabelle `task`** im Schema des Mandanten: Titel, Beschreibung, Fälligkeit, Priorität (`LOW`, `NORMAL`, `HIGH`,
   `CRITICAL`), Status (`OPEN`, `DONE`), Erledigt-Datum, `edited`, Herkunft (`source`: `MANUAL` bzw. Art der Quelle ab Schritt
   4; `source_id`; `origin_from`, `origin_subject` bei E-Mails), Audit mit Benutzer und `version`. Ohne Lebensbereich (den
-  ersetzt der Mandant), Projekt folgt in 3g (Tags: siehe unten).
+  ersetzt der Mandant), Projekt: siehe Modul `project` (Tags: siehe unten).
 - **Entstehen nur aus der Analyse** (Handler ab Schritt 3b); manuelles Anlegen gibt es in Version 1 nicht.
 - **REST** unter **`/t/{tenantId}/tasks`**: Liste (seitenweise, fällige zuerst, ohne Fälligkeit zuletzt; `?status=`),
   `/due?from=&to=` (fällig in `[from, to)`, eine Seite), Details, `PUT` mit `version` (`409` bei Konflikt; zählt als
@@ -156,7 +156,7 @@ Termine des Mandanten (Entscheidungen in [V1.md](../V1.md), „Termine in andy (
 - **Tabelle `appointment`**: Titel, Beginn, Ende (optional, nicht vor dem Beginn), `all_day`, Ort, Beschreibung, Status
   (`SCHEDULED`, `CANCELLED`), Absage-Datum, `edited`, Herkunft (`source`, `source_id`, `origin_from`, `origin_subject`), Audit mit
   Benutzer und `version`. `effective_end` (nur intern) ist der Zeitpunkt, zu dem der Termin vorbei ist (Ende, ohne Ende der Beginn,
-  ganztägig das Ende des letzten Tages); ganztägige Termine beginnen um 00:00 Ortszeit, `end` ist der letzte Tag. Tags wie bei Aufgaben (`appointment_tag`, `AppointmentTags`, `GET …/appointments/tags`, `?tag=` zusätzlich zu `period`; 3f2); Projekt folgt in 3g.
+  ganztägig das Ende des letzten Tages); ganztägige Termine beginnen um 00:00 Ortszeit, `end` ist der letzte Tag. Tags wie bei Aufgaben (`appointment_tag`, `AppointmentTags`, `GET …/appointments/tags`, `?tag=` zusätzlich zu `period`; 3f2); Projekt: siehe Modul `project`.
 - **Entstehen nur aus der Analyse:** der Handler `AnalysisAppointmentEventHandler` legt aus `AnalysisAppointmentEventDto`
   (`andy_analysis_appointment`, Retry `andy_appointment_analysis_retry`) einen geplanten Termin an; dieselbe ID zweimal legt nur
   einen an, ein Ende vor dem Beginn entfällt.
@@ -173,7 +173,7 @@ Notizen des Mandanten (Entscheidungen in [V1.md](../V1.md), „Notizen in andy (
 und wie `task` und `appointment` aufgebaut.
 
 - **Tabelle `note`**: Titel, Zusammenfassung, Status (`ACTIVE`, `ARCHIVED`), Archiv-Datum, `edited`, Herkunft (`source`,
-  `source_id`, `origin_from`, `origin_subject`), Audit mit Benutzer und `version`. Tags wie bei Aufgaben (`note_tag`, `NoteTags`, `GET …/notes/tags`, `?tag=`; 3f2), Projekt folgt in 3g.
+  `source_id`, `origin_from`, `origin_subject`), Audit mit Benutzer und `version`. Tags wie bei Aufgaben (`note_tag`, `NoteTags`, `GET …/notes/tags`, `?tag=`; 3f2), Projekt: siehe Modul `project`.
 - **Entstehen nur aus der Analyse:** `AnalysisNoteEventHandler` legt aus `AnalysisNoteEventDto` (`andy_analysis_note`, Retry
   `andy_note_analysis_retry`) eine aktive Notiz an; dieselbe ID zweimal legt nur eine an.
 - **REST** unter **`/t/{tenantId}/notes`**: Liste (seitenweise, neueste zuerst, `?status=`), Details, `PUT` mit `version`
@@ -213,7 +213,14 @@ keine Unterprojekte; der Lebensbereich entfällt (den ersetzt der Mandant).
   **unbearbeiteten** Elementen (bearbeitete behalten es; Veröffentlichung wie bei jeder Änderung).
 - **Aus der Analyse (3g3a):** Die Eingabe kann ein `projectId` tragen (`POST …/inputs`, nur ein aktives Projekt, sonst `400`; Spalte
   `input.project_id`); die Analyse gibt es als `projectId` in den `Analysis…EventDto`s an alle gefundenen Elemente weiter. Zuordnung und
-  Vorschläge durch die KI folgen in 3g3b.
+  Vorschläge durch die KI: siehe 3g3b.
+- **KI ordnet zu (3g3b):** Hat die Eingabe kein `projectId`, stellt die Analyse vor den Typen **eine** Frage an die KI (Prompt
+  `prompts/project.st`) mit den aktiven und vorgeschlagenen Projekten (`ProjectLookup.options()`); das Ergebnis gilt für alle Elemente der
+  Eingabe. Die KI wählt ein vorhandenes Projekt (eine unbekannte ID wird ignoriert), nennt einen Namen (ein vorhandener Name nimmt das
+  bestehende Projekt) oder schlägt ein neues vor: `AnalysisElementPublisher.publishProject` veröffentlicht `AnalysisProjectEventDto` auf
+  `andy_analysis_project` (feste ID je Eingabe, doppelte Analysen legen nichts doppelt an; Retry `andy_project_analysis_retry`), der
+  `AnalysisProjectEventHandler` legt es als `PROPOSED` an – ist der Name schon vergeben, als `REJECTED` (die Elemente verlieren es dann
+  durch das Abräumen). Ein von Hand gesetztes `projectId` hat Vorrang; scheitert die Entscheidung, scheitert die Analyse (mit Wiederholung).
 
 ## Modul `analysis`
 

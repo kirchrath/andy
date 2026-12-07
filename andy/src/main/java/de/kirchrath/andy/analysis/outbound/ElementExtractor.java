@@ -19,6 +19,10 @@ import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import de.kirchrath.andy.analysis.dto.ProjectDecisionDto;
 
 /** Asks the AI provider of the tenant, once per element type, for the elements in an input, but not for longer than the timeout. */
 @Component
@@ -65,21 +69,38 @@ public class ElementExtractor {
                 note -> note != null && hasText(note.title()) && hasText(note.summary()));
     }
 
+    /**
+     * Asks the AI for the project of the input among {@code request.projects()}.
+     *
+     * @return the decision; {@code null} if the AI answers nothing
+     * @throws IllegalStateException as {@link #extractTasks}
+     */
+    public ProjectDecisionDto decideProject(AnalysisRequestDto request) {
+        var projects = request.projects().isEmpty() ? "(none yet)" : request.projects().stream()
+                .map(project -> "- " + project.id() + ": " + project.name()
+                        + (project.description() == null ? "" : " - " + project.description()))
+                .collect(Collectors.joining("\n"));
+        return call(request, properties.projectPrompt(), Map.of("projects", projects, "text", request.text()),
+                spec -> spec.entity(ProjectDecisionDto.class));
+    }
+
     private <T> List<T> extract(AnalysisRequestDto request, OffsetDateTime referenceTime, Resource prompt,
             ParameterizedTypeReference<List<T>> resultType, Predicate<T> valid) {
+        var elements = call(request, prompt, Map.of("text", request.text(), "referenceTime", referenceTime.toString(),
+                "knownTags", request.knownTags().isEmpty() ? "(none yet)" : String.join(", ", request.knownTags())),
+                spec -> spec.entity(resultType));
+        return elements == null ? List.of() : elements.stream().filter(valid).toList();
+    }
+
+    private <T> T call(AnalysisRequestDto request, Resource prompt, Map<String, Object> parameters,
+            Function<ChatClient.CallResponseSpec, T> read) {
         var model = chatModelFactory.create(AiProviderType.valueOf(request.type().name()), request.baseUrl(),
                 request.model(), request.apiKey());
-        var answer = CompletableFuture.supplyAsync(() -> ChatClient.create(model).prompt()
-                .user(user -> user.text(prompt)
-                        .param("text", request.text())
-                        .param("referenceTime", referenceTime.toString())
-                        .param("knownTags", request.knownTags().isEmpty()
-                                ? "(none yet)" : String.join(", ", request.knownTags())))
-                .call()
-                .entity(resultType));
+        var answer = CompletableFuture.supplyAsync(() -> read.apply(ChatClient.create(model).prompt()
+                .user(user -> user.text(prompt).params(parameters))
+                .call()));
         try {
-            var elements = answer.get(properties.timeout().toMillis(), TimeUnit.MILLISECONDS);
-            return elements == null ? List.of() : elements.stream().filter(valid).toList();
+            return answer.get(properties.timeout().toMillis(), TimeUnit.MILLISECONDS);
         } catch (TimeoutException exception) {
             answer.cancel(true);
             throw new IllegalStateException("No answer within " + properties.timeout().toSeconds() + " seconds", exception);

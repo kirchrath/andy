@@ -1,11 +1,15 @@
 package de.kirchrath.andy.analysis.inbound;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import de.kirchrath.andy.analysis.dto.ProjectDecisionDto;
+import de.kirchrath.andy.analysis.dto.ProjectSuggestionDto;
+import de.kirchrath.andy.platform.api.ProjectOptionDto;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -41,7 +45,7 @@ class AnalysisJobHandlerTest {
 
     private final AnalysisRequestDto request =
             new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
-                    java.util.EnumSet.allOf(ElementTypeDto.class), java.util.List.of(), PROJECT);
+                    java.util.EnumSet.allOf(ElementTypeDto.class), java.util.List.of(), PROJECT, java.util.List.of());
 
     @Test
     void thatAJobWithoutRequestShouldResultIntoNothingDone() {
@@ -132,7 +136,7 @@ class AnalysisJobHandlerTest {
     void thatOnlyTheActiveTypesShouldBeAskedFor() {
         // given
         var only = new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
-                java.util.EnumSet.of(ElementTypeDto.NOTE), java.util.List.of(), null);
+                java.util.EnumSet.of(ElementTypeDto.NOTE), java.util.List.of(), null, java.util.List.of());
         var note = new ExtractedNoteDto("Trip", "Ideas", null);
         when(timeProvider.now()).thenReturn(NOW);
         when(applicationService.begin(id)).thenReturn(only);
@@ -146,5 +150,52 @@ class AnalysisJobHandlerTest {
         verify(extractor, never()).extractAppointments(any(), any());
         verify(publisher).publishNote(id, null, 0, note);
         verify(applicationService).complete(id);
+    }
+
+    @Test
+    void thatTheDecisionOfTheAiShouldChooseAnExistingProjectOrAnExistingNameOrProposeANewOne() {
+        // given
+        var moving = new ProjectOptionDto(UUID.randomUUID(), "Moving", null);
+        var proposed = UUID.randomUUID();
+        var note = new ExtractedNoteDto("Trip", "Ideas", null);
+        var request = new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
+                java.util.EnumSet.of(ElementTypeDto.NOTE), List.of(), null, List.of(moving));
+        when(timeProvider.now()).thenReturn(NOW);
+        when(applicationService.begin(id)).thenReturn(request);
+        when(extractor.extractNotes(request, NOW)).thenReturn(List.of(note));
+        when(publisher.publishProject(eq(id), any())).thenReturn(proposed);
+        var chosen = new ProjectDecisionDto(moving.id().toString(), null);
+        var sameName = new ProjectDecisionDto(null, new ProjectSuggestionDto(" MOVING ", null));
+        var invented = new ProjectDecisionDto(UUID.randomUUID().toString(), null);
+        var blank = new ProjectDecisionDto("no id", new ProjectSuggestionDto(" ", null));
+        var anew = new ProjectDecisionDto(null, new ProjectSuggestionDto("Taxes", "2026"));
+        when(extractor.decideProject(request)).thenReturn(chosen, sameName, invented, blank, null, anew);
+
+        // when
+        for (var run = 0; run < 6; run++) {
+            handler.handle(new AnalysisJobDto(id));
+        }
+
+        // then
+        var order = org.mockito.Mockito.inOrder(publisher);
+        order.verify(publisher, org.mockito.Mockito.times(2)).publishNote(id, moving.id(), 0, note);
+        order.verify(publisher, org.mockito.Mockito.times(3)).publishNote(id, null, 0, note);
+        order.verify(publisher).publishNote(id, proposed, 0, note);
+        verify(publisher).publishProject(id, anew.proposal());
+        verify(publisher, org.mockito.Mockito.times(1)).publishProject(any(), any());
+    }
+
+    @Test
+    void thatAProjectChosenByTheMemberShouldNotBeDecidedByTheAi() {
+        // given
+        when(timeProvider.now()).thenReturn(NOW);
+        when(applicationService.begin(id)).thenReturn(request);
+
+        // when
+        handler.handle(new AnalysisJobDto(id));
+
+        // then
+        verify(extractor, never()).decideProject(any());
+        verify(publisher, never()).publishProject(any(), any());
     }
 }

@@ -14,6 +14,8 @@ import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.platform.api.EventPublisher;
 import de.kirchrath.andy.platform.api.TagNames;
+import de.kirchrath.andy.analysis.api.AnalysisProjectEventDto;
+import de.kirchrath.andy.analysis.dto.ProjectSuggestionDto;
 
 /**
  * Publishes the elements found in an input. The id of an element derives from the input, its type and its position, so an
@@ -51,6 +53,15 @@ public class AnalysisElementPublisher {
         eventPublisher.publish(topics.analysisNote(), id,
                 new AnalysisNoteEventDto(id, inputId, note.title().strip(), note.summary().strip(),
                         TagNames.normalize(note.tags(), MAX_TAGS), projectId));
+    }
+
+    /** Proposes a new project for the input; the elements of the input carry the returned id. */
+    public UUID publishProject(UUID inputId, ProjectSuggestionDto project) {
+        var id = idOf(inputId, "project", 0);
+        eventPublisher.publish(topics.analysisProject(), id, new AnalysisProjectEventDto(id, inputId,
+                project.name().strip(), project.description() == null || project.description().isBlank()
+                        ? null : project.description().strip()));
+        return id;
     }
 
     private static UUID idOf(UUID inputId, String type, int position) {

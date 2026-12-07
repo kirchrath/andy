@@ -282,6 +282,42 @@ class InputAnalysisIntegrationTest {
                 .param(UUID.randomUUID()).param(type).update());
     }
 
+    @Test
+    void thatBeginningShouldResultIntoTheActiveAndProposedProjectsOnlyForAnInputWithoutProject() {
+        // given
+        setting("sk-secret");
+        var active = project("Moving", "ACTIVE");
+        var proposed = project("Taxes", "PROPOSED");
+        project("Old", "ARCHIVED");
+        project("No", "REJECTED");
+        var queued = insert("QUEUED", 0, "now()", "now()");
+        var withProject = insert("QUEUED", 0, "now()", "now()");
+        context.callInTenant(tenantId, () -> jdbcClient.sql("UPDATE input SET project_id = ? WHERE id = ?")
+                .param(active).param(withProject).update());
+
+        // when
+        var request = inTenant(() -> service.begin(queued));
+        var chosen = inTenant(() -> service.begin(withProject));
+
+        // then
+        assertThat(request.projectId()).isNull();
+        assertThat(request.projects()).extracting(p -> p.id(), p -> p.name())
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(active, "Moving"),
+                        org.assertj.core.groups.Tuple.tuple(proposed, "Taxes"));
+        assertThat(chosen.projectId()).isEqualTo(active);
+        assertThat(chosen.projects()).isEmpty();
+    }
+
+    private UUID project(String name, String status) {
+        var id = UUID.randomUUID();
+        context.callInTenant(tenantId, () -> jdbcClient.sql("""
+                INSERT INTO project (id, name, name_key, status, created_date, last_modified_date, created_by,
+                    last_modified_by, version)
+                VALUES (?, ?, ?, ?, now(), now(), 'system', 'system', 0)""")
+                .param(id).param(name).param(name.toLowerCase()).param(status).update());
+        return id;
+    }
+
     private UUID insert(String status, int attempts, String nextAttemptAt, String queuedAt) {
         var id = UUID.randomUUID();
         context.callInTenant(tenantId, () -> jdbcClient.sql("""
