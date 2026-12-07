@@ -9,7 +9,8 @@ ablöst. **Im Aufbau** (Schritt 1, TASK-24); Version 0 läuft unverändert weite
   (`de.kirchrath.andy.<modul>`) mit einem Unterpaket **`api`** für das, was andere Module nutzen dürfen.
 - Unter jedem Modul gelten die Schichten aus [docs/java-conventions.md](../docs/java-conventions.md) (`config`, `inbound`,
   `data`, `dto`, `services`, `outbound` …); der `ArchitectureTest` prüft sie für alle Module, Events im `api`-Paket zählen dabei
-  als DTOs. `platform.api` ist ausgenommen: dort liegen gemeinsame Bausteine, keine DTOs.
+  als DTOs. `platform.api` enthält gemeinsame Bausteine und die DTOs, die alle Element-Module teilen (`AuditDto`,
+  `ElementOriginDto`; ein Schema in `openapi.yaml` statt gleichnamiger Klassen je Modul).
 - **Modulgrenzen** prüft der `ArchitectureTest` (`ModuleRules`): ein Modul greift auf andere Module nur über deren `api`-Paket
   zu, und die Module hängen nicht im Kreis voneinander ab. `ModuleRulesTest` zeigt an Beispielklassen (`fixture`), dass die
   Regeln Verstöße finden.
@@ -21,7 +22,8 @@ Aus `andy-platform` kopiert (ohne Secrets; `andy-platform` bleibt für Version 0
 
 - `platform.api`: was alle Module nutzen: `EventPublisher`, `@EventHandler`, `TimeProvider`, `UuidProvider`,
   `EntityWithId` sowie `TenantContext`, `TenantRole`, `TenantMemberships`, `ActiveTenants`, `NoTenantContextException`,
-  `CurrentUser` (Benutzer der Anfrage bzw. des Events) und `@ServerEdition` (Bean nur in der Server-Ausgabe).
+  `CurrentUser` (Benutzer der Anfrage bzw. des Events), `@ServerEdition` (Bean nur in der Server-Ausgabe) sowie `AuditDto`
+  und `ElementOriginDto` der Element-Module.
 - `platform.config`: Modus (`andy.mode`, `server` oder `local`), `JdbcConfig` (Auditing mit dem `TimeProvider` und `CurrentUser`) und
   `EntityIdCallback` (ID vor dem ersten Speichern).
 - `platform.events`: Ereignisbus der Server-Ausgabe (Kafka), `platform.events.local`: Ereignisbus im Prozess.
@@ -106,6 +108,23 @@ Register der Mandanten und ihre Schemas.
   `404`) antwortet `202` und meldet `DELETION_REQUESTED` an `andy-admin`; der Header `andy-user` nennt den Owner. Nur
   `OWNER`, sonst `403`. `andy` ändert dabei nichts: gesperrt wird erst, wenn `andy-admin` den Antrag angenommen hat
   (`andy_admin_tenant` mit `DELETION_REQUESTED`); gelöscht nach der Frist von `andy-admin` (`DELETING`).
+
+## Modul `task`
+
+Aufgaben des Mandanten (Entscheidungen in [V1.md](../V1.md), „Aufgaben in `andy` (Schritt 3a)“), nach dem Vorbild von
+`andy-task`.
+
+- **Tabelle `task`** im Schema des Mandanten: Titel, Beschreibung, Fälligkeit, Priorität (`LOW`, `NORMAL`, `HIGH`,
+  `CRITICAL`), Status (`OPEN`, `DONE`), Erledigt-Datum, `edited`, Herkunft (`source`: `MANUAL` bzw. Art der Quelle ab Schritt
+  4; `source_id`; `origin_from`, `origin_subject` bei E-Mails), Audit mit Benutzer und `version`. Ohne Lebensbereich (den
+  ersetzt der Mandant), Tags und Projekt folgen in 3f und 3g.
+- **Entstehen nur aus der Analyse** (Handler ab Schritt 3b); manuelles Anlegen gibt es in Version 1 nicht.
+- **REST** unter **`/t/{tenantId}/tasks`**: Liste (seitenweise, fällige zuerst, ohne Fälligkeit zuletzt; `?status=`),
+  `/due?from=&to=` (fällig in `[from, to)`, eine Seite), Details, `PUT` mit `version` (`409` bei Konflikt; zählt als
+  Bearbeitung), `POST …/complete` und `…/reopen` (wiederholt ohne Änderung).
+- **Nach jeder Änderung** (nach dem Commit): `TaskEventDto(id, audit, data)` auf **`andy_task_task`**
+  (`app.kafka.topics.task`, Key = ID; Event-Records im Paket `task.api`) und das Signal `TaskChangedDto(id)` an
+  `/topic/tenants/{tenantId}/tasks` (`app.websocket.paths.tasks`).
 
 ## Modul `member`
 

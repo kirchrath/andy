@@ -77,6 +77,9 @@ app:
     client-secret:
   websocket:
     endpoint: /ws
+    # Paths below /topic/tenants/{tenantId}/ for the signals of the modules
+    paths:
+      tasks: tasks
   cors:
     allowed-origins:
   tenant:
@@ -87,6 +90,7 @@ app:
     topics:
       dlt: andy_andy_dlt
       tenant-status: andy_tenant_status
+      task: andy_task_task
       admin-tenant: andy_admin_tenant
       admin-tenant-retry: andy_andy_tenant_retry
     # Java types of the events of the consumed topics, set per handler.

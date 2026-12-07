@@ -6,6 +6,99 @@ info:
   version: 0.0.1-SNAPSHOT
 components:
   schemas:
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        lastModifiedBy:
+          type: string
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdBy
+      - createdDate
+      - lastModifiedBy
+      - lastModifiedDate
+      - version
+    ElementOriginDto:
+      type: object
+      properties:
+        from:
+          type: string
+        subject:
+          type: string
+    TaskDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        dueDate:
+          type: string
+          format: date-time
+        priority:
+          $ref: "#/components/schemas/TaskPriorityDto"
+        status:
+          $ref: "#/components/schemas/TaskStatusDto"
+        completedDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/TaskSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        edited:
+          type: boolean
+      required:
+      - edited
+      - priority
+      - source
+      - status
+      - title
+    TaskEventDto:
+      type: object
+      description: Published on topic andy_task_task. The key of each message is the
+        id of the task.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/TaskDataDto"
+      required:
+      - audit
+      - data
+      - id
+    TaskPriorityDto:
+      type: string
+      enum:
+      - LOW
+      - NORMAL
+      - HIGH
+      - CRITICAL
+    TaskSourceDto:
+      type: string
+      enum:
+      - MANUAL
+    TaskStatusDto:
+      type: string
+      enum:
+      - OPEN
+      - DONE
     TenantStatusDto:
       type: string
       enum:

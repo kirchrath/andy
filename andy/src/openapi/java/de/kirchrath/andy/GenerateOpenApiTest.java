@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,8 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
+import de.kirchrath.andy.task.api.TaskEventDto;
+import de.kirchrath.andy.task.config.TaskTopicProperties;
 import de.kirchrath.andy.tenant.api.TenantStatusEventDto;
 import de.kirchrath.andy.tenant.config.TenantTopicProperties;
 import io.swagger.v3.core.converter.ModelConverters;
@@ -38,7 +41,10 @@ class GenerateOpenApiTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private TenantTopicProperties topicProperties;
+    private TenantTopicProperties tenantTopics;
+
+    @Autowired
+    private TaskTopicProperties taskTopics;
 
     @Value("${spring.application.version}")
     private String version;
@@ -64,8 +70,11 @@ class GenerateOpenApiTest {
     void thatGeneratingTheKafkaApiDocsShouldResultIntoAKafkaApiFileAndItsCopies() throws Exception {
         // given
         var kafkaApiFile = Path.of("kafka-api.yaml");
-        var description = "Published on topic " + topicProperties.tenantStatus()
-                + ". The key of each message is the id of the tenant.";
+        var events = Map.<Class<?>, String>of(
+                TenantStatusEventDto.class, "Published on topic " + tenantTopics.tenantStatus()
+                        + ". The key of each message is the id of the tenant.",
+                TaskEventDto.class, "Published on topic " + taskTopics.task()
+                        + ". The key of each message is the id of the task.");
         var kafkaApi = new OpenAPI(SpecVersion.V31)
                 .openapi("3.1.0")
                 .info(new Info()
@@ -76,9 +85,10 @@ class GenerateOpenApiTest {
                 .components(new Components());
 
         // when
-        ModelConverters.getInstance(true).readAll(TenantStatusEventDto.class)
-                .forEach(kafkaApi.getComponents()::addSchemas);
-        kafkaApi.getComponents().getSchemas().get(TenantStatusEventDto.class.getSimpleName()).description(description);
+        events.forEach((event, description) -> {
+            ModelConverters.getInstance(true).readAll(event).forEach(kafkaApi.getComponents()::addSchemas);
+            kafkaApi.getComponents().getSchemas().get(event.getSimpleName()).description(description);
+        });
         var content = Yaml31.pretty(kafkaApi);
         Files.writeString(kafkaApiFile, content);
         for (var copy : KAFKA_API_COPIES) {
@@ -87,7 +97,8 @@ class GenerateOpenApiTest {
         }
 
         // then
-        assertThat(kafkaApiFile).content().contains("TenantStatusEventDto", "TenantStatusDto", "Published on topic " + topicProperties.tenantStatus());
+        assertThat(kafkaApiFile).content().contains("TenantStatusEventDto", "TenantStatusDto", "TaskEventDto", "AuditDto",
+                "Published on topic " + tenantTopics.tenantStatus(), "Published on topic " + taskTopics.task());
         KAFKA_API_COPIES.forEach(copy -> assertThat(copy).hasContent(content));
     }
 }

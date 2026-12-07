@@ -1,0 +1,46 @@
+package de.kirchrath.andy.task.services;
+
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import de.kirchrath.andy.task.api.TaskStatusDto;
+import de.kirchrath.andy.task.dto.TaskDto;
+import de.kirchrath.andy.task.dto.TaskListDto;
+import de.kirchrath.andy.task.dto.TaskUpdateDto;
+
+@Service
+public class TaskApplicationService {
+
+    private final TaskDomainService taskDomainService;
+
+    public TaskApplicationService(TaskDomainService taskDomainService) {
+        this.taskDomainService = taskDomainService;
+    }
+
+    public TaskListDto listTasks(TaskStatusDto status, Pageable pageable) {
+        return taskDomainService.listTasks(status, pageable);
+    }
+
+    public TaskListDto listTasksDueInRange(OffsetDateTime from, OffsetDateTime to) {
+        return taskDomainService.listTasksDueInRange(from, to);
+    }
+
+    public TaskDto getTask(UUID id) {
+        return taskDomainService.getTask(id);
+    }
+
+    public TaskDto updateTask(UUID id, TaskUpdateDto update) {
+        return taskDomainService.updateTask(id, update);
+    }
+
+    public TaskDto completeTask(UUID id) {
+        return taskDomainService.completeTask(id);
+    }
+
+    public TaskDto reopenTask(UUID id) {
+        return taskDomainService.reopenTask(id);
+    }
+}
