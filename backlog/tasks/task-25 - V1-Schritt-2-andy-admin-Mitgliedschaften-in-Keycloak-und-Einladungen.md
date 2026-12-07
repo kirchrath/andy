@@ -1,10 +1,10 @@
 ---
 id: TASK-25
-title: 'V1 Schritt 2: andy-admin und Keycloak Organizations'
+title: 'V1 Schritt 2: andy-admin, Mitgliedschaften in Keycloak und Einladungen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T08:44:20Z'
+updated_date: '2026-12-07T08:47:14Z'
 labels:
   - v1
 dependencies:
