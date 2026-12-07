@@ -15,6 +15,11 @@ Läuft nur in der Server-Ausgabe; die lokale Ausgabe legt Mandanten in `andy` se
   `TenantEventPublisher` nach dem Commit `TenantEventDto(id, audit, data)` mit Name, Größengrenze und Status auf
   `andy_admin_tenant` (Key = ID); die Notiz und die E-Mail des Owners bleiben in `andy-admin`. Beschrieben in
   [kafka-api.yaml](kafka-api.yaml), Kopie nach `andy/src/main/resources/kafka-api/andy-admin.yaml` (`GenerateOpenApiTest`).
+- **Mitgliedschaften in Keycloak:** `TenantMemberships` pflegt das Benutzerattribut `andy_tenants` (`[{id, role}]`) im
+  Realm `andy` über die Admin-API (`keycloak-admin-client`, Service-Account-Client `andy-admin`). Nach `READY` wird das
+  Konto zur E-Mail des ersten Owners gesucht oder angelegt (neues Konto: Keycloak schickt die Mail zum Passwortsetzen) und
+  bekommt `{id, OWNER}`; schlägt das fehl, wird der Mandant `FAILED`. Nach `DELETED` verschwindet der Mandant aus dem
+  Attribut aller Konten; schlägt das fehl, wird die Rückmeldung wiederholt.
 - **Rückmeldung von `andy`:** `TenantStatusEventHandler` liest `andy_tenant_status` (`app.kafka.topics.tenant-status`);
   die DTOs entstehen beim Build aus der Kopie `src/main/resources/kafka-api/andy.yaml` (Package `dto.andy`). Fehler gehen
   nach `app.kafka.retry` (Standard 10 × 10 s) über `andy_admin_tenant_status_retry` in `andy_admin_dlt` (`KafkaConfig`).
@@ -42,6 +47,7 @@ Realm-Rolle `operator`.
 | Realm | `andy-admin` (lokal `http://localhost:7080/auth/realms/andy-admin`) |
 | Größengrenze je Datei | `app.tenant.default-max-file-size-bytes`, Standard 10485760 (10 MiB) |
 | Löschfrist | `app.tenant.deletion-delay`, Standard `30d` |
+| Keycloak der Mandanten | `app.keycloak.server-url` (lokal `http://localhost:7080/auth`, im Stack `http://keycloak:8080/auth`), `realm` (`andy`), `client-id` (`andy-admin`), `client-secret` (Secret des Clients, kommt mit dem Stack, Teilschritt f) |
 | CORS | `app.cors.allowed-origins` (kommt mit dem Frontend `admin-frontend/`, Teilschritt e) |
 | Issuer in Produktion | kommt mit der Adresse des Betreibers im Stack (Teilschritt f); bis dahin nur `jwk-set-uri` |
 

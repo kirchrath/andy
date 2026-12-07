@@ -59,6 +59,12 @@ server:
   forward-headers-strategy: framework
 
 app:
+  keycloak:
+    # The realm of the tenants (andy), not the one of the operator; andy-admin uses its service account client.
+    server-url:
+    realm: andy
+    client-id: andy-admin
+    client-secret:
   tenant:
     # 10 MiB, the largest upload of a member of a new tenant, unless the operator gives another
     default-max-file-size-bytes: 10485760

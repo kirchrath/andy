@@ -66,9 +66,15 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
 - Der **Keycloak-Realm** für Andy heißt **`andy`** (Issuer lokal `http://localhost:7080/auth/realms/andy`,
   im Stack `https://andy.internal/auth/realms/andy`). Er wird aus **`swarm/keycloak/andy-realm.json`** per
   `--import-realm` angelegt – **nur wenn er noch nicht existiert**; spätere Änderungen an der Datei zusätzlich in der
-  Admin-Konsole nachziehen. Der Import enthält **keine Benutzer und keine Secrets**.
+  Admin-Konsole nachziehen. Der Import enthält **keine Secrets** und als einzigen Benutzer das Service-Konto von
+  `andy-admin` (Keycloak erzeugt das Client-Secret beim Import).
   - Client **`andy-frontend`**: öffentlich, nur Authorization Code mit **PKCE (S256)**, Weiterleitungen nur an
     `https://andy.internal/*` und `http://localhost:5173/*`.
+  - Client **`andy-admin`** (Version 1): vertraulich, nur Service-Account mit `view-users` und `manage-users` von
+    `realm-management`, Client-Scope `kc-admin-api` (Audience der Admin-API); pflegt `andy_tenants` (siehe
+    [andy-admin/AGENTS.md](../andy-admin/AGENTS.md)).
+  - Benutzerattribut **`andy_tenants`** (Version 1, JSON `[{id, role}]`) im Benutzerprofil, nur für Administratoren
+    sichtbar und änderbar; der Mapper `andy_tenants` am Client `andy-frontend` schreibt es als JSON-Claim ins Access-Token.
   - Realm: Anmeldeseite Deutsch (Standard) und Englisch, „Angemeldet bleiben“, keine Registrierung.
 - **Schema-Namen** in der Andy-Datenbank: Service-Name mit `_` statt `-` (z. B. `andy_core`).
 - Traefik entfernt das Pfad-Präfix vor der Weiterleitung; Backends kennen ihr Präfix nicht und haben

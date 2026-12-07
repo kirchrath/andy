@@ -30,8 +30,22 @@ Datenmodell und Besonderheiten von `andy-admin`. Zweck, Konfiguration und API: [
 | `delete-now`, später auch Ablauf der Frist (Teilschritt h) | `DELETION_REQUESTED` | `DELETING` |
 | Rückmeldung `DELETED` von `andy` | `DELETING` | `DELETED` (bleibt als Protokoll) |
 
+Bei `READY` macht `andy-admin` zuerst die E-Mail `ownerEmail` zum Owner in Keycloak (`TenantMemberships`); gelingt das
+nicht, wird der Mandant `FAILED` statt `ACTIVE` (`retry` versucht es erneut). Bei `DELETED` entfernt es den Mandanten aus
+`andy_tenants` aller Konten; ein Fehler wiederholt die Rückmeldung (Retry-Topic, dann `andy_admin_dlt`).
+
 Eine Rückmeldung von `andy`, die nicht zum Zustand passt (z. B. eine wiederholte), wird nur protokolliert; ebenso eine zu
 einem unbekannten Mandanten. `FAILED` wirkt auch aus `ACTIVE` (ein Schema ließ sich beim Start oder Entsperren nicht migrieren).
 
 Jede andere Aktion im jeweiligen Zustand ergibt `409` (`TenantTransitionException`). Bearbeiten (`PUT`) geht in allen
 Zuständen außer `DELETING` und `DELETED`. Zugriff nur mit der Realm-Rolle **`operator`** (`realm_access.roles`), sonst `403`.
+
+## Keycloak
+
+- Admin-API nur über den Service-Account-Client `andy-admin` im Realm `andy` (`view-users`, `manage-users`). Das Token
+  braucht den eingebauten Client-Scope **`kc-admin-api`** (Audience `<server-url>/admin/realms/andy`), sonst antwortet die
+  Admin-API `401` („Expected audience not available“). Die Audience entsteht aus der URL der Token-Anfrage: Token und
+  Admin-API daher immer über dieselbe `app.keycloak.server-url`.
+- Die Tests (`TestKeycloak`) importieren **`swarm/keycloak/andy-realm.json`** beim Start (`testResources` in der
+  `pom.xml`) und nutzen GreenMail als SMTP des Realms. Den Realm nicht per REST anlegen: dann entsteht ein zweites
+  Service-Konto ohne Rollen.

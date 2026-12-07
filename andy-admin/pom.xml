@@ -21,10 +21,24 @@
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <archunit.version>1.5.1</archunit.version>
         <openapi-generator-maven-plugin.version>7.27.0</openapi-generator-maven-plugin.version>
+        <keycloak-admin-client.version>26.0.13</keycloak-admin-client.version>
+        <testcontainers-keycloak.version>4.4.1</testcontainers-keycloak.version>
+        <commons-io.version>2.20.0</commons-io.version>
         <springdoc.version>3.2.1</springdoc.version>
         <build-helper-maven-plugin.version>3.8.0</build-helper-maven-plugin.version>
         <mapstruct.version>1.6.3</mapstruct.version>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- keycloak-admin-client brings 2.11.0, Testcontainers (commons-compress 1.28.0) needs 2.20.0. -->
+            <dependency>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>${commons-io.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -74,6 +88,11 @@
             <version>${mapstruct.version}</version>
         </dependency>
         <dependency>
+            <groupId>org.keycloak</groupId>
+            <artifactId>keycloak-admin-client</artifactId>
+            <version>${keycloak-admin-client.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
@@ -120,6 +139,12 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>com.github.dasniko</groupId>
+            <artifactId>testcontainers-keycloak</artifactId>
+            <version>${testcontainers-keycloak.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>org.awaitility</groupId>
             <artifactId>awaitility</artifactId>
             <scope>test</scope>
@@ -133,6 +158,18 @@
     </dependencies>
 
     <build>
+        <testResources>
+            <testResource>
+                <directory>src/test/resources</directory>
+            </testResource>
+            <!-- The tests import the realm of the stack, so that they check its mapper, user profile and client. -->
+            <testResource>
+                <directory>../swarm/keycloak</directory>
+                <includes>
+                    <include>andy-realm.json</include>
+                </includes>
+            </testResource>
+        </testResources>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

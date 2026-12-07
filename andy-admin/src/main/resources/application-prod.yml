@@ -13,3 +13,7 @@ spring:
       resourceserver:
         jwt:
           jwk-set-uri: http://keycloak:8080/auth/realms/andy-admin/protocol/openid-connect/certs
+
+app:
+  keycloak:
+    server-url: http://keycloak:8080/auth

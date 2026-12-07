@@ -23,6 +23,19 @@ public class TestcontainersConfig {
         return new KafkaContainer(DockerImageName.parse("apache/kafka:4.4.0"));
     }
 
+    @Bean(destroyMethod = "stop")
+    TestKeycloak testKeycloak() {
+        return new TestKeycloak().start();
+    }
+
+    @Bean
+    DynamicPropertyRegistrar keycloakProperties(TestKeycloak testKeycloak) {
+        return registry -> {
+            registry.add("app.keycloak.server-url", testKeycloak::serverUrl);
+            registry.add("app.keycloak.client-secret", testKeycloak::serviceClientSecret);
+        };
+    }
+
     @Bean
     DynamicPropertyRegistrar plainKafkaProperties() {
         return registry -> {

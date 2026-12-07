@@ -25,6 +25,7 @@ import de.kirchrath.andy.admin.dto.andy.TenantStatusEventDto;
 import de.kirchrath.andy.admin.exception.TenantNotFoundException;
 import de.kirchrath.andy.admin.exception.TenantTransitionException;
 import de.kirchrath.andy.admin.exception.TenantVersionConflictException;
+import de.kirchrath.andy.admin.outbound.TenantMemberships;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -47,18 +48,21 @@ public class TenantDomainService {
     private final TenantProperties tenantProperties;
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
+    private final TenantMemberships tenantMemberships;
 
     public TenantDomainService(
             TenantRepository tenantRepository,
             TenantConverter tenantConverter,
             TenantProperties tenantProperties,
             TimeProvider timeProvider,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            TenantMemberships tenantMemberships) {
         this.tenantRepository = tenantRepository;
         this.tenantConverter = tenantConverter;
         this.tenantProperties = tenantProperties;
         this.timeProvider = timeProvider;
         this.eventPublisher = eventPublisher;
+        this.tenantMemberships = tenantMemberships;
     }
 
     @Transactional(readOnly = true)
@@ -136,8 +140,31 @@ public class TenantDomainService {
             log.info("Status {} of tenant {} is ignored in status {}", event.getStatus(), event.getId(), current);
             return;
         }
+        next = afterReport(tenant.get(), next);
         log.info("Tenant {} is {} now", event.getId(), next);
         saveAndPublish(tenant.get().withStatus(next));
+    }
+
+    /**
+     * A ready tenant gets its first owner in Keycloak; if that fails, the tenant failed and the operator may retry. A
+     * deleted tenant is removed from all accounts; if that fails, the report is retried.
+     */
+    private TenantStatus afterReport(Tenant tenant, TenantStatus next) {
+        if (next == TenantStatus.DELETED) {
+            tenantMemberships.removeTenant(tenant.id());
+            return next;
+        }
+        if (next != TenantStatus.ACTIVE) {
+            return next;
+        }
+        try {
+            tenantMemberships.addOwner(tenant.id(), tenant.ownerEmail());
+            return next;
+        } catch (RuntimeException e) {
+            log.error("Owner {} of tenant {} could not be set in Keycloak; the tenant failed", tenant.ownerEmail(),
+                    tenant.id(), e);
+            return TenantStatus.FAILED;
+        }
     }
 
     private TenantDto transition(UUID id, String action, Set<TenantStatus> allowed, UnaryOperator<Tenant> change) {
