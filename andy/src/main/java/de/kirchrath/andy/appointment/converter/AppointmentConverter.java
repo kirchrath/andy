@@ -29,6 +29,7 @@ public class AppointmentConverter {
                 .id(event.id())
                 .source(AppointmentSource.MANUAL)
                 .sourceId(event.inputId())
+                .projectId(event.projectId())
                 .title(event.title())
                 .location(event.location())
                 .description(event.description())

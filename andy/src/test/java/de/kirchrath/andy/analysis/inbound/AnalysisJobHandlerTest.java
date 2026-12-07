@@ -37,9 +37,11 @@ class AnalysisJobHandlerTest {
             new AnalysisJobHandler(applicationService, extractor, publisher, timeProvider);
 
     private final UUID id = UUID.randomUUID();
+    private static final java.util.UUID PROJECT = java.util.UUID.randomUUID();
+
     private final AnalysisRequestDto request =
             new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
-                    java.util.EnumSet.allOf(ElementTypeDto.class), java.util.List.of());
+                    java.util.EnumSet.allOf(ElementTypeDto.class), java.util.List.of(), PROJECT);
 
     @Test
     void thatAJobWithoutRequestShouldResultIntoNothingDone() {
@@ -71,10 +73,10 @@ class AnalysisJobHandlerTest {
         handler.handle(new AnalysisJobDto(id));
 
         // then
-        verify(publisher).publishTask(id, 0, first);
-        verify(publisher).publishTask(id, 1, second);
-        verify(publisher).publishAppointment(id, 0, appointment);
-        verify(publisher).publishNote(id, 0, note);
+        verify(publisher).publishTask(id, PROJECT, 0, first);
+        verify(publisher).publishTask(id, PROJECT, 1, second);
+        verify(publisher).publishAppointment(id, PROJECT, 0, appointment);
+        verify(publisher).publishNote(id, PROJECT, 0, note);
         verify(applicationService).complete(id);
     }
 
@@ -106,7 +108,7 @@ class AnalysisJobHandlerTest {
         handler.handle(new AnalysisJobDto(id));
 
         // then
-        verify(publisher).publishTask(id, 0, task);
+        verify(publisher).publishTask(id, PROJECT, 0, task);
         verify(applicationService).fail(id, "Broken");
         verify(applicationService, never()).complete(id);
     }
@@ -130,7 +132,7 @@ class AnalysisJobHandlerTest {
     void thatOnlyTheActiveTypesShouldBeAskedFor() {
         // given
         var only = new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
-                java.util.EnumSet.of(ElementTypeDto.NOTE), java.util.List.of());
+                java.util.EnumSet.of(ElementTypeDto.NOTE), java.util.List.of(), null);
         var note = new ExtractedNoteDto("Trip", "Ideas", null);
         when(timeProvider.now()).thenReturn(NOW);
         when(applicationService.begin(id)).thenReturn(only);
@@ -142,7 +144,7 @@ class AnalysisJobHandlerTest {
         // then
         verify(extractor, never()).extractTasks(any(), any());
         verify(extractor, never()).extractAppointments(any(), any());
-        verify(publisher).publishNote(id, 0, note);
+        verify(publisher).publishNote(id, null, 0, note);
         verify(applicationService).complete(id);
     }
 }

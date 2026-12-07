@@ -27,6 +27,7 @@ public record Input(
         OffsetDateTime queuedAt,
         OffsetDateTime nextAttemptAt,
         String failure,
+        UUID projectId,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,
         @CreatedBy String createdBy,

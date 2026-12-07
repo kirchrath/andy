@@ -1,5 +1,6 @@
 package de.kirchrath.andy.analysis;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.clearInvocations;
@@ -54,6 +55,9 @@ class InputIntegrationTest {
     @Autowired
     private JdbcClient jdbcClient;
 
+    @Autowired
+    private de.kirchrath.andy.project.data.repository.ProjectRepository projectRepository;
+
     @MockitoBean
     private EventPublisher eventPublisher;
 
@@ -89,6 +93,32 @@ class InputIntegrationTest {
                 .andExpect(jsonPath("$.items[0].text").value("Buy milk tomorrow"))
                 .andExpect(jsonPath("$.items[0].status").value("RECEIVED"))
                 .andExpect(jsonPath("$.items[0].createdBy").value(userId.toString()));
+    }
+
+    @Test
+    void thatAnInputWithAnActiveProjectShouldKeepItAndAnUnavailableOneShouldResultIntoBadRequest() throws Exception {
+        // given
+        var active = project(de.kirchrath.andy.project.data.entity.ProjectStatus.ACTIVE, "Moving");
+        var proposed = project(de.kirchrath.andy.project.data.entity.ProjectStatus.PROPOSED, "Idea");
+
+        // when / then
+        mockMvc.perform(as(post(PATH, tenantId).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\": \"Pack boxes\", \"projectId\": \"" + active + "\"}")))
+                .andExpect(status().isAccepted());
+        for (var unavailable : List.of(proposed, UUID.randomUUID())) {
+            mockMvc.perform(as(post(PATH, tenantId).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"text\": \"Pack boxes\", \"projectId\": \"" + unavailable + "\"}")))
+                    .andExpect(status().isBadRequest());
+        }
+        var stored = context.callInTenant(tenantId, () -> jdbcClient.sql("SELECT project_id FROM input")
+                .query(UUID.class).list());
+        assertThat(stored).containsExactly(active);
+    }
+
+    private UUID project(de.kirchrath.andy.project.data.entity.ProjectStatus status, String name) {
+        return context.callInTenant(tenantId, () -> projectRepository.save(
+                de.kirchrath.andy.project.data.entity.Project.builder()
+                        .name(name).nameKey(name.toLowerCase()).status(status).build()).id());
     }
 
     @Test

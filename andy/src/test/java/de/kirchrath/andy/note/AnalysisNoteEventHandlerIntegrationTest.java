@@ -66,9 +66,10 @@ class AnalysisNoteEventHandlerIntegrationTest {
         // given
         var id = UUID.randomUUID();
         var inputId = UUID.randomUUID();
+        var project = UUID.randomUUID();
         var json = """
                 {"id": "%s", "inputId": "%s", "title": "Trip", "summary": "Ideas for the trip",
-                 "tags": ["Travel", "#travel", "Ideas"]}""".formatted(id, inputId);
+                 "tags": ["Travel", "#travel", "Ideas"], "projectId": "%s"}""".formatted(id, inputId, project);
         var other = """
                 {"id": "%s", "inputId": "%s", "title": "Other", "summary": "Text"}""".formatted(UUID.randomUUID(), inputId);
 
@@ -83,6 +84,7 @@ class AnalysisNoteEventHandlerIntegrationTest {
         assertThat(note).extracting(Note::source, Note::sourceId, Note::title, Note::summary, Note::status, Note::edited)
                 .containsExactly(NoteSource.MANUAL, inputId, "Trip", "Ideas for the trip", NoteStatus.ACTIVE, false);
         assertThat(context.callInTenant(tenantId, () -> tagsOf(note))).containsExactly("ideas", "travel");
+        assertThat(note.projectId()).isEqualTo(project);
         assertThat(count()).isEqualTo(2);
     }
 

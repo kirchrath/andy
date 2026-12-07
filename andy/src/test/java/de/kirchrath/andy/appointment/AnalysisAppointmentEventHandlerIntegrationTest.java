@@ -66,11 +66,12 @@ class AnalysisAppointmentEventHandlerIntegrationTest {
         // given
         var id = UUID.randomUUID();
         var inputId = UUID.randomUUID();
+        var project = UUID.randomUUID();
         var json = """
                 {"id": "%s", "inputId": "%s", "title": "Dentist", "start": "2026-12-08T10:00:00Z",
                  "end": "2026-12-08T11:00:00Z", "allDay": false, "location": "Main street", "description": "Checkup",
-                 "tags": ["Health", "#health", "Care"]}"""
-                .formatted(id, inputId);
+                 "tags": ["Health", "#health", "Care"], "projectId": "%s"}"""
+                .formatted(id, inputId, project);
         var allDay = """
                 {"id": "%s", "inputId": "%s", "title": "Holiday", "start": "2026-12-09T00:00:00Z",
                  "end": "2026-12-08T00:00:00Z", "allDay": true}""".formatted(UUID.randomUUID(), inputId);
@@ -95,6 +96,7 @@ class AnalysisAppointmentEventHandlerIntegrationTest {
                 .filter(found -> found.title().equals("Holiday")).findFirst().orElseThrow();
         assertThat(holiday.end()).isNull();
         assertThat(holiday.effectiveEnd()).isEqualTo("2026-12-10T00:00:00Z");
+        assertThat(appointment.projectId()).isEqualTo(project);
         assertThat(count()).isEqualTo(2);
     }
 

@@ -40,6 +40,7 @@ public class TaskConverter {
                 .id(event.id())
                 .source(TaskSource.MANUAL)
                 .sourceId(event.inputId())
+                .projectId(event.projectId())
                 .title(event.title())
                 .description(event.description())
                 .dueDate(event.dueDate())

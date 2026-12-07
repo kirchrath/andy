@@ -19,6 +19,8 @@ import de.kirchrath.andy.analysis.exception.InputNotFailedException;
 import de.kirchrath.andy.analysis.exception.InputNotFoundException;
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
 import de.kirchrath.andy.platform.api.TimeProvider;
+import de.kirchrath.andy.platform.api.ProjectLookup;
+import de.kirchrath.andy.platform.api.ProjectUnavailableException;
 
 /** The inputs of the members of the tenant of the context. */
 @Service
@@ -30,19 +32,26 @@ public class InputDomainService {
 
     private final InputRepository repository;
     private final InputMapper mapper;
+    private final ProjectLookup projectLookup;
     private final ApplicationEventPublisher eventPublisher;
     private final TimeProvider timeProvider;
 
-    public InputDomainService(InputRepository repository, InputMapper mapper, ApplicationEventPublisher eventPublisher,
+    public InputDomainService(InputRepository repository, InputMapper mapper, ProjectLookup projectLookup,
+            ApplicationEventPublisher eventPublisher,
             TimeProvider timeProvider) {
         this.repository = repository;
         this.mapper = mapper;
+        this.projectLookup = projectLookup;
         this.eventPublisher = eventPublisher;
         this.timeProvider = timeProvider;
     }
 
     public ResourceReferenceDto create(InputCreateDto create) {
+        if (create.projectId() != null && !projectLookup.isActive(create.projectId())) {
+            throw new ProjectUnavailableException(create.projectId());
+        }
         var input = repository.save(Input.builder()
+                .projectId(create.projectId())
                 .text(create.text().strip())
                 .status(InputStatus.RECEIVED)
                 .nextAttemptAt(timeProvider.now())

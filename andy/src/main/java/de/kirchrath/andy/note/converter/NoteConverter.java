@@ -27,6 +27,7 @@ public class NoteConverter {
                 .id(event.id())
                 .source(NoteSource.MANUAL)
                 .sourceId(event.inputId())
+                .projectId(event.projectId())
                 .title(event.title())
                 .summary(event.summary())
                 .status(NoteStatus.ACTIVE)

@@ -17,5 +17,6 @@ public record AnalysisTaskEventDto(
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) String description,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) OffsetDateTime dueDate,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) AnalysisTaskPriorityDto priority,
-        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) List<String> tags) {
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) List<String> tags,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID projectId) {
 }

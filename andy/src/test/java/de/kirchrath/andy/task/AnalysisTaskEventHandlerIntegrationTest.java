@@ -67,9 +67,10 @@ class AnalysisTaskEventHandlerIntegrationTest {
         // given
         var id = UUID.randomUUID();
         var inputId = UUID.randomUUID();
+        var project = UUID.randomUUID();
         var json = """
                 {"id": "%s", "inputId": "%s", "title": "Buy milk", "description": "Two litres",
-                 "dueDate": "2026-12-08T10:00:00Z", "priority": "HIGH", "tags": ["Home", "#home", "Family"]}""".formatted(id, inputId);
+                 "dueDate": "2026-12-08T10:00:00Z", "priority": "HIGH", "tags": ["Home", "#home", "Family"], "projectId": "%s"}""".formatted(id, inputId, project);
         var other = """
                 {"id": "%s", "inputId": "%s", "title": "Other", "priority": "LOW"}""".formatted(UUID.randomUUID(), inputId);
 
@@ -87,6 +88,7 @@ class AnalysisTaskEventHandlerIntegrationTest {
                         TaskStatus.OPEN, false);
         assertThat(context.callInTenant(tenantId, () -> tagsOf(task))).containsExactly("family", "home");
         assertThat(task.dueDate()).isEqualTo("2026-12-08T10:00:00Z");
+        assertThat(task.projectId()).isEqualTo(project);
         assertThat(count()).isEqualTo(2);
     }
 

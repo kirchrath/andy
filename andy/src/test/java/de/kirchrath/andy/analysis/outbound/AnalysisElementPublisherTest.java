@@ -34,9 +34,10 @@ class AnalysisElementPublisherTest {
         var task = new ExtractedTaskDto(" Buy milk ", "2 l", null, AnalysisTaskPriorityDto.HIGH, null);
 
         // when
-        publisher.publishTask(inputId, 0, task);
-        publisher.publishTask(inputId, 0, task);
-        publisher.publishTask(inputId, 1, task);
+        var projectId = UUID.randomUUID();
+        publisher.publishTask(inputId, projectId, 0, task);
+        publisher.publishTask(inputId, projectId, 0, task);
+        publisher.publishTask(inputId, projectId, 1, task);
 
         // then
         var events = ArgumentCaptor.forClass(Object.class);
@@ -45,8 +46,8 @@ class AnalysisElementPublisherTest {
         var published = events.getAllValues().stream().map(AnalysisTaskEventDto.class::cast).toList();
         assertThat(published.get(0).id()).isEqualTo(published.get(1).id()).isNotEqualTo(published.get(2).id());
         assertThat(published.get(0)).extracting(AnalysisTaskEventDto::inputId, AnalysisTaskEventDto::title,
-                AnalysisTaskEventDto::description, AnalysisTaskEventDto::priority)
-                .containsExactly(inputId, "Buy milk", "2 l", AnalysisTaskPriorityDto.HIGH);
+                AnalysisTaskEventDto::description, AnalysisTaskEventDto::priority, AnalysisTaskEventDto::projectId)
+                .containsExactly(inputId, "Buy milk", "2 l", AnalysisTaskPriorityDto.HIGH, projectId);
     }
 
     @Test
@@ -58,8 +59,8 @@ class AnalysisElementPublisherTest {
                 java.util.List.of("Health", "#health", "care"));
 
         // when
-        publisher.publishAppointment(inputId, 0, appointment);
-        publisher.publishTask(inputId, 0, new ExtractedTaskDto("Task", null, null, AnalysisTaskPriorityDto.LOW, null));
+        publisher.publishAppointment(inputId, null, 0, appointment);
+        publisher.publishTask(inputId, null, 0, new ExtractedTaskDto("Task", null, null, AnalysisTaskPriorityDto.LOW, null));
 
         // then
         var events = ArgumentCaptor.forClass(Object.class);
@@ -81,8 +82,8 @@ class AnalysisElementPublisherTest {
         var inputId = UUID.randomUUID();
 
         // when
-        publisher.publishNote(inputId, 0, new ExtractedNoteDto(" Trip ", " Ideas ", java.util.List.of("Travel", "travel")));
-        publisher.publishNote(inputId, 1, new ExtractedNoteDto("Other", "Text", null));
+        publisher.publishNote(inputId, null, 0, new ExtractedNoteDto(" Trip ", " Ideas ", java.util.List.of("Travel", "travel")));
+        publisher.publishNote(inputId, null, 1, new ExtractedNoteDto("Other", "Text", null));
 
         // then
         var events = ArgumentCaptor.forClass(Object.class);

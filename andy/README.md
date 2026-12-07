@@ -211,7 +211,9 @@ keine Unterprojekte; der Lebensbereich entfällt (den ersetzt der Mandant).
   bereits gesetztes darf bleiben. Die Listen filtern per `?project=` (zusammen mit den anderen Filtern). Wird ein Projekt abgelehnt
   (`REJECTED`), entfernt der `<Modul>ProjectEventHandler` (`andy_project_project`, Retry `andy_<modul>_project_retry`) es von den
   **unbearbeiteten** Elementen (bearbeitete behalten es; Veröffentlichung wie bei jeder Änderung).
-- **Folgt:** Zuordnung und Vorschläge durch die KI (3g3).
+- **Aus der Analyse (3g3a):** Die Eingabe kann ein `projectId` tragen (`POST …/inputs`, nur ein aktives Projekt, sonst `400`; Spalte
+  `input.project_id`); die Analyse gibt es als `projectId` in den `Analysis…EventDto`s an alle gefundenen Elemente weiter. Zuordnung und
+  Vorschläge durch die KI folgen in 3g3b.
 
 ## Modul `analysis`
 

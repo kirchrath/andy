@@ -20,5 +20,6 @@ public record AnalysisAppointmentEventDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean allDay,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) String location,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) String description,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> tags) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> tags,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID projectId) {
 }

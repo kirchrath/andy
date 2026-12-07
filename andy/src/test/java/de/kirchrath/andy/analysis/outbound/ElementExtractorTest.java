@@ -36,7 +36,7 @@ class ElementExtractorTest {
     private final ElementExtractor extractor = extractor(Duration.ofSeconds(5));
     private final AnalysisRequestDto request =
             new AnalysisRequestDto(UUID.randomUUID(), "Buy milk", AiProviderTypeDto.ANTHROPIC, null, "claude", "key",
-                    java.util.Set.of(), java.util.List.of());
+                    java.util.Set.of(), java.util.List.of(), null);
 
     private ElementExtractor extractor(Duration timeout) {
         when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
@@ -175,7 +175,7 @@ class ElementExtractorTest {
         // given
         answer("[]");
         var withTags = new AnalysisRequestDto(request.inputId(), "Buy milk", request.type(), null, "claude", "key",
-                java.util.Set.of(), List.of("home", "work"));
+                java.util.Set.of(), List.of("home", "work"), null);
 
         // when
         extractor.extractTasks(withTags, NOW);

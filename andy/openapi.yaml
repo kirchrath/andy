@@ -1751,6 +1751,9 @@ components:
           type: string
           maxLength: 10000
           minLength: 0
+        projectId:
+          type: string
+          format: uuid
       required:
       - text
     TaskListDto:

@@ -111,7 +111,7 @@ public class InputAnalysisDomainService {
             baseUrlPolicy.check(setting.type(), setting.baseUrl());
             var apiKey = setting.apiKey() == null ? null : encryption.decrypt(setting.apiKey());
             return new AnalysisRequestDto(id, input.text(), AiProviderTypeDto.valueOf(setting.type().name()),
-                    setting.baseUrl(), setting.model(), apiKey, types, knownTags.newest());
+                    setting.baseUrl(), setting.model(), apiKey, types, knownTags.newest(), input.projectId());
         } catch (RuntimeException e) {
             fail(input, String.valueOf(e.getMessage()));
             return null;

@@ -14,5 +14,6 @@ public record AnalysisNoteEventDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID inputId,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String title,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String summary,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> tags) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> tags,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID projectId) {
 }

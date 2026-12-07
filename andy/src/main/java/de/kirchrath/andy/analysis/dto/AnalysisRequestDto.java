@@ -6,7 +6,7 @@ import java.util.UUID;
 
 /**
  * What a worker needs to analyze an input: the text, the provider of the tenant with its decrypted key and the element types
- * to look for and the tags the tenant knows (as suggestions for the AI).
+ * to look for, the tags the tenant knows (as suggestions for the AI) and the project the member chose for the input (if any).
  */
 public record AnalysisRequestDto(
         UUID inputId,
@@ -16,7 +16,8 @@ public record AnalysisRequestDto(
         String model,
         String apiKey,
         Set<ElementTypeDto> types,
-        List<String> knownTags) {
+        List<String> knownTags,
+        UUID projectId) {
 
     @Override
     public String toString() {
