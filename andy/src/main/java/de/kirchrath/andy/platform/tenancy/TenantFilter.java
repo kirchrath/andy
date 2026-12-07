@@ -21,22 +21,23 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * Every request with data names its tenant in the path ({@code /t/{tenantId}/…}); the request then runs in the context of
  * that tenant. A missing or invalid tenant, a tenant the user is no member of and an unknown or locked tenant all answer
- * {@code 404}, so the answer does not tell whether a tenant exists. Only the open paths work without a tenant.
+ * {@code 404}, so the answer does not tell whether a tenant exists. Only the given paths (open paths, WebSocket endpoint)
+ * work without a tenant.
  */
 public class TenantFilter extends OncePerRequestFilter {
 
     private static final Pattern TENANT_PATH = Pattern.compile("^/t/([^/]+)(/.*)?$");
 
-    private final List<String> openPaths;
+    private final List<String> withoutTenant;
     private final TenantMemberships memberships;
     private final ActiveTenants activeTenants;
     private final TenantContext context;
     private final AntPathMatcher matcher = new AntPathMatcher();
     private final UrlPathHelper pathHelper = new UrlPathHelper();
 
-    public TenantFilter(List<String> openPaths, TenantMemberships memberships, ActiveTenants activeTenants,
+    public TenantFilter(List<String> withoutTenant, TenantMemberships memberships, ActiveTenants activeTenants,
             TenantContext context) {
-        this.openPaths = openPaths;
+        this.withoutTenant = withoutTenant;
         this.memberships = memberships;
         this.activeTenants = activeTenants;
         this.context = context;
@@ -46,7 +47,7 @@ public class TenantFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         var path = pathHelper.getPathWithinApplication(request);
-        if (openPaths.stream().anyMatch(pattern -> matcher.match(pattern, path))) {
+        if (withoutTenant.stream().anyMatch(pattern -> matcher.match(pattern, path))) {
             chain.doFilter(request, response);
             return;
         }

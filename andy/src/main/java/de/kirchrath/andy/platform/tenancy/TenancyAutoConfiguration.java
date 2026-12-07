@@ -1,7 +1,9 @@
 package de.kirchrath.andy.platform.tenancy;
 
+import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -17,7 +19,8 @@ import de.kirchrath.andy.platform.security.AndySecurityAutoConfiguration;
 
 /**
  * The tenant of each request, from its path. It runs right after the security filters, so the user is known; it needs the
- * tenant register ({@link ActiveTenants}).
+ * tenant register ({@link ActiveTenants}). The WebSocket handshake has no tenant: the subscriptions are checked per tenant
+ * (see {@code TenantSubscriptionInterceptor}).
  */
 @AutoConfiguration(after = AndySecurityAutoConfiguration.class)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
@@ -38,9 +41,16 @@ public class TenancyAutoConfiguration {
 
     @Bean
     FilterRegistrationBean<TenantFilter> tenantFilter(
-            TenantMemberships memberships, ActiveTenants activeTenants, TenantContext context) {
-        var registration = new FilterRegistrationBean<>(new TenantFilter(
-                List.of(AndySecurityAutoConfiguration.OPEN_PATHS), memberships, activeTenants, context));
+            TenantMemberships memberships,
+            ActiveTenants activeTenants,
+            TenantContext context,
+            @Value("${app.websocket.endpoint:}") String webSocketEndpoint) {
+        var withoutTenant = new ArrayList<>(List.of(AndySecurityAutoConfiguration.OPEN_PATHS));
+        if (!webSocketEndpoint.isEmpty()) {
+            withoutTenant.add(webSocketEndpoint);
+        }
+        var registration = new FilterRegistrationBean<>(
+                new TenantFilter(withoutTenant, memberships, activeTenants, context));
         registration.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER + 1);
         return registration;
     }

@@ -50,6 +50,13 @@ sie mit auf und übernimmt ihre Ausschlüsse.
   (`EventHandlerTenantPostProcessor`) und dem Mandanten des Events je Thread (`EventTenant`, auf dem Server gesetzt von
   `TenantHeaderRecordInterceptor`). **Folge:** Handler-Beans sind CGLIB-Proxys; Handler-Methoden dürfen nicht `final` oder
   `private` sein, und von außen nur über Methoden, nie über Felder lesen.
+- **Push:** STOMP über WebSocket am Endpunkt `/ws` (`app.websocket.endpoint`, Token im Header oder als `access_token`),
+  einfacher Broker, in beiden Ausgaben gleich. Module senden Signale über `Push` (nach dem Commit): `toTenant(path, signal)`
+  an **`/topic/tenants/{tenantId}/{path}`** und `toUser(sub, path, signal)` an das Benutzerziel
+  **`/user/queue/tenants/{tenantId}/{path}`**, immer für den Mandanten des Kontexts (ohne Mandant ein Fehler; Präfixe
+  `app.websocket.tenant-topics` und `app.websocket.user-queues`). Der Handshake braucht keinen Mandanten im Pfad;
+  `TenantSubscriptionInterceptor` erlaubt ein `SUBSCRIBE` nur für Ziele eines aktiven Mandanten, in dem der Benutzer
+  Mitglied ist, sonst schließt der Server die Sitzung. Clients senden nichts (`SEND` schließt die Sitzung ebenso).
 - **Folgen:** Spring Boots Flyway ist aus (`andy` migriert selbst, siehe `tenant`), der Dialekt von Spring Data JDBC steht fest
   (`spring.data.jdbc.dialect: postgresql`, die Erkennung bräuchte eine Verbindung ohne Kontext), und der Datenbank-Check von
   Health ist durch `TenantRegisterHealthIndicator` ersetzt.

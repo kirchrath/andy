@@ -65,6 +65,8 @@ server:
   forward-headers-strategy: framework
 
 app:
+  websocket:
+    endpoint: /ws
   cors:
     allowed-origins:
   tenant:
