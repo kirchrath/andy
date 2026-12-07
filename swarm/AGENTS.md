@@ -76,6 +76,10 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
   - Benutzerattribut **`andy_tenants`** (Version 1, JSON `[{id, role}]`) im Benutzerprofil, nur für Administratoren
     sichtbar und änderbar; der Mapper `andy_tenants` am Client `andy-frontend` schreibt es als JSON-Claim ins Access-Token.
   - Realm: Anmeldeseite Deutsch (Standard) und Englisch, „Angemeldet bleiben“, keine Registrierung.
+- Der **Realm des Betreibers** (Version 1) heißt **`andy-admin`** und steht in **`swarm/keycloak/andy-admin-realm.json`**
+  (Import im Stack kommt mit Teilschritt f von TASK-25): Realm-Rolle **`operator`** (Zugriff auf `andy-admin`), Client
+  **`admin-frontend`** öffentlich mit **PKCE (S256)**, Weiterleitungen nur an `https://admin.andy.internal/*` und
+  `http://localhost:5174/*`; keine Benutzer, keine Registrierung. Die Tests von `andy-admin` importieren die Datei.
 - **Schema-Namen** in der Andy-Datenbank: Service-Name mit `_` statt `-` (z. B. `andy_core`).
 - Traefik entfernt das Pfad-Präfix vor der Weiterleitung; Backends kennen ihr Präfix nicht und haben
   lokal und in Produktion dieselben Pfade.

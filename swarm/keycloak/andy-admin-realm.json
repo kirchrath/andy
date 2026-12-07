@@ -1,0 +1,48 @@
+{
+  "realm": "andy-admin",
+  "displayName": "Andy Admin",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "rememberMe": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "de",
+    "en"
+  ],
+  "defaultLocale": "de",
+  "roles": {
+    "realm": [
+      {
+        "name": "operator",
+        "description": "Operator of Andy: manages the tenants in andy-admin"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "admin-frontend",
+      "name": "Andy Admin Frontend",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "redirectUris": [
+        "https://admin.andy.internal/*",
+        "http://localhost:5174/*"
+      ],
+      "webOrigins": [
+        "https://admin.andy.internal",
+        "http://localhost:5174"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://admin.andy.internal/*##http://localhost:5174/*"
+      }
+    }
+  ]
+}

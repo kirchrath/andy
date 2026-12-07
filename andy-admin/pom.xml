@@ -167,6 +167,7 @@
                 <directory>../swarm/keycloak</directory>
                 <includes>
                     <include>andy-realm.json</include>
+                    <include>andy-admin-realm.json</include>
                 </includes>
             </testResource>
         </testResources>
