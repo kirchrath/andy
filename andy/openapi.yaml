@@ -780,6 +780,8 @@ components:
         createdDate:
           type: string
           format: date-time
+        failure:
+          type: string
         createdBy:
           type: string
       required:

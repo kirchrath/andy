@@ -147,7 +147,7 @@ Aufgaben des Mandanten (Entscheidungen in [V1.md](../V1.md), „Aufgaben in `and
 ## Modul `analysis`
 
 Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3b“); bisher die **KI-Einstellung des Mandanten**
-(3b2) und die **Eingaben** (3b3 i); Planer und Arbeiter folgen.
+(3b2), die **Eingaben** und ihre **Analyse** (3b3).
 
 - **Tabelle `ai_setting`** im Schema des Mandanten, höchstens eine Zeile: Anbieter (`OLLAMA`, `ANTHROPIC`, `OPENAI`), Basis-URL
   (leer = Standardadresse des Anbieters), Modell, **API-Key verschlüsselt** mit dem Datenschlüssel des Mandanten
@@ -173,7 +173,22 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
   Beschreibung, Fälligkeit, Priorität) auf `app.kafka.topics.analysis-task` (`andy_analysis_task`, Retry
   `andy_task_analysis_retry`); der Handler im Modul `task` legt daraus eine offene Aufgabe (`MANUAL`, `sourceId` = Eingabe) an und
   veröffentlicht sie wie jede Änderung; dieselbe Aufgaben-ID zweimal legt nur eine an. Das Event ist intern und steht nicht in
-  `kafka-api.yaml`. Der Absender (Planer und Arbeiter) folgt in 3b3 iii.
+  `kafka-api.yaml`. 
+
+- **Planer und Arbeiter (3b3 iii):** `AnalysisScheduler` läuft alle `app.analysis.plan-interval` (5 s; `app.analysis.planner`
+  schaltet ihn ab, in den Tests aus) und geht reihum durch alle aktiven Mandanten (`ActiveTenantIds` aus `platform.api`, vom
+  Mandantenregister; der Start rotiert je Lauf). Je Mandant ohne KI-Einstellung: nichts. Sonst nimmt `plan()` Aufträge, deren
+  Lease (`lease`, 10 min) abgelaufen ist, als fehlgeschlagenen Versuch zurück und stellt freie Plätze (`max-queued`, 2) mit den
+  ältesten fälligen Eingaben (`RECEIVED`, `next_attempt_at` erreicht) auf `QUEUED` und veröffentlicht je einen Auftrag
+  `AnalysisJobDto` auf `andy_analysis_job` (nach dem Commit; ein verlorener Auftrag wird mit der Lease wieder eingesammelt). Bei
+  mehreren Instanzen schützt `@Version` vor doppeltem Zugriff (der Lauf des Mandanten wird zurückgerollt, nächster Lauf).
+- **Arbeiter:** `AnalysisJobHandler` (`@EventHandler`) ruft `begin` (Transaktion: Text, Einstellung, entschlüsselter Key, Prüfung
+  der Basis-URL), dann **außerhalb einer Transaktion** `TaskExtractor` (Spring AI, Prompt `prompts/task.st`, Timeout `timeout`,
+  Antwort als Liste `ExtractedTaskDto`, ungültige Einträge entfallen), veröffentlicht je Aufgabe `AnalysisTaskEventDto` (ID aus
+  Eingabe und Position, daher ohne Duplikate bei Wiederholung) und ruft `complete` (`ANALYZED`). Ein Fehler ist kein Fehler des
+  Handlers, sondern ein Versuch: `fail` zählt `attempts`, trägt `failure` ein (höchstens 500 Zeichen) und setzt
+  `next_attempt_at` mit Backoff `backoff-base` (1 min) verdoppelt bis `backoff-max` (60 min); ab `max-attempts` (5) ist die
+  Eingabe `FAILED` (dann `…/retry`). Der Prompt kommt ohne Tags aus und kennt nur Aufgaben (3b3 c–g erweitern ihn).
 
 ## Modul `member`
 

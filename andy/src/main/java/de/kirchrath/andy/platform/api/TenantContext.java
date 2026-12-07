@@ -36,6 +36,12 @@ public class TenantContext {
         }
     }
 
+    public void runInTenant(UUID tenantId, Runnable action) {
+        try (var ignored = enterTenant(tenantId)) {
+            action.run();
+        }
+    }
+
     public <T> T callGlobal(Supplier<T> action) {
         try (var ignored = enterGlobal()) {
             return action.get();

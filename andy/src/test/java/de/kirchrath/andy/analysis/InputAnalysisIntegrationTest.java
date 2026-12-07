@@ -1,0 +1,275 @@
+package de.kirchrath.andy.analysis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import de.kirchrath.andy.TestcontainersConfig;
+import de.kirchrath.andy.analysis.dto.AnalysisJobDto;
+import de.kirchrath.andy.analysis.dto.InputChangedDto;
+import de.kirchrath.andy.analysis.services.InputAnalysisApplicationService;
+import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.api.Push;
+import de.kirchrath.andy.platform.api.TenantContext;
+import de.kirchrath.andy.platform.api.TenantEncryption;
+import de.kirchrath.andy.tenant.services.TenantApplicationService;
+
+@SpringBootTest
+@Import(TestcontainersConfig.class)
+@TestPropertySource(properties = {"app.analysis.max-queued=2", "app.analysis.max-attempts=4",
+        "app.analysis.backoff-base=1m", "app.analysis.backoff-max=3m", "app.analysis.lease=10m"})
+class InputAnalysisIntegrationTest {
+
+    @Autowired
+    private InputAnalysisApplicationService service;
+
+    @Autowired
+    private TenantApplicationService tenantApplicationService;
+
+    @Autowired
+    private TenantContext context;
+
+    @Autowired
+    private TenantEncryption encryption;
+
+    @Autowired
+    private JdbcClient jdbcClient;
+
+    @MockitoBean
+    private EventPublisher eventPublisher;
+
+    @MockitoBean
+    private Push push;
+
+    private UUID tenantId;
+
+    @BeforeEach
+    void createTenant() {
+        tenantId = UUID.randomUUID();
+        context.runGlobal(() -> tenantApplicationService.create(tenantId, "Family"));
+        clearInvocations(eventPublisher, push);
+    }
+
+    @Test
+    void thatATenantWithoutAiSettingShouldResultIntoWaitingInputs() {
+        // given
+        var id = insert("RECEIVED", 0, "now()", null);
+
+        // when
+        inTenant(service::plan);
+
+        // then
+        assertThat(status(id)).isEqualTo("RECEIVED");
+        verifyNoInteractions(eventPublisher, push);
+    }
+
+    @Test
+    void thatPlanningShouldResultIntoAtMostTwoQueuedInputsTheOldestFirstAndAJobForEach() {
+        // given
+        setting("sk-secret");
+        var first = insert("RECEIVED", 0, "now() - interval '3 minutes'", null);
+        var second = insert("RECEIVED", 0, "now() - interval '2 minutes'", null);
+        var third = insert("RECEIVED", 0, "now() - interval '1 minutes'", null);
+        var later = insert("RECEIVED", 0, "now() + interval '1 hour'", null);
+
+        // when
+        inTenant(service::plan);
+
+        // then
+        assertThat(status(first)).isEqualTo("QUEUED");
+        assertThat(status(second)).isEqualTo("QUEUED");
+        assertThat(status(third)).isEqualTo("RECEIVED");
+        assertThat(status(later)).isEqualTo("RECEIVED");
+        verify(eventPublisher).publish("andy_analysis_job", first, new AnalysisJobDto(first));
+        verify(eventPublisher).publish("andy_analysis_job", second, new AnalysisJobDto(second));
+        verify(push).toTenant("inputs", new InputChangedDto(first));
+
+        // when
+        clearInvocations(eventPublisher);
+        inTenant(service::plan);
+
+        // then
+        assertThat(status(third)).isEqualTo("RECEIVED");
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void thatAnExpiredLeaseShouldResultIntoAFailedAttemptAndTheInputQueuedAgainAfterTheBackoff() {
+        // given
+        setting("sk-secret");
+        var id = insert("QUEUED", 0, "now()", "now() - interval '11 minutes'");
+
+        // when
+        inTenant(service::plan);
+
+        // then
+        assertThat(status(id)).isEqualTo("RECEIVED");
+        assertThat(attempts(id)).isEqualTo(1);
+        assertThat(failure(id)).isEqualTo("No result within 10 minutes");
+        assertThat(delayOf(id)).isBetween(Duration.ofSeconds(50), Duration.ofSeconds(70));
+    }
+
+    @Test
+    void thatBeginningShouldResultIntoTheRequestWithTheDecryptedKeyOnlyForAQueuedInput() {
+        // given
+        setting("sk-secret");
+        var queued = insert("QUEUED", 0, "now()", "now()");
+        var received = insert("RECEIVED", 0, "now()", null);
+
+        // when
+        var request = inTenant(() -> service.begin(queued));
+
+        // then
+        assertThat(request).isNotNull();
+        assertThat(request.apiKey()).isEqualTo("sk-secret");
+        assertThat(request.text()).isEqualTo("text");
+        assertThat(request.toString()).doesNotContain("sk-secret");
+        assertThat(inTenant(() -> service.begin(received))).isNull();
+        assertThat(inTenant(() -> service.begin(UUID.randomUUID()))).isNull();
+    }
+
+    @Test
+    void thatBeginningWithoutApiKeyShouldResultIntoARequestWithoutKey() {
+        // given
+        setting(null);
+        var queued = insert("QUEUED", 0, "now()", "now()");
+
+        // when / then
+        assertThat(inTenant(() -> service.begin(queued)).apiKey()).isNull();
+    }
+
+    @Test
+    void thatBeginningWithoutSettingShouldResultIntoAFailedAttempt() {
+        // given
+        var queued = insert("QUEUED", 0, "now()", "now()");
+
+        // when
+        var request = inTenant(() -> service.begin(queued));
+
+        // then
+        assertThat(request).isNull();
+        assertThat(status(queued)).isEqualTo("RECEIVED");
+        assertThat(failure(queued)).isEqualTo("The tenant has no AI setting");
+    }
+
+    @Test
+    void thatBeginningWithAnAddressTheServerMayNotCallShouldResultIntoAFailedAttempt() {
+        // given
+        context.callInTenant(tenantId, () -> jdbcClient.sql("""
+                INSERT INTO ai_setting (id, type, base_url, model, created_date, last_modified_date, created_by,
+                    last_modified_by, version)
+                VALUES (?, 'OLLAMA', 'http://localhost:11434', 'llama3', now(), now(), 'system', 'system', 0)""")
+                .param(UUID.randomUUID()).update());
+        var queued = insert("QUEUED", 0, "now()", "now()");
+
+        // when
+        var request = inTenant(() -> service.begin(queued));
+
+        // then
+        assertThat(request).isNull();
+        assertThat(attempts(queued)).isEqualTo(1);
+        assertThat(failure(queued)).isNotBlank();
+    }
+
+    @Test
+    void thatCompletingShouldResultIntoAnalyzedOnlyForAQueuedInput() {
+        // given
+        var queued = insert("QUEUED", 1, "now()", "now()");
+        var failed = insert("FAILED", 4, "now()", null);
+        clearInvocations(push);
+
+        // when
+        inTenant(() -> service.complete(queued));
+        inTenant(() -> service.complete(failed));
+        inTenant(() -> service.complete(UUID.randomUUID()));
+
+        // then
+        assertThat(status(queued)).isEqualTo("ANALYZED");
+        assertThat(status(failed)).isEqualTo("FAILED");
+        verify(push).toTenant("inputs", new InputChangedDto(queued));
+    }
+
+    @Test
+    void thatFailingShouldResultIntoDoublingBackoffsUpToTheMaximumAndThenFailed() {
+        // given
+        var ids = new UUID[] {insert("QUEUED", 0, "now()", "now()"), insert("QUEUED", 1, "now()", "now()"),
+                insert("QUEUED", 2, "now()", "now()"), insert("QUEUED", 3, "now()", "now()")};
+
+        // when
+        for (var id : ids) {
+            inTenant(() -> service.fail(id, "x".repeat(600)));
+        }
+        inTenant(() -> service.fail(ids[0], "not queued any more"));
+
+        // then
+        assertThat(delayOf(ids[0])).isBetween(Duration.ofSeconds(50), Duration.ofSeconds(70));
+        assertThat(delayOf(ids[1])).isBetween(Duration.ofSeconds(110), Duration.ofSeconds(130));
+        assertThat(delayOf(ids[2])).isBetween(Duration.ofSeconds(170), Duration.ofSeconds(190));
+        assertThat(status(ids[3])).isEqualTo("FAILED");
+        assertThat(attempts(ids[3])).isEqualTo(4);
+        assertThat(failure(ids[3])).hasSize(500);
+        assertThat(attempts(ids[0])).isEqualTo(1);
+    }
+
+    private void inTenant(Runnable action) {
+        context.runInTenant(tenantId, action);
+    }
+
+    private <T> T inTenant(java.util.function.Supplier<T> action) {
+        return context.callInTenant(tenantId, action);
+    }
+
+    private void setting(String apiKey) {
+        context.callInTenant(tenantId, () -> jdbcClient.sql("""
+                INSERT INTO ai_setting (id, type, model, api_key, created_date, last_modified_date, created_by,
+                    last_modified_by, version)
+                VALUES (?, 'ANTHROPIC', 'claude', ?, now(), now(), 'system', 'system', 0)""")
+                .param(UUID.randomUUID()).param(apiKey == null ? null : encryption.encrypt(apiKey)).update());
+    }
+
+    private UUID insert(String status, int attempts, String nextAttemptAt, String queuedAt) {
+        var id = UUID.randomUUID();
+        context.callInTenant(tenantId, () -> jdbcClient.sql("""
+                INSERT INTO input (id, text, status, attempts, queued_at, next_attempt_at, created_date,
+                    last_modified_date, created_by, last_modified_by, version)
+                VALUES (?, 'text', ?, ?, %s, %s, now(), now(), 'system', 'system', 0)"""
+                .formatted(queuedAt == null ? "NULL" : queuedAt, nextAttemptAt))
+                .param(id).param(status).param(attempts).update());
+        return id;
+    }
+
+    private String status(UUID id) {
+        return query(id, "status", String.class);
+    }
+
+    private int attempts(UUID id) {
+        return query(id, "attempts", Integer.class);
+    }
+
+    private String failure(UUID id) {
+        return query(id, "failure", String.class);
+    }
+
+    private Duration delayOf(UUID id) {
+        return Duration.between(OffsetDateTime.now(), query(id, "next_attempt_at", OffsetDateTime.class));
+    }
+
+    private <T> T query(UUID id, String column, Class<T> type) {
+        return context.callInTenant(tenantId, () -> jdbcClient.sql("SELECT " + column + " FROM input WHERE id = ?")
+                .param(id).query(type).single());
+    }
+}

@@ -3,3 +3,6 @@ app:
   crypto:
     # A master key for the tests only (Base64 of 32 bytes).
     master-key: lQDdibkcsEALSsKCoEYGfqA3PfY+OsrH/IT63VSbizI=
+  analysis:
+    # The tests run the planner themselves.
+    planner: false

@@ -1,6 +1,7 @@
 package de.kirchrath.andy.tenant.services;
 
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -40,6 +41,10 @@ public class TenantApplicationService {
 
     public TenantAvailability availability(UUID id) {
         return domainService.availability(id);
+    }
+
+    public List<UUID> activeIds() {
+        return domainService.activeIds();
     }
 
     public void lock(UUID id) {

@@ -1,0 +1,90 @@
+package de.kirchrath.andy.analysis;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import de.kirchrath.andy.TestcontainersConfig;
+import de.kirchrath.andy.analysis.api.AnalysisTaskPriorityDto;
+import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
+import de.kirchrath.andy.analysis.outbound.TaskExtractor;
+import de.kirchrath.andy.platform.api.TenantContext;
+import de.kirchrath.andy.task.data.repository.TaskRepository;
+import de.kirchrath.andy.tenant.services.TenantApplicationService;
+
+/** The whole way of an input: planner, job on Kafka, worker, task event on Kafka, task. The AI is mocked. */
+@SpringBootTest
+@Import(TestcontainersConfig.class)
+@TestPropertySource(properties = {"app.analysis.planner=true", "app.analysis.plan-interval=200ms"})
+class AnalysisJobIntegrationTest {
+
+    private static final Duration TIMEOUT = Duration.ofSeconds(60);
+
+    @Autowired
+    private TenantApplicationService tenantApplicationService;
+
+    @Autowired
+    private TenantContext context;
+
+    @Autowired
+    private JdbcClient jdbcClient;
+
+    @Autowired
+    private TaskRepository taskRepository;
+
+    @MockitoBean
+    private TaskExtractor taskExtractor;
+
+    private UUID tenantId;
+
+    @BeforeEach
+    void createTenant() {
+        tenantId = UUID.randomUUID();
+        context.runGlobal(() -> tenantApplicationService.create(tenantId, "Family"));
+    }
+
+    @Test
+    void thatAnInputShouldResultIntoItsTasksAndAnAnalyzedInput() {
+        // given
+        when(taskExtractor.extract(any(), any())).thenReturn(List.of(
+                new ExtractedTaskDto("Buy milk", null, null, AnalysisTaskPriorityDto.NORMAL),
+                new ExtractedTaskDto("Call Anna", "about the trip", null, AnalysisTaskPriorityDto.HIGH)));
+        var id = UUID.randomUUID();
+        context.callInTenant(tenantId, () -> {
+            jdbcClient.sql("""
+                    INSERT INTO ai_setting (id, type, model, created_date, last_modified_date, created_by,
+                        last_modified_by, version)
+                    VALUES (?, 'ANTHROPIC', 'claude', now(), now(), 'system', 'system', 0)""")
+                    .param(UUID.randomUUID()).update();
+            return jdbcClient.sql("""
+                    INSERT INTO input (id, text, status, attempts, next_attempt_at, created_date, last_modified_date,
+                        created_by, last_modified_by, version)
+                    VALUES (?, 'Buy milk and call Anna', 'RECEIVED', 0, now(), now(), now(), 'system', 'system', 0)""")
+                    .param(id).update();
+        });
+
+        // when / then
+        await().atMost(TIMEOUT).untilAsserted(() -> {
+            assertThat(context.callInTenant(tenantId, () -> jdbcClient.sql("SELECT status FROM input WHERE id = ?")
+                    .param(id).query(String.class).single())).isEqualTo("ANALYZED");
+            assertThat(context.callInTenant(tenantId, () -> taskRepository.findAll()))
+                    .extracting(task -> task.title(), task -> task.sourceId())
+                    .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("Buy milk", id),
+                            org.assertj.core.groups.Tuple.tuple("Call Anna", id));
+        });
+    }
+}

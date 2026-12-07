@@ -98,6 +98,17 @@ app:
       inputs: inputs
   cors:
     allowed-origins:
+  analysis:
+    # Whether this instance plans the analysis of the inputs (the workers run in every instance).
+    planner: true
+    plan-interval: 5s
+    max-queued: 2
+    lease: 10m
+    max-attempts: 5
+    backoff-base: 1m
+    backoff-max: 60m
+    timeout: 120s
+    task-prompt: classpath:prompts/task.st
   ai-test:
     # Sent by the connection test of the AI setting of a tenant.
     prompt: Reply with the single word OK.
@@ -113,9 +124,12 @@ app:
       task: andy_task_task
       analysis-task: andy_analysis_task
       analysis-task-retry: andy_task_analysis_retry
+      analysis-job: andy_analysis_job
+      analysis-job-retry: andy_analysis_job_retry
       admin-tenant: andy_admin_tenant
       admin-tenant-retry: andy_andy_tenant_retry
     # Java types of the events of the consumed topics, set per handler.
     value-types:
       admin-tenant: de.kirchrath.andy.tenant.dto.admin.TenantEventDto
       analysis-task: de.kirchrath.andy.analysis.api.AnalysisTaskEventDto
+      analysis-job: de.kirchrath.andy.analysis.dto.AnalysisJobDto

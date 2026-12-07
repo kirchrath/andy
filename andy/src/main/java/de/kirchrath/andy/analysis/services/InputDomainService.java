@@ -18,6 +18,7 @@ import de.kirchrath.andy.analysis.dto.InputListDto;
 import de.kirchrath.andy.analysis.exception.InputNotFailedException;
 import de.kirchrath.andy.analysis.exception.InputNotFoundException;
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
+import de.kirchrath.andy.platform.api.TimeProvider;
 
 /** The inputs of the members of the tenant of the context. */
 @Service
@@ -30,17 +31,21 @@ public class InputDomainService {
     private final InputRepository repository;
     private final InputMapper mapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final TimeProvider timeProvider;
 
-    public InputDomainService(InputRepository repository, InputMapper mapper, ApplicationEventPublisher eventPublisher) {
+    public InputDomainService(InputRepository repository, InputMapper mapper, ApplicationEventPublisher eventPublisher,
+            TimeProvider timeProvider) {
         this.repository = repository;
         this.mapper = mapper;
         this.eventPublisher = eventPublisher;
+        this.timeProvider = timeProvider;
     }
 
     public ResourceReferenceDto create(InputCreateDto create) {
         var input = repository.save(Input.builder()
                 .text(create.text().strip())
                 .status(InputStatus.RECEIVED)
+                .nextAttemptAt(timeProvider.now())
                 .build());
         eventPublisher.publishEvent(new InputChangedEvent(input.id()));
         return new ResourceReferenceDto(input.id());
@@ -59,7 +64,12 @@ public class InputDomainService {
         if (input.status() != InputStatus.FAILED) {
             throw new InputNotFailedException(id);
         }
-        repository.save(input.toBuilder().status(InputStatus.RECEIVED).attempts(0).build());
+        repository.save(input.toBuilder()
+                .status(InputStatus.RECEIVED)
+                .attempts(0)
+                .failure(null)
+                .nextAttemptAt(timeProvider.now())
+                .build());
         eventPublisher.publishEvent(new InputChangedEvent(id));
     }
 }

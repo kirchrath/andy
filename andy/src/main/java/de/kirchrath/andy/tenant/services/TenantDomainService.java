@@ -1,6 +1,7 @@
 package de.kirchrath.andy.tenant.services;
 
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -143,6 +144,12 @@ public class TenantDomainService {
         return repository.findById(id)
                 .map(tenant -> tenant.status() == TenantState.ACTIVE ? TenantAvailability.ACTIVE : TenantAvailability.LOCKED)
                 .orElse(TenantAvailability.UNKNOWN);
+    }
+
+    /** The ids of the tenants that are not locked, in a stable order. */
+    @Transactional(readOnly = true)
+    public List<UUID> activeIds() {
+        return repository.findAllByStatus(TenantState.ACTIVE).stream().map(Tenant::id).sorted().toList();
     }
 
     public void lock(UUID id) {

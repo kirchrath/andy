@@ -1,0 +1,11 @@
+package de.kirchrath.andy.analysis.config;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * @param analysisJob  the jobs for the workers, one per input (published and consumed by the module)
+ * @param analysisTask the tasks found in an input (published)
+ */
+@ConfigurationProperties("app.kafka.topics")
+public record AnalysisTopicProperties(String analysisJob, String analysisTask) {
+}

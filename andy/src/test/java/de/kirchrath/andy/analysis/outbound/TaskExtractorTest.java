@@ -1,0 +1,133 @@
+package de.kirchrath.andy.analysis.outbound;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.core.io.ByteArrayResource;
+
+import de.kirchrath.andy.analysis.api.AnalysisTaskPriorityDto;
+import de.kirchrath.andy.analysis.config.AnalysisProperties;
+import de.kirchrath.andy.analysis.data.entity.AiProviderType;
+import de.kirchrath.andy.analysis.dto.AiProviderTypeDto;
+import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
+
+class TaskExtractorTest {
+
+    private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-12-07T10:00:00Z");
+
+    private final ChatModelFactory chatModelFactory = mock(ChatModelFactory.class);
+    private final ChatModel chatModel = mock(ChatModel.class);
+    private final TaskExtractor extractor = extractor(Duration.ofSeconds(5));
+    private final AnalysisRequestDto request =
+            new AnalysisRequestDto(UUID.randomUUID(), "Buy milk", AiProviderTypeDto.ANTHROPIC, null, "claude", "key");
+
+    private TaskExtractor extractor(Duration timeout) {
+        when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
+        when(chatModelFactory.create(AiProviderType.ANTHROPIC, null, "claude", "key")).thenReturn(chatModel);
+        var prompt = new ByteArrayResource("Tasks at {referenceTime} in: {text}".getBytes());
+        var properties = new AnalysisProperties(Duration.ofSeconds(5), 2, Duration.ofMinutes(10), 5, Duration.ofMinutes(1),
+                Duration.ofMinutes(60), timeout, prompt, false);
+        return new TaskExtractor(chatModelFactory, properties);
+    }
+
+    @Test
+    void thatTheAnswerShouldResultIntoItsValidTasksOnly() {
+        // given
+        answer("""
+                [{"title": "Buy milk", "description": "2 l", "dueDate": "2026-12-08T10:00:00Z", "priority": "HIGH"},
+                 {"title": " ", "priority": "LOW"},
+                 {"title": "No priority"},
+                 {"priority": "LOW"},
+                 null]""");
+
+        // when
+        var tasks = extractor.extract(request, NOW);
+
+        // then
+        assertThat(tasks).singleElement().satisfies(task -> {
+            assertThat(task.title()).isEqualTo("Buy milk");
+            assertThat(task.description()).isEqualTo("2 l");
+            assertThat(task.priority()).isEqualTo(AnalysisTaskPriorityDto.HIGH);
+            assertThat(task.dueDate()).isEqualTo("2026-12-08T10:00:00Z");
+        });
+    }
+
+    @Test
+    void thatNoTasksInTheAnswerShouldResultIntoAnEmptyList() {
+        // given
+        answer("[]");
+        var emptyAnswer = extractor.extract(request, NOW);
+        answer("null");
+
+        // when / then
+        assertThat(emptyAnswer).isEmpty();
+        assertThat(extractor.extract(request, NOW)).isEmpty();
+    }
+
+    @Test
+    void thatAFailingProviderShouldResultIntoItsReason() {
+        // given
+        when(chatModel.call(any(Prompt.class))).thenThrow(new IllegalStateException("connection refused"));
+
+        // when / then
+        assertThatThrownBy(() -> extractor.extract(request, NOW))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("connection refused");
+    }
+
+    @Test
+    void thatAProviderThatDoesNotAnswerShouldResultIntoATimeout() {
+        // given
+        var never = new CountDownLatch(1);
+        when(chatModel.call(any(Prompt.class))).thenAnswer(invocation -> {
+            never.await();
+            return null;
+        });
+        var impatient = extractor(Duration.ofMillis(200));
+
+        // when / then
+        assertThatThrownBy(() -> impatient.extract(request, NOW))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("No answer within 0 seconds");
+        never.countDown();
+    }
+
+    @Test
+    void thatAnInterruptedAnalysisShouldKeepTheInterruption() {
+        // given
+        var never = new CountDownLatch(1);
+        when(chatModel.call(any(Prompt.class))).thenAnswer(invocation -> {
+            never.await();
+            return null;
+        });
+        Thread.currentThread().interrupt();
+
+        // when / then
+        assertThatThrownBy(() -> extractor.extract(request, NOW))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("The analysis was interrupted");
+        assertThat(Thread.interrupted()).isTrue();
+        never.countDown();
+    }
+
+    private void answer(String json) {
+        when(chatModel.call(any(Prompt.class)))
+                .thenReturn(new ChatResponse(List.of(new Generation(new AssistantMessage(json)))));
+    }
+}

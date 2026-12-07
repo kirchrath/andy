@@ -1,0 +1,29 @@
+package de.kirchrath.andy.analysis.config;
+
+import java.time.Duration;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.core.io.Resource;
+
+/**
+ * @param planInterval pause between two runs of the planner
+ * @param maxQueued    how many inputs of one tenant may be in analysis at the same time
+ * @param lease        after this time a job nobody finished counts as failed
+ * @param maxAttempts  after so many failed analyses an input is {@code FAILED}
+ * @param backoffBase  the pause after the first failed analysis; it doubles with every one up to {@code backoffMax}
+ * @param timeout      how long the AI may take for one input
+ * @param taskPrompt   the prompt that extracts the tasks of an input
+ * @param planner      whether the planner runs at all
+ */
+@ConfigurationProperties("app.analysis")
+public record AnalysisProperties(
+        Duration planInterval,
+        int maxQueued,
+        Duration lease,
+        int maxAttempts,
+        Duration backoffBase,
+        Duration backoffMax,
+        Duration timeout,
+        Resource taskPrompt,
+        boolean planner) {
+}
