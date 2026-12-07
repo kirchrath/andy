@@ -18,4 +18,6 @@ public interface TaskRepository extends ListCrudRepository<Task, UUID>, PagingAn
     Page<Task> findByStatus(TaskStatus status, Pageable pageable);
 
     List<Task> findByDueDateGreaterThanEqualAndDueDateLessThan(OffsetDateTime from, OffsetDateTime to, Sort sort);
+
+    List<Task> findByProjectIdAndEditedFalse(UUID projectId);
 }

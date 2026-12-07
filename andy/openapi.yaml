@@ -977,6 +977,12 @@ paths:
         required: false
         schema:
           type: string
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
@@ -1110,6 +1116,12 @@ paths:
         required: false
         schema:
           type: string
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
@@ -1182,6 +1194,12 @@ paths:
         required: false
         schema:
           type: string
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
@@ -1282,6 +1300,9 @@ components:
           format: date-time
         priority:
           $ref: "#/components/schemas/TaskPriorityDto"
+        projectId:
+          type: string
+          format: uuid
         tags:
           type: array
           items:
@@ -1350,6 +1371,9 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        projectId:
+          type: string
+          format: uuid
         tags:
           type: array
           items:
@@ -1504,6 +1528,9 @@ components:
           type: string
           maxLength: 10000
           minLength: 0
+        projectId:
+          type: string
+          format: uuid
         tags:
           type: array
           items:
@@ -1538,6 +1565,9 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        projectId:
+          type: string
+          format: uuid
         tags:
           type: array
           items:
@@ -1591,6 +1621,9 @@ components:
           type: string
           maxLength: 10000
           minLength: 0
+        projectId:
+          type: string
+          format: uuid
         tags:
           type: array
           items:
@@ -1636,6 +1669,9 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        projectId:
+          type: string
+          format: uuid
         tags:
           type: array
           items:
@@ -1751,6 +1787,9 @@ components:
           $ref: "#/components/schemas/TaskStatusDto"
         edited:
           type: boolean
+        projectId:
+          type: string
+          format: uuid
         tags:
           type: array
           items:
@@ -1838,6 +1877,9 @@ components:
         createdDate:
           type: string
           format: date-time
+        projectId:
+          type: string
+          format: uuid
         tags:
           type: array
           items:
@@ -1989,6 +2031,9 @@ components:
           $ref: "#/components/schemas/AppointmentStatusDto"
         edited:
           type: boolean
+        projectId:
+          type: string
+          format: uuid
         tags:
           type: array
           items:

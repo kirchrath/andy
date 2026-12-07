@@ -110,6 +110,11 @@ public class ProjectDomainService {
         return projectConverter.toDto(save(project.toBuilder().status(to).build()));
     }
 
+    @Transactional(readOnly = true)
+    public boolean isActive(UUID id) {
+        return projectRepository.findById(id).filter(project -> project.status() == ProjectStatus.ACTIVE).isPresent();
+    }
+
     private Project findProject(UUID id) {
         return projectRepository.findById(id).orElseThrow(() -> new ProjectNotFoundException(id));
     }

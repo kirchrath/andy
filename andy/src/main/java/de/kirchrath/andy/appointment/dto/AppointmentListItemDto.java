@@ -16,5 +16,6 @@ public record AppointmentListItemDto(
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) String location,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) AppointmentStatusDto status,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean edited,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID projectId,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> tags) {
 }

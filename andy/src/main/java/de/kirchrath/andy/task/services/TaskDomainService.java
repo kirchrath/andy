@@ -27,6 +27,9 @@ import de.kirchrath.andy.task.dto.TaskListDto;
 import de.kirchrath.andy.task.dto.TaskUpdateDto;
 import de.kirchrath.andy.task.exception.TaskNotFoundException;
 import de.kirchrath.andy.task.exception.TaskVersionConflictException;
+import de.kirchrath.andy.platform.api.ProjectLookup;
+import de.kirchrath.andy.platform.api.ProjectUnavailableException;
+import java.util.ArrayList;
 
 /** The tasks of the tenant of the context. */
 @Service
@@ -42,15 +45,18 @@ public class TaskDomainService {
 
     private final TaskRepository taskRepository;
     private final TaskTags taskTags;
+    private final ProjectLookup projectLookup;
     private final JdbcAggregateTemplate aggregateTemplate;
     private final TaskConverter taskConverter;
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
 
-    public TaskDomainService(TaskRepository taskRepository, TaskTags taskTags, JdbcAggregateTemplate aggregateTemplate,
+    public TaskDomainService(TaskRepository taskRepository, TaskTags taskTags, ProjectLookup projectLookup,
+            JdbcAggregateTemplate aggregateTemplate,
             TaskConverter taskConverter, TimeProvider timeProvider, ApplicationEventPublisher eventPublisher) {
         this.taskRepository = taskRepository;
         this.taskTags = taskTags;
+        this.projectLookup = projectLookup;
         this.aggregateTemplate = aggregateTemplate;
         this.taskConverter = taskConverter;
         this.timeProvider = timeProvider;
@@ -58,23 +64,29 @@ public class TaskDomainService {
     }
 
     @Transactional(readOnly = true)
-    public TaskListDto listTasks(TaskStatusDto status, String tag, Pageable pageable) {
+    public TaskListDto listTasks(TaskStatusDto status, String tag, UUID project, Pageable pageable) {
         var pageRequest = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER);
         Page<Task> tasks;
-        if (tag == null) {
+        if (tag == null && project == null) {
             tasks = status == null
                     ? taskRepository.findAll(pageRequest)
                     : taskRepository.findByStatus(taskConverter.toEntity(status), pageRequest);
         } else {
-            var ids = taskTags.idsOf(tag);
-            if (ids.isEmpty()) {
-                return new TaskListDto(List.of(), 0, 0);
+            var conditions = new ArrayList<Criteria>();
+            if (tag != null) {
+                var ids = taskTags.idsOf(tag);
+                if (ids.isEmpty()) {
+                    return new TaskListDto(List.of(), 0, 0);
+                }
+                conditions.add(Criteria.where("id").in(ids));
             }
-            var criteria = Criteria.where("id").in(ids);
+            if (project != null) {
+                conditions.add(Criteria.where("projectId").is(project));
+            }
             if (status != null) {
-                criteria = criteria.and("status").is(taskConverter.toEntity(status));
+                conditions.add(Criteria.where("status").is(taskConverter.toEntity(status)));
             }
-            tasks = aggregateTemplate.findAll(Query.query(criteria), Task.class, pageRequest);
+            tasks = aggregateTemplate.findAll(Query.query(Criteria.from(conditions)), Task.class, pageRequest);
         }
         var items = taskTags.load(tasks.getContent()).stream().map(taskConverter::toListItemDto).toList();
         return new TaskListDto(items, tasks.getTotalPages(), tasks.getTotalElements());
@@ -112,7 +124,14 @@ public class TaskDomainService {
         if (!task.version().equals(update.version())) {
             throw new TaskVersionConflictException(id, update.version(), task.version());
         }
+        checkProject(task.projectId(), update.projectId());
         return save(taskConverter.applyUpdate(task, update), update.tags());
+    }
+
+    /** The project was rejected: the tasks that were not edited lose it. */
+    public void removeRejectedProject(UUID projectId) {
+        taskTags.load(taskRepository.findByProjectIdAndEditedFalse(projectId))
+                .forEach(task -> save(task.toBuilder().projectId(null).build()));
     }
 
     public TaskDto completeTask(UUID id) {
@@ -129,6 +148,12 @@ public class TaskDomainService {
             return taskConverter.toDto(task);
         }
         return save(task.toBuilder().status(TaskStatus.OPEN).completedDate(null).edited(true).build());
+    }
+
+    private void checkProject(UUID current, UUID wanted) {
+        if (wanted != null && !wanted.equals(current) && !projectLookup.isActive(wanted)) {
+            throw new ProjectUnavailableException(wanted);
+        }
     }
 
     private Task findTask(UUID id) {

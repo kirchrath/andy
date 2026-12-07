@@ -29,6 +29,7 @@ public class TaskConverter {
                 .description(update.description())
                 .dueDate(update.dueDate())
                 .priority(taskMapper.toEntity(update.priority()))
+                .projectId(update.projectId())
                 .edited(true)
                 .build();
     }

@@ -33,6 +33,7 @@ public record Note(
         NoteStatus status,
         OffsetDateTime archivedDate,
         boolean edited,
+        UUID projectId,
         @Transient List<String> tags,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,

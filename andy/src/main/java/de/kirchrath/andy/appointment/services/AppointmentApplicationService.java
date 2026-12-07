@@ -22,12 +22,16 @@ public class AppointmentApplicationService {
         this.domainService = domainService;
     }
 
+    public void removeRejectedProject(UUID projectId) {
+        domainService.removeRejectedProject(projectId);
+    }
+
     public void createFromAnalysis(AnalysisAppointmentEventDto event) {
         domainService.createFromAnalysis(event);
     }
 
-    public AppointmentListDto listAppointments(AppointmentPeriodDto period, String tag, Pageable pageable) {
-        return domainService.listAppointments(period, tag, pageable);
+    public AppointmentListDto listAppointments(AppointmentPeriodDto period, String tag, UUID project, Pageable pageable) {
+        return domainService.listAppointments(period, tag, project, pageable);
     }
 
     public List<String> listTags() {

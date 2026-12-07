@@ -22,8 +22,12 @@ public class TaskApplicationService {
         this.taskDomainService = taskDomainService;
     }
 
-    public TaskListDto listTasks(TaskStatusDto status, String tag, Pageable pageable) {
-        return taskDomainService.listTasks(status, tag, pageable);
+    public void removeRejectedProject(UUID projectId) {
+        taskDomainService.removeRejectedProject(projectId);
+    }
+
+    public TaskListDto listTasks(TaskStatusDto status, String tag, UUID project, Pageable pageable) {
+        return taskDomainService.listTasks(status, tag, project, pageable);
     }
 
     public List<String> listTags() {

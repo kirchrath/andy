@@ -61,8 +61,9 @@ public class AppointmentController {
     public AppointmentListDto listAppointments(@PathVariable UUID tenantId,
             @RequestParam(defaultValue = "UPCOMING") AppointmentPeriodDto period,
             @RequestParam(required = false) String tag,
+            @RequestParam(required = false) UUID project,
             @Parameter(hidden = true) Pageable pageable) {
-        return applicationService.listAppointments(period, tag, pageable);
+        return applicationService.listAppointments(period, tag, project, pageable);
     }
 
     @GetMapping(path = "/tags", produces = MediaType.APPLICATION_JSON_VALUE)

@@ -205,8 +205,13 @@ keine Unterprojekte; der Lebensbereich entfällt (den ersetzt der Mandant).
   `409` bei doppeltem Namen), Details, `PUT` mit `version` (`409` bei Konflikt oder doppeltem Namen), `POST …/{id}/archive|reactivate|confirm|reject`.
 - **Nach jeder Änderung** (nach dem Commit): `ProjectEventDto(id, audit, data)` auf **`andy_project_project`** (Key = ID) und das Signal
   `ProjectChangedDto` an `projects`.
-- **Folgt:** `projectId` an Aufgaben, Terminen und Notizen mit der Prüfung über `platform.api.ProjectLookup` (3g2), Zuordnung und
-  Vorschläge durch die KI (3g3).
+- **Am Element (3g2):** Aufgaben, Termine und Notizen haben ein optionales `projectId` (Spalte `project_id`, in Daten, Event und Listen). Gesetzt wird es
+  über `PUT` (ohne `projectId` entfällt es; zählt als Bearbeitung). Die Prüfung läuft über `platform.api.ProjectLookup` (umgesetzt in
+  `project.inbound`, wie `KnownTags`, damit es keinen Modulzyklus gibt): ein unbekanntes oder nicht aktives Projekt antwortet mit `400`, ein
+  bereits gesetztes darf bleiben. Die Listen filtern per `?project=` (zusammen mit den anderen Filtern). Wird ein Projekt abgelehnt
+  (`REJECTED`), entfernt der `<Modul>ProjectEventHandler` (`andy_project_project`, Retry `andy_<modul>_project_retry`) es von den
+  **unbearbeiteten** Elementen (bearbeitete behalten es; Veröffentlichung wie bei jeder Änderung).
+- **Folgt:** Zuordnung und Vorschläge durch die KI (3g3).
 
 ## Modul `analysis`
 

@@ -57,8 +57,9 @@ public class NoteController {
                 @ApiResponse(responseCode = "404", content = @Content)
             })
     public NoteListDto listNotes(@PathVariable UUID tenantId, @RequestParam(required = false) NoteStatusDto status,
-            @RequestParam(required = false) String tag, @Parameter(hidden = true) Pageable pageable) {
-        return applicationService.listNotes(status, tag, pageable);
+            @RequestParam(required = false) String tag,
+            @RequestParam(required = false) UUID project, @Parameter(hidden = true) Pageable pageable) {
+        return applicationService.listNotes(status, tag, project, pageable);
     }
 
     @GetMapping(path = "/tags", produces = MediaType.APPLICATION_JSON_VALUE)

@@ -37,6 +37,10 @@ public class ProjectApplicationService {
         return domainService.updateProject(id, update);
     }
 
+    public boolean isActive(UUID id) {
+        return domainService.isActive(id);
+    }
+
     public ProjectDto archiveProject(UUID id) {
         return domainService.archiveProject(id);
     }

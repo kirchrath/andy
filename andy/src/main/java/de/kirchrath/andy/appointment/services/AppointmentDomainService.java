@@ -28,6 +28,9 @@ import de.kirchrath.andy.appointment.exception.AppointmentEndBeforeStartExceptio
 import de.kirchrath.andy.appointment.exception.AppointmentNotFoundException;
 import de.kirchrath.andy.appointment.exception.AppointmentVersionConflictException;
 import de.kirchrath.andy.platform.api.TimeProvider;
+import de.kirchrath.andy.platform.api.ProjectLookup;
+import de.kirchrath.andy.platform.api.ProjectUnavailableException;
+import java.util.ArrayList;
 
 /** The appointments of the tenant of the context. */
 @Service
@@ -40,16 +43,18 @@ public class AppointmentDomainService {
 
     private final AppointmentRepository appointmentRepository;
     private final AppointmentTags appointmentTags;
+    private final ProjectLookup projectLookup;
     private final JdbcAggregateTemplate aggregateTemplate;
     private final AppointmentConverter appointmentConverter;
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
 
     public AppointmentDomainService(AppointmentRepository appointmentRepository, AppointmentTags appointmentTags,
-            JdbcAggregateTemplate aggregateTemplate, AppointmentConverter appointmentConverter,
+            ProjectLookup projectLookup, JdbcAggregateTemplate aggregateTemplate, AppointmentConverter appointmentConverter,
             TimeProvider timeProvider, ApplicationEventPublisher eventPublisher) {
         this.appointmentRepository = appointmentRepository;
         this.appointmentTags = appointmentTags;
+        this.projectLookup = projectLookup;
         this.aggregateTemplate = aggregateTemplate;
         this.appointmentConverter = appointmentConverter;
         this.timeProvider = timeProvider;
@@ -66,30 +71,37 @@ public class AppointmentDomainService {
 
     /** Upcoming appointments (not over yet) earliest first, past ones latest first. */
     @Transactional(readOnly = true)
-    public AppointmentListDto listAppointments(AppointmentPeriodDto period, String tag, Pageable pageable) {
+    public AppointmentListDto listAppointments(AppointmentPeriodDto period, String tag, UUID project, Pageable pageable) {
         var now = timeProvider.now();
         var latestFirst = period == AppointmentPeriodDto.PAST;
         var pageRequest = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
                 latestFirst ? LATEST_FIRST : EARLIEST_FIRST);
         Page<Appointment> appointments;
-        if (tag == null) {
+        if (tag == null && project == null) {
             appointments = switch (period) {
                 case UPCOMING -> appointmentRepository.findByEffectiveEndGreaterThanEqual(now, pageRequest);
                 case PAST -> appointmentRepository.findByEffectiveEndLessThan(now, pageRequest);
                 case ALL -> appointmentRepository.findAll(pageRequest);
             };
         } else {
-            var ids = appointmentTags.idsOf(tag);
-            if (ids.isEmpty()) {
-                return new AppointmentListDto(List.of(), 0, 0);
+            var conditions = new ArrayList<Criteria>();
+            if (tag != null) {
+                var ids = appointmentTags.idsOf(tag);
+                if (ids.isEmpty()) {
+                    return new AppointmentListDto(List.of(), 0, 0);
+                }
+                conditions.add(Criteria.where("id").in(ids));
             }
-            var criteria = Criteria.where("id").in(ids);
-            criteria = switch (period) {
-                case UPCOMING -> criteria.and("effectiveEnd").greaterThanOrEquals(now);
-                case PAST -> criteria.and("effectiveEnd").lessThan(now);
-                case ALL -> criteria;
-            };
-            appointments = aggregateTemplate.findAll(Query.query(criteria), Appointment.class, pageRequest);
+            if (project != null) {
+                conditions.add(Criteria.where("projectId").is(project));
+            }
+            if (period == AppointmentPeriodDto.UPCOMING) {
+                conditions.add(Criteria.where("effectiveEnd").greaterThanOrEquals(now));
+            } else if (period == AppointmentPeriodDto.PAST) {
+                conditions.add(Criteria.where("effectiveEnd").lessThan(now));
+            }
+            appointments = aggregateTemplate.findAll(
+                    Query.query(Criteria.from(conditions)), Appointment.class, pageRequest);
         }
         var items = appointmentTags.load(appointments.getContent()).stream()
                 .map(appointmentConverter::toListItemDto).toList();
@@ -123,7 +135,14 @@ public class AppointmentDomainService {
         if (!appointment.version().equals(update.version())) {
             throw new AppointmentVersionConflictException(id, update.version(), appointment.version());
         }
+        checkProject(appointment.projectId(), update.projectId());
         return save(appointmentConverter.applyUpdate(appointment, update), update.tags());
+    }
+
+    /** The project was rejected: the appointments that were not edited lose it. */
+    public void removeRejectedProject(UUID projectId) {
+        appointmentTags.load(appointmentRepository.findByProjectIdAndEditedFalse(projectId))
+                .forEach(appointment -> save(appointment.toBuilder().projectId(null).build()));
     }
 
     public AppointmentDto cancelAppointment(UUID id) {
@@ -144,6 +163,12 @@ public class AppointmentDomainService {
             return appointmentConverter.toDto(appointment);
         }
         return save(appointment.toBuilder().status(AppointmentStatus.SCHEDULED).cancelledDate(null).edited(true).build());
+    }
+
+    private void checkProject(UUID current, UUID wanted) {
+        if (wanted != null && !wanted.equals(current) && !projectLookup.isActive(wanted)) {
+            throw new ProjectUnavailableException(wanted);
+        }
     }
 
     private Appointment findAppointment(UUID id) {

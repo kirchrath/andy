@@ -40,6 +40,7 @@ public record Appointment(
         AppointmentStatus status,
         OffsetDateTime cancelledDate,
         boolean edited,
+        UUID projectId,
         @Transient List<String> tags,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,

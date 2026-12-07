@@ -14,5 +14,6 @@ public record NoteListItemDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) NoteStatusDto status,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean edited,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) OffsetDateTime createdDate,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID projectId,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> tags) {
 }

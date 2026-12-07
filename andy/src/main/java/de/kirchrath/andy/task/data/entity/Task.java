@@ -35,6 +35,7 @@ public record Task(
         TaskStatus status,
         OffsetDateTime completedDate,
         boolean edited,
+        UUID projectId,
         @Transient List<String> tags,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,

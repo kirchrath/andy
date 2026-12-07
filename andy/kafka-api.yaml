@@ -81,6 +81,9 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        projectId:
+          type: string
+          format: uuid
         tags:
           type: array
           items:
@@ -155,6 +158,9 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        projectId:
+          type: string
+          format: uuid
         tags:
           type: array
           items:
@@ -213,6 +219,9 @@ components:
           $ref: "#/components/schemas/ElementOriginDto"
         edited:
           type: boolean
+        projectId:
+          type: string
+          format: uuid
         tags:
           type: array
           items:

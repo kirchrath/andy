@@ -59,8 +59,9 @@ public class TaskController {
                 @ApiResponse(responseCode = "404", content = @Content)
             })
     public TaskListDto listTasks(@PathVariable UUID tenantId, @RequestParam(required = false) TaskStatusDto status,
-            @RequestParam(required = false) String tag, @Parameter(hidden = true) Pageable pageable) {
-        return taskApplicationService.listTasks(status, tag, pageable);
+            @RequestParam(required = false) String tag,
+            @RequestParam(required = false) UUID project, @Parameter(hidden = true) Pageable pageable) {
+        return taskApplicationService.listTasks(status, tag, project, pageable);
     }
 
     @GetMapping(path = "/tags", produces = MediaType.APPLICATION_JSON_VALUE)

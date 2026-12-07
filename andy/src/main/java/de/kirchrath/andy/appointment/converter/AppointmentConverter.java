@@ -41,6 +41,7 @@ public class AppointmentConverter {
                 .title(update.title())
                 .location(update.location())
                 .description(update.description())
+                .projectId(update.projectId())
                 .edited(true), update.start(), update.end(), update.allDay());
     }
 

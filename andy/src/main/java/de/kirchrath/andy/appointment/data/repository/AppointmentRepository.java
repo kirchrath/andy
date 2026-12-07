@@ -21,4 +21,6 @@ public interface AppointmentRepository
 
     /** All appointments that overlap the range from (inclusive) to (exclusive). */
     List<Appointment> findByStartLessThanAndEffectiveEndGreaterThan(OffsetDateTime to, OffsetDateTime from, Sort sort);
+
+    List<Appointment> findByProjectIdAndEditedFalse(UUID projectId);
 }

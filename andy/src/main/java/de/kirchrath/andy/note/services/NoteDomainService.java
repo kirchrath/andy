@@ -26,6 +26,9 @@ import de.kirchrath.andy.note.dto.NoteUpdateDto;
 import de.kirchrath.andy.note.exception.NoteNotFoundException;
 import de.kirchrath.andy.note.exception.NoteVersionConflictException;
 import de.kirchrath.andy.platform.api.TimeProvider;
+import de.kirchrath.andy.platform.api.ProjectLookup;
+import de.kirchrath.andy.platform.api.ProjectUnavailableException;
+import java.util.ArrayList;
 
 /** The notes of the tenant of the context. */
 @Service
@@ -37,15 +40,17 @@ public class NoteDomainService {
 
     private final NoteRepository noteRepository;
     private final NoteTags noteTags;
+    private final ProjectLookup projectLookup;
     private final JdbcAggregateTemplate aggregateTemplate;
     private final NoteConverter noteConverter;
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
 
-    public NoteDomainService(NoteRepository noteRepository, NoteTags noteTags, JdbcAggregateTemplate aggregateTemplate,
+    public NoteDomainService(NoteRepository noteRepository, NoteTags noteTags, ProjectLookup projectLookup, JdbcAggregateTemplate aggregateTemplate,
             NoteConverter noteConverter, TimeProvider timeProvider, ApplicationEventPublisher eventPublisher) {
         this.noteRepository = noteRepository;
         this.noteTags = noteTags;
+        this.projectLookup = projectLookup;
         this.aggregateTemplate = aggregateTemplate;
         this.noteConverter = noteConverter;
         this.timeProvider = timeProvider;
@@ -61,23 +66,29 @@ public class NoteDomainService {
     }
 
     @Transactional(readOnly = true)
-    public NoteListDto listNotes(NoteStatusDto status, String tag, Pageable pageable) {
+    public NoteListDto listNotes(NoteStatusDto status, String tag, UUID project, Pageable pageable) {
         var pageRequest = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER);
         Page<Note> notes;
-        if (tag == null) {
+        if (tag == null && project == null) {
             notes = status == null
                     ? noteRepository.findAll(pageRequest)
                     : noteRepository.findByStatus(noteConverter.toEntity(status), pageRequest);
         } else {
-            var ids = noteTags.idsOf(tag);
-            if (ids.isEmpty()) {
-                return new NoteListDto(List.of(), 0, 0);
+            var conditions = new ArrayList<Criteria>();
+            if (tag != null) {
+                var ids = noteTags.idsOf(tag);
+                if (ids.isEmpty()) {
+                    return new NoteListDto(List.of(), 0, 0);
+                }
+                conditions.add(Criteria.where("id").in(ids));
             }
-            var criteria = Criteria.where("id").in(ids);
+            if (project != null) {
+                conditions.add(Criteria.where("projectId").is(project));
+            }
             if (status != null) {
-                criteria = criteria.and("status").is(noteConverter.toEntity(status));
+                conditions.add(Criteria.where("status").is(noteConverter.toEntity(status)));
             }
-            notes = aggregateTemplate.findAll(Query.query(criteria), Note.class, pageRequest);
+            notes = aggregateTemplate.findAll(Query.query(Criteria.from(conditions)), Note.class, pageRequest);
         }
         var items = noteTags.load(notes.getContent()).stream().map(noteConverter::toListItemDto).toList();
         return new NoteListDto(items, notes.getTotalPages(), notes.getTotalElements());
@@ -99,7 +110,14 @@ public class NoteDomainService {
         if (!note.version().equals(update.version())) {
             throw new NoteVersionConflictException(id, update.version(), note.version());
         }
+        checkProject(note.projectId(), update.projectId());
         return save(noteConverter.applyUpdate(note, update), update.tags());
+    }
+
+    /** The project was rejected: the notes that were not edited lose it. */
+    public void removeRejectedProject(UUID projectId) {
+        noteTags.load(noteRepository.findByProjectIdAndEditedFalse(projectId))
+                .forEach(note -> save(note.toBuilder().projectId(null).build()));
     }
 
     public NoteDto archiveNote(UUID id) {
@@ -116,6 +134,12 @@ public class NoteDomainService {
             return noteConverter.toDto(note);
         }
         return save(note.toBuilder().status(NoteStatus.ACTIVE).archivedDate(null).edited(true).build());
+    }
+
+    private void checkProject(UUID current, UUID wanted) {
+        if (wanted != null && !wanted.equals(current) && !projectLookup.isActive(wanted)) {
+            throw new ProjectUnavailableException(wanted);
+        }
     }
 
     private Note findNote(UUID id) {

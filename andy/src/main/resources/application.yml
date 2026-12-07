@@ -130,6 +130,9 @@ app:
       appointment: andy_appointment_appointment
       note: andy_note_note
       project: andy_project_project
+      task-project-retry: andy_task_project_retry
+      appointment-project-retry: andy_appointment_project_retry
+      note-project-retry: andy_note_project_retry
       tag-task-retry: andy_tag_task_retry
       tag-appointment-retry: andy_tag_appointment_retry
       tag-note-retry: andy_tag_note_retry
@@ -147,6 +150,7 @@ app:
     value-types:
       admin-tenant: de.kirchrath.andy.tenant.dto.admin.TenantEventDto
       task: de.kirchrath.andy.task.api.TaskEventDto
+      project: de.kirchrath.andy.project.api.ProjectEventDto
       appointment: de.kirchrath.andy.appointment.api.AppointmentEventDto
       note: de.kirchrath.andy.note.api.NoteEventDto
       analysis-task: de.kirchrath.andy.analysis.api.AnalysisTaskEventDto

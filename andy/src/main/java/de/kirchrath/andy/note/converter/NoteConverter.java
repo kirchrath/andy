@@ -35,7 +35,8 @@ public class NoteConverter {
 
     /** The data edited by a member; the note counts as edited from now on. */
     public Note applyUpdate(Note note, NoteUpdateDto update) {
-        return note.toBuilder().title(update.title()).summary(update.summary()).edited(true).build();
+        return note.toBuilder().title(update.title()).summary(update.summary()).projectId(update.projectId())
+                .edited(true).build();
     }
 
     public NoteDto toDto(Note note) {

@@ -21,12 +21,16 @@ public class NoteApplicationService {
         this.domainService = domainService;
     }
 
+    public void removeRejectedProject(UUID projectId) {
+        domainService.removeRejectedProject(projectId);
+    }
+
     public void createFromAnalysis(AnalysisNoteEventDto event) {
         domainService.createFromAnalysis(event);
     }
 
-    public NoteListDto listNotes(NoteStatusDto status, String tag, Pageable pageable) {
-        return domainService.listNotes(status, tag, pageable);
+    public NoteListDto listNotes(NoteStatusDto status, String tag, UUID project, Pageable pageable) {
+        return domainService.listNotes(status, tag, project, pageable);
     }
 
     public List<String> listTags() {

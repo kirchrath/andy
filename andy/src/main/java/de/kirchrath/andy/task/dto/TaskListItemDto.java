@@ -15,5 +15,6 @@ public record TaskListItemDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) TaskPriorityDto priority,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) TaskStatusDto status,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean edited,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID projectId,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> tags) {
 }
