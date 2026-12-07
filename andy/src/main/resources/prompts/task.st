@@ -9,6 +9,9 @@ Fields of each item:
 - description: further details
 - dueDate: date and time the task is due
 - priority (required): LOW, NORMAL, HIGH or CRITICAL; use NORMAL unless the input clearly indicates otherwise
+- tags: up to 10 short lowercase keywords (at most 30 characters each, without #) that classify the item; reuse a known tag when it fits, otherwise leave the list empty
+
+Known tags: {knownTags}
 
 Input:
 {text}

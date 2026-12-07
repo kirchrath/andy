@@ -39,7 +39,7 @@ class AnalysisJobHandlerTest {
     private final UUID id = UUID.randomUUID();
     private final AnalysisRequestDto request =
             new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
-                    java.util.EnumSet.allOf(ElementTypeDto.class));
+                    java.util.EnumSet.allOf(ElementTypeDto.class), java.util.List.of());
 
     @Test
     void thatAJobWithoutRequestShouldResultIntoNothingDone() {
@@ -130,7 +130,7 @@ class AnalysisJobHandlerTest {
     void thatOnlyTheActiveTypesShouldBeAskedFor() {
         // given
         var only = new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
-                java.util.EnumSet.of(ElementTypeDto.NOTE));
+                java.util.EnumSet.of(ElementTypeDto.NOTE), java.util.List.of());
         var note = new ExtractedNoteDto("Trip", "Ideas", null);
         when(timeProvider.now()).thenReturn(NOW);
         when(applicationService.begin(id)).thenReturn(only);

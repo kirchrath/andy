@@ -7,6 +7,9 @@ point in time and use its UTC offset.
 Fields of each item:
 - title (required): short title describing the content
 - summary (required): concise summary of the content
+- tags: up to 10 short lowercase keywords (at most 30 characters each, without #) that classify the item; reuse a known tag when it fits, otherwise leave the list empty
+
+Known tags: {knownTags}
 
 Input:
 {text}

@@ -128,6 +128,9 @@ app:
       task: andy_task_task
       appointment: andy_appointment_appointment
       note: andy_note_note
+      tag-task-retry: andy_tag_task_retry
+      tag-appointment-retry: andy_tag_appointment_retry
+      tag-note-retry: andy_tag_note_retry
       analysis-note: andy_analysis_note
       analysis-note-retry: andy_note_analysis_retry
       analysis-appointment: andy_analysis_appointment
@@ -141,6 +144,9 @@ app:
     # Java types of the events of the consumed topics, set per handler.
     value-types:
       admin-tenant: de.kirchrath.andy.tenant.dto.admin.TenantEventDto
+      task: de.kirchrath.andy.task.api.TaskEventDto
+      appointment: de.kirchrath.andy.appointment.api.AppointmentEventDto
+      note: de.kirchrath.andy.note.api.NoteEventDto
       analysis-task: de.kirchrath.andy.analysis.api.AnalysisTaskEventDto
       analysis-job: de.kirchrath.andy.analysis.dto.AnalysisJobDto
       analysis-appointment: de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto

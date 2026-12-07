@@ -138,6 +138,7 @@ class InputAnalysisIntegrationTest {
         assertThat(request).isNotNull();
         assertThat(request.apiKey()).isEqualTo("sk-secret");
         assertThat(request.types()).containsExactlyInAnyOrder(ElementTypeDto.values());
+        assertThat(request.knownTags()).isEmpty();
         assertThat(request.text()).isEqualTo("text");
         assertThat(request.toString()).doesNotContain("sk-secret");
         assertThat(inTenant(() -> service.begin(received))).isNull();

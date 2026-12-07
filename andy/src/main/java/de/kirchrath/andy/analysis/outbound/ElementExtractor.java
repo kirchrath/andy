@@ -72,7 +72,9 @@ public class ElementExtractor {
         var answer = CompletableFuture.supplyAsync(() -> ChatClient.create(model).prompt()
                 .user(user -> user.text(prompt)
                         .param("text", request.text())
-                        .param("referenceTime", referenceTime.toString()))
+                        .param("referenceTime", referenceTime.toString())
+                        .param("knownTags", request.knownTags().isEmpty()
+                                ? "(none yet)" : String.join(", ", request.knownTags())))
                 .call()
                 .entity(resultType));
         try {

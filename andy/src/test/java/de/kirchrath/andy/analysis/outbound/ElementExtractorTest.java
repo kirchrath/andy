@@ -36,12 +36,12 @@ class ElementExtractorTest {
     private final ElementExtractor extractor = extractor(Duration.ofSeconds(5));
     private final AnalysisRequestDto request =
             new AnalysisRequestDto(UUID.randomUUID(), "Buy milk", AiProviderTypeDto.ANTHROPIC, null, "claude", "key",
-                    java.util.Set.of());
+                    java.util.Set.of(), java.util.List.of());
 
     private ElementExtractor extractor(Duration timeout) {
         when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
         when(chatModelFactory.create(AiProviderType.ANTHROPIC, null, "claude", "key")).thenReturn(chatModel);
-        var prompt = new ByteArrayResource("Elements at {referenceTime} in: {text}".getBytes());
+        var prompt = new ByteArrayResource("Elements at {referenceTime} in: {text}; known: {knownTags}".getBytes());
         var properties = new AnalysisProperties(Duration.ofSeconds(5), 2, Duration.ofMinutes(10), 5, Duration.ofMinutes(1),
                 Duration.ofMinutes(60), timeout, prompt, prompt, prompt, false);
         return new ElementExtractor(chatModelFactory, properties);
@@ -168,6 +168,24 @@ class ElementExtractorTest {
             assertThat(note.title()).isEqualTo("Trip");
             assertThat(note.summary()).isEqualTo("Ideas for the trip");
         });
+    }
+
+    @Test
+    void thatTheKnownTagsShouldBePartOfThePromptOrNoneYet() {
+        // given
+        answer("[]");
+        var withTags = new AnalysisRequestDto(request.inputId(), "Buy milk", request.type(), null, "claude", "key",
+                java.util.Set.of(), List.of("home", "work"));
+
+        // when
+        extractor.extractTasks(withTags, NOW);
+        extractor.extractTasks(request, NOW);
+
+        // then
+        var prompts = org.mockito.ArgumentCaptor.forClass(Prompt.class);
+        org.mockito.Mockito.verify(chatModel, org.mockito.Mockito.times(2)).call(prompts.capture());
+        assertThat(prompts.getAllValues().get(0).getContents()).contains("known: home, work");
+        assertThat(prompts.getAllValues().get(1).getContents()).contains("known: (none yet)");
     }
 
     private void answer(String json) {

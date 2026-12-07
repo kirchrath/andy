@@ -11,6 +11,9 @@ Fields of each item:
 - allDay (required): true if the appointment lasts the whole day, otherwise false
 - location: where the appointment takes place
 - description: further details
+- tags: up to 10 short lowercase keywords (at most 30 characters each, without #) that classify the item; reuse a known tag when it fits, otherwise leave the list empty
+
+Known tags: {knownTags}
 
 Input:
 {text}

@@ -181,6 +181,14 @@ und wie `task` und `appointment` aufgebaut.
 - **Nach jeder Änderung** (nach dem Commit): `NoteEventDto` auf **`andy_note_note`** (auch in `kafka-api.yaml`) und das Signal
   `NoteChangedDto(id)` an `/topic/tenants/{tenantId}/notes`.
 
+## Modul `tag`
+
+Lernt, welche Tags der Mandant benutzt. `ElementEventHandler` liest die Änderungen von Aufgaben, Terminen und Notizen
+(`andy_task_task`, `andy_appointment_appointment`, `andy_note_note`; Retry `andy_tag_<element>_retry`) und merkt sich jedes Tag
+in der Tabelle `tag` (`name` eindeutig, `last_used_at` = Zeit der neuesten Änderung, die es gesetzt hat; eine ältere Änderung
+ändert nichts). Entfernte Tags bleiben bekannt. `platform.api.KnownTags.newest()` liefert die **50 zuletzt benutzten** Tags (neueste
+zuerst); die Analyse reicht sie der KI als Vorschläge an. Keine REST-Endpunkte.
+
 ## Modul `analysis`
 
 Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3b“); bisher die **KI-Einstellung des Mandanten**
@@ -224,7 +232,7 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
   `AnalysisAppointmentEventDto`, je Notiz `AnalysisNoteEventDto` (feste IDs, daher ohne Duplikate bei Wiederholung) und ruft `complete` (`ANALYZED`). Ein Fehler ist kein Fehler des
   Handlers, sondern ein Versuch: `fail` zählt `attempts`, trägt `failure` ein (höchstens 500 Zeichen) und setzt
   `next_attempt_at` mit Backoff `backoff-base` (1 min) verdoppelt bis `backoff-max` (60 min); ab `max-attempts` (5) ist die
-  Eingabe `FAILED` (dann `…/retry`). Die KI wird **je Typ einzeln** gefragt (`ElementExtractor`: Aufgaben mit `prompts/task.st`, Termine mit `prompts/appointment.st`, Notizen mit `prompts/note.st`; ID der Elemente aus Eingabe, Typ und Position); die Prompts kommen ohne Tags aus (3f).
+  Eingabe `FAILED` (dann `…/retry`). Die KI wird **je Typ einzeln** gefragt (`ElementExtractor`: Aufgaben mit `prompts/task.st`, Termine mit `prompts/appointment.st`, Notizen mit `prompts/note.st`; ID der Elemente aus Eingabe, Typ und Position); die Prompts fragen auch nach Tags (höchstens 10) und nennen die bekannten Tags des Mandanten (`{knownTags}`, ohne „(none yet)“; `AnalysisRequestDto.knownTags`, beim `begin` aus `platform.api.KnownTags` (umgesetzt in `tag.inbound`, damit `analysis` nicht von `tag` abhängt: `tag` liest Events von `task`, und `task` kennt `analysis`)).
 
 - **Element-Typen (3c):** Welche Typen (`TASK`, `APPOINTMENT`, `NOTE`) die Analyse sucht, steht je Mandant in der Tabelle
   `disabled_element_type` (**eine Zeile nur für einen ausgeschalteten Typ**, ohne Zeile ist er aktiv; ein neuer Mandant startet
