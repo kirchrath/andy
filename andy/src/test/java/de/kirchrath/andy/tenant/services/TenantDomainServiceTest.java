@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 
+import de.kirchrath.andy.platform.api.TenantEncryption;
 import de.kirchrath.andy.tenant.api.TenantStatusDto;
 import de.kirchrath.andy.tenant.api.TenantStatusEventDto;
 import de.kirchrath.andy.tenant.data.entity.Tenant;
@@ -23,7 +24,8 @@ class TenantDomainServiceTest {
     private final TenantRepository repository = mock(TenantRepository.class);
     private final TenantSchemas schemas = mock(TenantSchemas.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-    private final TenantDomainService service = new TenantDomainService(repository, schemas, events);
+    private final TenantDomainService service = new TenantDomainService(repository, schemas, events,
+            mock(TenantEncryption.class));
 
     @Test
     void thatMigratingActiveTenantsWithAFailingSchemaShouldResultIntoOnlyThatTenantLocked() {

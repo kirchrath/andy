@@ -4,3 +4,4 @@ de.kirchrath.andy.platform.events.local.LocalEventBusAutoConfiguration
 de.kirchrath.andy.platform.security.AndySecurityAutoConfiguration
 de.kirchrath.andy.platform.tenancy.TenancyAutoConfiguration
 de.kirchrath.andy.platform.push.PushAutoConfiguration
+de.kirchrath.andy.platform.crypto.AndyCryptoAutoConfiguration

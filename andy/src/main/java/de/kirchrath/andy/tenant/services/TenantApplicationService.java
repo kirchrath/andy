@@ -1,5 +1,6 @@
 package de.kirchrath.andy.tenant.services;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -27,6 +28,10 @@ public class TenantApplicationService {
 
     public void migrateAll() {
         domainService.migrateAll();
+    }
+
+    public Optional<String> wrappedDataKey(UUID id) {
+        return domainService.wrappedDataKey(id);
     }
 
     public long count() {

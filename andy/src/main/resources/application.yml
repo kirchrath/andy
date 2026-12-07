@@ -69,6 +69,10 @@ server:
   forward-headers-strategy: framework
 
 app:
+  crypto:
+    # Base64 of 32 bytes; wraps the data keys of the tenants. Server: Docker secret, local: set by the shell from the key
+    # chain. Without it andy does not start.
+    master-key:
   keycloak:
     # The realm of the tenants; andy uses its own service account client there to invite members (server edition only).
     server-url:

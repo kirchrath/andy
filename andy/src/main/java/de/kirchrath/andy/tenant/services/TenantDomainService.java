@@ -1,12 +1,15 @@
 package de.kirchrath.andy.tenant.services;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.kirchrath.andy.platform.api.TenantAvailability;
+import de.kirchrath.andy.platform.api.TenantEncryption;
 import de.kirchrath.andy.platform.api.TenantRole;
 import de.kirchrath.andy.tenant.api.TenantStatusDto;
 import de.kirchrath.andy.tenant.api.TenantStatusEventDto;
@@ -29,11 +32,14 @@ public class TenantDomainService {
     private final TenantRepository repository;
     private final TenantSchemas schemas;
     private final ApplicationEventPublisher events;
+    private final TenantEncryption encryption;
 
-    public TenantDomainService(TenantRepository repository, TenantSchemas schemas, ApplicationEventPublisher events) {
+    public TenantDomainService(TenantRepository repository, TenantSchemas schemas, ApplicationEventPublisher events,
+            TenantEncryption encryption) {
         this.repository = repository;
         this.schemas = schemas;
         this.events = events;
+        this.encryption = encryption;
     }
 
     /** Registers a tenant and sets up its schema; a repeated call only reports a ready tenant again. */
@@ -45,7 +51,7 @@ public class TenantDomainService {
             }
             return;
         }
-        var tenant = Tenant.builder().id(id).name(name).schemaName(schemas.schemaName(id)).build();
+        var tenant = newTenant(id).name(name).build();
         repository.save(tenant.withStatus(migrate(tenant)));
     }
 
@@ -93,15 +99,17 @@ public class TenantDomainService {
     private void applyToUnknown(TenantEventDto event) {
         switch (event.getData().getStatus()) {
             case PROVISIONING -> {
-                var tenant = withAdminData(Tenant.builder()
-                        .id(event.getId())
-                        .schemaName(schemas.schemaName(event.getId()))
-                        .build(), event);
+                var tenant = withAdminData(newTenant(event.getId()).build(), event);
                 repository.save(tenant.withStatus(migrate(tenant)));
             }
             case DELETING -> report(event.getId(), TenantStatusDto.DELETED);
             default -> log.warn("Tenant {} in status {} of andy-admin is unknown", event.getId(), event.getData().getStatus());
         }
+    }
+
+    /** A new tenant gets its schema name and its own data key. */
+    private Tenant.TenantBuilder newTenant(UUID id) {
+        return Tenant.builder().id(id).schemaName(schemas.schemaName(id)).dataKey(encryption.newWrappedDataKey(id));
     }
 
     private Tenant withAdminData(Tenant tenant, TenantEventDto event) {
@@ -116,6 +124,15 @@ public class TenantDomainService {
     private TenantState readyAgain(Tenant tenant) {
         report(tenant.id(), TenantStatusDto.READY);
         return TenantState.ACTIVE;
+    }
+
+    /**
+     * The wrapped data key of a tenant. In a transaction of its own: it is asked inside transactions of the tenant, whose
+     * connection uses the schema of the tenant instead of the register.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+    public Optional<String> wrappedDataKey(UUID id) {
+        return repository.findById(id).map(Tenant::dataKey);
     }
 
     public long count() {

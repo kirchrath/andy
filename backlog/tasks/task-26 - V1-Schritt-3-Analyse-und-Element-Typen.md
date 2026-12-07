@@ -4,7 +4,7 @@ title: 'V1 Schritt 3: Analyse und Element-Typen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:20Z'
-updated_date: '2026-12-07T15:54:26Z'
+updated_date: '2026-12-07T16:06:24Z'
 labels:
   - v1
 dependencies:
@@ -31,4 +31,6 @@ Entschieden für a): siehe V1.md „Aufgaben in andy (Schritt 3a)“ (nur aus de
 Teilschritt a) erledigt: Modul task in andy (REST, Event andy_task_task, Push); AuditDto und ElementOriginDto in platform.api.
 
 Entschieden für 3b: Teilschritte b1) Schlüssel, b2) KI-Einstellung je Mandant, b3) Analyse mit Planer/Arbeitern; Weg analysis → task per Event ohne Projection (V1.md).
+
+Teilschritt b1) erledigt: TenantEncryption (AES-256-GCM, Datenschlüssel je Mandant im Register, Hauptschlüssel app.crypto.master-key).
 <!-- SECTION:NOTES:END -->

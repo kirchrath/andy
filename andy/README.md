@@ -22,7 +22,8 @@ Aus `andy-platform` kopiert (ohne Secrets; `andy-platform` bleibt für Version 0
 
 - `platform.api`: was alle Module nutzen: `EventPublisher`, `@EventHandler`, `TimeProvider`, `UuidProvider`,
   `EntityWithId` sowie `TenantContext`, `TenantRole`, `TenantMemberships`, `ActiveTenants`, `NoTenantContextException`,
-  `CurrentUser` (Benutzer der Anfrage bzw. des Events), `@ServerEdition` (Bean nur in der Server-Ausgabe) sowie `AuditDto`
+  `CurrentUser` (Benutzer der Anfrage bzw. des Events), `TenantEncryption` und `TenantDataKeys` (siehe
+  [Verschlüsselung](#verschlüsselung)), `@ServerEdition` (Bean nur in der Server-Ausgabe) sowie `AuditDto`
   und `ElementOriginDto` der Element-Module.
 - `platform.config`: Modus (`andy.mode`, `server` oder `local`), `JdbcConfig` (Auditing mit dem `TimeProvider` und `CurrentUser`) und
   `EntityIdCallback` (ID vor dem ersten Speichern).
@@ -81,11 +82,28 @@ sie mit auf und übernimmt ihre Ausschlüsse.
   (`spring.data.jdbc.dialect: postgresql`, die Erkennung bräuchte eine Verbindung ohne Kontext), und der Datenbank-Check von
   Health ist durch `TenantRegisterHealthIndicator` ersetzt.
 
+## Verschlüsselung
+
+Zugangsdaten (z. B. API-Keys, Passwörter) verschlüsseln die Module mit **`TenantEncryption`** (`platform.api`,
+Entscheidungen in [V1.md](../V1.md), „Schlüssel (Schritt 3b1)“):
+
+- **Envelope-Verschlüsselung** mit AES-256-GCM aus dem JDK: Jeder Mandant hat einen eigenen **Datenschlüssel**, verpackt mit
+  dem **Hauptschlüssel** und im Register gespeichert (`data_key`); das Löschen des Mandanten vernichtet ihn. Werte werden mit
+  dem Datenschlüssel des Mandanten im Kontext verschlüsselt, zufälliger IV je Wert, die ID des Mandanten als zusätzliche
+  Daten (ein Wert ist nur in seinem Mandanten lesbar). Format `<Schlüsselversion>:<Base64 von IV und Chiffrat>`, Version `1`.
+- **Hauptschlüssel** `app.crypto.master-key` (Base64 von 32 Bytes, z. B. `head -c32 /dev/urandom | base64`), Umgebungsvariable
+  **`APP_CRYPTO_MASTER_KEY`**; ohne ihn startet `andy` nicht (`AndyCryptoAutoConfiguration`). Im Server ein Docker-Secret
+  (TASK-35), lokal setzt ihn die Hülle aus dem Schlüsselbund (Schritt 9). Ohne Sicherung des Hauptschlüssels sind alle
+  Zugangsdaten verloren.
+- **Datenschlüssel lesen:** `TenantDataKeys` (Modul `tenant`, `RegisterTenantDataKeys`) liest ihn in einer **eigenen
+  Transaktion**, denn verschlüsselt wird in Transaktionen des Mandanten, deren Verbindung das Schema des Mandanten nutzt.
+- **Tests:** Hauptschlüssel nur für Tests in `src/test/resources/config/application.yml`.
+
 ## Modul `tenant`
 
 Register der Mandanten und ihre Schemas.
 
-- **Register:** Tabelle `tenant` im globalen Schema `andy` (`db/migration/global`, `app.tenant.global-migration-location`): ID (von `andy-admin`), Name, Status (`ACTIVE`, `LOCKED`) und Schema `t_<uuid ohne Bindestriche>`.
+- **Register:** Tabelle `tenant` im globalen Schema `andy` (`db/migration/global`, `app.tenant.global-migration-location`): ID (von `andy-admin`), Name, Status (`ACTIVE`, `LOCKED`), Schema `t_<uuid ohne Bindestriche>` und der verpackte Datenschlüssel (`data_key`, beim Anlegen erzeugt).
 - **Schemas der Mandanten:** `TenantSchemas` legt sie mit Flyway an und migriert sie (`app.tenant.migration-location`,
   `db/migration/tenant`) bzw. löscht sie.
 - **Abläufe** (`TenantApplicationService`): anlegen (ein wiederholtes Anlegen meldet einen aktiven Mandanten nur erneut als
