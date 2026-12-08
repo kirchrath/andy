@@ -38,7 +38,9 @@ import de.kirchrath.andy.source.data.entity.SourceType;
 import de.kirchrath.andy.source.data.repository.SourceElementRepository;
 import de.kirchrath.andy.source.data.repository.SourceCursorRepository;
 import de.kirchrath.andy.source.data.repository.SourceRepository;
+import de.kirchrath.andy.source.outbound.CalendarApis;
 import de.kirchrath.andy.source.outbound.ImapAccounts;
+import de.kirchrath.andy.source.outbound.OAuthClient;
 import de.kirchrath.andy.source.outbound.ImapMailClient;
 import de.kirchrath.andy.source.outbound.SourceInputPublisher;
 
@@ -49,6 +51,8 @@ public class SourcePollDomainService {
 
     /** How far into the future series of a calendar are expanded. */
     private static final int CALENDAR_MONTHS = 12;
+    private static final String EVENTS = "events";
+    private static final String TASKS = "tasks";
 
     /** More doublings would not change the capped wait and could overflow. */
     private static final int MAX_DOUBLINGS = 20;
@@ -69,13 +73,15 @@ public class SourcePollDomainService {
     private final ElementTypes elementTypes;
     private final TimeProvider timeProvider;
     private final ImapAccounts imapAccounts;
+    private final OAuthClient oauthClient;
+    private final CalendarApis calendarApis;
 
     public SourcePollDomainService(SourceRepository sourceRepository, SourceCursorRepository cursorRepository,
             ImapMailClient client, SourceInputPublisher publisher, TenantEncryption encryption,
             Notifications notifications, SourceProperties properties, CaldavClient caldavClient,
             CalendarParser calendarParser, SourceElementRepository elementRepository,
             SourceElementPublisher elementPublisher, ElementTypes elementTypes, TimeProvider timeProvider,
-            ImapAccounts imapAccounts) {
+            ImapAccounts imapAccounts, OAuthClient oauthClient, CalendarApis calendarApis) {
         this.sourceRepository = sourceRepository;
         this.cursorRepository = cursorRepository;
         this.client = client;
@@ -90,6 +96,8 @@ public class SourcePollDomainService {
         this.elementTypes = elementTypes;
         this.timeProvider = timeProvider;
         this.imapAccounts = imapAccounts;
+        this.oauthClient = oauthClient;
+        this.calendarApis = calendarApis;
     }
 
     public void poll() {
@@ -119,7 +127,11 @@ public class SourcePollDomainService {
         }
         SourceCursor read;
         try {
-            read = source.type() == SourceType.CALENDAR_CALDAV ? readCalendar(source, cursor) : readMails(source, cursor);
+            read = switch (source.type()) {
+                case CALENDAR_CALDAV -> readCalendar(source, cursor);
+                case CALENDAR_GOOGLE, CALENDAR_MICROSOFT -> readProviderCalendar(source, cursor);
+                default -> readMails(source, cursor);
+            };
         } catch (SourceFetchException e) {
             failed(source, cursor, e, now);
             return;
@@ -149,6 +161,17 @@ public class SourcePollDomainService {
         return cursor.toBuilder().syncToken(changes.syncToken()).build();
     }
 
+    /** Google and Microsoft are read as a whole each time; what did not change (same hash) is not sent again. */
+    private SourceCursor readProviderCalendar(Source source, SourceCursor cursor) {
+        var token = oauthClient.accessToken(source.type(), encryption.decrypt(source.password()));
+        var zone = ZoneId.systemDefault();
+        var until = timeProvider.now().atZoneSameInstant(zone).plusMonths(CALENDAR_MONTHS);
+        var content = calendarApis.read(source.type(), token, source.since(), until, zone);
+        applyEntries(source, EVENTS, content.events());
+        applyEntries(source, TASKS, content.tasks());
+        return cursor;
+    }
+
     /** The elements of an entry; those the entry does not make any more (a deleted entry makes none) are reported gone. */
     private void apply(Source source, CalendarResource resource, ZonedDateTime until, ZoneId zone) {
         List<CalendarEntry> entries = List.of();
@@ -160,8 +183,12 @@ public class SourcePollDomainService {
                 return;
             }
         }
+        applyEntries(source, resource.href(), entries);
+    }
+
+    private void applyEntries(Source source, String href, List<CalendarEntry> entries) {
         var known = new HashMap<UUID, SourceElement>();
-        elementRepository.findBySourceIdAndHref(source.id(), resource.href()).forEach(row -> known.put(row.id(), row));
+        elementRepository.findBySourceIdAndHref(source.id(), href).forEach(row -> known.put(row.id(), row));
         var current = new HashSet<UUID>();
         for (var entry : entries) {
             var kind = entry instanceof CalendarEntry.Event ? SourceElementKind.APPOINTMENT : SourceElementKind.TASK;
@@ -170,8 +197,13 @@ public class SourcePollDomainService {
             }
             var id = UUID.nameUUIDFromBytes((source.id() + ":" + entry.key()).getBytes(StandardCharsets.UTF_8));
             current.add(id);
-            var revision = nextRevision(known.get(id));
-            elementRepository.save(row(known.get(id), id, source, resource.href(), kind, revision, false));
+            var hash = hash(entry);
+            var before = known.get(id);
+            if (before != null && !before.deleted() && hash.equals(before.contentHash())) {
+                continue;
+            }
+            var revision = nextRevision(before);
+            elementRepository.save(row(before, id, source, href, kind, revision, hash));
             elementPublisher.publish(entry, id, source.id(), revision);
         }
         known.values().stream().filter(row -> !row.deleted() && !current.contains(row.id())).forEach(row -> {
@@ -186,11 +218,16 @@ public class SourcePollDomainService {
     }
 
     private static SourceElement row(SourceElement known, UUID id, Source source, String href, SourceElementKind kind,
-            long revision, boolean deleted) {
+            long revision, String hash) {
         return (known == null ? SourceElement.builder().id(id).sourceId(source.id()).href(href).kind(kind) : known.toBuilder())
                 .revision(revision)
-                .deleted(deleted)
+                .deleted(false)
+                .contentHash(hash)
                 .build();
+    }
+
+    private static String hash(CalendarEntry entry) {
+        return UUID.nameUUIDFromBytes(entry.toString().getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     /** A rate limit only makes the source wait; any other failure counts and makes it wait longer each time. */

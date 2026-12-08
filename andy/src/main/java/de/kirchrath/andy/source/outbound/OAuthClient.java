@@ -28,6 +28,9 @@ public class OAuthClient {
     private static final String GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth";
     private static final String GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
     private static final String GOOGLE_SCOPE = "https://mail.google.com/";
+    private static final String GOOGLE_CALENDAR_SCOPE =
+            "https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/tasks.readonly";
+    private static final String MICROSOFT_CALENDAR_SCOPE = "offline_access Calendars.Read Tasks.Read";
     private static final String MICROSOFT_AUTH = "https://login.microsoftonline.com/%s/oauth2/v2.0/authorize";
     private static final String MICROSOFT_TOKEN = "https://login.microsoftonline.com/%s/oauth2/v2.0/token";
     private static final String MICROSOFT_SCOPE = "https://outlook.office.com/IMAP.AccessAsUser.All offline_access";
@@ -51,12 +54,12 @@ public class OAuthClient {
     /** The address at which the member gives the consent. */
     public URI authorizationUrl(SourceType type, String state, String loginHint) {
         var provider = provider(type);
-        var google = type == SourceType.MAIL_GMAIL;
+        var google = type.isGoogle();
         var query = new LinkedHashMap<String, String>();
         query.put("client_id", provider.clientId());
         query.put("redirect_uri", oauth.redirectUrl());
         query.put("response_type", "code");
-        query.put("scope", google ? GOOGLE_SCOPE : MICROSOFT_SCOPE);
+        query.put("scope", scope(type));
         query.put("state", state);
         query.put("login_hint", loginHint);
         if (google) {
@@ -117,7 +120,7 @@ public class OAuthClient {
     }
 
     private SourceOAuthProperties.Provider provider(SourceType type) {
-        var name = type == SourceType.MAIL_GMAIL ? "google" : "microsoft";
+        var name = type.isGoogle() ? "google" : "microsoft";
         var provider = oauth.providers() == null ? null : oauth.providers().get(name);
         if (provider == null || provider.clientId() == null || provider.clientId().isBlank() || oauth.redirectUrl() == null
                 || oauth.stateSecret() == null) {
@@ -126,18 +129,27 @@ public class OAuthClient {
         return provider;
     }
 
+    private static String scope(SourceType type) {
+        return switch (type) {
+            case CALENDAR_GOOGLE -> GOOGLE_CALENDAR_SCOPE;
+            case CALENDAR_MICROSOFT -> MICROSOFT_CALENDAR_SCOPE;
+            case MAIL_GMAIL -> GOOGLE_SCOPE;
+            default -> MICROSOFT_SCOPE;
+        };
+    }
+
     private static String authUrl(SourceType type, SourceOAuthProperties.Provider provider) {
         if (provider.authUrl() != null) {
             return provider.authUrl();
         }
-        return type == SourceType.MAIL_GMAIL ? GOOGLE_AUTH : MICROSOFT_AUTH.formatted(tenant(provider));
+        return type.isGoogle() ? GOOGLE_AUTH : MICROSOFT_AUTH.formatted(tenant(provider));
     }
 
     static String tokenUrl(SourceType type, SourceOAuthProperties.Provider provider) {
         if (provider.tokenUrl() != null) {
             return provider.tokenUrl();
         }
-        return type == SourceType.MAIL_GMAIL ? GOOGLE_TOKEN : MICROSOFT_TOKEN.formatted(tenant(provider));
+        return type.isGoogle() ? GOOGLE_TOKEN : MICROSOFT_TOKEN.formatted(tenant(provider));
     }
 
     private static String tenant(SourceOAuthProperties.Provider provider) {

@@ -63,6 +63,8 @@ class SourceOAuthIntegrationTest {
 
     private static final HttpServer TOKEN_SERVER = tokenServer();
     private static volatile int tokenStatus = 200;
+    private static volatile String eventsAnswer = "{\"items\": []}";
+    private static volatile String tasksAnswer = "{\"items\": []}";
     private static volatile String tokenAnswer = "{\"refresh_token\": \"refresh-1\", \"access_token\": \"access-1\"}";
 
     private static HttpServer tokenServer() {
@@ -75,6 +77,8 @@ class SourceOAuthIntegrationTest {
                 exchange.getResponseBody().write(bytes);
                 exchange.close();
             });
+            server.createContext("/calendar/v3/calendars/primary/events", exchange -> answer(exchange, eventsAnswer));
+            server.createContext("/tasks/v1/lists/@default/tasks", exchange -> answer(exchange, tasksAnswer));
             server.start();
             return server;
         } catch (IOException e) {
@@ -82,10 +86,19 @@ class SourceOAuthIntegrationTest {
         }
     }
 
+    private static void answer(com.sun.net.httpserver.HttpExchange exchange, String body) throws IOException {
+        var bytes = body.getBytes(StandardCharsets.UTF_8);
+        exchange.sendResponseHeaders(200, bytes.length);
+        exchange.getResponseBody().write(bytes);
+        exchange.close();
+    }
+
     @DynamicPropertySource
     static void tokenUrl(DynamicPropertyRegistry registry) {
         registry.add("app.source.oauth.providers.google.token-url",
                 () -> "http://127.0.0.1:" + TOKEN_SERVER.getAddress().getPort() + "/token");
+        registry.add("app.source.oauth.providers.google.api-url",
+                () -> "http://127.0.0.1:" + TOKEN_SERVER.getAddress().getPort());
     }
 
     @AfterAll
@@ -140,6 +153,8 @@ class SourceOAuthIntegrationTest {
         tenantId = UUID.randomUUID();
         context.runGlobal(() -> tenantApplicationService.create(tenantId, "Family"));
         tokenStatus = 200;
+        eventsAnswer = "{\"items\": []}";
+        tasksAnswer = "{\"items\": []}";
         tokenAnswer = "{\"refresh_token\": \"refresh-1\", \"access_token\": \"access-1\"}";
         clearInvocations(imapClient, eventPublisher, push);
     }
@@ -270,6 +285,61 @@ class SourceOAuthIntegrationTest {
                             + " \"since\": \"2026-11-08\"" + password + "}"))
                     .andExpect(status().isBadRequest());
         }
+    }
+
+    @Test
+    void thatAGoogleCalendarShouldResultIntoEventsOnlyForWhatChanged() throws Exception {
+        // given
+        var id = create("CALENDAR_GOOGLE");
+        connect(id);
+        assertThat(stored(id)).extracting(Source::host, Source::url, Source::port).containsExactly(null, null, null);
+        var day = LocalDate.now().plusDays(5);
+        eventsAnswer = events("Dentist", day);
+        tasksAnswer = "{\"items\": [{\"id\": \"t1\", \"title\": \"Taxes\", \"status\": \"needsAction\"}]}";
+
+        // when
+        context.runInTenant(tenantId, pollService::poll);
+
+        // then
+        assertThat(published("andy_source_appointment")).hasSize(1);
+        assertThat(published("andy_source_task")).hasSize(1);
+
+        // when nothing changed
+        clearInvocations(eventPublisher);
+        context.runInTenant(tenantId, pollService::poll);
+
+        // then
+        assertThat(published("andy_source_appointment")).isEmpty();
+        assertThat(published("andy_source_task")).isEmpty();
+
+        // when the event changed and the task is gone
+        eventsAnswer = events("Dentist changed", day);
+        tasksAnswer = "{\"items\": []}";
+        context.runInTenant(tenantId, pollService::poll);
+
+        // then
+        assertThat(published("andy_source_appointment")).singleElement().satisfies(event -> {
+            assertThat(((de.kirchrath.andy.source.api.SourceAppointmentEventDto) event).title()).isEqualTo("Dentist changed");
+            assertThat(((de.kirchrath.andy.source.api.SourceAppointmentEventDto) event).revision()).isEqualTo(2);
+        });
+        assertThat(published("andy_source_task")).singleElement().satisfies(
+                event -> assertThat(((de.kirchrath.andy.source.api.SourceTaskEventDto) event).deleted()).isTrue());
+
+        // and testing the source reads the calendar
+        mockMvc.perform(post("/t/{tenantId}/sources/{id}/test", tenantId, id).with(member()))
+                .andExpect(jsonPath("$.success").value(true));
+    }
+
+    private static String events(String title, LocalDate day) {
+        return "{\"items\": [{\"id\": \"e1\", \"summary\": \"" + title + "\", \"start\": {\"date\": \"" + day
+                + "\"}, \"end\": {\"date\": \"" + day.plusDays(1) + "\"}}]}";
+    }
+
+    private List<Object> published(String topic) {
+        var captor = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher, org.mockito.Mockito.atLeast(0)).publish(org.mockito.ArgumentMatchers.eq(topic), any(),
+                captor.capture());
+        return captor.getAllValues();
     }
 
     private UUID create(String type) throws Exception {

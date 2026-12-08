@@ -180,8 +180,7 @@ class SourceCalendarIntegrationTest {
         // then
         assertThat(appointments().stream().filter(event -> !event.deleted()))
                 .extracting(SourceAppointmentEventDto::title, SourceAppointmentEventDto::revision)
-                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("Dentist changed", 2L),
-                        org.assertj.core.groups.Tuple.tuple("Series", 2L), org.assertj.core.groups.Tuple.tuple("Series", 2L));
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Dentist changed", 2L));
         assertThat(appointments().stream().filter(SourceAppointmentEventDto::deleted)).singleElement()
                 .satisfies(event -> assertThat(event.revision()).isEqualTo(2));
         assertThat(tasks()).singleElement().satisfies(task -> {
@@ -196,8 +195,8 @@ class SourceCalendarIntegrationTest {
         poll();
 
         // then
-        assertThat(appointments().stream().filter(event -> !event.deleted())).hasSize(3)
-                .extracting(SourceAppointmentEventDto::revision).contains(3L);
+        assertThat(appointments().stream().filter(event -> !event.deleted())).singleElement()
+                .satisfies(event -> assertThat(event.revision()).isEqualTo(3));
     }
 
     @Test
@@ -213,10 +212,7 @@ class SourceCalendarIntegrationTest {
         poll();
 
         // then
-        assertThat(appointments()).singleElement().satisfies(event -> {
-            assertThat(event.revision()).isEqualTo(2);
-            assertThat(event.deleted()).isFalse();
-        });
+        assertThat(appointments()).isEmpty();
         assertThat(cursor(source).syncToken()).isEqualTo("1");
     }
 

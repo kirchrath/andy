@@ -29,6 +29,7 @@ import de.kirchrath.andy.source.exception.InvalidSourceException;
 import de.kirchrath.andy.source.exception.SourceNotFoundException;
 import de.kirchrath.andy.source.exception.SourceVersionConflictException;
 import de.kirchrath.andy.source.outbound.CaldavAccount;
+import de.kirchrath.andy.source.outbound.CalendarApis;
 import de.kirchrath.andy.source.outbound.CaldavClient;
 import de.kirchrath.andy.source.outbound.ImapAccounts;
 import de.kirchrath.andy.source.outbound.ImapMailClient;
@@ -51,14 +52,15 @@ public class SourceDomainService {
     private final CaldavClient caldavClient;
     private final ImapAccounts imapAccounts;
     private final OAuthClient oauthClient;
+    private final CalendarApis calendarApis;
     private final OAuthState oauthState;
     private final TenantContext tenantContext;
     private final Notifications notifications;
 
     public SourceDomainService(SourceRepository repository, SourceConverter converter, TenantEncryption encryption,
             SourceHostPolicy hostPolicy, CurrentUser currentUser, ImapMailClient client,
-            CaldavClient caldavClient, ImapAccounts imapAccounts, OAuthClient oauthClient, OAuthState oauthState,
-            TenantContext tenantContext, Notifications notifications) {
+            CaldavClient caldavClient, ImapAccounts imapAccounts, OAuthClient oauthClient, CalendarApis calendarApis,
+            OAuthState oauthState, TenantContext tenantContext, Notifications notifications) {
         this.repository = repository;
         this.converter = converter;
         this.encryption = encryption;
@@ -68,6 +70,7 @@ public class SourceDomainService {
         this.caldavClient = caldavClient;
         this.imapAccounts = imapAccounts;
         this.oauthClient = oauthClient;
+        this.calendarApis = calendarApis;
         this.oauthState = oauthState;
         this.tenantContext = tenantContext;
         this.notifications = notifications;
@@ -122,6 +125,10 @@ public class SourceDomainService {
             if (source.type() == SourceType.CALENDAR_CALDAV) {
                 caldavClient.check(new CaldavAccount(source.name(), URI.create(source.url()), source.username(),
                         encryption.decrypt(source.password())));
+            } else if (source.type().isCalendar()) {
+                var token = oauthClient.accessToken(source.type(), encryption.decrypt(source.password()));
+                calendarApis.read(source.type(), token, java.time.LocalDate.now(), java.time.ZonedDateTime.now().plusDays(1),
+                        java.time.ZoneId.systemDefault());
             } else {
                 client.check(imapAccounts.of(source));
             }
@@ -166,7 +173,7 @@ public class SourceDomainService {
                 throw new InvalidSourceException("A calendar needs an https address with a host and without user info");
             }
             hostPolicy.check(uri.getHost());
-        } else {
+        } else if (!source.type().isCalendar()) {
             if (source.host() == null) {
                 throw new InvalidSourceException("A mail source needs a host");
             }

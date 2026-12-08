@@ -16,7 +16,7 @@ import lombok.With;
 
 /**
  * An element a source made from an entry ({@code href}) of its calendar; {@code id} is the id of the element. {@code revision}
- * counts how often the entry changed in the source; {@code deleted} tells that the entry (or the instance of a series) is gone.
+ * counts how often the entry changed in the source; {@code contentHash} tells whether the element changed since the last read; {@code deleted} tells that the entry (or the instance of a series) is gone.
  */
 @Builder(toBuilder = true)
 public record SourceElement(
@@ -26,6 +26,7 @@ public record SourceElement(
         SourceElementKind kind,
         long revision,
         boolean deleted,
+        String contentHash,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,
         @CreatedBy String createdBy,

@@ -325,6 +325,15 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   `app.source.oauth.redirect-url` (öffentliche Adresse des Callbacks, wie beim Anbieter eingetragen), `state-secret` und je Anbieter
   `providers.google|microsoft.client-id`/`client-secret` (Microsoft: `tenant`, Standard `common`; `auth-url`/`token-url` überschreibbar).
   Scopes: Google `https://mail.google.com/`, Microsoft `IMAP.AccessAsUser.All offline_access`.
+- **Google- und Microsoft-365-Kalender (4e):** Quellen `CALENDAR_GOOGLE` und `CALENDAR_MICROSOFT` (ohne Adresse und Passwort, `username` =
+  Konto) werden wie die Mail-Quellen per OAuth verbunden (`/connect`, Callback); Scopes Google `calendar.readonly` und `tasks.readonly`,
+  Microsoft `Calendars.Read`, `Tasks.Read`, `offline_access`. Gelesen wird der **Hauptkalender** und die **Standardliste der Aufgaben**
+  (Google Calendar API und Google Tasks, Microsoft Graph und To Do; `app.source.oauth.providers.<anbieter>.api-url` überschreibt die
+  Adresse). Jeder Abruf liest **ab `since` bis 12 Monate voraus** als Ganzes (Serien expandiert der Anbieter zu Einzelterminen) und
+  vergleicht je Eintrag einen **Inhalts-Hash** (`source_element.content_hash`, Migration V24): nur Neues und Geändertes geht als Event
+  hinaus, was fehlt, als gelöscht (Termin abgesagt, Aufgabe erledigt). Der Hash gilt auch für CalDAV (ein vollständiges Neulesen sendet
+  Unverändertes nicht noch einmal). Priorität: Microsoft `importance`, Google Tasks kennt keine (`NORMAL`). Ein `429` wartet `Retry-After`
+  (wie bei CalDAV), `401`/`403` ist ein Anmeldefehler.
 - **Kalender per CalDAV (4b):** Eine Quelle `CALENDAR_CALDAV` hat statt Host/Port/Postfach die `url` des Kalenders (**nur https**, ohne
   Zugangsdaten in der Adresse, Host-Regel wie bei IMAP; sonst `400`); Anmeldung mit Basic-Authentifizierung. `CaldavClient` (JDK
   `HttpClient`, **keine Weiterleitungen**, Antworten höchstens 10 MB, XML ohne DTD) holt die Änderungen per `sync-collection` (RFC 6578;

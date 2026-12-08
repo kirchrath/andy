@@ -19,8 +19,9 @@ public record SourceOAuthProperties(String redirectUrl, String stateSecret, Dura
         Map<String, Provider> providers) {
 
     /**
+     * @param apiUrl the base address of the API of the calendar (Google or Microsoft Graph)
      * @param tenant Microsoft only: the directory that signs in ({@code common} if missing)
      */
-    public record Provider(String clientId, String clientSecret, String authUrl, String tokenUrl, String tenant) {
+    public record Provider(String clientId, String clientSecret, String authUrl, String tokenUrl, String apiUrl, String tenant) {
     }
 }
