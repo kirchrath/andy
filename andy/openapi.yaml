@@ -254,6 +254,69 @@ paths:
           description: Unauthorized
         "404":
           description: Not Found
+  /t/{tenantId}/shopping-items/{id}:
+    put:
+      tags:
+      - Shopping
+      operationId: updateShoppingItem
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShoppingItemUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+    delete:
+      tags:
+      - Shopping
+      operationId: deleteShoppingItem
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
   /t/{tenantId}/settings/element-types/{type}:
     put:
       tags:
@@ -834,6 +897,123 @@ paths:
           description: Unauthorized
         "404":
           description: Not Found
+  /t/{tenantId}/shopping-items:
+    get:
+      tags:
+      - Shopping
+      operationId: listShoppingItems
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Shopping
+      operationId: addShoppingItem
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShoppingItemCreateDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/shopping-items/{id}/uncheck:
+    post:
+      tags:
+      - Shopping
+      operationId: uncheckShoppingItem
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/shopping-items/{id}/check:
+    post:
+      tags:
+      - Shopping
+      operationId: checkShoppingItem
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
   /t/{tenantId}/settings/ai/test:
     post:
       tags:
@@ -1735,6 +1915,25 @@ paths:
             text/plain:
               schema:
                 type: string
+  /t/{tenantId}/shopping-items/checked:
+    delete:
+      tags:
+      - Shopping
+      operationId: removeCheckedShoppingItems
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
 components:
   schemas:
     TaskPriorityDto:
@@ -2027,6 +2226,59 @@ components:
       - CALENDAR_GOOGLE
       - CALENDAR_MICROSOFT
       - MARKDOWN_GIT
+    ShoppingItemUpdateDto:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 200
+          minLength: 0
+        quantity:
+          type: integer
+          format: int32
+          maximum: 999
+          minimum: 1
+        version:
+          type: integer
+          format: int64
+      required:
+      - quantity
+      - text
+      - version
+    ShoppingItemDataDto:
+      type: object
+      properties:
+        text:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        checked:
+          type: boolean
+        checkedDate:
+          type: string
+          format: date-time
+        deleted:
+          type: boolean
+      required:
+      - checked
+      - deleted
+      - quantity
+      - text
+    ShoppingItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        data:
+          $ref: "#/components/schemas/ShoppingItemDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+      - id
     ElementTypeDto:
       type: string
       enum:
@@ -2441,6 +2693,20 @@ components:
           type: string
       required:
       - url
+    ShoppingItemCreateDto:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 200
+          minLength: 0
+        quantity:
+          type: integer
+          format: int32
+          maximum: 999
+          minimum: 1
+      required:
+      - text
     AiTestResultDto:
       type: object
       properties:
@@ -2550,6 +2816,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SourceDto"
+      required:
+      - items
+    ShoppingItemListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShoppingItemDto"
       required:
       - items
     ElementTypeSettingListDto:

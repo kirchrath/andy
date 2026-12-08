@@ -350,6 +350,13 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   Tasks kennt keine). `404`/`410` → `GONE`. `401` oder ein abgelehnter Refresh-Token pausiert das Ziel und benachrichtigt (`TARGET_RECONNECT`), andere
   Fehler (auch `403`) warten mit steigender Frist. Die Adresse der API: `app.oauth.providers.google.api-url`. `target_sync.content` hält für alle Arten das
   neutrale Element als JSON (`TargetElement`); den iCalendar-Text baut erst das CalDAV-Ziel.
+- **Einkaufszettel (6a-1):** Modul `shopping`, `/t/{tenantId}/shopping-items`: eine Liste je Mandant, **jedes Mitglied** darf ändern. `GET` (offene Posten
+  älteste zuerst, dann abgehakte, zuletzt abgehakt zuerst), `POST` (Text, Menge 1–999, Standard 1; ein **offener** Posten mit gleichem Text — ohne
+  Groß-/Kleinschreibung und überzählige Leerzeichen, `text_key` — bekommt die Menge addiert), `PUT /{id}` (Text, Menge, `version` → `409`), `POST /{id}/check|uncheck`
+  (idempotent), `DELETE /{id}`, `DELETE /checked` („Abgehakte entfernen“). Jede Änderung veröffentlicht den vollen Stand des Postens auf
+  `andy_shopping_item` (`ShoppingItemEventDto`; ein gelöschter Posten als letztes Event mit `data.deleted = true`) und sendet das Signal `shopping`
+  (Pfad `app.websocket.paths.shopping`). **Offen (6a-2/6a-3):** KI-Aktion „Einkaufszettel aktualisieren“ (Typ `SHOPPING`, Anweisungen ADD/CHECK),
+  Abonnement und Ziele (Google Tasks, To Do, CalDAV-Liste).
 - **Markdown-Ziel (Git, 5d):** Typ `MARKDOWN_GIT`, Art `NOTE` (nur Notizen; CALDAV nimmt Termine und Aufgaben, Google je eine Art). Wie bei der
   Markdown-Quelle: https-Adresse des Repositorys (Hostprüfung), `username`, `password` (Token, verschlüsselt). `target` hört zusätzlich auf
   `andy_note_note` (Retry-Topic `andy_target_note_retry`). Der Scheduler klont den Standard-Branch flach (JGit), schreibt **alle fälligen Notizen** in

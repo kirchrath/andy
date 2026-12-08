@@ -20,3 +20,9 @@ Neue Element-Typen mit Dateien in Postgres, Kündigungs- und Zahlungsaufgaben, A
 
 Quelle: V1.md (Reihenfolge der Umsetzung)
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+6a-1: Modul shopping (REST, Events andy_shopping_item, Push shopping) umgesetzt. Offen: 6a-2 KI-Aktion, 6a-3 Abonnement/Ziele, 6b Vertrag, 6c Rechnung, Datei-Baustein.
+<!-- SECTION:NOTES:END -->
