@@ -36,7 +36,7 @@ class ElementExtractorTest {
     private final ElementExtractor extractor = extractor(Duration.ofSeconds(5));
     private final AnalysisRequestDto request =
             new AnalysisRequestDto(UUID.randomUUID(), "Buy milk", AiProviderTypeDto.ANTHROPIC, null, "claude", "key",
-                    java.util.Set.of(), java.util.List.of(), null, java.util.List.of(), null);
+                    java.util.Set.of(), java.util.List.of(), null, java.util.List.of(), null, "user");
 
     private ElementExtractor extractor(Duration timeout) {
         when(chatModel.getOptions()).thenReturn(ChatOptions.builder().build());
@@ -176,7 +176,7 @@ class ElementExtractorTest {
         // given
         answer("[]");
         var withTags = new AnalysisRequestDto(request.inputId(), "Buy milk", request.type(), null, "claude", "key",
-                java.util.Set.of(), List.of("home", "work"), null, List.of(), null);
+                java.util.Set.of(), List.of("home", "work"), null, List.of(), null, "user");
 
         // when
         extractor.extractTasks(withTags, NOW);
@@ -196,7 +196,7 @@ class ElementExtractorTest {
         var withProjects = new AnalysisRequestDto(request.inputId(), "Pack boxes", request.type(), null, "claude", "key",
                 java.util.Set.of(), List.of(), null, List.of(
                         new de.kirchrath.andy.platform.api.ProjectOptionDto(id, "Moving", "New flat"),
-                        new de.kirchrath.andy.platform.api.ProjectOptionDto(UUID.randomUUID(), "Taxes", null)), null);
+                        new de.kirchrath.andy.platform.api.ProjectOptionDto(UUID.randomUUID(), "Taxes", null)), null, "user");
         answer("{\"projectId\": \"" + id + "\"}");
 
         // when

@@ -16,5 +16,6 @@ public record SourceInputEventDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String externalId,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) String from,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) String subject,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String text) {
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String text,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String triggeredBy) {
 }

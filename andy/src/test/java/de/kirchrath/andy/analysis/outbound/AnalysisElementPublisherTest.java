@@ -37,9 +37,9 @@ class AnalysisElementPublisherTest {
 
         // when
         var projectId = UUID.randomUUID();
-        publisher.publishTask(inputId, projectId, null, 0, task);
-        publisher.publishTask(inputId, projectId, null, 0, task);
-        publisher.publishTask(inputId, projectId, null, 1, task);
+        publisher.publishTask(inputId, projectId, null, "user", 0, task);
+        publisher.publishTask(inputId, projectId, null, "user", 0, task);
+        publisher.publishTask(inputId, projectId, null, "user", 1, task);
 
         // then
         var events = ArgumentCaptor.forClass(Object.class);
@@ -61,8 +61,8 @@ class AnalysisElementPublisherTest {
                 java.util.List.of("Health", "#health", "care"));
 
         // when
-        publisher.publishAppointment(inputId, null, null, 0, appointment);
-        publisher.publishTask(inputId, null, null, 0, new ExtractedTaskDto("Task", null, null, AnalysisTaskPriorityDto.LOW, null));
+        publisher.publishAppointment(inputId, null, null, "user", 0, appointment);
+        publisher.publishTask(inputId, null, null, "user", 0, new ExtractedTaskDto("Task", null, null, AnalysisTaskPriorityDto.LOW, null));
 
         // then
         var events = ArgumentCaptor.forClass(Object.class);
@@ -103,8 +103,8 @@ class AnalysisElementPublisherTest {
         var inputId = UUID.randomUUID();
 
         // when
-        publisher.publishNote(inputId, null, null, 0, new ExtractedNoteDto(" Trip ", " Ideas ", java.util.List.of("Travel", "travel")));
-        publisher.publishNote(inputId, null, null, 1, new ExtractedNoteDto("Other", "Text", null));
+        publisher.publishNote(inputId, null, null, "user", 0, new ExtractedNoteDto(" Trip ", " Ideas ", java.util.List.of("Travel", "travel")));
+        publisher.publishNote(inputId, null, null, "user", 1, new ExtractedNoteDto("Other", "Text", null));
 
         // then
         var events = ArgumentCaptor.forClass(Object.class);

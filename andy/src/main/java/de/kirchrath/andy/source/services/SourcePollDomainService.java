@@ -149,7 +149,7 @@ public class SourcePollDomainService {
         var account = imapAccounts.of(source);
         var result = client.fetch(account, source.since(), cursor.uidValidity(),
                 cursor.lastUid() == null ? 0 : cursor.lastUid());
-        result.mails().forEach(mail -> publisher.publish(source.id(), result.uidValidity(), mail));
+        result.mails().forEach(mail -> publisher.publish(source.id(), source.owner(), result.uidValidity(), mail));
         return cursor.toBuilder().uidValidity(result.uidValidity()).lastUid(result.lastUid()).build();
     }
 
@@ -181,7 +181,7 @@ public class SourcePollDomainService {
             var hash = hash(document.text());
             var known = elementRepository.findBySourceIdAndHref(source.id(), document.path());
             if (known.stream().noneMatch(element -> hash.equals(element.contentHash()))) {
-                publisher.publish(source.id(), document.path(), hash, document.text());
+                publisher.publish(source.id(), source.owner(), document.path(), hash, document.text());
                 elementRepository.save((known.isEmpty() ? SourceElement.builder().id(UUID.randomUUID())
                         .sourceId(source.id()).href(document.path()).kind(SourceElementKind.DOCUMENT)
                         : known.getFirst().toBuilder()).contentHash(hash).build());
@@ -233,12 +233,12 @@ public class SourcePollDomainService {
             }
             var revision = nextRevision(before);
             elementRepository.save(row(before, id, source, href, kind, revision, hash));
-            elementPublisher.publish(entry, id, source.id(), revision);
+            elementPublisher.publish(entry, id, source.id(), source.owner(), revision);
         }
         known.values().stream().filter(row -> !row.deleted() && !current.contains(row.id())).forEach(row -> {
             var revision = row.revision() + 1;
             elementRepository.save(row.toBuilder().revision(revision).deleted(true).build());
-            elementPublisher.publishDeleted(row.kind(), row.id(), source.id(), revision);
+            elementPublisher.publishDeleted(row.kind(), row.id(), source.id(), source.owner(), revision);
         });
     }
 

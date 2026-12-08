@@ -19,6 +19,7 @@ import de.kirchrath.andy.analysis.exception.InputNotFailedException;
 import de.kirchrath.andy.analysis.exception.InputNotFoundException;
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
 import de.kirchrath.andy.source.api.SourceInputEventDto;
+import de.kirchrath.andy.platform.api.CurrentUser;
 import de.kirchrath.andy.platform.api.TimeProvider;
 import de.kirchrath.andy.platform.api.ProjectLookup;
 import de.kirchrath.andy.platform.api.ProjectUnavailableException;
@@ -36,15 +37,17 @@ public class InputDomainService {
     private final ProjectLookup projectLookup;
     private final ApplicationEventPublisher eventPublisher;
     private final TimeProvider timeProvider;
+    private final CurrentUser currentUser;
 
     public InputDomainService(InputRepository repository, InputMapper mapper, ProjectLookup projectLookup,
             ApplicationEventPublisher eventPublisher,
-            TimeProvider timeProvider) {
+            TimeProvider timeProvider, CurrentUser currentUser) {
         this.repository = repository;
         this.mapper = mapper;
         this.projectLookup = projectLookup;
         this.eventPublisher = eventPublisher;
         this.timeProvider = timeProvider;
+        this.currentUser = currentUser;
     }
 
     public ResourceReferenceDto create(InputCreateDto create) {
@@ -53,6 +56,7 @@ public class InputDomainService {
         }
         var input = repository.save(Input.builder()
                 .projectId(create.projectId())
+                .triggeredBy(currentUser.id().orElse(null))
                 .text(create.text().strip())
                 .status(InputStatus.RECEIVED)
                 .nextAttemptAt(timeProvider.now())
@@ -72,6 +76,7 @@ public class InputDomainService {
                 .externalId(event.externalId())
                 .originFrom(event.from())
                 .originSubject(event.subject())
+                .triggeredBy(event.triggeredBy())
                 .text(event.text().strip())
                 .status(InputStatus.RECEIVED)
                 .nextAttemptAt(timeProvider.now())

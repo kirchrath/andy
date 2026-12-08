@@ -67,6 +67,9 @@ class InputIntegrationTest {
     private UUID tenantId;
     private UUID userId;
 
+    @Autowired
+    private de.kirchrath.andy.analysis.data.repository.InputRepository inputRepository;
+
     @BeforeEach
     void createTenant() {
         tenantId = UUID.randomUUID();
@@ -93,6 +96,8 @@ class InputIntegrationTest {
                 .andExpect(jsonPath("$.items[0].text").value("Buy milk tomorrow"))
                 .andExpect(jsonPath("$.items[0].status").value("RECEIVED"))
                 .andExpect(jsonPath("$.items[0].createdBy").value(userId.toString()));
+        assertThat(context.callInTenant(tenantId, () -> inputRepository.findById(id)).orElseThrow().triggeredBy())
+                .isEqualTo(userId.toString());
     }
 
     @Test

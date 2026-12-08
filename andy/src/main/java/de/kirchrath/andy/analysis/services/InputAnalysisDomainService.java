@@ -121,7 +121,7 @@ public class InputAnalysisDomainService {
             var apiKey = setting.apiKey() == null ? null : encryption.decrypt(setting.apiKey());
             return new AnalysisRequestDto(id, input.text(), AiProviderTypeDto.valueOf(setting.type().name()),
                     setting.baseUrl(), setting.model(), apiKey, types, knownTags.newest(), input.projectId(),
-                    input.projectId() == null ? projectLookup.options() : List.of(), originOf(input));
+                    input.projectId() == null ? projectLookup.options() : List.of(), originOf(input), input.triggeredBy());
         } catch (RuntimeException e) {
             fail(input, String.valueOf(e.getMessage()));
             return null;

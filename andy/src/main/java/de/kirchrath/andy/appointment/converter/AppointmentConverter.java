@@ -33,6 +33,7 @@ public class AppointmentConverter {
                 .originSourceId(event.origin() == null ? null : event.origin().sourceId())
                 .originFrom(event.origin() == null ? null : event.origin().from())
                 .originSubject(event.origin() == null ? null : event.origin().subject())
+                .triggeredBy(event.triggeredBy())
                 .projectId(event.projectId())
                 .title(event.title())
                 .location(event.location())
@@ -46,7 +47,8 @@ public class AppointmentConverter {
                 .id(event.id())
                 .source(AppointmentSource.CALENDAR)
                 .sourceId(event.id())
-                .originSourceId(event.sourceId()), event);
+                .originSourceId(event.sourceId())
+                .triggeredBy(event.triggeredBy()), event);
     }
 
     /** The content of an appointment overwritten by the newer version of its calendar source. */

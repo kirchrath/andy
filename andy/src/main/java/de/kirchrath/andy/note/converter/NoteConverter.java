@@ -30,6 +30,7 @@ public class NoteConverter {
                 .originSourceId(event.origin() == null ? null : event.origin().sourceId())
                 .originFrom(event.origin() == null ? null : event.origin().from())
                 .originSubject(event.origin() == null ? null : event.origin().subject())
+                .triggeredBy(event.triggeredBy())
                 .projectId(event.projectId())
                 .title(event.title())
                 .summary(event.summary())

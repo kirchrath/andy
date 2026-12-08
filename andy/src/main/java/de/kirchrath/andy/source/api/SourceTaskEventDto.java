@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record SourceTaskEventDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID sourceId,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String triggeredBy,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) long revision,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean deleted,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) String title,

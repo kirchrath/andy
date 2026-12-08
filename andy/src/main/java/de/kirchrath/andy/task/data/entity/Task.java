@@ -30,6 +30,7 @@ public record Task(
         UUID originSourceId,
         String originFrom,
         String originSubject,
+        String triggeredBy,
         String title,
         String description,
         OffsetDateTime dueDate,

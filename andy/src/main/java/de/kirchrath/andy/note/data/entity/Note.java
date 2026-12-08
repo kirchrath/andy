@@ -29,6 +29,7 @@ public record Note(
         UUID originSourceId,
         String originFrom,
         String originSubject,
+        String triggeredBy,
         String title,
         String summary,
         NoteStatus status,

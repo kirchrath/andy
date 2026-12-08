@@ -42,6 +42,7 @@ public class TaskConverter {
                 .source(TaskSource.CALENDAR)
                 .sourceId(event.id())
                 .originSourceId(event.sourceId())
+                .triggeredBy(event.triggeredBy())
                 .status(TaskStatus.OPEN), event);
     }
 
@@ -69,6 +70,7 @@ public class TaskConverter {
                 .originSourceId(event.origin() == null ? null : event.origin().sourceId())
                 .originFrom(event.origin() == null ? null : event.origin().from())
                 .originSubject(event.origin() == null ? null : event.origin().subject())
+                .triggeredBy(event.triggeredBy())
                 .projectId(event.projectId())
                 .title(event.title())
                 .description(event.description())

@@ -32,6 +32,7 @@ public record Appointment(
         UUID originSourceId,
         String originFrom,
         String originSubject,
+        String triggeredBy,
         String title,
         OffsetDateTime start,
         OffsetDateTime end,

@@ -22,17 +22,17 @@ public class SourceInputPublisher {
     }
 
     /** A Markdown file in the version with this hash; the same file with the same content results into one input. */
-    public void publish(UUID sourceId, String path, String hash, String text) {
+    public void publish(UUID sourceId, String triggeredBy, String path, String hash, String text) {
         var externalId = path + "@" + hash;
         var id = UUID.nameUUIDFromBytes((sourceId + ":" + externalId).getBytes(StandardCharsets.UTF_8));
-        eventPublisher.publish(topics.sourceInput(), id, new SourceInputEventDto(id, sourceId, externalId, null, path, text));
+        eventPublisher.publish(topics.sourceInput(), id, new SourceInputEventDto(id, sourceId, externalId, null, path, text, triggeredBy));
     }
 
     /** The id of the input follows from source and email, so an email published twice results into one input. */
-    public void publish(UUID sourceId, long uidValidity, FetchedMail mail) {
+    public void publish(UUID sourceId, String triggeredBy, long uidValidity, FetchedMail mail) {
         var externalId = uidValidity + ":" + mail.uid();
         var id = UUID.nameUUIDFromBytes((sourceId + ":" + externalId).getBytes(StandardCharsets.UTF_8));
         eventPublisher.publish(topics.sourceInput(), id,
-                new SourceInputEventDto(id, sourceId, externalId, mail.from(), mail.subject(), mail.text()));
+                new SourceInputEventDto(id, sourceId, externalId, mail.from(), mail.subject(), mail.text(), triggeredBy));
     }
 }

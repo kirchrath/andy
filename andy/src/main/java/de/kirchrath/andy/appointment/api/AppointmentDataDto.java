@@ -23,6 +23,7 @@ public record AppointmentDataDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) AppointmentSourceDto source,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID sourceId,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) ElementOriginDto origin,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) String triggeredBy,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean edited,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID projectId,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<String> tags) {

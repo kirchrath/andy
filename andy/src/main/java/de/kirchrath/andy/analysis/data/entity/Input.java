@@ -33,6 +33,7 @@ public record Input(
         String externalId,
         String originFrom,
         String originSubject,
+        String triggeredBy,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,
         @CreatedBy String createdBy,

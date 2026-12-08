@@ -82,6 +82,8 @@ components:
           format: uuid
         origin:
           $ref: "#/components/schemas/ElementOriginDto"
+        triggeredBy:
+          type: string
         edited:
           type: boolean
         projectId:
@@ -161,6 +163,8 @@ components:
           format: uuid
         origin:
           $ref: "#/components/schemas/ElementOriginDto"
+        triggeredBy:
+          type: string
         edited:
           type: boolean
         projectId:
@@ -224,6 +228,8 @@ components:
           format: uuid
         origin:
           $ref: "#/components/schemas/ElementOriginDto"
+        triggeredBy:
+          type: string
         edited:
           type: boolean
         projectId:

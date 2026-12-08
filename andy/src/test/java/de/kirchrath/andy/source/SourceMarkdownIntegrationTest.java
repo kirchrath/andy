@@ -76,6 +76,7 @@ class SourceMarkdownIntegrationTest {
     private ElementTypes elementTypes;
 
     private UUID tenantId;
+    private final String owner = UUID.randomUUID().toString();
     private Git git;
 
     @BeforeEach
@@ -108,6 +109,7 @@ class SourceMarkdownIntegrationTest {
         assertThat(inputs()).allSatisfy(input -> {
             assertThat(input.sourceId()).isEqualTo(source.id());
             assertThat(input.from()).isNull();
+            assertThat(input.triggeredBy()).isEqualTo(owner);
         });
         var head = context.callInTenant(tenantId, () -> cursorRepository.findBySourceId(source.id())).orElseThrow();
         assertThat(head.syncToken()).isEqualTo(git.getRepository().resolve("HEAD").name());
@@ -159,7 +161,7 @@ class SourceMarkdownIntegrationTest {
 
     private Source source() {
         return context.callInTenant(tenantId, () -> sourceRepository.save(Source.builder()
-                .owner(UUID.randomUUID().toString())
+                .owner(owner)
                 .type(SourceType.MARKDOWN_GIT)
                 .name("Notes")
                 .url(directory.toUri().toString())

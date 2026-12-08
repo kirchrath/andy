@@ -13,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record AnalysisTaskEventDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID id,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) UUID inputId,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String triggeredBy,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String title,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) String description,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) OffsetDateTime dueDate,

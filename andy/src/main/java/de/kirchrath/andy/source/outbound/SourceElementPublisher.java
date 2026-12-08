@@ -22,25 +22,25 @@ public class SourceElementPublisher {
         this.topics = topics;
     }
 
-    public void publish(CalendarEntry entry, UUID id, UUID sourceId, long revision) {
+    public void publish(CalendarEntry entry, UUID id, UUID sourceId, String triggeredBy, long revision) {
         switch (entry) {
             case CalendarEntry.Event event -> eventPublisher.publish(topics.sourceAppointment(), id,
-                    new SourceAppointmentEventDto(id, sourceId, revision, false, event.title(), event.start(), event.end(),
+                    new SourceAppointmentEventDto(id, sourceId, triggeredBy, revision, false, event.title(), event.start(), event.end(),
                             event.allDay(), event.location(), event.description()));
             case CalendarEntry.Todo todo -> eventPublisher.publish(topics.sourceTask(), id,
-                    new SourceTaskEventDto(id, sourceId, revision, false, todo.title(), todo.description(), todo.dueDate(),
+                    new SourceTaskEventDto(id, sourceId, triggeredBy, revision, false, todo.title(), todo.description(), todo.dueDate(),
                             todo.priority(), todo.completed()));
         }
     }
 
     /** The entry is gone from the source. */
-    public void publishDeleted(SourceElementKind kind, UUID id, UUID sourceId, long revision) {
+    public void publishDeleted(SourceElementKind kind, UUID id, UUID sourceId, String triggeredBy, long revision) {
         if (kind == SourceElementKind.APPOINTMENT) {
             eventPublisher.publish(topics.sourceAppointment(), id,
-                    new SourceAppointmentEventDto(id, sourceId, revision, true, null, null, null, false, null, null));
+                    new SourceAppointmentEventDto(id, sourceId, triggeredBy, revision, true, null, null, null, false, null, null));
         } else {
             eventPublisher.publish(topics.sourceTask(), id,
-                    new SourceTaskEventDto(id, sourceId, revision, true, null, null, null, null, false));
+                    new SourceTaskEventDto(id, sourceId, triggeredBy, revision, true, null, null, null, null, false));
         }
     }
 }
