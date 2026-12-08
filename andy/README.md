@@ -328,7 +328,18 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
 - **Ziele, Verwaltung (5a-2a):** Modul `target`, `/t/{tenantId}/targets` (Liste, anlegen, lesen, ändern, `…/test`, löschen). Ein Ziel gehört dem
   Mitglied und hat eine Art (`APPOINTMENT`, `TASK`), eine https-Adresse eines CalDAV-Kalenders (Hostprüfung über `HostPolicy` aus
   `platform.api`, wie bei Quellen), `username` und `password` (verschlüsselt, nie ausgegeben); **höchstens eines je Mitglied und Art**
-  (sonst `409`). `paused` hält die Übertragung an. Die Übertragung selbst (Ereignisse, Sync-Status, Wiederholung) folgt in 5a-2b.
+  (sonst `409`). `paused` hält die Übertragung an. 
+- **Ziele, Übertragung (5a-2b):** `target` hört auf `andy_task_task` und `andy_appointment_appointment` (Retry-Topics `andy_target_task_retry`,
+  `andy_target_appointment_retry`). Ein Element geht in das Ziel **seiner Art** des Mitglieds, das es ausgelöst hat (`triggeredBy`); ohne Auslöser
+  oder Ziel passiert nichts, Bestand vor dem Ziel wird nicht übertragen. Je Ziel und Element eine Zeile in `target_sync` (Status
+  `PENDING`/`DONE`/`FAILED`/`GONE`, fertiger iCalendar-Text, Versuche, nächster Versuch, Fehler); ältere oder gleiche Versionen werden verworfen.
+  Der Scheduler (`app.target.sender`, `send-interval` 1 m, `max-per-run` 50) sendet per `PUT <Kalender>/<Element-ID>.ics`: Termine als VEVENT, Aufgaben als
+  VTODO (UID = Element-ID, `SEQUENCE` = Version, Link `app.target.public-url/t/<Mandant>/tasks|appointments/<id>` als `URL` und am Ende der
+  Beschreibung; erledigt → `COMPLETED`, abgesagt → `CANCELLED`; Priorität kritisch → 1 plus Kategorie `critical`, hoch 3, normal 5, niedrig 9).
+  Ein Update nutzt `If-Match: *`; fehlt der Eintrag im Ziel (404/412), wird die Zeile `GONE` und nicht neu angelegt. Fehler: Wartezeit
+  `backoff-base` × 2^Versuche bis `backoff-max` (1 h); abgelehnte Anmeldung **pausiert** das Ziel und benachrichtigt den Eigentümer
+  (`TARGET_RECONNECT`, verschwindet beim Fortsetzen oder Löschen). Ein pausiertes Ziel sammelt weiter und sendet nichts. **Offen:** Projekt als
+  Kategorie, Notizen, Frontend (Schritt 8), Sync-Status per REST.
 - **Markdown-Quelle (Git, 4f):** Quelle `MARKDOWN_GIT` mit `url` (https-Adresse des Repositorys, Hostprüfung wie bei CalDAV),
   `username` und `password` (Token, verschlüsselt). Gelesen mit **JGit** (kein git-Programm): ein `ls-remote` vergleicht den Stand des
   Standard-Branches mit `source_cursor.sync_token`; nur bei Änderung wird flach geklont (Tiefe 1, temporäres Verzeichnis, danach gelöscht).

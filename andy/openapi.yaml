@@ -2576,6 +2576,7 @@ components:
       type: string
       enum:
       - SOURCE_RECONNECT
+      - TARGET_RECONNECT
     NotificationListDto:
       type: object
       properties:
