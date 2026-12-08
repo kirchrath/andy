@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.kirchrath.andy.platform.api.CurrentUser;
+import de.kirchrath.andy.platform.api.HostPolicy;
 import de.kirchrath.andy.platform.api.NotificationKind;
 import de.kirchrath.andy.platform.api.Notifications;
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
@@ -47,7 +48,7 @@ public class SourceDomainService {
     private final SourceRepository repository;
     private final SourceConverter converter;
     private final TenantEncryption encryption;
-    private final SourceHostPolicy hostPolicy;
+    private final HostPolicy hostPolicy;
     private final CurrentUser currentUser;
     private final ImapMailClient client;
     private final CaldavClient caldavClient;
@@ -60,7 +61,7 @@ public class SourceDomainService {
     private final GitRepositories gitRepositories;
 
     public SourceDomainService(SourceRepository repository, SourceConverter converter, TenantEncryption encryption,
-            SourceHostPolicy hostPolicy, CurrentUser currentUser, ImapMailClient client,
+            HostPolicy hostPolicy, CurrentUser currentUser, ImapMailClient client,
             CaldavClient caldavClient, ImapAccounts imapAccounts, OAuthClient oauthClient, CalendarApis calendarApis,
             OAuthState oauthState, TenantContext tenantContext, Notifications notifications,
             GitRepositories gitRepositories) {

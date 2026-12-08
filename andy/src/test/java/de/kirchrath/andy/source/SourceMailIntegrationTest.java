@@ -51,9 +51,9 @@ import de.kirchrath.andy.source.data.entity.SourceCursor;
 import de.kirchrath.andy.source.data.entity.SourceType;
 import de.kirchrath.andy.source.data.repository.SourceCursorRepository;
 import de.kirchrath.andy.source.data.repository.SourceRepository;
-import de.kirchrath.andy.source.exception.InvalidSourceHostException;
+import de.kirchrath.andy.platform.api.HostNotAllowedException;
 import de.kirchrath.andy.source.outbound.ImapAccount;
-import de.kirchrath.andy.source.services.SourceHostPolicy;
+import de.kirchrath.andy.platform.api.HostPolicy;
 import de.kirchrath.andy.source.services.SourcePollApplicationService;
 import de.kirchrath.andy.tenant.services.TenantApplicationService;
 import jakarta.mail.Message;
@@ -123,7 +123,7 @@ class SourceMailIntegrationTest {
     private EventPublisher eventPublisher;
 
     @MockitoBean
-    private SourceHostPolicy hostPolicy;
+    private HostPolicy hostPolicy;
 
     @MockitoBean
     private Push push;
@@ -355,7 +355,7 @@ class SourceMailIntegrationTest {
                 .andExpect(jsonPath("$.message").doesNotExist());
         test(wrongPassword).andExpect(jsonPath("$.success").value(false)).andExpect(jsonPath("$.message").isNotEmpty());
         test(noMailbox).andExpect(jsonPath("$.success").value(false));
-        doThrow(new InvalidSourceHostException("not public")).when(hostPolicy).check(any());
+        doThrow(new HostNotAllowedException("not public")).when(hostPolicy).check(any());
         test(forbidden).andExpect(jsonPath("$.success").value(false)).andExpect(jsonPath("$.message").value("not public"));
         mockMvc.perform(post("/t/{tenantId}/sources/{id}/test", tenantId, UUID.randomUUID()).with(member()))
                 .andExpect(status().isNotFound());

@@ -1,4 +1,4 @@
-package de.kirchrath.andy.source.services;
+package de.kirchrath.andy.platform.host;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -13,9 +13,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-import de.kirchrath.andy.source.exception.InvalidSourceHostException;
+import de.kirchrath.andy.platform.api.HostNotAllowedException;
+import de.kirchrath.andy.platform.api.HostPolicy;
 
-class ServerSourceHostPolicyTest {
+class ServerHostPolicyTest {
 
     private static final Map<String, String> HOSTS = Map.of(
             "mail.example.org", "93.184.216.34",
@@ -27,7 +28,7 @@ class ServerSourceHostPolicyTest {
             "unique.example.org", "fd00::1",
             "ipv6.example.org", "2001:db8::1");
 
-    private final ServerSourceHostPolicy policy = new ServerSourceHostPolicy(ServerSourceHostPolicyTest::resolve);
+    private final ServerHostPolicy policy = new ServerHostPolicy(ServerHostPolicyTest::resolve);
 
     @ParameterizedTest
     @ValueSource(strings = {"mail.example.org", "ipv6.example.org"})
@@ -41,17 +42,17 @@ class ServerSourceHostPolicyTest {
         "multicast.example.org", "unique.example.org", "unknown.example.org", "mixed.example.org"})
     void thatAHostThatIsNotPublicOrUnknownShouldResultIntoAnError(String host) {
         // given / when / then
-        assertThatThrownBy(() -> policy.check(host)).isInstanceOf(InvalidSourceHostException.class);
+        assertThatThrownBy(() -> policy.check(host)).isInstanceOf(HostNotAllowedException.class);
     }
 
     @Test
     void thatTheDefaultResolverShouldResultIntoTheAddressesOfTheHost() {
         // given
-        var defaultPolicy = new ServerSourceHostPolicy();
+        var defaultPolicy = new ServerHostPolicy();
 
         // when / then
         assertThatThrownBy(() -> defaultPolicy.check("localhost"))
-                .isInstanceOf(InvalidSourceHostException.class)
+                .isInstanceOf(HostNotAllowedException.class)
                 .hasMessageContaining("not public");
     }
 
@@ -59,14 +60,14 @@ class ServerSourceHostPolicyTest {
     void thatTheLocalEditionShouldResultIntoEveryHostBeingFineAndTheServerEditionIntoTheServerPolicy() {
         // given
         var runner = new ApplicationContextRunner()
-                .withUserConfiguration(LocalSourceHostPolicy.class, ServerSourceHostPolicy.class);
+                .withUserConfiguration(LocalHostPolicy.class, ServerHostPolicy.class);
 
         // when / then
         runner.withPropertyValues("andy.mode=local").run(context -> {
-            assertThat(context).hasSingleBean(SourceHostPolicy.class).hasSingleBean(LocalSourceHostPolicy.class);
-            assertThatCode(() -> context.getBean(SourceHostPolicy.class).check("localhost")).doesNotThrowAnyException();
+            assertThat(context).hasSingleBean(HostPolicy.class).hasSingleBean(LocalHostPolicy.class);
+            assertThatCode(() -> context.getBean(HostPolicy.class).check("localhost")).doesNotThrowAnyException();
         });
-        runner.run(context -> assertThat(context).hasSingleBean(ServerSourceHostPolicy.class));
+        runner.run(context -> assertThat(context).hasSingleBean(ServerHostPolicy.class));
     }
 
     private static InetAddress[] resolve(String host) throws UnknownHostException {

@@ -325,6 +325,10 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   `app.source.oauth.redirect-url` (öffentliche Adresse des Callbacks, wie beim Anbieter eingetragen), `state-secret` und je Anbieter
   `providers.google|microsoft.client-id`/`client-secret` (Microsoft: `tenant`, Standard `common`; `auth-url`/`token-url` überschreibbar).
   Scopes: Google `https://mail.google.com/`, Microsoft `IMAP.AccessAsUser.All offline_access`.
+- **Ziele, Verwaltung (5a-2a):** Modul `target`, `/t/{tenantId}/targets` (Liste, anlegen, lesen, ändern, `…/test`, löschen). Ein Ziel gehört dem
+  Mitglied und hat eine Art (`APPOINTMENT`, `TASK`), eine https-Adresse eines CalDAV-Kalenders (Hostprüfung über `HostPolicy` aus
+  `platform.api`, wie bei Quellen), `username` und `password` (verschlüsselt, nie ausgegeben); **höchstens eines je Mitglied und Art**
+  (sonst `409`). `paused` hält die Übertragung an. Die Übertragung selbst (Ereignisse, Sync-Status, Wiederholung) folgt in 5a-2b.
 - **Markdown-Quelle (Git, 4f):** Quelle `MARKDOWN_GIT` mit `url` (https-Adresse des Repositorys, Hostprüfung wie bei CalDAV),
   `username` und `password` (Token, verschlüsselt). Gelesen mit **JGit** (kein git-Programm): ein `ls-remote` vergleicht den Stand des
   Standard-Branches mit `source_cursor.sync_token`; nur bei Änderung wird flach geklont (Tiefe 1, temporäres Verzeichnis, danach gelöscht).

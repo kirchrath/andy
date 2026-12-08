@@ -116,6 +116,9 @@ app:
     appointment-prompt: classpath:prompts/appointment.st
     note-prompt: classpath:prompts/note.st
     project-prompt: classpath:prompts/project.st
+  target:
+    # How long connecting to a target and writing to it may take.
+    timeout: 30s
   source:
     # Whether this instance reads the sources (every interval).
     poller: true

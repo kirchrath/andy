@@ -72,6 +72,97 @@ paths:
           description: Not Found
         "409":
           description: Conflict
+  /t/{tenantId}/targets/{id}:
+    get:
+      tags:
+      - Targets
+      operationId: getTarget
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TargetDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Targets
+      operationId: updateTarget
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TargetUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TargetDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+    delete:
+      tags:
+      - Targets
+      operationId: deleteTarget
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
   /t/{tenantId}/sources/{id}:
     get:
       tags:
@@ -513,6 +604,88 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TaskDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/targets:
+    get:
+      tags:
+      - Targets
+      operationId: listTargets
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TargetListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Targets
+      operationId: createTarget
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TargetCreateDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceReferenceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/targets/{id}/test:
+    post:
+      tags:
+      - Targets
+      operationId: testTarget
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TargetTestResultDto"
         "401":
           description: Unauthorized
         "404":
@@ -1667,6 +1840,70 @@ components:
       enum:
       - OPEN
       - DONE
+    TargetUpdateDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        url:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        username:
+          type: string
+          maxLength: 255
+          minLength: 0
+        password:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        paused:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - name
+      - paused
+      - url
+      - username
+      - version
+    TargetDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/TargetKindDto"
+        name:
+          type: string
+        url:
+          type: string
+        username:
+          type: string
+        passwordSet:
+          type: boolean
+        paused:
+          type: boolean
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - id
+      - kind
+      - name
+      - passwordSet
+      - paused
+      - url
+      - username
+    TargetKindDto:
+      type: string
+      enum:
+      - APPOINTMENT
+      - TASK
     SourceUpdateDto:
       type: object
       properties:
@@ -2058,6 +2295,50 @@ components:
       enum:
       - SCHEDULED
       - CANCELLED
+    TargetCreateDto:
+      type: object
+      properties:
+        kind:
+          $ref: "#/components/schemas/TargetKindDto"
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        url:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        username:
+          type: string
+          maxLength: 255
+          minLength: 0
+        password:
+          type: string
+          maxLength: 1000
+          minLength: 0
+      required:
+      - kind
+      - name
+      - password
+      - url
+      - username
+    ResourceReferenceDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+    TargetTestResultDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+      - success
     SourceCreateDto:
       type: object
       properties:
@@ -2100,14 +2381,6 @@ components:
       - since
       - type
       - username
-    ResourceReferenceDto:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-      required:
-      - id
     SourceTestResultDto:
       type: object
       properties:
@@ -2217,6 +2490,15 @@ components:
       - status
       - tags
       - title
+    TargetListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TargetDto"
+      required:
+      - items
     SourceListDto:
       type: object
       properties:

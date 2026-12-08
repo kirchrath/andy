@@ -51,7 +51,7 @@ import de.kirchrath.andy.source.data.repository.SourceRepository;
 import de.kirchrath.andy.source.outbound.FetchResult;
 import de.kirchrath.andy.source.outbound.ImapAccount;
 import de.kirchrath.andy.source.outbound.ImapMailClient;
-import de.kirchrath.andy.source.services.SourceHostPolicy;
+import de.kirchrath.andy.platform.api.HostPolicy;
 import de.kirchrath.andy.source.services.SourcePollApplicationService;
 import de.kirchrath.andy.tenant.services.TenantApplicationService;
 
@@ -140,7 +140,7 @@ class SourceOAuthIntegrationTest {
     private Push push;
 
     @MockitoBean
-    private SourceHostPolicy hostPolicy;
+    private HostPolicy hostPolicy;
 
     @MockitoBean
     private ImapMailClient imapClient;

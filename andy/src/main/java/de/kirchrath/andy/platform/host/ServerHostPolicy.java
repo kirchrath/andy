@@ -1,4 +1,4 @@
-package de.kirchrath.andy.source.services;
+package de.kirchrath.andy.platform.host;
 
 import java.net.Inet6Address;
 import java.net.InetAddress;
@@ -6,13 +6,14 @@ import java.net.UnknownHostException;
 
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.api.HostPolicy;
 import de.kirchrath.andy.platform.api.ServerEdition;
-import de.kirchrath.andy.source.exception.InvalidSourceHostException;
+import de.kirchrath.andy.platform.api.HostNotAllowedException;
 
 /** The server connects to the host itself: only public addresses, so a member cannot reach services of the server (SSRF). */
 @Component
 @ServerEdition
-public class ServerSourceHostPolicy implements SourceHostPolicy {
+public class ServerHostPolicy implements HostPolicy {
 
     /** Resolves the addresses of a host name. */
     interface Resolver {
@@ -22,11 +23,11 @@ public class ServerSourceHostPolicy implements SourceHostPolicy {
 
     private final Resolver resolver;
 
-    public ServerSourceHostPolicy() {
+    public ServerHostPolicy() {
         this(InetAddress::getAllByName);
     }
 
-    ServerSourceHostPolicy(Resolver resolver) {
+    ServerHostPolicy(Resolver resolver) {
         this.resolver = resolver;
     }
 
@@ -36,11 +37,11 @@ public class ServerSourceHostPolicy implements SourceHostPolicy {
         try {
             addresses = resolver.resolve(host);
         } catch (UnknownHostException e) {
-            throw new InvalidSourceHostException("The host " + host + " is unknown");
+            throw new HostNotAllowedException("The host " + host + " is unknown");
         }
         for (var address : addresses) {
             if (!isPublic(address)) {
-                throw new InvalidSourceHostException("The host " + host + " is not public");
+                throw new HostNotAllowedException("The host " + host + " is not public");
             }
         }
     }
