@@ -8,5 +8,6 @@ public enum TaskSourceDto {
     MANUAL,
     MAIL,
     CALENDAR,
-    CONTRACT
+    CONTRACT,
+    INVOICE
 }

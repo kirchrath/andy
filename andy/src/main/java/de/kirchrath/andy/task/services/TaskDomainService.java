@@ -17,9 +17,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
-import de.kirchrath.andy.contract.api.ContractTaskEventDto;
+import de.kirchrath.andy.platform.api.ElementTaskEventDto;
 import de.kirchrath.andy.platform.api.TimeProvider;
 import de.kirchrath.andy.source.api.SourceTaskEventDto;
+import de.kirchrath.andy.task.api.TaskSourceDto;
 import de.kirchrath.andy.task.api.TaskStatusDto;
 import de.kirchrath.andy.task.converter.TaskConverter;
 import de.kirchrath.andy.task.data.entity.Task;
@@ -143,14 +144,15 @@ public class TaskDomainService {
     }
 
     /**
-     * Applies the task to cancel a contract: a closed one completes the task, otherwise the task is created or, if no member
-     * edited it, brought up to date (and reopened if it was completed because the contract was terminated).
+     * Applies the task of an element (cancel a contract, pay an invoice): a closed one completes the task, otherwise the task is
+     * created or, if no member edited it, brought up to date (and reopened if it was completed because the element was closed).
      */
-    public void applyFromContract(ContractTaskEventDto event) {
+    public void applyFromElement(ElementTaskEventDto event, TaskSourceDto sourceDto) {
+        var source = taskConverter.toEntity(sourceDto);
         var existing = taskRepository.findById(event.id()).map(taskTags::load);
         if (existing.isEmpty()) {
             if (!event.closed()) {
-                save(taskConverter.toNewTask(event), List.of());
+                save(taskConverter.toNewTask(event, source), List.of());
             }
             return;
         }
@@ -158,7 +160,7 @@ public class TaskDomainService {
         if (task.edited()) {
             return;
         }
-        save(event.closed() ? withStatus(task, true) : withStatus(taskConverter.applyContract(task, event), false));
+        save(event.closed() ? withStatus(task, true) : withStatus(taskConverter.applyElement(task, event), false));
     }
 
     private Task withStatus(Task task, boolean done) {

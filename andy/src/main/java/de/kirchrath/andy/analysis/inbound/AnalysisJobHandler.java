@@ -71,6 +71,11 @@ public class AnalysisJobHandler {
                 IntStream.range(0, contracts.size())
                         .forEach(position -> publisher.publishContract(job.id(), request.triggeredBy(), position, contracts.get(position)));
             }
+            if (request.types().contains(ElementTypeDto.INVOICE)) {
+                var invoices = extractor.extractInvoices(request, now);
+                IntStream.range(0, invoices.size())
+                        .forEach(position -> publisher.publishInvoice(job.id(), request.triggeredBy(), position, invoices.get(position)));
+            }
         } catch (RuntimeException e) {
             applicationService.fail(job.id(), String.valueOf(e.getMessage()));
             return;

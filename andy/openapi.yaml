@@ -546,6 +546,97 @@ paths:
           description: Not Found
         "409":
           description: Conflict
+  /t/{tenantId}/invoices/{id}:
+    get:
+      tags:
+      - Invoices
+      operationId: getInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Invoices
+      operationId: updateInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+    delete:
+      tags:
+      - Invoices
+      operationId: deleteInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
   /t/{tenantId}/contracts/{id}:
     get:
       tags:
@@ -1449,6 +1540,163 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/invoices:
+    get:
+      tags:
+      - Invoices
+      operationId: listInvoices
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/InvoiceStatusDto"
+      - name: contractId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Invoices
+      operationId: createInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceContentDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/invoices/{id}/reopen:
+    post:
+      tags:
+      - Invoices
+      operationId: reopenInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/invoices/{id}/pay:
+    post:
+      tags:
+      - Invoices
+      operationId: payInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/invoices/{id}/cancel:
+    post:
+      tags:
+      - Invoices
+      operationId: cancelInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "401":
+          description: Unauthorized
         "404":
           description: Not Found
         "409":
@@ -2419,6 +2667,7 @@ components:
       - MAIL
       - CALENDAR
       - CONTRACT
+      - INVOICE
     TaskStatusDto:
       type: string
       enum:
@@ -2641,6 +2890,7 @@ components:
       - NOTE
       - SHOPPING
       - CONTRACT
+      - INVOICE
     ElementTypeUpdateDto:
       type: object
       properties:
@@ -2832,6 +3082,100 @@ components:
       enum:
       - ACTIVE
       - ARCHIVED
+    InvoiceContentDto:
+      type: object
+      properties:
+        sender:
+          type: string
+          maxLength: 200
+          minLength: 0
+        invoiceNumber:
+          type: string
+          maxLength: 100
+          minLength: 0
+        amount:
+          type: number
+          maximum: 999999999999.99
+          minimum: 0
+        currency:
+          type: string
+          pattern: "[A-Z]{3}"
+        invoiceDate:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+        contractId:
+          type: string
+          format: uuid
+      required:
+      - sender
+    InvoiceUpdateDto:
+      type: object
+      properties:
+        content:
+          $ref: "#/components/schemas/InvoiceContentDto"
+        version:
+          type: integer
+          format: int64
+      required:
+      - content
+      - version
+    InvoiceDataDto:
+      type: object
+      properties:
+        sender:
+          type: string
+        invoiceNumber:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        invoiceDate:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+        contractId:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/InvoiceStatusDto"
+        paidDate:
+          type: string
+          format: date
+        edited:
+          type: boolean
+        deleted:
+          type: boolean
+      required:
+      - deleted
+      - edited
+      - sender
+      - status
+    InvoiceDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        data:
+          $ref: "#/components/schemas/InvoiceDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+      - id
+    InvoiceStatusDto:
+      type: string
+      enum:
+      - OPEN
+      - PAID
+      - CANCELLED
     ContractContentDto:
       type: object
       properties:
@@ -3541,6 +3885,15 @@ components:
       enum:
       - INVITED
       - ACTIVE
+    InvoiceListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceDto"
+      required:
+      - items
     InputListDto:
       type: object
       properties:

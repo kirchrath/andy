@@ -88,6 +88,9 @@ app:
     task-title: "Vertrag kündigen: %s"
     task-description: "Kündigung spätestens am %s (%s)"
     default-lead-weeks: 4
+  invoice:
+    task-title: "Rechnung bezahlen: %s"
+    task-description: "Betrag: %s"
   document:
     # The largest file a tenant may store (Standard of V1.md; per tenant by the operator later).
     max-size: 10MB
@@ -111,6 +114,7 @@ app:
       notes: notes
       shopping: shopping
       contracts: contracts
+      invoices: invoices
       projects: projects
       notifications: notifications
   cors:
@@ -130,6 +134,7 @@ app:
     note-prompt: classpath:prompts/note.st
     shopping-prompt: classpath:prompts/shopping.st
     contract-prompt: classpath:prompts/contract.st
+    invoice-prompt: classpath:prompts/invoice.st
     project-prompt: classpath:prompts/project.st
   target:
     # How long connecting to a target and writing to it may take.
@@ -181,6 +186,12 @@ app:
       contract-task: andy_contract_task
       contract-task-retry: andy_task_contract_retry
       contract-contract-retry: andy_document_contract_retry
+      contract-contract-invoice-retry: andy_invoice_contract_retry
+      invoice-invoice: andy_invoice_invoice
+      invoice-invoice-retry: andy_document_invoice_retry
+      invoice-task: andy_invoice_task
+      invoice-task-retry: andy_task_invoice_retry
+      invoice-task-changes-retry: andy_invoice_task_changes_retry
       project: andy_project_project
       task-project-retry: andy_task_project_retry
       target-task-retry: andy_target_task_retry
@@ -199,6 +210,8 @@ app:
       analysis-shopping-retry: andy_shopping_analysis_retry
       analysis-contract: andy_analysis_contract
       analysis-contract-retry: andy_contract_analysis_retry
+      analysis-invoice: andy_analysis_invoice
+      analysis-invoice-retry: andy_invoice_analysis_retry
       analysis-appointment: andy_analysis_appointment
       analysis-appointment-retry: andy_appointment_analysis_retry
       analysis-task: andy_analysis_task
@@ -227,8 +240,11 @@ app:
       analysis-note: de.kirchrath.andy.analysis.api.AnalysisNoteEventDto
       analysis-shopping: de.kirchrath.andy.analysis.api.AnalysisShoppingEventDto
       analysis-contract: de.kirchrath.andy.analysis.api.AnalysisContractEventDto
+      analysis-invoice: de.kirchrath.andy.analysis.api.AnalysisInvoiceEventDto
       source-input: de.kirchrath.andy.source.api.SourceInputEventDto
       source-appointment: de.kirchrath.andy.source.api.SourceAppointmentEventDto
       source-task: de.kirchrath.andy.source.api.SourceTaskEventDto
-      contract-task: de.kirchrath.andy.contract.api.ContractTaskEventDto
+      contract-task: de.kirchrath.andy.platform.api.ElementTaskEventDto
       contract-contract: de.kirchrath.andy.contract.api.ContractEventDto
+      invoice-invoice: de.kirchrath.andy.invoice.api.InvoiceEventDto
+      invoice-task: de.kirchrath.andy.platform.api.ElementTaskEventDto

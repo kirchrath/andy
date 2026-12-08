@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisContractEventDto;
+import de.kirchrath.andy.analysis.api.AnalysisInvoiceEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisNoteEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisShoppingEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
@@ -14,6 +15,7 @@ import de.kirchrath.andy.analysis.config.AnalysisTopicProperties;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedContractDto;
+import de.kirchrath.andy.analysis.dto.ExtractedInvoiceDto;
 import de.kirchrath.andy.analysis.dto.ExtractedShoppingDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.platform.api.EventPublisher;
@@ -76,15 +78,30 @@ public class AnalysisElementPublisher {
     public void publishContract(UUID inputId, String triggeredBy, int position, ExtractedContractDto contract) {
         var id = idOf(inputId, "contract", position);
         var noticeComplete = isBetween(contract.noticeAmount(), 0, MAX_NOTICE_AMOUNT) && contract.noticeUnit() != null;
-        var cost = contract.costAmount() != null && contract.costAmount().signum() >= 0 && contract.costAmount().compareTo(MAX_COST) <= 0
-                ? contract.costAmount() : null;
+        var cost = plausibleAmount(contract.costAmount());
         eventPublisher.publish(topics.analysisContract(), id, new AnalysisContractEventDto(id, inputId, triggeredBy,
                 blankToNull(contract.provider()), contract.title().strip(), blankToNull(contract.contractNumber()),
                 contract.startDate(), isBetween(contract.durationMonths(), 1, MAX_DURATION_MONTHS) ? contract.durationMonths() : null,
                 noticeComplete ? contract.noticeAmount() : null, noticeComplete ? contract.noticeUnit() : null, cost,
-                cost != null && contract.costCurrency() != null && CURRENCY.matcher(contract.costCurrency()).matches()
-                        ? contract.costCurrency() : null,
+                cost == null ? null : plausibleCurrency(contract.costCurrency()),
                 cost == null ? null : contract.costInterval()));
+    }
+
+    /** Publishes the invoice; an amount or a currency that cannot be right is left out together with its partner. */
+    public void publishInvoice(UUID inputId, String triggeredBy, int position, ExtractedInvoiceDto invoice) {
+        var id = idOf(inputId, "invoice", position);
+        var amount = plausibleAmount(invoice.amount());
+        eventPublisher.publish(topics.analysisInvoice(), id, new AnalysisInvoiceEventDto(id, inputId, triggeredBy,
+                invoice.sender().strip(), blankToNull(invoice.invoiceNumber()), amount,
+                amount == null ? null : plausibleCurrency(invoice.currency()), invoice.invoiceDate(), invoice.dueDate()));
+    }
+
+    private static java.math.BigDecimal plausibleAmount(java.math.BigDecimal amount) {
+        return amount != null && amount.signum() >= 0 && amount.compareTo(MAX_COST) <= 0 ? amount : null;
+    }
+
+    private static String plausibleCurrency(String currency) {
+        return currency != null && CURRENCY.matcher(currency).matches() ? currency : null;
     }
 
     private static boolean isBetween(Integer value, int min, int max) {

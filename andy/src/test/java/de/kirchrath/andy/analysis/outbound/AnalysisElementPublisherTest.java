@@ -25,6 +25,8 @@ import de.kirchrath.andy.analysis.api.AnalysisContractEventDto;
 import de.kirchrath.andy.analysis.dto.ExtractedContractDto;
 import de.kirchrath.andy.analysis.api.AnalysisContractIntervalDto;
 import de.kirchrath.andy.analysis.api.AnalysisNoticeUnitDto;
+import de.kirchrath.andy.analysis.api.AnalysisInvoiceEventDto;
+import de.kirchrath.andy.analysis.dto.ExtractedInvoiceDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedShoppingDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
@@ -34,7 +36,7 @@ class AnalysisElementPublisherTest {
 
     private final EventPublisher eventPublisher = mock(EventPublisher.class);
     private final AnalysisElementPublisher publisher = new AnalysisElementPublisher(eventPublisher,
-            new AnalysisTopicProperties("job", "task", "appointment", "note", "shopping", "contract", "project"));
+            new AnalysisTopicProperties("job", "task", "appointment", "note", "shopping", "contract", "invoice", "project"));
 
     @Test
     void thatTheSamePositionOfTheSameInputShouldResultIntoTheSameTaskIdAndOtherPositionsIntoOtherOnes() {
@@ -153,6 +155,39 @@ class AnalysisElementPublisherTest {
         assertThat(published.get(4)).extracting(AnalysisContractEventDto::noticeAmount, AnalysisContractEventDto::costCurrency,
                 AnalysisContractEventDto::costInterval).containsExactly(null, null, AnalysisContractIntervalDto.QUARTERLY);
         assertThat(published.get(5).costCurrency()).isNull();
+    }
+
+    @Test
+    void thatAnInvoiceShouldKeepPlausibleValuesOnlyAndResultIntoAStableId() {
+        // given
+        var inputId = UUID.randomUUID();
+        var good = new ExtractedInvoiceDto(" Telekom ", " R-1 ", new java.math.BigDecimal("59.90"), "EUR", java.time.LocalDate.of(2026, 1, 1),
+                java.time.LocalDate.of(2026, 1, 15));
+        var bad = new ExtractedInvoiceDto("Gym", " ", new java.math.BigDecimal("-1"), "EUR", null, null);
+        var badCurrency = new ExtractedInvoiceDto("Water", null, new java.math.BigDecimal("5"), "euro", null, null);
+        var none = new ExtractedInvoiceDto("Power", null, null, "EUR", null, null);
+
+        // when
+        publisher.publishInvoice(inputId, "user", 0, good);
+        publisher.publishInvoice(inputId, "user", 0, good);
+        publisher.publishInvoice(inputId, "user", 1, bad);
+        publisher.publishInvoice(inputId, "user", 2, badCurrency);
+        publisher.publishInvoice(inputId, "user", 3, none);
+
+        // then
+        var events = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher, org.mockito.Mockito.times(5)).publish(eq("invoice"), org.mockito.ArgumentMatchers.any(UUID.class),
+                events.capture());
+        var published = events.getAllValues().stream().map(AnalysisInvoiceEventDto.class::cast).toList();
+        assertThat(published.get(0).id()).isEqualTo(published.get(1).id()).isNotEqualTo(published.get(2).id());
+        assertThat(published.get(0)).extracting(AnalysisInvoiceEventDto::sender, AnalysisInvoiceEventDto::invoiceNumber,
+                AnalysisInvoiceEventDto::currency, AnalysisInvoiceEventDto::triggeredBy, AnalysisInvoiceEventDto::inputId,
+                AnalysisInvoiceEventDto::dueDate)
+                .containsExactly("Telekom", "R-1", "EUR", "user", inputId, java.time.LocalDate.of(2026, 1, 15));
+        assertThat(published.get(2)).extracting(AnalysisInvoiceEventDto::invoiceNumber, AnalysisInvoiceEventDto::amount,
+                AnalysisInvoiceEventDto::currency).containsOnlyNulls();
+        assertThat(published.get(3).currency()).isNull();
+        assertThat(published.get(4).currency()).isNull();
     }
 
     @Test

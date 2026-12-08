@@ -8,5 +8,6 @@ public enum ElementTypeDto {
     APPOINTMENT,
     NOTE,
     SHOPPING,
-    CONTRACT
+    CONTRACT,
+    INVOICE
 }

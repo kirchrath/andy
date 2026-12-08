@@ -3,9 +3,10 @@ package de.kirchrath.andy.task.converter;
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
-import de.kirchrath.andy.contract.api.ContractTaskEventDto;
+import de.kirchrath.andy.platform.api.ElementTaskEventDto;
 import de.kirchrath.andy.source.api.SourceTaskEventDto;
 import de.kirchrath.andy.task.api.TaskEventDto;
+import de.kirchrath.andy.task.api.TaskSourceDto;
 import de.kirchrath.andy.task.api.TaskStatusDto;
 import de.kirchrath.andy.task.data.entity.Task;
 import de.kirchrath.andy.task.data.entity.TaskPriority;
@@ -62,23 +63,23 @@ public class TaskConverter {
                 .build();
     }
 
-    /** The open task to cancel a contract; the id is the one the contract made for it. */
-    public Task toNewTask(ContractTaskEventDto event) {
-        return applyContract(Task.builder()
+    /** The open task of an element (contract, invoice); the id is the one the element made for it. */
+    public Task toNewTask(ElementTaskEventDto event, TaskSource source) {
+        return applyElement(Task.builder()
                 .id(event.id())
-                .source(TaskSource.CONTRACT)
-                .sourceId(event.contractId())
+                .source(source)
+                .sourceId(event.sourceId())
                 .triggeredBy(event.triggeredBy())
                 .priority(TaskPriority.NORMAL)
                 .status(TaskStatus.OPEN), event);
     }
 
-    /** The content of an unedited task to cancel a contract, overwritten by the newer state of the contract. */
-    public Task applyContract(Task task, ContractTaskEventDto event) {
-        return applyContract(task.toBuilder(), event);
+    /** The content of an unedited task of an element, overwritten by the newer state of the element. */
+    public Task applyElement(Task task, ElementTaskEventDto event) {
+        return applyElement(task.toBuilder(), event);
     }
 
-    private static Task applyContract(Task.TaskBuilder builder, ContractTaskEventDto event) {
+    private static Task applyElement(Task.TaskBuilder builder, ElementTaskEventDto event) {
         return builder.title(event.title()).description(event.description()).dueDate(event.dueDate()).build();
     }
 
@@ -111,6 +112,10 @@ public class TaskConverter {
 
     public TaskListItemDto toListItemDto(Task task) {
         return taskMapper.toListItemDto(task);
+    }
+
+    public TaskSource toEntity(TaskSourceDto source) {
+        return taskMapper.toEntity(source);
     }
 
     public TaskStatus toEntity(TaskStatusDto status) {

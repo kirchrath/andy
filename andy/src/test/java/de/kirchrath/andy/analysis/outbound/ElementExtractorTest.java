@@ -45,7 +45,7 @@ class ElementExtractorTest {
         when(chatModelFactory.create(AiProviderType.ANTHROPIC, null, "claude", "key")).thenReturn(chatModel);
         var prompt = new ByteArrayResource("Elements at {referenceTime} in: {text}; known: {knownTags}".getBytes());
         var properties = new AnalysisProperties(Duration.ofSeconds(5), 2, Duration.ofMinutes(10), 5, Duration.ofMinutes(1),
-                Duration.ofMinutes(60), timeout, prompt, prompt, prompt, prompt, prompt,
+                Duration.ofMinutes(60), timeout, prompt, prompt, prompt, prompt, prompt, prompt,
                 new ByteArrayResource("Projects: {projects} for: {text}".getBytes()), false);
         return new ElementExtractor(chatModelFactory, properties);
     }
@@ -110,6 +110,26 @@ class ElementExtractorTest {
             assertThat(contract.noticeUnit()).isEqualTo(de.kirchrath.andy.analysis.api.AnalysisNoticeUnitDto.MONTHS);
             assertThat(contract.costAmount()).isEqualByComparingTo("29.99");
             assertThat(contract.costInterval()).isEqualTo(de.kirchrath.andy.analysis.api.AnalysisContractIntervalDto.MONTHLY);
+        });
+    }
+
+    @Test
+    void thatTheAnswerShouldResultIntoItsInvoicesWithASenderOnly() {
+        // given
+        answer("""
+                [{"sender": "Telekom", "invoiceNumber": "R-1", "amount": 59.9, "currency": "EUR", "invoiceDate": "2026-01-01",
+                  "dueDate": "2026-01-15"},
+                 {"sender": " "},
+                 null]""");
+
+        // when
+        var invoices = extractor.extractInvoices(request, NOW);
+
+        // then
+        assertThat(invoices).singleElement().satisfies(invoice -> {
+            assertThat(invoice.sender()).isEqualTo("Telekom");
+            assertThat(invoice.amount()).isEqualByComparingTo("59.9");
+            assertThat(invoice.dueDate()).isEqualTo(java.time.LocalDate.of(2026, 1, 15));
         });
     }
 

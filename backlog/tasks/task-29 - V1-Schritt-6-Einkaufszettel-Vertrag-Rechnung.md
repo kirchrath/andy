@@ -24,5 +24,5 @@ Quelle: V1.md (Reihenfolge der Umsetzung)
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-6a-1: Modul shopping (REST, Events andy_shopping_item, Push shopping) umgesetzt. 6a-2: KI-Aktion (Typ SHOPPING, Anweisungen ADD/CHECK) umgesetzt. Datei-Baustein document (Postgres, multipart, Limit 10 MB) umgesetzt. 6b: Modul contract (REST, Kündigungstermin, Kündigungsaufgabe) umgesetzt. KI-Typ CONTRACT umgesetzt. Offen: Aufgabe für die nächste Laufzeit ohne Änderung (Zeitplaner), 6a-3 Abonnement/Ziele, 6c Rechnung, Dateigröße je Mandant durch den Betreiber (andy-admin).
+6a-1: Modul shopping (REST, Events andy_shopping_item, Push shopping) umgesetzt. 6a-2: KI-Aktion (Typ SHOPPING, Anweisungen ADD/CHECK) umgesetzt. Datei-Baustein document (Postgres, multipart, Limit 10 MB) umgesetzt. 6b: Modul contract (REST, Kündigungstermin, Kündigungsaufgabe) umgesetzt. KI-Typ CONTRACT umgesetzt. 6c: Modul invoice (REST, Zahlungsaufgabe, Kopplung Aufgabe/Status, KI-Typ INVOICE) umgesetzt. Offen: Aufgabe für die nächste Laufzeit ohne Änderung (Zeitplaner), 6a-3 Abonnement/Ziele, Dateigröße je Mandant durch den Betreiber (andy-admin).
 <!-- SECTION:NOTES:END -->

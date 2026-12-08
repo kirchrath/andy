@@ -37,7 +37,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import de.kirchrath.andy.TestcontainersConfig;
 import de.kirchrath.andy.contract.api.ContractEventDto;
-import de.kirchrath.andy.contract.api.ContractTaskEventDto;
+import de.kirchrath.andy.platform.api.ElementTaskEventDto;
 import de.kirchrath.andy.contract.converter.ContractConverter;
 import de.kirchrath.andy.contract.dto.ContractChangedDto;
 import de.kirchrath.andy.platform.api.EventPublisher;
@@ -123,10 +123,10 @@ class ContractIntegrationTest {
         var contract = ArgumentCaptor.forClass(ContractEventDto.class);
         verify(eventPublisher).publish(eq("andy_contract_contract"), eq(id), contract.capture());
         assertThat(contract.getValue().data().title()).isEqualTo("Internet");
-        var task = ArgumentCaptor.forClass(ContractTaskEventDto.class);
+        var task = ArgumentCaptor.forClass(ElementTaskEventDto.class);
         verify(eventPublisher).publish(eq("andy_contract_task"), eq(ContractConverter.taskIdOf(id)), task.capture());
         assertThat(task.getValue()).satisfies(event -> {
-            assertThat(event.contractId()).isEqualTo(id);
+            assertThat(event.sourceId()).isEqualTo(id);
             assertThat(event.triggeredBy()).isEqualTo(userId.toString());
             assertThat(event.title()).isEqualTo("Vertrag kündigen: Internet");
             assertThat(event.description()).isEqualTo("Kündigung spätestens am " + expectedDeadline() + " (Telekom)");
@@ -146,7 +146,7 @@ class ContractIntegrationTest {
                 .andExpect(content().string(not(containsString(":null"))))
                 .andExpect(jsonPath("$.data.nextCancellationDate").doesNotExist())
                 .andExpect(jsonPath("$.data.provider").doesNotExist());
-        var task = ArgumentCaptor.forClass(ContractTaskEventDto.class);
+        var task = ArgumentCaptor.forClass(ElementTaskEventDto.class);
         verify(eventPublisher).publish(eq("andy_contract_task"), eq(ContractConverter.taskIdOf(id)), task.capture());
         assertThat(task.getValue().closed()).isTrue();
         assertThat(task.getValue().dueDate()).isNull();
@@ -196,7 +196,7 @@ class ContractIntegrationTest {
                 .andExpect(jsonPath("$.data.status").value("TERMINATED"))
                 .andExpect(jsonPath("$.data.endDate").value(TODAY.plusDays(30).toString()))
                 .andExpect(jsonPath("$.data.edited").value(false));
-        var task = ArgumentCaptor.forClass(ContractTaskEventDto.class);
+        var task = ArgumentCaptor.forClass(ElementTaskEventDto.class);
         verify(eventPublisher).publish(eq("andy_contract_task"), any(), task.capture());
         assertThat(task.getValue().closed()).isTrue();
         mockMvc.perform(member(post(PATH + "/{id}/terminate", tenantId, id)).contentType(MediaType.APPLICATION_JSON)
@@ -209,7 +209,7 @@ class ContractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.data.endDate").doesNotExist());
-        var reopened = ArgumentCaptor.forClass(ContractTaskEventDto.class);
+        var reopened = ArgumentCaptor.forClass(ElementTaskEventDto.class);
         verify(eventPublisher).publish(eq("andy_contract_task"), any(), reopened.capture());
         assertThat(reopened.getValue().closed()).isFalse();
         mockMvc.perform(member(post(PATH + "/{id}/reactivate", tenantId, UUID.randomUUID()))).andExpect(status().isNotFound());
@@ -251,7 +251,7 @@ class ContractIntegrationTest {
         var contract = ArgumentCaptor.forClass(ContractEventDto.class);
         verify(eventPublisher).publish(eq("andy_contract_contract"), eq(id), contract.capture());
         assertThat(contract.getValue().data().deleted()).isTrue();
-        var task = ArgumentCaptor.forClass(ContractTaskEventDto.class);
+        var task = ArgumentCaptor.forClass(ElementTaskEventDto.class);
         verify(eventPublisher).publish(eq("andy_contract_task"), eq(ContractConverter.taskIdOf(id)), task.capture());
         assertThat(task.getValue().closed()).isTrue();
         verify(push).toTenant("contracts", new ContractChangedDto(id));

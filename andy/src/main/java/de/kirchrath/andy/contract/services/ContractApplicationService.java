@@ -24,6 +24,10 @@ public class ContractApplicationService {
         return domainService.listContracts();
     }
 
+    public boolean exists(UUID id) {
+        return domainService.exists(id);
+    }
+
     public ContractDto getContract(UUID id) {
         return domainService.getContract(id);
     }

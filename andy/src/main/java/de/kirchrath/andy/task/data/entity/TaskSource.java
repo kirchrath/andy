@@ -5,5 +5,6 @@ public enum TaskSource {
     MANUAL,
     MAIL,
     CALENDAR,
-    CONTRACT
+    CONTRACT,
+    INVOICE
 }

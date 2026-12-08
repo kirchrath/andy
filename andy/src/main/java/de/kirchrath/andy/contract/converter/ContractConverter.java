@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import de.kirchrath.andy.contract.api.ContractDataDto;
 import de.kirchrath.andy.contract.api.ContractEventDto;
 import de.kirchrath.andy.contract.api.ContractStatusDto;
-import de.kirchrath.andy.contract.api.ContractTaskEventDto;
+import de.kirchrath.andy.platform.api.ElementTaskEventDto;
 import de.kirchrath.andy.contract.config.ContractProperties;
 import de.kirchrath.andy.contract.data.entity.Contract;
 import de.kirchrath.andy.contract.data.entity.ContractStatus;
@@ -104,11 +104,11 @@ public class ContractConverter {
      * The task to cancel the contract: due {@code leadWeeks} before the last day to give notice; closed if the contract is terminated
      * or removed or has no such day.
      */
-    public ContractTaskEventDto toTaskEvent(Contract contract, LocalDate today, boolean removed) {
+    public ElementTaskEventDto toTaskEvent(Contract contract, LocalDate today, boolean removed) {
         var next = removed || contract.status() == ContractStatus.TERMINATED
                 ? Optional.<LocalDate>empty()
                 : nextCancellationDate(contract, today);
-        return new ContractTaskEventDto(taskIdOf(contract.id()), contract.id(), contract.triggeredBy(),
+        return new ElementTaskEventDto(taskIdOf(contract.id()), contract.id(), contract.triggeredBy(),
                 properties.taskTitle().formatted(contract.title()),
                 next.map(date -> properties.taskDescription().formatted(date, contract.provider() == null ? "" : contract.provider()))
                         .orElse(null),

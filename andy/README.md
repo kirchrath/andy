@@ -377,6 +377,15 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   des Vertrags (kein Zeitplaner); **KI-Typ `CONTRACT`:** fünfter Element-Typ (im Typ-Schalter der Einstellungen; Prompt `prompts/contract.st`). Die Analyse liefert je Eingabe Verträge (`AnalysisContractEventDto` auf
   `andy_analysis_contract`, Retry `andy_contract_analysis_retry`, ID aus Eingabe und Position); unplausible Werte (Laufzeit < 1 oder > 600, Frist ohne Einheit, negative Kosten, Währung ohne
   3-Buchstaben-Code) lässt der Publisher weg; `contract` legt den Vertrag einmal an (`edited = false`, Besitzer der Kündigungsaufgabe = Auslöser der Eingabe).
+- **Rechnungen (6c):** Modul `invoice`, `/t/{tenantId}/invoices`: `GET ?status=&contractId=` (offene nach Fälligkeit, dann ohne Fälligkeit, dann bezahlte und stornierte, neueste zuerst), `GET /{id}`, `POST`,
+  `PUT /{id}` (Body `{content, version}`, `409` bei Konflikt; zählt als Bearbeitung), `POST /{id}/pay` (Status `PAID`, `paidDate` heute; ein zweites Mal ohne Wirkung), `/reopen`, `/cancel`
+  (`CANCELLED`), `DELETE /{id}`. Felder: Absender (Pflicht), Rechnungsnummer, Betrag, Währung, Rechnungsdatum, Fälligkeit, Vertrag (muss existieren, sonst `400`; der Vertrag
+  wird beim Löschen entfernt, die Rechnung bleibt). Dateien: über `document` (`ownerType=INVOICE`). Events: `andy_invoice_invoice` (`data.deleted`), Signal `invoices`.
+  **Zahlungsaufgabe:** zu jeder Rechnung sendet `invoice` `andy_invoice_task` (`ElementTaskEventDto` aus `platform`, wie bei Verträgen; Aufgaben-ID fest aus der Rechnungs-ID, fällig am
+  Fälligkeitstag, Besitzer = Auslöser, Texte `app.invoice.task-title`/`task-description`); `task` legt sie an (`source = INVOICE`) und erledigt sie, wenn die Rechnung bezahlt, storniert oder
+  gelöscht wird. **Kopplung zurück:** `invoice` liest `andy_task_task`: wird die Aufgabe erledigt, wird eine offene Rechnung bezahlt; wird sie wieder geöffnet, eine bezahlte wieder offen
+  (stornierte bleiben). **KI-Typ `INVOICE`:** sechster Element-Typ (Prompt `prompts/invoice.st`, `AnalysisInvoiceEventDto` auf `andy_analysis_invoice`); unplausible Beträge und Währungen
+  lässt der Publisher weg, einen Vertrag ordnet die KI nicht zu.
 - **Markdown-Ziel (Git, 5d):** Typ `MARKDOWN_GIT`, Art `NOTE` (nur Notizen; CALDAV nimmt Termine und Aufgaben, Google je eine Art). Wie bei der
   Markdown-Quelle: https-Adresse des Repositorys (Hostprüfung), `username`, `password` (Token, verschlüsselt). `target` hört zusätzlich auf
   `andy_note_note` (Retry-Topic `andy_target_note_retry`). Der Scheduler klont den Standard-Branch flach (JGit), schreibt **alle fälligen Notizen** in

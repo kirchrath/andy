@@ -57,6 +57,11 @@ public class ContractDomainService {
     }
 
     @Transactional(readOnly = true)
+    public boolean exists(UUID id) {
+        return repository.existsById(id);
+    }
+
+    @Transactional(readOnly = true)
     public ContractDto getContract(UUID id) {
         return converter.toDto(find(id), today());
     }

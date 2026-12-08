@@ -23,7 +23,7 @@ import org.springframework.kafka.core.DefaultKafkaProducerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 
 import de.kirchrath.andy.TestcontainersConfig;
-import de.kirchrath.andy.contract.api.ContractTaskEventDto;
+import de.kirchrath.andy.platform.api.ElementTaskEventDto;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.task.data.entity.Task;
 import de.kirchrath.andy.task.data.entity.TaskPriority;
@@ -59,19 +59,19 @@ class ContractTaskEventHandlerIntegrationTest {
         context.runGlobal(() -> tenantApplicationService.create(tenantId, "Family"));
     }
 
-    private ContractTaskEventDto event(String title, OffsetDateTime dueDate, boolean closed) {
-        return new ContractTaskEventDto(taskId, contractId, "user-sub", title, dueDate == null ? null : "Until " + dueDate, dueDate, closed);
+    private ElementTaskEventDto event(String title, OffsetDateTime dueDate, boolean closed) {
+        return new ElementTaskEventDto(taskId, contractId, "user-sub", title, dueDate == null ? null : "Until " + dueDate, dueDate, closed);
     }
 
     /** Sends the event and, as the events of one task are handled in order, waits until the task shows it. */
-    private void handle(ContractTaskEventDto event) {
+    private void handle(ElementTaskEventDto event) {
         send(event);
     }
 
-    private void send(ContractTaskEventDto event) {
+    private void send(ElementTaskEventDto event) {
         var json = """
-                {"id": "%s", "contractId": "%s", "triggeredBy": "user-sub", "title": "%s", "description": %s, "dueDate": %s, "closed": %s}"""
-                .formatted(event.id(), event.contractId(), event.title(),
+                {"id": "%s", "sourceId": "%s", "triggeredBy": "user-sub", "title": "%s", "description": %s, "dueDate": %s, "closed": %s}"""
+                .formatted(event.id(), event.sourceId(), event.title(),
                         event.description() == null ? "null" : "\"" + event.description() + "\"",
                         event.dueDate() == null ? "null" : "\"" + event.dueDate() + "\"", event.closed());
         var producer = new KafkaTemplate<>(new DefaultKafkaProducerFactory<>(
@@ -86,7 +86,7 @@ class ContractTaskEventHandlerIntegrationTest {
     }
 
     private void sendMarker(UUID marker) {
-        send(new ContractTaskEventDto(marker, marker, "user-sub", "Marker", null, due, false));
+        send(new ElementTaskEventDto(marker, marker, "user-sub", "Marker", null, due, false));
     }
 
     private void awaitTask(java.util.function.Predicate<Task> condition) {
