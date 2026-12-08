@@ -1,9 +1,10 @@
 ---
 id: TASK-28
 title: 'V1 Schritt 5: Ziele'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:22Z'
+updated_date: '2026-12-08T15:49:59Z'
 labels:
   - v1
 dependencies:
@@ -19,3 +20,9 @@ ordinal: 28000
 
 Quelle: V1.md (Reihenfolge der Umsetzung)
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+5a: triggeredBy am Element, Verwaltung der CalDAV-Ziele und Übertragung (Termine, Aufgaben) umgesetzt, Frontend mit Schritt 8. Offen: Projekt als Kategorie, Notizen, Sync-Status per REST, Google, Microsoft 365, Markdown.
+<!-- SECTION:NOTES:END -->

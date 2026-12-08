@@ -4,7 +4,7 @@ title: 'V1 Schritt 4: Quellen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:21Z'
-updated_date: '2026-12-08T10:36:45Z'
+updated_date: '2026-12-08T15:49:59Z'
 labels:
   - v1
 dependencies:
@@ -36,4 +36,6 @@ Quelle: V1.md (Reihenfolge der Umsetzung)
 4c umgesetzt: Backoff (exponentiell, max. 1 Std., next_attempt in source_cursor) und 429/Retry-After bei CalDAV. Offen: OAuth-Mail, Google/Microsoft 365, Markdown.
 
 4d umgesetzt: OAuth-Mail Gmail/Microsoft (Authorization Code, signierter State, Refresh-Token verschlüsselt, XOAUTH2). Offen: Google/Microsoft-365-Kalender, Markdown-Quelle.
+
+4e umgesetzt: Google-/Microsoft-365-Kalender (Termine und Aufgaben, Hauptkalender, Zeitfenster plus Inhalts-Hash je Eintrag). 4f umgesetzt: Markdown-Quelle (Git per JGit, Inhalts-Hash, Eingabe an die KI); offen: Branch/Unterordner wählbar.
 <!-- SECTION:NOTES:END -->
