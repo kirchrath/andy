@@ -27,8 +27,11 @@ public class AppointmentConverter {
         var end = event.end() != null && event.end().isBefore(event.start()) ? null : event.end();
         return withTimes(Appointment.builder()
                 .id(event.id())
-                .source(AppointmentSource.MANUAL)
+                .source(event.origin() == null ? AppointmentSource.MANUAL : AppointmentSource.MAIL)
                 .sourceId(event.inputId())
+                .originSourceId(event.origin() == null ? null : event.origin().sourceId())
+                .originFrom(event.origin() == null ? null : event.origin().from())
+                .originSubject(event.origin() == null ? null : event.origin().subject())
                 .projectId(event.projectId())
                 .title(event.title())
                 .location(event.location())

@@ -146,6 +146,23 @@ class InputAnalysisIntegrationTest {
     }
 
     @Test
+    void thatBeginningShouldResultIntoTheOriginOfAnInputFromASourceAndNoneForAManualInput() {
+        // given
+        setting("sk-secret");
+        var manual = insert("QUEUED", 0, "now()", "now()");
+        var fromSource = insert("QUEUED", 0, "now()", "now()");
+        var sourceId = UUID.randomUUID();
+        context.callInTenant(tenantId, () -> jdbcClient.sql(
+                "UPDATE input SET source_id = ?, origin_from = 'a@andy.test', origin_subject = 'Hi' WHERE id = ?")
+                .param(sourceId).param(fromSource).update());
+
+        // when / then
+        assertThat(inTenant(() -> service.begin(manual)).origin()).isNull();
+        assertThat(inTenant(() -> service.begin(fromSource)).origin())
+                .isEqualTo(new de.kirchrath.andy.platform.api.ElementOriginDto(sourceId, "a@andy.test", "Hi"));
+    }
+
+    @Test
     void thatBeginningWithoutApiKeyShouldResultIntoARequestWithoutKey() {
         // given
         setting(null);

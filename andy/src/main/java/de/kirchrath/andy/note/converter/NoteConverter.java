@@ -25,8 +25,11 @@ public class NoteConverter {
     public Note toNewNote(AnalysisNoteEventDto event) {
         return Note.builder()
                 .id(event.id())
-                .source(NoteSource.MANUAL)
+                .source(event.origin() == null ? NoteSource.MANUAL : NoteSource.MAIL)
                 .sourceId(event.inputId())
+                .originSourceId(event.origin() == null ? null : event.origin().sourceId())
+                .originFrom(event.origin() == null ? null : event.origin().from())
+                .originSubject(event.origin() == null ? null : event.origin().subject())
                 .projectId(event.projectId())
                 .title(event.title())
                 .summary(event.summary())

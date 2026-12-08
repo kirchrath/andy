@@ -28,6 +28,7 @@ public record Appointment(
         @With @Id UUID id,
         AppointmentSource source,
         UUID sourceId,
+        UUID originSourceId,
         String originFrom,
         String originSubject,
         String title,

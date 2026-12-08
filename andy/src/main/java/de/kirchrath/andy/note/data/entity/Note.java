@@ -26,6 +26,7 @@ public record Note(
         @With @Id UUID id,
         NoteSource source,
         UUID sourceId,
+        UUID originSourceId,
         String originFrom,
         String originSubject,
         String title,

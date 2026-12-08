@@ -66,6 +66,8 @@ class AnalysisAppointmentEventHandlerIntegrationTest {
         // given
         var id = UUID.randomUUID();
         var inputId = UUID.randomUUID();
+        var otherId = UUID.randomUUID();
+        var sourceId = UUID.randomUUID();
         var project = UUID.randomUUID();
         var json = """
                 {"id": "%s", "inputId": "%s", "title": "Dentist", "start": "2026-12-08T10:00:00Z",
@@ -74,7 +76,8 @@ class AnalysisAppointmentEventHandlerIntegrationTest {
                 .formatted(id, inputId, project);
         var allDay = """
                 {"id": "%s", "inputId": "%s", "title": "Holiday", "start": "2026-12-09T00:00:00Z",
-                 "end": "2026-12-08T00:00:00Z", "allDay": true}""".formatted(UUID.randomUUID(), inputId);
+                 "end": "2026-12-08T00:00:00Z", "allDay": true,
+                 "origin": {"sourceId": "%s", "from": "a@andy.test", "subject": "Hi"}}""".formatted(otherId, inputId, sourceId);
 
         // when
         send(id, json);
@@ -97,6 +100,13 @@ class AnalysisAppointmentEventHandlerIntegrationTest {
         assertThat(holiday.end()).isNull();
         assertThat(holiday.effectiveEnd()).isEqualTo("2026-12-10T00:00:00Z");
         assertThat(appointment.projectId()).isEqualTo(project);
+        var fromMail = context.callInTenant(tenantId, () -> appointmentRepository.findById(otherId)).orElseThrow();
+        assertThat(fromMail.source()).isEqualTo(AppointmentSource.MAIL);
+        assertThat(fromMail.originSourceId()).isEqualTo(sourceId);
+        assertThat(fromMail.originFrom()).isEqualTo("a@andy.test");
+        assertThat(fromMail.originSubject()).isEqualTo("Hi");
+        assertThat(appointment.source()).isEqualTo(AppointmentSource.MANUAL);
+        assertThat(appointment.originSourceId()).isNull();
         assertThat(count()).isEqualTo(2);
     }
 

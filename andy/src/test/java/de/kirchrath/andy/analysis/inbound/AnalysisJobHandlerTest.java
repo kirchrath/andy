@@ -45,7 +45,7 @@ class AnalysisJobHandlerTest {
 
     private final AnalysisRequestDto request =
             new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
-                    java.util.EnumSet.allOf(ElementTypeDto.class), java.util.List.of(), PROJECT, java.util.List.of());
+                    java.util.EnumSet.allOf(ElementTypeDto.class), java.util.List.of(), PROJECT, java.util.List.of(), null);
 
     @Test
     void thatAJobWithoutRequestShouldResultIntoNothingDone() {
@@ -77,10 +77,10 @@ class AnalysisJobHandlerTest {
         handler.handle(new AnalysisJobDto(id));
 
         // then
-        verify(publisher).publishTask(id, PROJECT, 0, first);
-        verify(publisher).publishTask(id, PROJECT, 1, second);
-        verify(publisher).publishAppointment(id, PROJECT, 0, appointment);
-        verify(publisher).publishNote(id, PROJECT, 0, note);
+        verify(publisher).publishTask(id, PROJECT, null, 0, first);
+        verify(publisher).publishTask(id, PROJECT, null, 1, second);
+        verify(publisher).publishAppointment(id, PROJECT, null, 0, appointment);
+        verify(publisher).publishNote(id, PROJECT, null, 0, note);
         verify(applicationService).complete(id);
     }
 
@@ -112,7 +112,7 @@ class AnalysisJobHandlerTest {
         handler.handle(new AnalysisJobDto(id));
 
         // then
-        verify(publisher).publishTask(id, PROJECT, 0, task);
+        verify(publisher).publishTask(id, PROJECT, null, 0, task);
         verify(applicationService).fail(id, "Broken");
         verify(applicationService, never()).complete(id);
     }
@@ -136,7 +136,7 @@ class AnalysisJobHandlerTest {
     void thatOnlyTheActiveTypesShouldBeAskedFor() {
         // given
         var only = new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
-                java.util.EnumSet.of(ElementTypeDto.NOTE), java.util.List.of(), null, java.util.List.of());
+                java.util.EnumSet.of(ElementTypeDto.NOTE), java.util.List.of(), null, java.util.List.of(), null);
         var note = new ExtractedNoteDto("Trip", "Ideas", null);
         when(timeProvider.now()).thenReturn(NOW);
         when(applicationService.begin(id)).thenReturn(only);
@@ -148,7 +148,7 @@ class AnalysisJobHandlerTest {
         // then
         verify(extractor, never()).extractTasks(any(), any());
         verify(extractor, never()).extractAppointments(any(), any());
-        verify(publisher).publishNote(id, null, 0, note);
+        verify(publisher).publishNote(id, null, null, 0, note);
         verify(applicationService).complete(id);
     }
 
@@ -159,7 +159,7 @@ class AnalysisJobHandlerTest {
         var proposed = UUID.randomUUID();
         var note = new ExtractedNoteDto("Trip", "Ideas", null);
         var request = new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
-                java.util.EnumSet.of(ElementTypeDto.NOTE), List.of(), null, List.of(moving));
+                java.util.EnumSet.of(ElementTypeDto.NOTE), List.of(), null, List.of(moving), null);
         when(timeProvider.now()).thenReturn(NOW);
         when(applicationService.begin(id)).thenReturn(request);
         when(extractor.extractNotes(request, NOW)).thenReturn(List.of(note));
@@ -178,9 +178,9 @@ class AnalysisJobHandlerTest {
 
         // then
         var order = org.mockito.Mockito.inOrder(publisher);
-        order.verify(publisher, org.mockito.Mockito.times(2)).publishNote(id, moving.id(), 0, note);
-        order.verify(publisher, org.mockito.Mockito.times(3)).publishNote(id, null, 0, note);
-        order.verify(publisher).publishNote(id, proposed, 0, note);
+        order.verify(publisher, org.mockito.Mockito.times(2)).publishNote(id, moving.id(), null, 0, note);
+        order.verify(publisher, org.mockito.Mockito.times(3)).publishNote(id, null, null, 0, note);
+        order.verify(publisher).publishNote(id, proposed, null, 0, note);
         verify(publisher).publishProject(id, anew.proposal());
         verify(publisher, org.mockito.Mockito.times(1)).publishProject(any(), any());
     }

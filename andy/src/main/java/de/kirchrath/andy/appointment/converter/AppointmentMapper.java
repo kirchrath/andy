@@ -16,7 +16,7 @@ import de.kirchrath.andy.platform.api.ElementOriginDto;
 public interface AppointmentMapper {
 
     @Mapping(target = "origin", source = ".",
-            conditionExpression = "java(appointment.originFrom() != null || appointment.originSubject() != null)")
+            conditionExpression = "java(appointment.originSourceId() != null || appointment.originFrom() != null || appointment.originSubject() != null)")
     AppointmentDataDto toDataDto(Appointment appointment);
 
     AuditDto toAuditDto(Appointment appointment);
@@ -31,6 +31,7 @@ public interface AppointmentMapper {
 
     AppointmentListItemDto toListItemDto(Appointment appointment);
 
+    @Mapping(target = "sourceId", source = "originSourceId")
     @Mapping(target = "from", source = "originFrom")
     @Mapping(target = "subject", source = "originSubject")
     ElementOriginDto toOriginDto(Appointment appointment);

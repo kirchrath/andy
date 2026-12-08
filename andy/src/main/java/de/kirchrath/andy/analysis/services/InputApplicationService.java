@@ -29,4 +29,8 @@ public class InputApplicationService {
     public void retry(UUID id) {
         domainService.retry(id);
     }
+
+    public void createFromSource(de.kirchrath.andy.source.api.SourceInputEventDto event) {
+        domainService.createFromSource(event);
+    }
 }

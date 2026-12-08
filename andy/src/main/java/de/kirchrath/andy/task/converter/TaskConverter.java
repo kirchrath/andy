@@ -38,8 +38,11 @@ public class TaskConverter {
     public Task toNewTask(AnalysisTaskEventDto event) {
         return Task.builder()
                 .id(event.id())
-                .source(TaskSource.MANUAL)
+                .source(event.origin() == null ? TaskSource.MANUAL : TaskSource.MAIL)
                 .sourceId(event.inputId())
+                .originSourceId(event.origin() == null ? null : event.origin().sourceId())
+                .originFrom(event.origin() == null ? null : event.origin().from())
+                .originSubject(event.origin() == null ? null : event.origin().subject())
                 .projectId(event.projectId())
                 .title(event.title())
                 .description(event.description())

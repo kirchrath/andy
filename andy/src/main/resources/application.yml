@@ -115,6 +115,15 @@ app:
     appointment-prompt: classpath:prompts/appointment.st
     note-prompt: classpath:prompts/note.st
     project-prompt: classpath:prompts/project.st
+  source:
+    # Whether this instance reads the sources (every interval).
+    poller: true
+    poll-interval: 1m
+    max-per-poll: 50
+    max-text-length: 20000
+    timeout: 30s
+    # More properties of the mail session; none in production.
+    session: {}
   ai-test:
     # Sent by the connection test of the AI setting of a tenant.
     prompt: Reply with the single word OK.
@@ -147,6 +156,8 @@ app:
       analysis-task-retry: andy_task_analysis_retry
       analysis-job: andy_analysis_job
       analysis-job-retry: andy_analysis_job_retry
+      source-input: andy_source_input
+      source-input-retry: andy_analysis_source_retry
       admin-tenant: andy_admin_tenant
       admin-tenant-retry: andy_andy_tenant_retry
     # Java types of the events of the consumed topics, set per handler.
@@ -161,3 +172,4 @@ app:
       analysis-job: de.kirchrath.andy.analysis.dto.AnalysisJobDto
       analysis-appointment: de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto
       analysis-note: de.kirchrath.andy.analysis.api.AnalysisNoteEventDto
+      source-input: de.kirchrath.andy.source.api.SourceInputEventDto

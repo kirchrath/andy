@@ -14,6 +14,8 @@ import de.kirchrath.andy.analysis.data.entity.InputStatus;
 
 public interface InputRepository extends ListCrudRepository<Input, UUID>, PagingAndSortingRepository<Input, UUID> {
 
+    boolean existsBySourceIdAndExternalId(UUID sourceId, String externalId);
+
     long countByStatus(InputStatus status);
 
     List<Input> findByStatusAndQueuedAtBefore(InputStatus status, OffsetDateTime queuedBefore);

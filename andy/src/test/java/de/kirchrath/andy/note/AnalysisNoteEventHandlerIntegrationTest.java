@@ -66,12 +66,14 @@ class AnalysisNoteEventHandlerIntegrationTest {
         // given
         var id = UUID.randomUUID();
         var inputId = UUID.randomUUID();
+        var otherId = UUID.randomUUID();
+        var sourceId = UUID.randomUUID();
         var project = UUID.randomUUID();
         var json = """
                 {"id": "%s", "inputId": "%s", "title": "Trip", "summary": "Ideas for the trip",
                  "tags": ["Travel", "#travel", "Ideas"], "projectId": "%s"}""".formatted(id, inputId, project);
         var other = """
-                {"id": "%s", "inputId": "%s", "title": "Other", "summary": "Text"}""".formatted(UUID.randomUUID(), inputId);
+                {"id": "%s", "inputId": "%s", "title": "Other", "summary": "Text", "origin": {"sourceId": "%s", "from": "a@andy.test", "subject": "Hi"}}""".formatted(otherId, inputId, sourceId);
 
         // when
         send(id, json);
@@ -85,6 +87,13 @@ class AnalysisNoteEventHandlerIntegrationTest {
                 .containsExactly(NoteSource.MANUAL, inputId, "Trip", "Ideas for the trip", NoteStatus.ACTIVE, false);
         assertThat(context.callInTenant(tenantId, () -> tagsOf(note))).containsExactly("ideas", "travel");
         assertThat(note.projectId()).isEqualTo(project);
+        var fromMail = context.callInTenant(tenantId, () -> noteRepository.findById(otherId)).orElseThrow();
+        assertThat(fromMail.source()).isEqualTo(NoteSource.MAIL);
+        assertThat(fromMail.originSourceId()).isEqualTo(sourceId);
+        assertThat(fromMail.originFrom()).isEqualTo("a@andy.test");
+        assertThat(fromMail.originSubject()).isEqualTo("Hi");
+        assertThat(note.source()).isEqualTo(NoteSource.MANUAL);
+        assertThat(note.originSourceId()).isNull();
         assertThat(count()).isEqualTo(2);
     }
 

@@ -67,12 +67,14 @@ class AnalysisTaskEventHandlerIntegrationTest {
         // given
         var id = UUID.randomUUID();
         var inputId = UUID.randomUUID();
+        var otherId = UUID.randomUUID();
+        var sourceId = UUID.randomUUID();
         var project = UUID.randomUUID();
         var json = """
                 {"id": "%s", "inputId": "%s", "title": "Buy milk", "description": "Two litres",
                  "dueDate": "2026-12-08T10:00:00Z", "priority": "HIGH", "tags": ["Home", "#home", "Family"], "projectId": "%s"}""".formatted(id, inputId, project);
         var other = """
-                {"id": "%s", "inputId": "%s", "title": "Other", "priority": "LOW"}""".formatted(UUID.randomUUID(), inputId);
+                {"id": "%s", "inputId": "%s", "title": "Other", "priority": "LOW", "origin": {"sourceId": "%s", "from": "a@andy.test", "subject": "Hi"}}""".formatted(otherId, inputId, sourceId);
 
         // when
         send(id, json);
@@ -89,6 +91,13 @@ class AnalysisTaskEventHandlerIntegrationTest {
         assertThat(context.callInTenant(tenantId, () -> tagsOf(task))).containsExactly("family", "home");
         assertThat(task.dueDate()).isEqualTo("2026-12-08T10:00:00Z");
         assertThat(task.projectId()).isEqualTo(project);
+        var fromMail = context.callInTenant(tenantId, () -> taskRepository.findById(otherId)).orElseThrow();
+        assertThat(fromMail.source()).isEqualTo(TaskSource.MAIL);
+        assertThat(fromMail.originSourceId()).isEqualTo(sourceId);
+        assertThat(fromMail.originFrom()).isEqualTo("a@andy.test");
+        assertThat(fromMail.originSubject()).isEqualTo("Hi");
+        assertThat(task.source()).isEqualTo(TaskSource.MANUAL);
+        assertThat(task.originSourceId()).isNull();
         assertThat(count()).isEqualTo(2);
     }
 

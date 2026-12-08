@@ -18,6 +18,7 @@ import de.kirchrath.andy.platform.api.ResourceReferenceDto;
 import de.kirchrath.andy.source.dto.SourceCreateDto;
 import de.kirchrath.andy.source.dto.SourceDto;
 import de.kirchrath.andy.source.dto.SourceListDto;
+import de.kirchrath.andy.source.dto.SourceTestResultDto;
 import de.kirchrath.andy.source.dto.SourceUpdateDto;
 import de.kirchrath.andy.source.services.SourceApplicationService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -91,6 +92,18 @@ public class SourceController {
     public SourceDto updateSource(@PathVariable UUID tenantId, @PathVariable UUID id,
             @Valid @RequestBody SourceUpdateDto update) {
         return applicationService.updateSource(id, update);
+    }
+
+    @PostMapping(path = ID + "/test", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "testSource",
+            responses = {
+                @ApiResponse(responseCode = "200"),
+                @ApiResponse(responseCode = "401", content = @Content),
+                @ApiResponse(responseCode = "404", content = @Content)
+            })
+    public SourceTestResultDto testSource(@PathVariable UUID tenantId, @PathVariable UUID id) {
+        return applicationService.testSource(id);
     }
 
     @DeleteMapping(ID)

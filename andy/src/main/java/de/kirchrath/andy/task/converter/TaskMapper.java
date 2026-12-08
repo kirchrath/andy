@@ -20,7 +20,7 @@ import de.kirchrath.andy.task.dto.TaskListItemDto;
 public interface TaskMapper {
 
     @Mapping(target = "origin", source = ".",
-            conditionExpression = "java(task.originFrom() != null || task.originSubject() != null)")
+            conditionExpression = "java(task.originSourceId() != null || task.originFrom() != null || task.originSubject() != null)")
     TaskDataDto toDataDto(Task task);
 
     AuditDto toAuditDto(Task task);
@@ -35,6 +35,7 @@ public interface TaskMapper {
 
     TaskListItemDto toListItemDto(Task task);
 
+    @Mapping(target = "sourceId", source = "originSourceId")
     @Mapping(target = "from", source = "originFrom")
     @Mapping(target = "subject", source = "originSubject")
     ElementOriginDto toOriginDto(Task task);

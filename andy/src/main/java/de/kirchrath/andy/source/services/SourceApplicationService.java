@@ -8,6 +8,7 @@ import de.kirchrath.andy.platform.api.ResourceReferenceDto;
 import de.kirchrath.andy.source.dto.SourceCreateDto;
 import de.kirchrath.andy.source.dto.SourceDto;
 import de.kirchrath.andy.source.dto.SourceListDto;
+import de.kirchrath.andy.source.dto.SourceTestResultDto;
 import de.kirchrath.andy.source.dto.SourceUpdateDto;
 
 @Service
@@ -33,6 +34,10 @@ public class SourceApplicationService {
 
     public SourceDto updateSource(UUID id, SourceUpdateDto update) {
         return domainService.updateSource(id, update);
+    }
+
+    public SourceTestResultDto testSource(UUID id) {
+        return domainService.testSource(id);
     }
 
     public void deleteSource(UUID id) {

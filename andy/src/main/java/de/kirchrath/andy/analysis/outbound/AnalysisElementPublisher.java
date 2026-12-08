@@ -35,24 +35,27 @@ public class AnalysisElementPublisher {
         this.topics = topics;
     }
 
-    public void publishTask(UUID inputId, UUID projectId, int position, ExtractedTaskDto task) {
+    public void publishTask(UUID inputId, UUID projectId, de.kirchrath.andy.platform.api.ElementOriginDto origin,
+            int position, ExtractedTaskDto task) {
         var id = idOf(inputId, "task", position);
         eventPublisher.publish(topics.analysisTask(), id, new AnalysisTaskEventDto(id, inputId, task.title().strip(),
-                task.description(), task.dueDate(), task.priority(), TagNames.normalize(task.tags(), MAX_TAGS), projectId));
+                task.description(), task.dueDate(), task.priority(), TagNames.normalize(task.tags(), MAX_TAGS), projectId, origin));
     }
 
-    public void publishAppointment(UUID inputId, UUID projectId, int position, ExtractedAppointmentDto appointment) {
+    public void publishAppointment(UUID inputId, UUID projectId, de.kirchrath.andy.platform.api.ElementOriginDto origin,
+            int position, ExtractedAppointmentDto appointment) {
         var id = idOf(inputId, "appointment", position);
         eventPublisher.publish(topics.analysisAppointment(), id, new AnalysisAppointmentEventDto(id, inputId,
                 appointment.title().strip(), appointment.start(), appointment.end(), appointment.allDay(),
-                appointment.location(), appointment.description(), TagNames.normalize(appointment.tags(), MAX_TAGS), projectId));
+                appointment.location(), appointment.description(), TagNames.normalize(appointment.tags(), MAX_TAGS), projectId, origin));
     }
 
-    public void publishNote(UUID inputId, UUID projectId, int position, ExtractedNoteDto note) {
+    public void publishNote(UUID inputId, UUID projectId, de.kirchrath.andy.platform.api.ElementOriginDto origin,
+            int position, ExtractedNoteDto note) {
         var id = idOf(inputId, "note", position);
         eventPublisher.publish(topics.analysisNote(), id,
                 new AnalysisNoteEventDto(id, inputId, note.title().strip(), note.summary().strip(),
-                        TagNames.normalize(note.tags(), MAX_TAGS), projectId));
+                        TagNames.normalize(note.tags(), MAX_TAGS), projectId, origin));
     }
 
     /** Proposes a new project for the input; the elements of the input carry the returned id. */

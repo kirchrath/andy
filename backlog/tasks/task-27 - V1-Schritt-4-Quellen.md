@@ -1,10 +1,10 @@
 ---
 id: TASK-27
 title: 'V1 Schritt 4: Quellen'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:21Z'
-updated_date: '2026-12-06T14:59:46Z'
+updated_date: '2026-12-08T00:27:24Z'
 labels:
   - v1
 dependencies:
@@ -21,3 +21,9 @@ E-Mail per IMAP und OAuth, Kalender, Aufgaben und Notizen aus CalDAV, Google, Mi
 
 Quelle: V1.md (Reihenfolge der Umsetzung)
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+4a1 erledigt: Modul source (Konto IMAP, REST je Mitglied, Host-Regel). Offen: 4a2 Verbindungstest + Abruf (braucht spring-boot-starter-mail und jsoup, nicht im lokalen Maven-Repo: Build einmal online), 4a3 Benachrichtigungen, weitere Quelltypen.
+<!-- SECTION:NOTES:END -->

@@ -18,6 +18,7 @@ import de.kirchrath.andy.analysis.dto.InputListDto;
 import de.kirchrath.andy.analysis.exception.InputNotFailedException;
 import de.kirchrath.andy.analysis.exception.InputNotFoundException;
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
+import de.kirchrath.andy.source.api.SourceInputEventDto;
 import de.kirchrath.andy.platform.api.TimeProvider;
 import de.kirchrath.andy.platform.api.ProjectLookup;
 import de.kirchrath.andy.platform.api.ProjectUnavailableException;
@@ -58,6 +59,24 @@ public class InputDomainService {
                 .build());
         eventPublisher.publishEvent(new InputChangedEvent(input.id()));
         return new ResourceReferenceDto(input.id());
+    }
+
+    /** An entry a source read; one that is already known (a delivery repeated, a mailbox read again) is ignored. */
+    public void createFromSource(SourceInputEventDto event) {
+        if (repository.existsById(event.id()) || repository.existsBySourceIdAndExternalId(event.sourceId(), event.externalId())) {
+            return;
+        }
+        var input = repository.save(Input.builder()
+                .id(event.id())
+                .sourceId(event.sourceId())
+                .externalId(event.externalId())
+                .originFrom(event.from())
+                .originSubject(event.subject())
+                .text(event.text().strip())
+                .status(InputStatus.RECEIVED)
+                .nextAttemptAt(timeProvider.now())
+                .build());
+        eventPublisher.publishEvent(new InputChangedEvent(input.id()));
     }
 
     @Transactional(readOnly = true)

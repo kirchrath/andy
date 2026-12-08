@@ -19,7 +19,8 @@ public record AnalysisRequestDto(
         Set<ElementTypeDto> types,
         List<String> knownTags,
         UUID projectId,
-        List<ProjectOptionDto> projects) {
+        List<ProjectOptionDto> projects,
+        de.kirchrath.andy.platform.api.ElementOriginDto origin) {
 
     @Override
     public String toString() {

@@ -37,6 +37,11 @@ import java.util.List;
 @Transactional
 public class InputAnalysisDomainService {
 
+    private static de.kirchrath.andy.platform.api.ElementOriginDto originOf(Input input) {
+        return input.sourceId() == null ? null
+                : new de.kirchrath.andy.platform.api.ElementOriginDto(input.sourceId(), input.originFrom(), input.originSubject());
+    }
+
     private static final Logger LOG = LoggerFactory.getLogger(InputAnalysisDomainService.class);
     private static final int MAX_FAILURE_LENGTH = 500;
     private static final Sort OLDEST_FIRST = Sort.by(Sort.Order.asc("nextAttemptAt"), Sort.Order.asc("id"));
@@ -116,7 +121,7 @@ public class InputAnalysisDomainService {
             var apiKey = setting.apiKey() == null ? null : encryption.decrypt(setting.apiKey());
             return new AnalysisRequestDto(id, input.text(), AiProviderTypeDto.valueOf(setting.type().name()),
                     setting.baseUrl(), setting.model(), apiKey, types, knownTags.newest(), input.projectId(),
-                    input.projectId() == null ? projectLookup.options() : List.of());
+                    input.projectId() == null ? projectLookup.options() : List.of(), originOf(input));
         } catch (RuntimeException e) {
             fail(input, String.valueOf(e.getMessage()));
             return null;

@@ -49,17 +49,17 @@ public class AnalysisJobHandler {
             if (request.types().contains(ElementTypeDto.TASK)) {
                 var tasks = extractor.extractTasks(request, now);
                 IntStream.range(0, tasks.size())
-                        .forEach(position -> publisher.publishTask(job.id(), projectId, position, tasks.get(position)));
+                        .forEach(position -> publisher.publishTask(job.id(), projectId, request.origin(), position, tasks.get(position)));
             }
             if (request.types().contains(ElementTypeDto.APPOINTMENT)) {
                 var appointments = extractor.extractAppointments(request, now);
                 IntStream.range(0, appointments.size())
-                        .forEach(position -> publisher.publishAppointment(job.id(), projectId, position, appointments.get(position)));
+                        .forEach(position -> publisher.publishAppointment(job.id(), projectId, request.origin(), position, appointments.get(position)));
             }
             if (request.types().contains(ElementTypeDto.NOTE)) {
                 var notes = extractor.extractNotes(request, now);
                 IntStream.range(0, notes.size())
-                        .forEach(position -> publisher.publishNote(job.id(), projectId, position, notes.get(position)));
+                        .forEach(position -> publisher.publishNote(job.id(), projectId, request.origin(), position, notes.get(position)));
             }
         } catch (RuntimeException e) {
             applicationService.fail(job.id(), String.valueOf(e.getMessage()));

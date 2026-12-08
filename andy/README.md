@@ -276,7 +276,7 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
 
 ## Modul `source`
 
-Quellen der Eingaben, **je Mitglied** (Schritt 4; bisher nur das Konto, 4a1). Entscheidungen in [V1.md](../V1.md) („Quellen in andy“).
+Quellen der Eingaben, **je Mitglied** (Schritt 4; bisher IMAP, 4a1 Konto, 4a2 Test und Abruf). Entscheidungen in [V1.md](../V1.md) („Quellen in andy“).
 
 - **Entität `source`** (Tabelle `source`, Migration V17): `owner` (`sub`), `type` (`MAIL_IMAP`), `name`, `host`, `port` (Standard 993),
   `username`, `password` (verschlüsselt mit dem Datenschlüssel des Mandanten, nie in Antworten: nur `passwordSet`), `mailbox`
@@ -286,7 +286,22 @@ Quellen der Eingaben, **je Mitglied** (Schritt 4; bisher nur das Konto, 4a1). En
   Quelle (auch Owner nicht fremde: `404`).
 - **Host-Regel** (`SourceHostPolicy`): Server-Ausgabe nur öffentliche Adressen (Schutz gegen SSRF, wie bei der KI; sonst `400`), lokale
   Ausgabe alles. Verbindungen immer mit TLS.
-- Der Verbindungstest und der Abruf folgen in 4a2, Benachrichtigungen in 4a3.
+- **Verbindungstest** `POST …/sources/{id}/test` (nur Eigentümer): meldet sich an und öffnet das Postfach; Antwort `{success, message}`.
+- **Abruf (4a2):** `SourceScheduler` (`app.source.poller`, `app.source.poll-interval`, Standard jede Minute; je Mandant reihum) ruft
+  `SourcePollDomainService` auf: je Quelle ein `ImapMailClient` (nur TLS, nur lesend, Zeitlimit `app.source.timeout`, zusätzliche
+  Sitzungseigenschaften `app.source.session`). **Zustand** in `source_cursor` (UIDVALIDITY und letzte UID, getrennt von `source`, damit
+  Lesen die `version` der Quelle nicht ändert). Beim ersten Abruf (oder geänderter UIDVALIDITY) werden die Mails **ab `since`** gelesen
+  (IMAP-Suche nach Empfangsdatum), danach alle mit größerer UID. **Höchstens `max-per-poll` (50) Mails je Abruf und Quelle**, der Rest
+  beim nächsten. Je Mail ein Event `SourceInputEventDto` auf `andy_source_input` (ID aus Quelle, UIDVALIDITY und UID; Retry
+  `andy_analysis_source_retry`); die Position rückt erst nach dem Veröffentlichen vor (doppelte Mails ignoriert die Analyse). Eine
+  fehlschlagende Quelle hält die anderen nicht auf (Warnung im Log). **Mailtext:** Zeilen `From`, `To`, `Subject`, `Received`,
+  `Attachments` (nur Namen), Leerzeile, Text (Klartext bevorzugt, sonst HTML per jsoup, höchstens `max-text-length`). Anhänge werden noch
+  nicht heruntergeladen (TASK-42).
+- **Herkunft (4a2):** `analysis` legt aus dem Event eine Eingabe an (`SourceInputEventHandler`; Spalten `source_id`, `external_id`, `origin_from`,
+  `origin_subject`; eindeutig je Quelle und `external_id`). Die Analyse trägt `origin` (`ElementOriginDto`: `sourceId`, `from`, `subject`) in die
+  Events der Elemente; Aufgabe, Termin und Notiz speichern `source = MAIL` (sonst `MANUAL`) und `origin_source_id`, `origin_from`, `origin_subject`
+  (in `data.origin`).
+- Benachrichtigungen („Quelle neu verbinden“) folgen in 4a3.
 
 ## Modul `member`
 

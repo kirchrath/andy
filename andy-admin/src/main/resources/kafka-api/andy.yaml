@@ -51,6 +51,9 @@ components:
     ElementOriginDto:
       type: object
       properties:
+        sourceId:
+          type: string
+          format: uuid
         from:
           type: string
         subject:
@@ -122,6 +125,7 @@ components:
       type: string
       enum:
       - MANUAL
+      - MAIL
     TaskStatusDto:
       type: string
       enum:
@@ -193,6 +197,7 @@ components:
       type: string
       enum:
       - MANUAL
+      - MAIL
     AppointmentStatusDto:
       type: string
       enum:
@@ -253,6 +258,7 @@ components:
       type: string
       enum:
       - MANUAL
+      - MAIL
     NoteStatusDto:
       type: string
       enum:

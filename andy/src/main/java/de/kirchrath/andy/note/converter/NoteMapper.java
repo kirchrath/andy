@@ -18,7 +18,7 @@ import de.kirchrath.andy.platform.api.ElementOriginDto;
 public interface NoteMapper {
 
     @Mapping(target = "origin", source = ".",
-            conditionExpression = "java(note.originFrom() != null || note.originSubject() != null)")
+            conditionExpression = "java(note.originSourceId() != null || note.originFrom() != null || note.originSubject() != null)")
     NoteDataDto toDataDto(Note note);
 
     AuditDto toAuditDto(Note note);
@@ -33,6 +33,7 @@ public interface NoteMapper {
 
     NoteListItemDto toListItemDto(Note note);
 
+    @Mapping(target = "sourceId", source = "originSourceId")
     @Mapping(target = "from", source = "originFrom")
     @Mapping(target = "subject", source = "originSubject")
     ElementOriginDto toOriginDto(Note note);

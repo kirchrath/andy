@@ -17,8 +17,11 @@ import de.kirchrath.andy.source.dto.SourceCreateDto;
 import de.kirchrath.andy.source.dto.SourceDto;
 import de.kirchrath.andy.source.dto.SourceListDto;
 import de.kirchrath.andy.source.dto.SourceUpdateDto;
+import de.kirchrath.andy.source.dto.SourceTestResultDto;
 import de.kirchrath.andy.source.exception.SourceNotFoundException;
 import de.kirchrath.andy.source.exception.SourceVersionConflictException;
+import de.kirchrath.andy.source.outbound.ImapAccount;
+import de.kirchrath.andy.source.outbound.ImapMailClient;
 
 /** The sources of the signed-in member in the tenant of the context; nobody sees the sources of another member. */
 @Service
@@ -32,14 +35,16 @@ public class SourceDomainService {
     private final TenantEncryption encryption;
     private final SourceHostPolicy hostPolicy;
     private final CurrentUser currentUser;
+    private final ImapMailClient client;
 
     public SourceDomainService(SourceRepository repository, SourceConverter converter, TenantEncryption encryption,
-            SourceHostPolicy hostPolicy, CurrentUser currentUser) {
+            SourceHostPolicy hostPolicy, CurrentUser currentUser, ImapMailClient client) {
         this.repository = repository;
         this.converter = converter;
         this.encryption = encryption;
         this.hostPolicy = hostPolicy;
         this.currentUser = currentUser;
+        this.client = client;
     }
 
     @Transactional(readOnly = true)
@@ -72,6 +77,20 @@ public class SourceDomainService {
             changed = changed.toBuilder().password(encryption.encrypt(update.password())).build();
         }
         return converter.toDto(repository.save(changed));
+    }
+
+    /** Signs in and opens the mailbox, to show the member whether the source works. */
+    @Transactional(readOnly = true)
+    public SourceTestResultDto testSource(UUID id) {
+        var source = find(id);
+        try {
+            hostPolicy.check(source.host());
+            client.check(new ImapAccount(source.name(), source.host(), source.port(), source.username(),
+                    encryption.decrypt(source.password()), source.mailbox()));
+            return new SourceTestResultDto(true, null);
+        } catch (RuntimeException e) {
+            return new SourceTestResultDto(false, String.valueOf(e.getMessage()));
+        }
     }
 
     public void deleteSource(UUID id) {
