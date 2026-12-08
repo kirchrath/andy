@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -36,6 +37,7 @@ import de.kirchrath.andy.target.data.entity.Target;
 import de.kirchrath.andy.target.data.repository.TargetRepository;
 import de.kirchrath.andy.target.exception.TargetFailureException;
 import de.kirchrath.andy.target.outbound.CaldavTargetClient;
+import de.kirchrath.andy.target.outbound.GitTargetClient;
 import de.kirchrath.andy.tenant.services.TenantApplicationService;
 
 @SpringBootTest
@@ -65,6 +67,9 @@ class TargetIntegrationTest {
 
     @MockitoBean
     private CaldavTargetClient client;
+
+    @MockitoBean
+    private GitTargetClient gitClient;
 
     private UUID tenantId;
     private String user;
@@ -189,6 +194,29 @@ class TargetIntegrationTest {
         mockMvc.perform(member(user, post(PATH + "/{id}/test", tenantId, id)))
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").value("The server of Work answered with status 401"));
+    }
+
+    @Test
+    void thatAGitTargetShouldTakeNotesAndBeTestedAndNoOtherTypeShouldTakeThem() throws Exception {
+        // given
+        var git = CREATE.replace("\"kind\": \"APPOINTMENT\"", "\"type\": \"MARKDOWN_GIT\", \"kind\": \"NOTE\"");
+
+        // when
+        var id = create(user, git);
+
+        // then
+        mockMvc.perform(member(user, get(PATH + "/{id}", tenantId, id)))
+                .andExpect(jsonPath("$.type").value("MARKDOWN_GIT"))
+                .andExpect(jsonPath("$.kind").value("NOTE"));
+        mockMvc.perform(member(user, post(PATH + "/{id}/test", tenantId, id))).andExpect(jsonPath("$.success").value(true));
+        verify(gitClient).check(any());
+        doThrow(new TargetFailureException("refused", true)).when(gitClient).check(any());
+        mockMvc.perform(member(user, post(PATH + "/{id}/test", tenantId, id))).andExpect(jsonPath("$.success").value(false));
+        for (var body : List.of(CREATE.replace("APPOINTMENT", "NOTE"), git.replace("NOTE", "TASK"),
+                git.replace("\"url\": \" https://93.184.216.34/dav/work/ \", ", ""))) {
+            mockMvc.perform(member(user, post(PATH, tenantId)).contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest());
+        }
     }
 
     @Test

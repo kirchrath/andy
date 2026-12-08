@@ -73,12 +73,12 @@ class GoogleTargetClientTest {
 
     private static TargetElement event(boolean allDay, OffsetDateTime end, String link, String location, boolean cancelled) {
         return new TargetElement(ID, 3, "Dentist", "Bring the card", link, START, end, allDay, location, cancelled, null,
-                null, false, null);
+                null, false, null, List.of(), false);
     }
 
     private static TargetElement task(OffsetDateTime due, boolean done, OffsetDateTime doneDate) {
         return new TargetElement(ID, 3, "Taxes", null, null, null, null, false, null, false, due,
-                de.kirchrath.andy.target.dto.TargetPriority.HIGH, done, doneDate);
+                de.kirchrath.andy.target.dto.TargetPriority.HIGH, done, doneDate, List.of(), false);
     }
 
     @Test

@@ -8,6 +8,10 @@ import de.kirchrath.andy.appointment.api.AppointmentDataDto;
 import de.kirchrath.andy.appointment.api.AppointmentEventDto;
 import de.kirchrath.andy.appointment.api.AppointmentSourceDto;
 import de.kirchrath.andy.appointment.api.AppointmentStatusDto;
+import de.kirchrath.andy.note.api.NoteDataDto;
+import de.kirchrath.andy.note.api.NoteEventDto;
+import de.kirchrath.andy.note.api.NoteSourceDto;
+import de.kirchrath.andy.note.api.NoteStatusDto;
 import de.kirchrath.andy.platform.api.AuditDto;
 import de.kirchrath.andy.task.api.TaskDataDto;
 import de.kirchrath.andy.task.api.TaskEventDto;
@@ -32,6 +36,12 @@ public final class Events {
         return new TaskEventDto(id, audit(version), new TaskDataDto(title, "Pay; soon, please", START, priority, status,
                 status == TaskStatusDto.DONE ? START : null, TaskSourceDto.MANUAL, null, null, triggeredBy, false, null,
                 List.of()));
+    }
+
+    public static NoteEventDto note(UUID id, long version, String triggeredBy, String title, boolean archived) {
+        return new NoteEventDto(id, audit(version), new NoteDataDto(title, "Remember \"this\"", archived ? NoteStatusDto.ARCHIVED
+                : NoteStatusDto.ACTIVE, archived ? START : null, NoteSourceDto.MANUAL, null, null, triggeredBy, false, null,
+                List.of("home", "a\"b")));
     }
 
     public static AppointmentEventDto appointment(UUID id, long version, String triggeredBy, String title, boolean allDay,

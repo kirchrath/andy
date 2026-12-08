@@ -23,12 +23,16 @@ class TargetEventHandlersTest {
         var task = Events.task(UUID.randomUUID(), 1, "u", "T", TaskPriorityDto.LOW, TaskStatusDto.OPEN);
         var appointment = Events.appointment(UUID.randomUUID(), 1, "u", "A", false, AppointmentStatusDto.SCHEDULED);
 
+        var note = Events.note(UUID.randomUUID(), 1, "u", "N", false);
+
         // when
         new TargetTaskEventHandler(service).handle(task);
         new TargetAppointmentEventHandler(service).handle(appointment);
+        new TargetNoteEventHandler(service).handle(note);
 
         // then
         verify(service).collect(task);
         verify(service).collect(appointment);
+        verify(service).collect(note);
     }
 }

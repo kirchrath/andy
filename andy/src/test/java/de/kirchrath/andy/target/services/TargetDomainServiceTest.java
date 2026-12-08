@@ -19,7 +19,7 @@ class TargetDomainServiceTest {
     void thatWorkingWithoutASignedInUserShouldResultIntoAnError() {
         // given
         var service = new TargetDomainService(mock(TargetRepository.class), new TargetConverter(mock(TargetMapper.class)),
-                mock(TenantEncryption.class), host -> { }, new CurrentUser(), null, null, null, null, null, null);
+                mock(TenantEncryption.class), host -> { }, new CurrentUser(), null, null, null, null, null, null, null);
 
         // when / then
         assertThatThrownBy(service::listTargets).isInstanceOf(IllegalStateException.class);

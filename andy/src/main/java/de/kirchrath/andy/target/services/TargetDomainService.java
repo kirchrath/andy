@@ -19,6 +19,7 @@ import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.api.TenantEncryption;
 import de.kirchrath.andy.target.converter.TargetConverter;
 import de.kirchrath.andy.target.data.entity.Target;
+import de.kirchrath.andy.target.data.entity.TargetType;
 import de.kirchrath.andy.target.data.repository.TargetRepository;
 import de.kirchrath.andy.target.dto.TargetConnectDto;
 import de.kirchrath.andy.target.dto.TargetCreateDto;
@@ -32,6 +33,8 @@ import de.kirchrath.andy.target.exception.TargetNotFoundException;
 import de.kirchrath.andy.target.exception.TargetVersionConflictException;
 import de.kirchrath.andy.target.outbound.CaldavTargetAccount;
 import de.kirchrath.andy.target.outbound.CaldavTargetClient;
+import de.kirchrath.andy.target.outbound.GitTargetAccount;
+import de.kirchrath.andy.target.outbound.GitTargetClient;
 import de.kirchrath.andy.target.outbound.GoogleTargetClient;
 import de.kirchrath.andy.target.outbound.TargetOAuthClient;
 
@@ -52,13 +55,14 @@ public class TargetDomainService {
     private final CurrentUser currentUser;
     private final CaldavTargetClient client;
     private final GoogleTargetClient googleClient;
+    private final GitTargetClient gitClient;
     private final TargetOAuthClient oauthClient;
     private final OAuthState oauthState;
     private final TenantContext tenantContext;
     private final Notifications notifications;
 
     public TargetDomainService(TargetRepository repository, TargetConverter converter, TenantEncryption encryption,
-            HostPolicy hostPolicy, CurrentUser currentUser, CaldavTargetClient client, GoogleTargetClient googleClient,
+            HostPolicy hostPolicy, CurrentUser currentUser, CaldavTargetClient client, GoogleTargetClient googleClient, GitTargetClient gitClient,
             TargetOAuthClient oauthClient, OAuthState oauthState, TenantContext tenantContext,
             Notifications notifications) {
         this.repository = repository;
@@ -68,6 +72,7 @@ public class TargetDomainService {
         this.currentUser = currentUser;
         this.client = client;
         this.googleClient = googleClient;
+        this.gitClient = gitClient;
         this.oauthClient = oauthClient;
         this.oauthState = oauthState;
         this.tenantContext = tenantContext;
@@ -121,6 +126,10 @@ public class TargetDomainService {
             if (target.type().isGoogle()) {
                 checkConnected(target);
                 googleClient.check(target.type(), oauthClient.accessToken(encryption.decrypt(target.password())));
+            } else if (target.type() == TargetType.MARKDOWN_GIT) {
+                checkUrl(target.url());
+                gitClient.check(new GitTargetAccount(target.name(), URI.create(target.url()), target.username(),
+                        encryption.decrypt(target.password())));
             } else {
                 checkUrl(target.url());
                 client.check(new CaldavTargetAccount(target.name(), URI.create(target.url()), target.username(),
@@ -157,7 +166,7 @@ public class TargetDomainService {
         notifications.resolve(NotificationKind.TARGET_RECONNECT, id);
     }
 
-    /** The kind must suit the type; a CalDAV calendar needs an address, a user name and a password, a target at Google none. */
+    /** The kind must suit the type; a CalDAV calendar or a Git repository needs an address, a user name and a password, a target at Google none. */
     private void checkSettings(Target target, String password) {
         if (!target.type().accepts(target.kind())) {
             throw new InvalidTargetException("A target of this type does not take elements of this kind");
@@ -171,7 +180,7 @@ public class TargetDomainService {
             return;
         }
         if (target.url() == null || target.username() == null) {
-            throw new InvalidTargetException("A CalDAV calendar needs an address and a user name");
+            throw new InvalidTargetException("A CalDAV calendar or a Git repository needs an address and a user name");
         }
         checkUrl(target.url());
     }

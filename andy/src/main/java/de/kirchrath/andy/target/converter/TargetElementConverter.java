@@ -4,6 +4,8 @@ import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.appointment.api.AppointmentEventDto;
 import de.kirchrath.andy.appointment.api.AppointmentStatusDto;
+import de.kirchrath.andy.note.api.NoteEventDto;
+import de.kirchrath.andy.note.api.NoteStatusDto;
 import de.kirchrath.andy.target.dto.TargetElement;
 import de.kirchrath.andy.target.dto.TargetPriority;
 import de.kirchrath.andy.task.api.TaskEventDto;
@@ -21,14 +23,20 @@ public class TargetElementConverter {
         var data = event.data();
         return new TargetElement(event.id(), event.audit().version(), data.title(), data.description(), link, null, null,
                 false, null, false, data.dueDate(), TargetPriority.valueOf(data.priority().name()),
-                data.status() == TaskStatusDto.DONE, data.completedDate());
+                data.status() == TaskStatusDto.DONE, data.completedDate(), data.tags(), false);
     }
 
     public TargetElement toElement(AppointmentEventDto event, String link) {
         var data = event.data();
         return new TargetElement(event.id(), event.audit().version(), data.title(), data.description(), link, data.start(),
                 data.end(), data.allDay(), data.location(), data.status() == AppointmentStatusDto.CANCELLED, null, null,
-                false, null);
+                false, null, data.tags(), false);
+    }
+
+    public TargetElement toElement(NoteEventDto event, String link) {
+        var data = event.data();
+        return new TargetElement(event.id(), event.audit().version(), data.title(), data.summary(), link, null, null, false,
+                null, false, null, null, false, null, data.tags(), data.status() == NoteStatusDto.ARCHIVED);
     }
 
     public String toJson(TargetElement element) {

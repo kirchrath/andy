@@ -1934,12 +1934,14 @@ components:
       enum:
       - APPOINTMENT
       - TASK
+      - NOTE
     TargetTypeDto:
       type: string
       enum:
       - CALDAV
       - GOOGLE_CALENDAR
       - GOOGLE_TASKS
+      - MARKDOWN_GIT
     SourceUpdateDto:
       type: object
       properties:

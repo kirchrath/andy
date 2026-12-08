@@ -6,5 +6,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public enum TargetTypeDto {
     CALDAV,
     GOOGLE_CALENDAR,
-    GOOGLE_TASKS
+    GOOGLE_TASKS,
+    MARKDOWN_GIT
 }

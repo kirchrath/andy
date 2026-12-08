@@ -165,6 +165,7 @@ app:
       task-project-retry: andy_task_project_retry
       target-task-retry: andy_target_task_retry
       target-appointment-retry: andy_target_appointment_retry
+      target-note-retry: andy_target_note_retry
       appointment-project-retry: andy_appointment_project_retry
       note-project-retry: andy_note_project_retry
       tag-task-retry: andy_tag_task_retry

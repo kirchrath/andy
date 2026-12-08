@@ -350,6 +350,15 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   Tasks kennt keine). `404`/`410` → `GONE`. `401` oder ein abgelehnter Refresh-Token pausiert das Ziel und benachrichtigt (`TARGET_RECONNECT`), andere
   Fehler (auch `403`) warten mit steigender Frist. Die Adresse der API: `app.oauth.providers.google.api-url`. `target_sync.content` hält für alle Arten das
   neutrale Element als JSON (`TargetElement`); den iCalendar-Text baut erst das CalDAV-Ziel.
+- **Markdown-Ziel (Git, 5d):** Typ `MARKDOWN_GIT`, Art `NOTE` (nur Notizen; CALDAV nimmt Termine und Aufgaben, Google je eine Art). Wie bei der
+  Markdown-Quelle: https-Adresse des Repositorys (Hostprüfung), `username`, `password` (Token, verschlüsselt). `target` hört zusätzlich auf
+  `andy_note_note` (Retry-Topic `andy_target_note_retry`). Der Scheduler klont den Standard-Branch flach (JGit), schreibt **alle fälligen Notizen** in
+  den Wurzelordner, macht **einen Commit** („Update notes from Andy“, Autor Andy) und pusht; ein abgelehnter Push ist ein Fehler (nächster Lauf
+  schreibt erneut), ein abgelehnter Token pausiert das Ziel wie bei den anderen. Dateiname `<Titel>-<8 Zeichen der ID>.md` (Sonderzeichen entfernt, höchstens
+  80 Zeichen Titel), beim ersten Senden gebildet und in `target_sync.external_id` behalten (eine Titeländerung benennt nicht um). Inhalt: Front Matter
+  (`andy-id`, `andy-version`, `tags`, `status: active|archived`), `# Titel`, Zusammenfassung, Link zu Andy. Fehlt die Datei bei einem Update im Repository,
+  wird die Zeile `GONE` und nicht neu geschrieben. **Grenzen:** Projekt noch nicht im Front Matter; ein leeres Repository nimmt die Notizen auf dem
+  Branch an, den JGit beim Klonen wählt (Standard `master`, sonst `init.defaultBranch`); Ordnerwahl und WebDAV/lokale Ausgabe offen.
 - **Markdown-Quelle (Git, 4f):** Quelle `MARKDOWN_GIT` mit `url` (https-Adresse des Repositorys, Hostprüfung wie bei CalDAV),
   `username` und `password` (Token, verschlüsselt). Gelesen mit **JGit** (kein git-Programm): ein `ls-remote` vergleicht den Stand des
   Standard-Branches mit `source_cursor.sync_token`; nur bei Änderung wird flach geklont (Tiefe 1, temporäres Verzeichnis, danach gelöscht).

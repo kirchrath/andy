@@ -3,7 +3,10 @@ package de.kirchrath.andy.target.services;
 import java.net.URI;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.kirchrath.andy.appointment.api.AppointmentEventDto;
+import de.kirchrath.andy.note.api.NoteEventDto;
 import de.kirchrath.andy.platform.api.NotificationKind;
 import de.kirchrath.andy.platform.api.Notifications;
 import de.kirchrath.andy.platform.api.TenantContext;
@@ -23,16 +27,20 @@ import de.kirchrath.andy.platform.api.TimeProvider;
 import de.kirchrath.andy.target.config.TargetProperties;
 import de.kirchrath.andy.target.converter.TargetCalendarConverter;
 import de.kirchrath.andy.target.converter.TargetElementConverter;
+import de.kirchrath.andy.target.converter.TargetMarkdownConverter;
 import de.kirchrath.andy.target.data.entity.Target;
 import de.kirchrath.andy.target.data.entity.TargetKind;
 import de.kirchrath.andy.target.data.entity.TargetSync;
 import de.kirchrath.andy.target.data.entity.TargetSyncStatus;
+import de.kirchrath.andy.target.data.entity.TargetType;
 import de.kirchrath.andy.target.data.repository.TargetRepository;
 import de.kirchrath.andy.target.data.repository.TargetSyncRepository;
 import de.kirchrath.andy.target.dto.TargetElement;
 import de.kirchrath.andy.target.exception.TargetFailureException;
 import de.kirchrath.andy.target.outbound.CaldavTargetAccount;
 import de.kirchrath.andy.target.outbound.CaldavTargetClient;
+import de.kirchrath.andy.target.outbound.GitTargetAccount;
+import de.kirchrath.andy.target.outbound.GitTargetClient;
 import de.kirchrath.andy.target.outbound.GoogleTargetClient;
 import de.kirchrath.andy.target.outbound.TargetOAuthClient;
 import de.kirchrath.andy.task.api.TaskEventDto;
@@ -59,6 +67,8 @@ public class TargetSyncDomainService {
     private final CaldavTargetClient client;
     private final GoogleTargetClient googleClient;
     private final TargetOAuthClient oauthClient;
+    private final GitTargetClient gitClient;
+    private final TargetMarkdownConverter markdownConverter;
     private final TenantEncryption encryption;
     private final TenantContext tenantContext;
     private final Notifications notifications;
@@ -66,7 +76,8 @@ public class TargetSyncDomainService {
     private final TimeProvider timeProvider;
 
     public TargetSyncDomainService(TargetRepository targetRepository, TargetSyncRepository syncRepository,
-            TargetCalendarConverter converter, TargetElementConverter elementConverter, CaldavTargetClient client, GoogleTargetClient googleClient, TargetOAuthClient oauthClient, TenantEncryption encryption,
+            TargetCalendarConverter converter, TargetElementConverter elementConverter, CaldavTargetClient client, GoogleTargetClient googleClient, TargetOAuthClient oauthClient, GitTargetClient gitClient,
+            TargetMarkdownConverter markdownConverter, TenantEncryption encryption,
             TenantContext tenantContext, Notifications notifications, TargetProperties properties,
             TimeProvider timeProvider) {
         this.targetRepository = targetRepository;
@@ -76,6 +87,8 @@ public class TargetSyncDomainService {
         this.client = client;
         this.googleClient = googleClient;
         this.oauthClient = oauthClient;
+        this.gitClient = gitClient;
+        this.markdownConverter = markdownConverter;
         this.encryption = encryption;
         this.tenantContext = tenantContext;
         this.notifications = notifications;
@@ -86,6 +99,11 @@ public class TargetSyncDomainService {
     public void collect(TaskEventDto event) {
         collect(event.data().triggeredBy(), TargetKind.TASK, event.id(), event.audit().version(),
                 () -> elementConverter.toElement(event, link("tasks", event.id())));
+    }
+
+    public void collect(NoteEventDto event) {
+        collect(event.data().triggeredBy(), TargetKind.NOTE, event.id(), event.audit().version(),
+                () -> elementConverter.toElement(event, link("notes", event.id())));
     }
 
     public void collect(AppointmentEventDto event) {
@@ -142,6 +160,10 @@ public class TargetSyncDomainService {
         if (target.type().isGoogle() && token == null) {
             return;
         }
+        if (target.type() == TargetType.MARKDOWN_GIT) {
+            sendFiles(target, secret, due, now);
+            return;
+        }
         for (var sync : due) {
             try {
                 var element = elementConverter.fromJson(sync.content());
@@ -158,12 +180,43 @@ public class TargetSyncDomainService {
         }
     }
 
-    /** The id the target has for the element, or empty if the element is gone there (it was deleted after an earlier transfer). */
+    /** All notes that are due go into one commit; the name of the file is kept as the id the target has for the note. */
+    private void sendFiles(Target target, String token, List<TargetSync> due, OffsetDateTime now) {
+        var files = new ArrayList<GitTargetClient.GitFile>();
+        var names = new HashMap<UUID, String>();
+        for (var sync : due) {
+            var element = elementConverter.fromJson(sync.content());
+            var name = sync.externalId() == null ? markdownConverter.fileName(element) : sync.externalId();
+            names.put(sync.id(), name);
+            files.add(new GitTargetClient.GitFile(name, markdownConverter.toContent(element), sync.transferred()));
+        }
+        Map<String, Boolean> stored;
+        try {
+            stored = gitClient.write(new GitTargetAccount(target.name(), URI.create(target.url()), target.username(), token),
+                    files);
+        } catch (TargetFailureException e) {
+            for (var sync : due) {
+                failed(target, sync, e, now);
+                if (e.isAuthentication()) {
+                    return;
+                }
+            }
+            return;
+        }
+        for (var sync : due) {
+            var written = stored.get(names.get(sync.id()));
+            syncRepository.save(sync.toBuilder().status(written ? TargetSyncStatus.DONE : TargetSyncStatus.GONE)
+                    .transferred(true).transferredDate(written ? now : sync.transferredDate())
+                    .externalId(names.get(sync.id())).attempts(0).failure(null).build());
+        }
+    }
+
+    /** The id the target has for the element (not for notes, which are sent together), or empty if the element is gone there (it was deleted after an earlier transfer). */
     private Optional<String> transfer(Target target, String secret, String token, TargetSync sync, TargetElement element) {
         return switch (target.type()) {
             case GOOGLE_CALENDAR -> googleClient.saveEvent(token, element, sync.transferred());
             case GOOGLE_TASKS -> googleClient.saveTask(token, element, sync.externalId());
-            case CALDAV -> client.put(new CaldavTargetAccount(target.name(), URI.create(target.url()), target.username(), secret),
+            default -> client.put(new CaldavTargetAccount(target.name(), URI.create(target.url()), target.username(), secret),
                     sync.elementId(), converter.toContent(element), sync.transferred()) ? Optional.of(sync.elementId().toString())
                     : Optional.empty();
         };
