@@ -88,6 +88,9 @@ app:
     task-title: "Vertrag kündigen: %s"
     task-description: "Kündigung spätestens am %s (%s)"
     default-lead-weeks: 4
+    # Whether this instance sends the tasks to cancel again (every interval), so the task of a renewed term appears.
+    refresher: true
+    refresh-interval: 6h
   invoice:
     task-title: "Rechnung bezahlen: %s"
     task-description: "Betrag: %s"

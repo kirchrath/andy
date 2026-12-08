@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -40,6 +41,7 @@ import de.kirchrath.andy.contract.api.ContractEventDto;
 import de.kirchrath.andy.platform.api.ElementTaskEventDto;
 import de.kirchrath.andy.contract.converter.ContractConverter;
 import de.kirchrath.andy.contract.dto.ContractChangedDto;
+import de.kirchrath.andy.contract.services.ContractApplicationService;
 import de.kirchrath.andy.platform.api.EventPublisher;
 import de.kirchrath.andy.platform.api.Push;
 import de.kirchrath.andy.platform.api.TenantContext;
@@ -61,6 +63,9 @@ class ContractIntegrationTest {
 
     @Autowired
     private TenantContext context;
+
+    @Autowired
+    private ContractApplicationService applicationService;
 
     @MockitoBean
     private EventPublisher eventPublisher;
@@ -257,6 +262,28 @@ class ContractIntegrationTest {
         verify(push).toTenant("contracts", new ContractChangedDto(id));
         mockMvc.perform(member(get(PATH + "/{id}", tenantId, id))).andExpect(status().isNotFound());
         mockMvc.perform(member(delete(PATH + "/{id}", tenantId, id))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void thatRefreshingShouldSendTheTaskOfEveryRunningContractWithADateAgain() throws Exception {
+        // given
+        var running = create(internet());
+        create("{\"title\": \"No date\"}");
+        var terminated = create(internet());
+        mockMvc.perform(member(post(PATH + "/{id}/terminate", tenantId, terminated)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"endDate\": \"" + TODAY.plusDays(1) + "\"}")).andExpect(status().isOk());
+        clearInvocations(eventPublisher, push);
+
+        // when
+        context.runInTenant(tenantId, applicationService::refreshTasks);
+
+        // then
+        var task = ArgumentCaptor.forClass(ElementTaskEventDto.class);
+        verify(eventPublisher).publish(eq("andy_contract_task"), any(), task.capture());
+        assertThat(task.getValue().sourceId()).isEqualTo(running);
+        assertThat(task.getValue().closed()).isFalse();
+        verify(eventPublisher, never()).publish(eq("andy_contract_contract"), any(), any());
+        verify(push, never()).toTenant(any(), any());
     }
 
     @Test

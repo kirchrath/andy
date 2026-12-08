@@ -101,6 +101,14 @@ public class ContractDomainService {
         return save(find(id).toBuilder().status(ContractStatus.ACTIVE).endDate(null).build());
     }
 
+    /** Sends the task to cancel again for every running contract with a date, so the task of a renewed term appears without a change. */
+    public void refreshTasks() {
+        var today = today();
+        repository.findAll().stream().filter(contract -> contract.status() == ContractStatus.ACTIVE)
+                .map(contract -> converter.toTaskEvent(contract, today, false)).filter(task -> !task.closed())
+                .forEach(task -> eventPublisher.publishEvent(new ContractTaskChangedEvent(task)));
+    }
+
     public void deleteContract(UUID id) {
         var contract = find(id);
         repository.delete(contract);

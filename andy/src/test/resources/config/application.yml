@@ -16,6 +16,9 @@ app:
   source:
     # The tests read the sources themselves.
     poller: false
+  contract:
+    # The tests refresh the tasks themselves.
+    refresher: false
   analysis:
     # The tests run the planner themselves.
     planner: false

@@ -158,9 +158,18 @@ public class TaskDomainService {
         }
         var task = existing.get();
         if (task.edited()) {
+            if (!event.closed() && startsNewTerm(task, event)) {
+                save(withStatus(taskConverter.applyElement(task, event).toBuilder().edited(false).build(), false));
+            }
             return;
         }
         save(event.closed() ? withStatus(task, true) : withStatus(taskConverter.applyElement(task, event), false));
+    }
+
+    /** A member completed the task and the element now asks for it at a later date, e.g. the contract renewed: it starts over. */
+    private static boolean startsNewTerm(Task task, ElementTaskEventDto event) {
+        return task.status() == TaskStatus.DONE && task.dueDate() != null && event.dueDate() != null
+                && event.dueDate().isAfter(task.dueDate());
     }
 
     private Task withStatus(Task task, boolean done) {

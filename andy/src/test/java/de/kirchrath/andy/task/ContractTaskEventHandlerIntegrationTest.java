@@ -164,4 +164,51 @@ class ContractTaskEventHandlerIntegrationTest {
             assertThat(task.status()).isEqualTo(TaskStatus.OPEN);
         });
     }
+
+    @Test
+    void thatACompletedTaskShouldStartOverOnlyWhenTheElementAsksForALaterDate() {
+        // given
+        var noDue = UUID.randomUUID();
+        handle(event("Cancel A", due, false));
+        send(new ElementTaskEventDto(noDue, contractId, "user-sub", "No due", null, null, false));
+        awaitTask(t -> true);
+        var marker = UUID.randomUUID();
+        sendMarker(marker);
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(context.callInTenant(tenantId,
+                () -> taskRepository.findById(marker).isPresent())).isTrue());
+        context.runInTenant(tenantId, () -> {
+            taskRepository.save(taskRepository.findById(taskId).orElseThrow().toBuilder().status(TaskStatus.DONE)
+                    .completedDate(OffsetDateTime.now()).edited(true).build());
+            taskRepository.save(taskRepository.findById(noDue).orElseThrow().toBuilder().status(TaskStatus.DONE)
+                    .completedDate(OffsetDateTime.now()).edited(true).build());
+        });
+
+        // when
+        handle(event("Cancel B", due.minusDays(1), false));
+        handle(event("Cancel B", null, false));
+        send(new ElementTaskEventDto(noDue, contractId, "user-sub", "No due", null, due, false));
+        var guard = UUID.randomUUID();
+        sendMarker(guard);
+
+        // then
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(context.callInTenant(tenantId,
+                () -> taskRepository.findById(guard).isPresent())).isTrue());
+        assertThat(task()).satisfies(task -> {
+            assertThat(task.status()).isEqualTo(TaskStatus.DONE);
+            assertThat(task.title()).isEqualTo("Cancel A");
+        });
+        assertThat(context.callInTenant(tenantId, () -> taskRepository.findById(noDue).orElseThrow()).status()).isEqualTo(TaskStatus.DONE);
+
+        // when
+        handle(event("Cancel C", due.plusDays(365), false));
+
+        // then
+        awaitTask(t -> t.status() == TaskStatus.OPEN);
+        assertThat(task()).satisfies(task -> {
+            assertThat(task.title()).isEqualTo("Cancel C");
+            assertThat(task.dueDate()).isEqualTo(due.plusDays(365));
+            assertThat(task.completedDate()).isNull();
+            assertThat(task.edited()).isFalse();
+        });
+    }
 }

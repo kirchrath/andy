@@ -52,6 +52,10 @@ public class ContractApplicationService {
         return domainService.reactivateContract(id);
     }
 
+    public void refreshTasks() {
+        domainService.refreshTasks();
+    }
+
     public void deleteContract(UUID id) {
         domainService.deleteContract(id);
     }
