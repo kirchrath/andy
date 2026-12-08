@@ -360,6 +360,9 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   `CHECK`) auf `andy_analysis_shopping` (Retry `andy_shopping_analysis_retry`, ID aus Eingabe und Position); `shopping` wendet `ADD` wie `POST` an (gleicher
   offener Posten → Menge addiert), `CHECK` hakt den ältesten offenen Posten gleichen Textes ab (keiner: nichts). Eine doppelt gelieferte Anweisung zählt
   einmal (`shopping_instruction`). **Offen (6a-3):** Abonnement und Ziele (Google Tasks, To Do, CalDAV-Liste).
+- **Dokumente (Baustein für Verträge und Rechnungen):** Modul `document`, `/t/{tenantId}/documents`: `GET ?ownerType=&ownerId=` (Liste), `POST` (multipart: `file`, `ownerType` `CONTRACT`/`INVOICE`, `ownerId`; `201`),
+  `GET /{id}/content` (Download als `attachment`, `nosniff`), `DELETE /{id}`. Der Inhalt liegt in PostgreSQL (`document_content`, `bytea`, getrennt von den Metadaten). Leere Dateien → `400`, größer als `app.document.max-size` (Standard 10 MB) → `413`.
+  **Offen:** Die Größe je Mandant stellt später der Betreiber ein (TASK-29).
 - **Markdown-Ziel (Git, 5d):** Typ `MARKDOWN_GIT`, Art `NOTE` (nur Notizen; CALDAV nimmt Termine und Aufgaben, Google je eine Art). Wie bei der
   Markdown-Quelle: https-Adresse des Repositorys (Hostprüfung), `username`, `password` (Token, verschlüsselt). `target` hört zusätzlich auf
   `andy_note_note` (Retry-Topic `andy_target_note_retry`). Der Scheduler klont den Standard-Branch flach (JGit), schreibt **alle fälligen Notizen** in

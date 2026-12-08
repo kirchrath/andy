@@ -24,5 +24,5 @@ Quelle: V1.md (Reihenfolge der Umsetzung)
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-6a-1: Modul shopping (REST, Events andy_shopping_item, Push shopping) umgesetzt. 6a-2: KI-Aktion (Typ SHOPPING, Anweisungen ADD/CHECK) umgesetzt. Offen: 6a-3 Abonnement/Ziele, 6b Vertrag, 6c Rechnung, Datei-Baustein.
+6a-1: Modul shopping (REST, Events andy_shopping_item, Push shopping) umgesetzt. 6a-2: KI-Aktion (Typ SHOPPING, Anweisungen ADD/CHECK) umgesetzt. Datei-Baustein document (Postgres, multipart, Limit 10 MB) umgesetzt. Offen: 6a-3 Abonnement/Ziele, 6b Vertrag, 6c Rechnung, Dateigröße je Mandant durch den Betreiber (andy-admin).
 <!-- SECTION:NOTES:END -->

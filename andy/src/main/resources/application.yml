@@ -57,6 +57,10 @@ spring:
       audio:
         speech: none
         transcription: none
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 101MB
   jackson:
     # Optional fields are left out instead of sent as null, as the OpenAPI specification describes them.
     default-property-inclusion: non_null
@@ -80,6 +84,9 @@ server:
   forward-headers-strategy: framework
 
 app:
+  document:
+    # The largest file a tenant may store (Standard of V1.md; per tenant by the operator later).
+    max-size: 10MB
   crypto:
     # Base64 of 32 bytes; wraps the data keys of the tenants. Server: Docker secret, local: set by the shell from the key
     # chain. Without it andy does not start.
