@@ -8,6 +8,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.kirchrath.andy.analysis.api.AnalysisContractEventDto;
+import de.kirchrath.andy.contract.api.ContractIntervalDto;
+import de.kirchrath.andy.contract.api.NoticeUnitDto;
 import de.kirchrath.andy.contract.converter.ContractConverter;
 import de.kirchrath.andy.contract.data.entity.Contract;
 import de.kirchrath.andy.contract.data.entity.ContractStatus;
@@ -59,7 +62,20 @@ public class ContractDomainService {
     }
 
     public ContractDto createContract(ContractContentDto content) {
-        return save(converter.toNewContract(content, currentUser.id().orElse(null)).toBuilder().edited(false).build());
+        return save(converter.toNewContract(content, currentUser.id().orElse(null)));
+    }
+
+    /** Creates the contract the analysis found; an event delivered again (same contract id) changes nothing. */
+    public void createFromAnalysis(AnalysisContractEventDto event) {
+        if (repository.existsById(event.id())) {
+            return;
+        }
+        var content = new ContractContentDto(event.provider(), event.title(), event.contractNumber(), event.startDate(),
+                event.durationMonths(), event.noticeAmount(),
+                event.noticeUnit() == null ? null : NoticeUnitDto.valueOf(event.noticeUnit().name()), event.costAmount(),
+                event.costCurrency(), event.costInterval() == null ? null : ContractIntervalDto.valueOf(event.costInterval().name()),
+                null, null);
+        save(converter.toNewContract(content, event.triggeredBy()).withId(event.id()));
     }
 
     public ContractDto updateContract(UUID id, ContractUpdateDto update) {

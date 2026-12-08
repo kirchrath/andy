@@ -23,6 +23,7 @@ import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
 import de.kirchrath.andy.analysis.dto.ElementTypeDto;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
 import de.kirchrath.andy.analysis.api.AnalysisShoppingActionDto;
+import de.kirchrath.andy.analysis.dto.ExtractedContractDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedShoppingDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
@@ -150,6 +151,26 @@ class AnalysisJobHandlerTest {
 
         // then
         verify(publisher).publishShopping(id, "user", 0, item);
+        verify(applicationService).complete(id);
+        verify(applicationService).fail(id, "Broken");
+    }
+
+    @Test
+    void thatTheContractsShouldBePublishedWithoutAProjectAndAFailureShouldFailTheAttempt() {
+        // given
+        var only = new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
+                java.util.EnumSet.of(ElementTypeDto.CONTRACT), java.util.List.of(), PROJECT, java.util.List.of(), null, "user");
+        var contract = new ExtractedContractDto("Telekom", "Internet", null, null, null, null, null, null, null, null);
+        when(timeProvider.now()).thenReturn(NOW);
+        when(applicationService.begin(id)).thenReturn(only);
+        when(extractor.extractContracts(only, NOW)).thenReturn(List.of(contract)).thenThrow(new IllegalStateException("Broken"));
+
+        // when
+        handler.handle(new AnalysisJobDto(id));
+        handler.handle(new AnalysisJobDto(id));
+
+        // then
+        verify(publisher).publishContract(id, "user", 0, contract);
         verify(applicationService).complete(id);
         verify(applicationService).fail(id, "Broken");
     }

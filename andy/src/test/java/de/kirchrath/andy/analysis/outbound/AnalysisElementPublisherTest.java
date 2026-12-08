@@ -21,6 +21,10 @@ import de.kirchrath.andy.analysis.config.AnalysisTopicProperties;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
 import de.kirchrath.andy.analysis.api.AnalysisShoppingActionDto;
 import de.kirchrath.andy.analysis.api.AnalysisShoppingEventDto;
+import de.kirchrath.andy.analysis.api.AnalysisContractEventDto;
+import de.kirchrath.andy.analysis.dto.ExtractedContractDto;
+import de.kirchrath.andy.analysis.api.AnalysisContractIntervalDto;
+import de.kirchrath.andy.analysis.api.AnalysisNoticeUnitDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedShoppingDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
@@ -30,7 +34,7 @@ class AnalysisElementPublisherTest {
 
     private final EventPublisher eventPublisher = mock(EventPublisher.class);
     private final AnalysisElementPublisher publisher = new AnalysisElementPublisher(eventPublisher,
-            new AnalysisTopicProperties("job", "task", "appointment", "note", "shopping", "project"));
+            new AnalysisTopicProperties("job", "task", "appointment", "note", "shopping", "contract", "project"));
 
     @Test
     void thatTheSamePositionOfTheSameInputShouldResultIntoTheSameTaskIdAndOtherPositionsIntoOtherOnes() {
@@ -102,6 +106,53 @@ class AnalysisElementPublisherTest {
         assertThat(published.get(1).quantity()).isEqualTo(1);
         assertThat(published.get(2)).extracting(AnalysisShoppingEventDto::quantity, AnalysisShoppingEventDto::action)
                 .containsExactly(3, AnalysisShoppingActionDto.CHECK);
+    }
+
+    @Test
+    void thatAContractShouldKeepPlausibleValuesOnlyAndResultIntoAStableId() {
+        // given
+        var inputId = UUID.randomUUID();
+        var good = new ExtractedContractDto(" Telekom ", " Internet ", " 123 ", java.time.LocalDate.of(2026, 1, 1), 24, 3,
+                AnalysisNoticeUnitDto.MONTHS, new java.math.BigDecimal("29.99"), "EUR", AnalysisContractIntervalDto.MONTHLY);
+        var bad = new ExtractedContractDto(" ", "Gym", " ", null, 0, 1000, null, new java.math.BigDecimal("-1"), "euro",
+                AnalysisContractIntervalDto.YEARLY);
+        var half = new ExtractedContractDto(null, "Phone", null, null, 601, -1, AnalysisNoticeUnitDto.DAYS,
+                new java.math.BigDecimal("1000000000000"), "EUR", null);
+        var noCurrency = new ExtractedContractDto(null, "Power", null, null, null, 2, null, new java.math.BigDecimal("5"), null,
+                AnalysisContractIntervalDto.QUARTERLY);
+        var badCurrency = new ExtractedContractDto(null, "Water", null, null, null, null, null, new java.math.BigDecimal("5"), "euro",
+                null);
+
+        // when
+        publisher.publishContract(inputId, "user", 0, good);
+        publisher.publishContract(inputId, "user", 0, good);
+        publisher.publishContract(inputId, "user", 1, bad);
+        publisher.publishContract(inputId, "user", 2, half);
+        publisher.publishContract(inputId, "user", 3, noCurrency);
+        publisher.publishContract(inputId, "user", 4, badCurrency);
+        publisher.publishContract(inputId, "user", 5, new ExtractedContractDto(null, "Plain", null, null, null, null, null, null, null, null));
+
+        // then
+        var events = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher, org.mockito.Mockito.times(7)).publish(eq("contract"), org.mockito.ArgumentMatchers.any(UUID.class),
+                events.capture());
+        var published = events.getAllValues().stream().map(AnalysisContractEventDto.class::cast).toList();
+        assertThat(published.get(0).id()).isEqualTo(published.get(1).id()).isNotEqualTo(published.get(2).id());
+        assertThat(published.get(0)).extracting(AnalysisContractEventDto::provider, AnalysisContractEventDto::title,
+                AnalysisContractEventDto::contractNumber, AnalysisContractEventDto::durationMonths,
+                AnalysisContractEventDto::noticeAmount, AnalysisContractEventDto::noticeUnit, AnalysisContractEventDto::costCurrency,
+                AnalysisContractEventDto::costInterval, AnalysisContractEventDto::triggeredBy, AnalysisContractEventDto::inputId)
+                .containsExactly("Telekom", "Internet", "123", 24, 3, AnalysisNoticeUnitDto.MONTHS, "EUR", AnalysisContractIntervalDto.MONTHLY, "user",
+                        inputId);
+        assertThat(published.get(2)).extracting(AnalysisContractEventDto::provider, AnalysisContractEventDto::contractNumber,
+                AnalysisContractEventDto::durationMonths, AnalysisContractEventDto::noticeAmount,
+                AnalysisContractEventDto::noticeUnit, AnalysisContractEventDto::costAmount, AnalysisContractEventDto::costCurrency,
+                AnalysisContractEventDto::costInterval).containsOnlyNulls();
+        assertThat(published.get(3)).extracting(AnalysisContractEventDto::durationMonths, AnalysisContractEventDto::noticeAmount,
+                AnalysisContractEventDto::noticeUnit, AnalysisContractEventDto::costAmount).containsOnlyNulls();
+        assertThat(published.get(4)).extracting(AnalysisContractEventDto::noticeAmount, AnalysisContractEventDto::costCurrency,
+                AnalysisContractEventDto::costInterval).containsExactly(null, null, AnalysisContractIntervalDto.QUARTERLY);
+        assertThat(published.get(5).costCurrency()).isNull();
     }
 
     @Test

@@ -2640,6 +2640,7 @@ components:
       - APPOINTMENT
       - NOTE
       - SHOPPING
+      - CONTRACT
     ElementTypeUpdateDto:
       type: object
       properties:

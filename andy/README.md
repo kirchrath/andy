@@ -374,7 +374,9 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   (`ContractTaskEventDto`, Aufgaben-ID fest aus der Vertrags-ID, Besitzer = der Benutzer, der den Vertrag angelegt hat); `task` legt daraus eine Aufgabe (`source = CONTRACT`) an, fällig
   `leadWeeks` vor dem Kündigungstermin, aktualisiert sie, solange kein Mitglied sie bearbeitet hat, und erledigt sie, wenn der Vertrag gekündigt oder gelöscht wird oder keinen Termin
   hat (wieder öffnen bei Reaktivierung). Texte: `app.contract.task-title` / `task-description`. **Offen:** die Aufgabe für die nächste Laufzeit entsteht erst bei der nächsten Änderung
-  des Vertrags (kein Zeitplaner); KI-Typ `CONTRACT` folgt im nächsten Schritt.
+  des Vertrags (kein Zeitplaner); **KI-Typ `CONTRACT`:** fünfter Element-Typ (im Typ-Schalter der Einstellungen; Prompt `prompts/contract.st`). Die Analyse liefert je Eingabe Verträge (`AnalysisContractEventDto` auf
+  `andy_analysis_contract`, Retry `andy_contract_analysis_retry`, ID aus Eingabe und Position); unplausible Werte (Laufzeit < 1 oder > 600, Frist ohne Einheit, negative Kosten, Währung ohne
+  3-Buchstaben-Code) lässt der Publisher weg; `contract` legt den Vertrag einmal an (`edited = false`, Besitzer der Kündigungsaufgabe = Auslöser der Eingabe).
 - **Markdown-Ziel (Git, 5d):** Typ `MARKDOWN_GIT`, Art `NOTE` (nur Notizen; CALDAV nimmt Termine und Aufgaben, Google je eine Art). Wie bei der
   Markdown-Quelle: https-Adresse des Repositorys (Hostprüfung), `username`, `password` (Token, verschlüsselt). `target` hört zusätzlich auf
   `andy_note_note` (Retry-Topic `andy_target_note_retry`). Der Scheduler klont den Standard-Branch flach (JGit), schreibt **alle fälligen Notizen** in

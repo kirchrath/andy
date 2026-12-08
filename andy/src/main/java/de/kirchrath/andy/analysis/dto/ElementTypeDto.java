@@ -7,5 +7,6 @@ public enum ElementTypeDto {
     TASK,
     APPOINTMENT,
     NOTE,
-    SHOPPING
+    SHOPPING,
+    CONTRACT
 }

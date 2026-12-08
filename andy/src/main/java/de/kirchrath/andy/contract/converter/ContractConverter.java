@@ -32,7 +32,7 @@ public class ContractConverter {
     /** An active contract a member entered; the task to cancel belongs to the member. */
     public Contract toNewContract(ContractContentDto content, String triggeredBy) {
         return apply(Contract.builder().id(UUID.randomUUID()).status(ContractStatus.ACTIVE).triggeredBy(triggeredBy).build(),
-                content);
+                content).toBuilder().edited(false).build();
     }
 
     /** The content of a contract replaced by what a member entered; the contract counts as edited from now on. */

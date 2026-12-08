@@ -5,5 +5,6 @@ public enum ElementType {
     TASK,
     APPOINTMENT,
     NOTE,
-    SHOPPING
+    SHOPPING,
+    CONTRACT
 }

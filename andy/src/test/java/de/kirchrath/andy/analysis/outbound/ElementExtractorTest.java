@@ -45,7 +45,7 @@ class ElementExtractorTest {
         when(chatModelFactory.create(AiProviderType.ANTHROPIC, null, "claude", "key")).thenReturn(chatModel);
         var prompt = new ByteArrayResource("Elements at {referenceTime} in: {text}; known: {knownTags}".getBytes());
         var properties = new AnalysisProperties(Duration.ofSeconds(5), 2, Duration.ofMinutes(10), 5, Duration.ofMinutes(1),
-                Duration.ofMinutes(60), timeout, prompt, prompt, prompt, prompt,
+                Duration.ofMinutes(60), timeout, prompt, prompt, prompt, prompt, prompt,
                 new ByteArrayResource("Projects: {projects} for: {text}".getBytes()), false);
         return new ElementExtractor(chatModelFactory, properties);
     }
@@ -89,6 +89,28 @@ class ElementExtractorTest {
         assertThat(items).extracting(item -> item.text(), item -> item.quantity(), item -> item.action())
                 .containsExactly(org.assertj.core.groups.Tuple.tuple("Milch", 2, AnalysisShoppingActionDto.ADD),
                         org.assertj.core.groups.Tuple.tuple("Brot", null, AnalysisShoppingActionDto.CHECK));
+    }
+
+    @Test
+    void thatTheAnswerShouldResultIntoItsContractsWithATitleOnly() {
+        // given
+        answer("""
+                [{"title": "Internet", "provider": "Telekom", "startDate": "2026-01-01", "durationMonths": 24, "noticeAmount": 3,
+                  "noticeUnit": "MONTHS", "costAmount": 29.99, "costCurrency": "EUR", "costInterval": "MONTHLY"},
+                 {"title": " "},
+                 null]""");
+
+        // when
+        var contracts = extractor.extractContracts(request, NOW);
+
+        // then
+        assertThat(contracts).singleElement().satisfies(contract -> {
+            assertThat(contract.title()).isEqualTo("Internet");
+            assertThat(contract.startDate()).isEqualTo(java.time.LocalDate.of(2026, 1, 1));
+            assertThat(contract.noticeUnit()).isEqualTo(de.kirchrath.andy.analysis.api.AnalysisNoticeUnitDto.MONTHS);
+            assertThat(contract.costAmount()).isEqualByComparingTo("29.99");
+            assertThat(contract.costInterval()).isEqualTo(de.kirchrath.andy.analysis.api.AnalysisContractIntervalDto.MONTHLY);
+        });
     }
 
     @Test

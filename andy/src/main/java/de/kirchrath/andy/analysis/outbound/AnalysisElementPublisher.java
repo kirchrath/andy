@@ -6,12 +6,14 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto;
+import de.kirchrath.andy.analysis.api.AnalysisContractEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisNoteEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisShoppingEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
 import de.kirchrath.andy.analysis.config.AnalysisTopicProperties;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
+import de.kirchrath.andy.analysis.dto.ExtractedContractDto;
 import de.kirchrath.andy.analysis.dto.ExtractedShoppingDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.platform.api.EventPublisher;
@@ -28,6 +30,10 @@ public class AnalysisElementPublisher {
 
     /** How many tags the AI may give an element. */
     private static final int MAX_TAGS = 10;
+    private static final int MAX_DURATION_MONTHS = 600;
+    private static final int MAX_NOTICE_AMOUNT = 999;
+    private static final java.math.BigDecimal MAX_COST = new java.math.BigDecimal("999999999999.99");
+    private static final java.util.regex.Pattern CURRENCY = java.util.regex.Pattern.compile("[A-Z]{3}");
 
     private final EventPublisher eventPublisher;
     private final AnalysisTopicProperties topics;
@@ -64,6 +70,29 @@ public class AnalysisElementPublisher {
         var id = idOf(inputId, "shopping", position);
         eventPublisher.publish(topics.analysisShopping(), id, new AnalysisShoppingEventDto(id, inputId, triggeredBy,
                 item.text().strip(), item.quantity() == null || item.quantity() < 1 ? 1 : item.quantity(), item.action()));
+    }
+
+    /** Publishes the contract; the values of the AI that cannot be right (a negative duration, a currency that is no code) are left out. */
+    public void publishContract(UUID inputId, String triggeredBy, int position, ExtractedContractDto contract) {
+        var id = idOf(inputId, "contract", position);
+        var noticeComplete = isBetween(contract.noticeAmount(), 0, MAX_NOTICE_AMOUNT) && contract.noticeUnit() != null;
+        var cost = contract.costAmount() != null && contract.costAmount().signum() >= 0 && contract.costAmount().compareTo(MAX_COST) <= 0
+                ? contract.costAmount() : null;
+        eventPublisher.publish(topics.analysisContract(), id, new AnalysisContractEventDto(id, inputId, triggeredBy,
+                blankToNull(contract.provider()), contract.title().strip(), blankToNull(contract.contractNumber()),
+                contract.startDate(), isBetween(contract.durationMonths(), 1, MAX_DURATION_MONTHS) ? contract.durationMonths() : null,
+                noticeComplete ? contract.noticeAmount() : null, noticeComplete ? contract.noticeUnit() : null, cost,
+                cost != null && contract.costCurrency() != null && CURRENCY.matcher(contract.costCurrency()).matches()
+                        ? contract.costCurrency() : null,
+                cost == null ? null : contract.costInterval()));
+    }
+
+    private static boolean isBetween(Integer value, int min, int max) {
+        return value != null && value >= min && value <= max;
+    }
+
+    private static String blankToNull(String text) {
+        return text == null || text.isBlank() ? null : text.strip();
     }
 
     /** Proposes a new project for the input; the elements of the input carry the returned id. */

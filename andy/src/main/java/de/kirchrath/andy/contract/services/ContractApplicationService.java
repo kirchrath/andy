@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import de.kirchrath.andy.analysis.api.AnalysisContractEventDto;
 import de.kirchrath.andy.contract.dto.ContractContentDto;
 import de.kirchrath.andy.contract.dto.ContractDto;
 import de.kirchrath.andy.contract.dto.ContractListDto;
@@ -29,6 +30,10 @@ public class ContractApplicationService {
 
     public ContractDto createContract(ContractContentDto content) {
         return domainService.createContract(content);
+    }
+
+    public void createFromAnalysis(AnalysisContractEventDto event) {
+        domainService.createFromAnalysis(event);
     }
 
     public ContractDto updateContract(UUID id, ContractUpdateDto update) {

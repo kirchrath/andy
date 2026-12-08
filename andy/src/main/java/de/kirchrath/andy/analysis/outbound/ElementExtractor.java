@@ -18,6 +18,7 @@ import de.kirchrath.andy.analysis.data.entity.AiProviderType;
 import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
+import de.kirchrath.andy.analysis.dto.ExtractedContractDto;
 import de.kirchrath.andy.analysis.dto.ExtractedShoppingDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import java.util.Map;
@@ -41,6 +42,10 @@ public class ElementExtractor {
             };
 
     private static final ParameterizedTypeReference<List<ExtractedShoppingDto>> SHOPPING =
+            new ParameterizedTypeReference<>() {
+            };
+
+    private static final ParameterizedTypeReference<List<ExtractedContractDto>> CONTRACT =
             new ParameterizedTypeReference<>() {
             };
 
@@ -78,6 +83,12 @@ public class ElementExtractor {
     public List<ExtractedShoppingDto> extractShopping(AnalysisRequestDto request, OffsetDateTime referenceTime) {
         return extract(request, referenceTime, properties.shoppingPrompt(), SHOPPING,
                 item -> item != null && hasText(item.text()) && item.action() != null);
+    }
+
+    /** As {@link #extractTasks}, for contracts. */
+    public List<ExtractedContractDto> extractContracts(AnalysisRequestDto request, OffsetDateTime referenceTime) {
+        return extract(request, referenceTime, properties.contractPrompt(), CONTRACT,
+                contract -> contract != null && hasText(contract.title()));
     }
 
     /**

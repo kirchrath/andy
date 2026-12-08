@@ -63,14 +63,16 @@ class ElementTypeIntegrationTest {
         // given / when / then
         mockMvc.perform(as("OWNER", get(PATH, tenantId)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(4))
+                .andExpect(jsonPath("$.items.length()").value(5))
                 .andExpect(jsonPath("$.items[0].type").value("TASK"))
                 .andExpect(jsonPath("$.items[0].active").value(true))
                 .andExpect(jsonPath("$.items[1].type").value("APPOINTMENT"))
                 .andExpect(jsonPath("$.items[2].type").value("NOTE"))
                 .andExpect(jsonPath("$.items[2].active").value(true))
                 .andExpect(jsonPath("$.items[3].type").value("SHOPPING"))
-                .andExpect(jsonPath("$.items[3].active").value(true));
+                .andExpect(jsonPath("$.items[3].active").value(true))
+                .andExpect(jsonPath("$.items[4].type").value("CONTRACT"))
+                .andExpect(jsonPath("$.items[4].active").value(true));
     }
 
     @Test

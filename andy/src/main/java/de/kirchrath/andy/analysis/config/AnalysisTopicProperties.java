@@ -8,9 +8,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param analysisAppointment the appointments found in an input (published)
  * @param analysisNote the notes found in an input (published)
  * @param analysisShopping the instructions for the shopping list found in an input (published)
+ * @param analysisContract the contracts found in an input (published)
  * @param analysisProject the projects the AI proposes for inputs (published)
  */
 @ConfigurationProperties("app.kafka.topics")
 public record AnalysisTopicProperties(String analysisJob, String analysisTask, String analysisAppointment,
-        String analysisNote, String analysisShopping, String analysisProject) {
+        String analysisNote, String analysisShopping, String analysisContract, String analysisProject) {
 }
