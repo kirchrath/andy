@@ -4,5 +4,6 @@ package de.kirchrath.andy.analysis.data.entity;
 public enum ElementType {
     TASK,
     APPOINTMENT,
-    NOTE
+    NOTE,
+    SHOPPING
 }

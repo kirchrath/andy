@@ -15,6 +15,7 @@ import org.springframework.core.io.Resource;
  * @param taskPrompt   the prompt that extracts the tasks of an input
  * @param appointmentPrompt the prompt that extracts the appointments of an input
  * @param notePrompt   the prompt that extracts the notes of an input
+ * @param shoppingPrompt the prompt that extracts the instructions for the shopping list of an input
  * @param projectPrompt the prompt that decides the project of an input
  * @param planner      whether the planner runs at all
  */
@@ -30,6 +31,7 @@ public record AnalysisProperties(
         Resource taskPrompt,
         Resource appointmentPrompt,
         Resource notePrompt,
+        Resource shoppingPrompt,
         Resource projectPrompt,
         boolean planner) {
 }

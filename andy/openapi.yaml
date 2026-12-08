@@ -2285,6 +2285,7 @@ components:
       - TASK
       - APPOINTMENT
       - NOTE
+      - SHOPPING
     ElementTypeUpdateDto:
       type: object
       properties:

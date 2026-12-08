@@ -19,7 +19,10 @@ import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisTaskPriorityDto;
 import de.kirchrath.andy.analysis.config.AnalysisTopicProperties;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
+import de.kirchrath.andy.analysis.api.AnalysisShoppingActionDto;
+import de.kirchrath.andy.analysis.api.AnalysisShoppingEventDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
+import de.kirchrath.andy.analysis.dto.ExtractedShoppingDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.platform.api.EventPublisher;
 
@@ -27,7 +30,7 @@ class AnalysisElementPublisherTest {
 
     private final EventPublisher eventPublisher = mock(EventPublisher.class);
     private final AnalysisElementPublisher publisher = new AnalysisElementPublisher(eventPublisher,
-            new AnalysisTopicProperties("job", "task", "appointment", "note", "project"));
+            new AnalysisTopicProperties("job", "task", "appointment", "note", "shopping", "project"));
 
     @Test
     void thatTheSamePositionOfTheSameInputShouldResultIntoTheSameTaskIdAndOtherPositionsIntoOtherOnes() {
@@ -76,6 +79,29 @@ class AnalysisElementPublisherTest {
                         java.util.List.of("health", "care"));
         verify(eventPublisher).publish(eq("task"), org.mockito.ArgumentMatchers.argThat(id -> !id.equals(ids.getValue())),
                 org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void thatAShoppingInstructionShouldResultIntoAStableIdAndAtLeastQuantityOne() {
+        // given
+        var inputId = UUID.randomUUID();
+
+        // when
+        publisher.publishShopping(inputId, "user", 0, new ExtractedShoppingDto(" Milk ", null, AnalysisShoppingActionDto.ADD));
+        publisher.publishShopping(inputId, "user", 0, new ExtractedShoppingDto("Milk", 0, AnalysisShoppingActionDto.ADD));
+        publisher.publishShopping(inputId, "user", 1, new ExtractedShoppingDto("Bread", 3, AnalysisShoppingActionDto.CHECK));
+
+        // then
+        var events = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher, org.mockito.Mockito.times(3)).publish(eq("shopping"), org.mockito.ArgumentMatchers.any(UUID.class),
+                events.capture());
+        var published = events.getAllValues().stream().map(AnalysisShoppingEventDto.class::cast).toList();
+        assertThat(published.get(0).id()).isEqualTo(published.get(1).id()).isNotEqualTo(published.get(2).id());
+        assertThat(published.get(0)).extracting(AnalysisShoppingEventDto::text, AnalysisShoppingEventDto::quantity,
+                AnalysisShoppingEventDto::triggeredBy, AnalysisShoppingEventDto::inputId).containsExactly("Milk", 1, "user", inputId);
+        assertThat(published.get(1).quantity()).isEqualTo(1);
+        assertThat(published.get(2)).extracting(AnalysisShoppingEventDto::quantity, AnalysisShoppingEventDto::action)
+                .containsExactly(3, AnalysisShoppingActionDto.CHECK);
     }
 
     @Test

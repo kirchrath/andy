@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import de.kirchrath.andy.analysis.api.AnalysisShoppingEventDto;
 import de.kirchrath.andy.shopping.dto.ShoppingItemDto;
 import de.kirchrath.andy.shopping.dto.ShoppingItemListDto;
 import de.kirchrath.andy.shopping.dto.ShoppingItemUpdateDto;
@@ -39,6 +40,10 @@ public class ShoppingApplicationService {
 
     public void deleteItem(UUID id) {
         domainService.deleteItem(id);
+    }
+
+    public void applyFromAnalysis(AnalysisShoppingEventDto event) {
+        domainService.applyFromAnalysis(event);
     }
 
     public void removeChecked() {

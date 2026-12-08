@@ -215,11 +215,12 @@ class InputAnalysisIntegrationTest {
 
         // when / then
         assertThat(inTenant(() -> service.begin(queued)).types())
-                .containsExactlyInAnyOrder(ElementTypeDto.APPOINTMENT, ElementTypeDto.NOTE);
+                .containsExactlyInAnyOrder(ElementTypeDto.APPOINTMENT, ElementTypeDto.NOTE, ElementTypeDto.SHOPPING);
 
         // given
         disable("APPOINTMENT");
         disable("NOTE");
+        disable("SHOPPING");
         clearInvocations(eventPublisher, push);
 
         // when

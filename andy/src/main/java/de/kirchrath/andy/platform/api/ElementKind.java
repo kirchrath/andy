@@ -4,5 +4,6 @@ package de.kirchrath.andy.platform.api;
 public enum ElementKind {
     TASK,
     APPOINTMENT,
-    NOTE
+    NOTE,
+    SHOPPING
 }

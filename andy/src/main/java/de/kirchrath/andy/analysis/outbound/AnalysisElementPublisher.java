@@ -7,10 +7,12 @@ import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisNoteEventDto;
+import de.kirchrath.andy.analysis.api.AnalysisShoppingEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
 import de.kirchrath.andy.analysis.config.AnalysisTopicProperties;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
+import de.kirchrath.andy.analysis.dto.ExtractedShoppingDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.platform.api.EventPublisher;
 import de.kirchrath.andy.platform.api.TagNames;
@@ -56,6 +58,12 @@ public class AnalysisElementPublisher {
         eventPublisher.publish(topics.analysisNote(), id,
                 new AnalysisNoteEventDto(id, inputId, triggeredBy, note.title().strip(), note.summary().strip(),
                         TagNames.normalize(note.tags(), MAX_TAGS), projectId, origin));
+    }
+
+    public void publishShopping(UUID inputId, String triggeredBy, int position, ExtractedShoppingDto item) {
+        var id = idOf(inputId, "shopping", position);
+        eventPublisher.publish(topics.analysisShopping(), id, new AnalysisShoppingEventDto(id, inputId, triggeredBy,
+                item.text().strip(), item.quantity() == null || item.quantity() < 1 ? 1 : item.quantity(), item.action()));
     }
 
     /** Proposes a new project for the input; the elements of the input carry the returned id. */

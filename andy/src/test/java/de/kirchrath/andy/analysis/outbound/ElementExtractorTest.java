@@ -21,7 +21,9 @@ import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.core.io.ByteArrayResource;
 
+import de.kirchrath.andy.analysis.api.AnalysisShoppingActionDto;
 import de.kirchrath.andy.analysis.api.AnalysisTaskPriorityDto;
+import de.kirchrath.andy.analysis.config.AnalysisProperties;
 import de.kirchrath.andy.analysis.config.AnalysisProperties;
 import de.kirchrath.andy.analysis.data.entity.AiProviderType;
 import de.kirchrath.andy.analysis.dto.AiProviderTypeDto;
@@ -43,7 +45,7 @@ class ElementExtractorTest {
         when(chatModelFactory.create(AiProviderType.ANTHROPIC, null, "claude", "key")).thenReturn(chatModel);
         var prompt = new ByteArrayResource("Elements at {referenceTime} in: {text}; known: {knownTags}".getBytes());
         var properties = new AnalysisProperties(Duration.ofSeconds(5), 2, Duration.ofMinutes(10), 5, Duration.ofMinutes(1),
-                Duration.ofMinutes(60), timeout, prompt, prompt, prompt,
+                Duration.ofMinutes(60), timeout, prompt, prompt, prompt, prompt,
                 new ByteArrayResource("Projects: {projects} for: {text}".getBytes()), false);
         return new ElementExtractor(chatModelFactory, properties);
     }
@@ -68,6 +70,25 @@ class ElementExtractorTest {
             assertThat(task.priority()).isEqualTo(AnalysisTaskPriorityDto.HIGH);
             assertThat(task.dueDate()).isEqualTo("2026-12-08T10:00:00Z");
         });
+    }
+
+    @Test
+    void thatTheAnswerShouldResultIntoItsValidShoppingInstructionsOnly() {
+        // given
+        answer("""
+                [{"text": "Milch", "quantity": 2, "action": "ADD"},
+                 {"text": "Brot", "action": "CHECK"},
+                 {"text": " ", "action": "ADD"},
+                 {"text": "No action"},
+                 null]""");
+
+        // when
+        var items = extractor.extractShopping(request, NOW);
+
+        // then
+        assertThat(items).extracting(item -> item.text(), item -> item.quantity(), item -> item.action())
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("Milch", 2, AnalysisShoppingActionDto.ADD),
+                        org.assertj.core.groups.Tuple.tuple("Brot", null, AnalysisShoppingActionDto.CHECK));
     }
 
     @Test

@@ -8,8 +8,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.kirchrath.andy.platform.api.TimeProvider;
+import de.kirchrath.andy.analysis.api.AnalysisShoppingActionDto;
+import de.kirchrath.andy.analysis.api.AnalysisShoppingEventDto;
 import de.kirchrath.andy.shopping.converter.ShoppingItemConverter;
+import de.kirchrath.andy.shopping.data.entity.ShoppingInstruction;
 import de.kirchrath.andy.shopping.data.entity.ShoppingItem;
+import de.kirchrath.andy.shopping.data.repository.ShoppingInstructionRepository;
 import de.kirchrath.andy.shopping.data.repository.ShoppingItemRepository;
 import de.kirchrath.andy.shopping.dto.ShoppingItemDto;
 import de.kirchrath.andy.shopping.dto.ShoppingItemListDto;
@@ -28,13 +32,16 @@ public class ShoppingDomainService {
             .thenComparing(ShoppingItem::id);
 
     private final ShoppingItemRepository repository;
+    private final ShoppingInstructionRepository instructionRepository;
     private final ShoppingItemConverter converter;
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
 
-    public ShoppingDomainService(ShoppingItemRepository repository, ShoppingItemConverter converter, TimeProvider timeProvider,
+    public ShoppingDomainService(ShoppingItemRepository repository, ShoppingInstructionRepository instructionRepository,
+            ShoppingItemConverter converter, TimeProvider timeProvider,
             ApplicationEventPublisher eventPublisher) {
         this.repository = repository;
+        this.instructionRepository = instructionRepository;
         this.converter = converter;
         this.timeProvider = timeProvider;
         this.eventPublisher = eventPublisher;
@@ -54,6 +61,23 @@ public class ShoppingDomainService {
         var existing = repository.findFirstByCheckedFalseAndTextKeyOrderByCreatedDate(ShoppingItemConverter.keyOf(text));
         return save(existing.map(item -> item.toBuilder().quantity(item.quantity() + amount).build())
                 .orElseGet(() -> converter.toNewItem(text, amount)));
+    }
+
+    /**
+     * Applies an instruction of the analysis: {@code ADD} adds the item, {@code CHECK} checks the oldest open item of the text (none:
+     * nothing). An event delivered again (same id) changes nothing.
+     */
+    public void applyFromAnalysis(AnalysisShoppingEventDto event) {
+        if (instructionRepository.existsById(event.id())) {
+            return;
+        }
+        instructionRepository.save(new ShoppingInstruction(event.id(), null));
+        if (event.action() == AnalysisShoppingActionDto.ADD) {
+            addItem(event.text(), event.quantity());
+        } else {
+            repository.findFirstByCheckedFalseAndTextKeyOrderByCreatedDate(ShoppingItemConverter.keyOf(event.text()))
+                    .ifPresent(item -> checkItem(item.id()));
+        }
     }
 
     public ShoppingItemDto updateItem(UUID id, ShoppingItemUpdateDto update) {

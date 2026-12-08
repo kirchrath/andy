@@ -22,7 +22,9 @@ import de.kirchrath.andy.analysis.dto.AnalysisJobDto;
 import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
 import de.kirchrath.andy.analysis.dto.ElementTypeDto;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
+import de.kirchrath.andy.analysis.api.AnalysisShoppingActionDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
+import de.kirchrath.andy.analysis.dto.ExtractedShoppingDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.analysis.outbound.AnalysisElementPublisher;
 import de.kirchrath.andy.analysis.outbound.ElementExtractor;
@@ -130,6 +132,26 @@ class AnalysisJobHandlerTest {
         // then
         verify(applicationService).fail(id, "Broken");
         verify(applicationService, never()).complete(id);
+    }
+
+    @Test
+    void thatTheShoppingInstructionsShouldBePublishedWithoutAProjectAndAFailureShouldFailTheAttempt() {
+        // given
+        var only = new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
+                java.util.EnumSet.of(ElementTypeDto.SHOPPING), java.util.List.of(), PROJECT, java.util.List.of(), null, "user");
+        var item = new ExtractedShoppingDto("Milk", 2, AnalysisShoppingActionDto.ADD);
+        when(timeProvider.now()).thenReturn(NOW);
+        when(applicationService.begin(id)).thenReturn(only);
+        when(extractor.extractShopping(only, NOW)).thenReturn(List.of(item)).thenThrow(new IllegalStateException("Broken"));
+
+        // when
+        handler.handle(new AnalysisJobDto(id));
+        handler.handle(new AnalysisJobDto(id));
+
+        // then
+        verify(publisher).publishShopping(id, "user", 0, item);
+        verify(applicationService).complete(id);
+        verify(applicationService).fail(id, "Broken");
     }
 
     @Test
