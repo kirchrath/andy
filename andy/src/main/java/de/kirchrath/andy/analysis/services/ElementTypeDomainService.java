@@ -53,4 +53,9 @@ public class ElementTypeDomainService {
             throw new ElementTypeForbiddenException();
         }
     }
+
+    @Transactional(readOnly = true)
+    public boolean isEnabled(ElementTypeDto type) {
+        return repository.findByType(ElementType.valueOf(type.name())).isEmpty();
+    }
 }

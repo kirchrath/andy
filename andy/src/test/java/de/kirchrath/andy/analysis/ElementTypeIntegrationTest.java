@@ -45,6 +45,9 @@ class ElementTypeIntegrationTest {
     @Autowired
     private JdbcClient jdbcClient;
 
+    @Autowired
+    private de.kirchrath.andy.platform.api.ElementTypes elementTypes;
+
     private UUID tenantId;
     private UUID userId;
 
@@ -89,6 +92,18 @@ class ElementTypeIntegrationTest {
 
         // then
         assertThat(rows()).isZero();
+    }
+
+    @Test
+    void thatOtherModulesShouldSeeWhichTypesAreOn() throws Exception {
+        // given
+        mockMvc.perform(set("OWNER", "APPOINTMENT", false)).andExpect(status().isOk());
+
+        // when / then
+        assertThat(context.callInTenant(tenantId, () -> elementTypes.isEnabled(de.kirchrath.andy.platform.api.ElementKind.TASK)))
+                .isTrue();
+        assertThat(context.callInTenant(tenantId,
+                () -> elementTypes.isEnabled(de.kirchrath.andy.platform.api.ElementKind.APPOINTMENT))).isFalse();
     }
 
     @Test

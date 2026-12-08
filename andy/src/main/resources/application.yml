@@ -160,6 +160,10 @@ app:
       analysis-job-retry: andy_analysis_job_retry
       source-input: andy_source_input
       source-input-retry: andy_analysis_source_retry
+      source-appointment: andy_source_appointment
+      source-appointment-retry: andy_appointment_source_retry
+      source-task: andy_source_task
+      source-task-retry: andy_task_source_retry
       admin-tenant: andy_admin_tenant
       admin-tenant-retry: andy_andy_tenant_retry
     # Java types of the events of the consumed topics, set per handler.
@@ -175,3 +179,5 @@ app:
       analysis-appointment: de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto
       analysis-note: de.kirchrath.andy.analysis.api.AnalysisNoteEventDto
       source-input: de.kirchrath.andy.source.api.SourceInputEventDto
+      source-appointment: de.kirchrath.andy.source.api.SourceAppointmentEventDto
+      source-task: de.kirchrath.andy.source.api.SourceTaskEventDto

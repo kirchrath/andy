@@ -26,6 +26,7 @@ public record Task(
         @With @Id UUID id,
         TaskSource source,
         UUID sourceId,
+        Long sourceRevision,
         UUID originSourceId,
         String originFrom,
         String originSubject,

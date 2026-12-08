@@ -20,7 +20,7 @@ ablöst. **Im Aufbau** (Schritt 1, TASK-24); Version 0 läuft unverändert weite
 Aus `andy-platform` kopiert (ohne Secrets; `andy-platform` bleibt für Version 0 unverändert), Beschreibung siehe
 [andy-platform/README.md](../andy-platform/README.md):
 
-- `platform.api`: was alle Module nutzen: `EventPublisher`, `@EventHandler`, `TimeProvider`, `UuidProvider`,
+- `platform.api`: was alle Module nutzen: `EventPublisher`, `@EventHandler`, `ElementTypes` (ist der Elementtyp eingeschaltet), `TimeProvider`, `UuidProvider`,
   `EntityWithId` sowie `TenantContext`, `TenantRole`, `TenantMemberships`, `ActiveTenants`, `NoTenantContextException`,
   `CurrentUser` (Benutzer der Anfrage bzw. des Events), `TenantEncryption` und `TenantDataKeys` (siehe
   [Verschlüsselung](#verschlüsselung)), `@ServerEdition` (Bean nur in der Server-Ausgabe) sowie `AuditDto`
@@ -133,10 +133,12 @@ Aufgaben des Mandanten (Entscheidungen in [V1.md](../V1.md), „Aufgaben in `and
 `andy-task`.
 
 - **Tabelle `task`** im Schema des Mandanten: Titel, Beschreibung, Fälligkeit, Priorität (`LOW`, `NORMAL`, `HIGH`,
-  `CRITICAL`), Status (`OPEN`, `DONE`), Erledigt-Datum, `edited`, Herkunft (`source`: `MANUAL` bzw. Art der Quelle ab Schritt
-  4; `source_id`; `origin_from`, `origin_subject` bei E-Mails), Audit mit Benutzer und `version`. Ohne Lebensbereich (den
+  `CRITICAL`), Status (`OPEN`, `DONE`), Erledigt-Datum, `edited`, Herkunft (`source`: `MANUAL`, `MAIL` oder `CALENDAR`; `source_id`; `source_revision` bei `CALENDAR`; `origin_from`, `origin_subject` bei E-Mails), Audit mit Benutzer und `version`. Ohne Lebensbereich (den
   ersetzt der Mandant), Projekt: siehe Modul `project` (Tags: siehe unten).
-- **Entstehen nur aus der Analyse** (Handler ab Schritt 3b); manuelles Anlegen gibt es in Version 1 nicht.
+- **Entstehen aus der Analyse** (Handler ab Schritt 3b) **oder aus einem Kalender** (`SourceTaskEventHandler`, Schritt 4b: `source = CALENDAR`,
+  `source_id` = ID des Eintrags, `source_revision` = zuletzt angewandte Revision; ältere und gleiche werden verworfen; eine neue Revision
+  überschreibt nur **unbearbeitete** Aufgaben samt Status, bei bearbeiteten wird nur die Revision vermerkt; wird der Eintrag gelöscht, ist die
+  Aufgabe **erledigt**, auch wenn sie bearbeitet war); manuelles Anlegen gibt es in Version 1 nicht.
 - **REST** unter **`/t/{tenantId}/tasks`**: Liste (seitenweise, fällige zuerst, ohne Fälligkeit zuletzt; `?status=`),
   `/due?from=&to=` (fällig in `[from, to)`, eine Seite), Details, `PUT` mit `version` (`409` bei Konflikt; zählt als
   Bearbeitung), `POST …/complete` und `…/reopen` (wiederholt ohne Änderung).
@@ -154,10 +156,12 @@ Termine des Mandanten (Entscheidungen in [V1.md](../V1.md), „Termine in andy (
 `andy-appointment` und wie `task` aufgebaut.
 
 - **Tabelle `appointment`**: Titel, Beginn, Ende (optional, nicht vor dem Beginn), `all_day`, Ort, Beschreibung, Status
-  (`SCHEDULED`, `CANCELLED`), Absage-Datum, `edited`, Herkunft (`source`, `source_id`, `origin_from`, `origin_subject`), Audit mit
+  (`SCHEDULED`, `CANCELLED`), Absage-Datum, `edited`, Herkunft (`source`: `MANUAL`, `MAIL`, `CALENDAR`, `source_id`, `source_revision`, `origin_from`, `origin_subject`), Audit mit
   Benutzer und `version`. `effective_end` (nur intern) ist der Zeitpunkt, zu dem der Termin vorbei ist (Ende, ohne Ende der Beginn,
   ganztägig das Ende des letzten Tages); ganztägige Termine beginnen um 00:00 Ortszeit, `end` ist der letzte Tag. Tags wie bei Aufgaben (`appointment_tag`, `AppointmentTags`, `GET …/appointments/tags`, `?tag=` zusätzlich zu `period`; 3f2); Projekt: siehe Modul `project`.
-- **Entstehen nur aus der Analyse:** der Handler `AnalysisAppointmentEventHandler` legt aus `AnalysisAppointmentEventDto`
+- **Entstehen aus der Analyse oder aus einem Kalender** (`SourceAppointmentEventHandler`, Schritt 4b: `source = CALENDAR`, `source_revision`; wie bei
+  Aufgaben; wird der Eintrag gelöscht, wird der Termin **abgesagt**, auch wenn er bearbeitet war; eine neue Revision stellt einen
+  unbearbeiteten abgesagten Termin wieder her). Aus der Analyse: der Handler `AnalysisAppointmentEventHandler` legt aus `AnalysisAppointmentEventDto`
   (`andy_analysis_appointment`, Retry `andy_appointment_analysis_retry`) einen geplanten Termin an; dieselbe ID zweimal legt nur
   einen an, ein Ende vor dem Beginn entfällt.
 - **REST** unter **`/t/{tenantId}/appointments`**: Liste (`period` `UPCOMING` (Standard, früheste zuerst, laufende zählen
@@ -276,11 +280,11 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
 
 ## Modul `source`
 
-Quellen der Eingaben, **je Mitglied** (Schritt 4; bisher IMAP, 4a1 Konto, 4a2 Test und Abruf). Entscheidungen in [V1.md](../V1.md) („Quellen in andy“).
+Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per CalDAV). Entscheidungen in [V1.md](../V1.md) („Quellen in andy“).
 
-- **Entität `source`** (Tabelle `source`, Migration V17): `owner` (`sub`), `type` (`MAIL_IMAP`), `name`, `host`, `port` (Standard 993),
-  `username`, `password` (verschlüsselt mit dem Datenschlüssel des Mandanten, nie in Antworten: nur `passwordSet`), `mailbox`
-  (Standard `INBOX`), `since` (Tag, ab dem beim ersten Abruf gelesen wird), Audit mit `version`.
+- **Entität `source`** (Tabelle `source`, Migration V17): `owner` (`sub`), `type` (`MAIL_IMAP`, `CALENDAR_CALDAV`), `name`, `host`, `port` (Standard 993; nur IMAP),
+  `url` (nur CalDAV), `username`, `password` (verschlüsselt mit dem Datenschlüssel des Mandanten, nie in Antworten: nur `passwordSet`), `mailbox`
+  (Standard `INBOX`; nur IMAP), `since` (Tag, ab dem beim ersten Abruf gelesen wird), Audit mit `version`.
 - **REST** `/t/{tenantId}/sources`: `GET` (eigene, nach Name), `POST` (`201` mit ID), `GET/PUT/DELETE /{id}`. `PUT` mit `version`
   (`409` bei Konflikt), ohne neues `password` bleibt das alte; Typ und `since` bleiben. **Nur der Eigentümer** sieht und ändert eine
   Quelle (auch Owner nicht fremde: `404`).
@@ -305,6 +309,22 @@ Quellen der Eingaben, **je Mitglied** (Schritt 4; bisher IMAP, 4a1 Konto, 4a2 Te
   Server die Anmeldung ab, oder schlagen `app.source.failures-until-notification` (5) Abrufe nacheinander fehl, entsteht die Benachrichtigung
   `SOURCE_RECONNECT` für den Eigentümer (`Notifications.raise`); der nächste erfolgreiche Abruf und das Löschen der Quelle nehmen sie zurück
   (`Notifications.resolve`). Der Abruf läuft weiter jede Minute (ein Backoff folgt, siehe TASK-27).
+- **Kalender per CalDAV (4b):** Eine Quelle `CALENDAR_CALDAV` hat statt Host/Port/Postfach die `url` des Kalenders (**nur https**, ohne
+  Zugangsdaten in der Adresse, Host-Regel wie bei IMAP; sonst `400`); Anmeldung mit Basic-Authentifizierung. `CaldavClient` (JDK
+  `HttpClient`, **keine Weiterleitungen**, Antworten höchstens 10 MB, XML ohne DTD) holt die Änderungen per `sync-collection` (RFC 6578;
+  der Token liegt in `source_cursor.sync_token`) und die Einträge per `calendar-multiget` (je 50). Ein Server ohne `sync-collection` ist ein
+  Fehler; kennt er den Token nicht mehr, wird alles neu gelesen (ohne Löschungen). `CalendarParser` (ical4j 4.5) macht aus `VEVENT` Termine
+  und aus `VTODO` Aufgaben: Serien (`RRULE`, `RDATE`, `EXDATE`) werden ab `since` bis **12 Monate ab dem Abruf** in einzelne Termine
+  aufgelöst (Neu-Auflösung ohne Änderung: TASK-43), geänderte Instanzen (`RECURRENCE-ID`) ersetzen die Instanz, abgesagte Einträge fehlen.
+  Zeiten ohne Zone gelten in der Zone des Servers; ganztägige Termine enden am letzten Tag. Priorität: `PRIORITY` 1–4 `HIGH`, 5 oder fehlend
+  `NORMAL`, ab 6 `LOW`. Erledigte Aufgaben vor `since` fehlen. Anhänge werden nicht geladen (TASK-42). Ein nicht lesbarer Eintrag wird
+  übersprungen (Warnung im Log). **Revisionen:** `source_element` (href, Art, `revision`, `deleted`) zählt je Termin bzw. Aufgabe (Element-ID
+  deterministisch aus Quelle und Schlüssel) mit; jede Veröffentlichung trägt die nächste Revision. Verschwindet eine Instanz aus dem Eintrag
+  oder wird der Eintrag gelöscht, geht ein Event mit `deleted = true` hinaus. Die Events `SourceAppointmentEventDto`/`SourceTaskEventDto`
+  (Topics `andy_source_appointment`/`andy_source_task`, Retry `andy_appointment_source_retry`/`andy_task_source_retry`) gehen **direkt** an die
+  Module `appointment` und `task`, ohne KI. Ist der Elementtyp abgeschaltet (`ElementTypes.isEnabled` in `platform.api`, in `analysis`
+  umgesetzt), wird er nicht gelesen. Der Verbindungstest fragt den Kalender ab. Ändert das Mitglied die `url`, bleibt der Token; kennt der
+  neue Server ihn nicht, wird neu gelesen.
 
 ## Modul `notification`
 

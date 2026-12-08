@@ -16,8 +16,9 @@ import lombok.Builder;
 import lombok.With;
 
 /**
- * A source of inputs that belongs to one member of the tenant ({@code owner}, the {@code sub}). {@code password} is
- * encrypted with the data key of the tenant. {@code since} is the day from which the source is read the first time.
+ * A source of inputs that belongs to one member of the tenant ({@code owner}, the {@code sub}). A mail source has
+ * {@code host}, {@code port} and {@code mailbox}, a calendar source its {@code url}. {@code password} is encrypted with the
+ * data key of the tenant. {@code since} is the day from which the source is read the first time.
  */
 @Builder(toBuilder = true)
 public record Source(
@@ -25,6 +26,7 @@ public record Source(
         String owner,
         SourceType type,
         String name,
+        String url,
         String host,
         Integer port,
         String username,

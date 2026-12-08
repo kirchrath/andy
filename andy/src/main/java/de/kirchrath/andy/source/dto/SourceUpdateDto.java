@@ -13,7 +13,8 @@ import jakarta.validation.constraints.Size;
  */
 public record SourceUpdateDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotBlank @Size(max = 200) String name,
-        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotBlank @Size(max = 255) String host,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 255) String host,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 2000) String url,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Min(1) @Max(65_535) Integer port,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotBlank @Size(max = 255) String username,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 1000) String password,

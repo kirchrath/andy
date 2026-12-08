@@ -3,6 +3,7 @@ package de.kirchrath.andy.task.converter;
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
+import de.kirchrath.andy.source.api.SourceTaskEventDto;
 import de.kirchrath.andy.task.api.TaskEventDto;
 import de.kirchrath.andy.task.api.TaskStatusDto;
 import de.kirchrath.andy.task.data.entity.Task;
@@ -31,6 +32,31 @@ public class TaskConverter {
                 .priority(taskMapper.toEntity(update.priority()))
                 .projectId(update.projectId())
                 .edited(true)
+                .build();
+    }
+
+    /** An open or done, unedited task of a calendar source; the id is the one the source made for the entry. */
+    public Task toNewTask(SourceTaskEventDto event) {
+        return applySource(Task.builder()
+                .id(event.id())
+                .source(TaskSource.CALENDAR)
+                .sourceId(event.id())
+                .originSourceId(event.sourceId())
+                .status(TaskStatus.OPEN), event);
+    }
+
+    /** The content of a task overwritten by the newer version of its calendar source. */
+    public Task applySource(Task task, SourceTaskEventDto event) {
+        return applySource(task.toBuilder(), event);
+    }
+
+    private static Task applySource(Task.TaskBuilder builder, SourceTaskEventDto event) {
+        return builder
+                .sourceRevision(event.revision())
+                .title(event.title())
+                .description(event.description())
+                .dueDate(event.dueDate())
+                .priority(TaskPriority.valueOf(event.priority().name()))
                 .build();
     }
 

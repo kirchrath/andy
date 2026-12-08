@@ -2,6 +2,7 @@ package de.kirchrath.andy.task.services;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -17,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
 import de.kirchrath.andy.platform.api.TimeProvider;
+import de.kirchrath.andy.source.api.SourceTaskEventDto;
 import de.kirchrath.andy.task.api.TaskStatusDto;
 import de.kirchrath.andy.task.converter.TaskConverter;
 import de.kirchrath.andy.task.data.entity.Task;
@@ -112,6 +114,40 @@ public class TaskDomainService {
             return;
         }
         save(taskConverter.toNewTask(event), event.tags());
+    }
+
+    /**
+     * Applies the task a calendar source read. An older or equal revision is ignored; a deleted entry completes the task,
+     * an edited task keeps its content otherwise (only the revision is noted).
+     */
+    public void applyFromSource(SourceTaskEventDto event) {
+        var existing = taskRepository.findById(event.id()).map(taskTags::load);
+        if (existing.isEmpty()) {
+            if (!event.deleted()) {
+                save(withStatus(taskConverter.toNewTask(event), event.completed()));
+            }
+            return;
+        }
+        var task = existing.get();
+        if (Objects.requireNonNullElse(task.sourceRevision(), 0L) >= event.revision()) {
+            return;
+        }
+        if (event.deleted()) {
+            save(withStatus(task.toBuilder().sourceRevision(event.revision()).build(), true));
+        } else if (task.edited()) {
+            save(task.toBuilder().sourceRevision(event.revision()).build());
+        } else {
+            save(withStatus(taskConverter.applySource(task, event), event.completed()));
+        }
+    }
+
+    private Task withStatus(Task task, boolean done) {
+        if (done == (task.status() == TaskStatus.DONE)) {
+            return task;
+        }
+        return done
+                ? task.toBuilder().status(TaskStatus.DONE).completedDate(timeProvider.now()).build()
+                : task.toBuilder().status(TaskStatus.OPEN).completedDate(null).build();
     }
 
     @Transactional(readOnly = true)

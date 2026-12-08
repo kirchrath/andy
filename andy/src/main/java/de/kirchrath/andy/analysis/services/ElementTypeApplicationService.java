@@ -23,4 +23,8 @@ public class ElementTypeApplicationService {
     public ElementTypeSettingDto set(ElementTypeDto type, boolean active, TenantRole role) {
         return domainService.set(type, active, role);
     }
+
+    public boolean isEnabled(ElementTypeDto type) {
+        return domainService.isEnabled(type);
+    }
 }

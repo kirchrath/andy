@@ -2,6 +2,7 @@ package de.kirchrath.andy.appointment.services;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -28,6 +29,7 @@ import de.kirchrath.andy.appointment.exception.AppointmentEndBeforeStartExceptio
 import de.kirchrath.andy.appointment.exception.AppointmentNotFoundException;
 import de.kirchrath.andy.appointment.exception.AppointmentVersionConflictException;
 import de.kirchrath.andy.platform.api.TimeProvider;
+import de.kirchrath.andy.source.api.SourceAppointmentEventDto;
 import de.kirchrath.andy.platform.api.ProjectLookup;
 import de.kirchrath.andy.platform.api.ProjectUnavailableException;
 import java.util.ArrayList;
@@ -67,6 +69,36 @@ public class AppointmentDomainService {
             return;
         }
         save(appointmentConverter.toNewAppointment(event), event.tags());
+    }
+
+    /**
+     * Applies the appointment a calendar source read. An older or equal revision is ignored; a deleted entry cancels the
+     * appointment, an edited appointment keeps its content otherwise (only the revision is noted).
+     */
+    public void applyFromSource(SourceAppointmentEventDto event) {
+        var existing = appointmentRepository.findById(event.id()).map(appointmentTags::load);
+        if (existing.isEmpty()) {
+            if (!event.deleted()) {
+                save(appointmentConverter.toNewAppointment(event), List.of());
+            }
+            return;
+        }
+        var appointment = existing.get();
+        if (Objects.requireNonNullElse(appointment.sourceRevision(), 0L) >= event.revision()) {
+            return;
+        }
+        if (event.deleted()) {
+            if (appointment.status() == AppointmentStatus.SCHEDULED) {
+                save(appointment.toBuilder().sourceRevision(event.revision())
+                        .status(AppointmentStatus.CANCELLED).cancelledDate(timeProvider.now()).build());
+            } else {
+                save(appointment.toBuilder().sourceRevision(event.revision()).build());
+            }
+        } else if (appointment.edited()) {
+            save(appointment.toBuilder().sourceRevision(event.revision()).build());
+        } else {
+            save(appointmentConverter.applySource(appointment, event));
+        }
     }
 
     /** Upcoming appointments (not over yet) earliest first, past ones latest first. */

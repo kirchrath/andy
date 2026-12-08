@@ -126,6 +126,7 @@ components:
       enum:
       - MANUAL
       - MAIL
+      - CALENDAR
     TaskStatusDto:
       type: string
       enum:
@@ -198,6 +199,7 @@ components:
       enum:
       - MANUAL
       - MAIL
+      - CALENDAR
     AppointmentStatusDto:
       type: string
       enum:

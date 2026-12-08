@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
+import de.kirchrath.andy.source.api.SourceTaskEventDto;
 import de.kirchrath.andy.task.api.TaskStatusDto;
 import de.kirchrath.andy.task.dto.TaskDto;
 import de.kirchrath.andy.task.dto.TaskListDto;
@@ -40,6 +41,10 @@ public class TaskApplicationService {
 
     public void createFromAnalysis(AnalysisTaskEventDto event) {
         taskDomainService.createFromAnalysis(event);
+    }
+
+    public void applyFromSource(SourceTaskEventDto event) {
+        taskDomainService.applyFromSource(event);
     }
 
     public TaskDto getTask(UUID id) {

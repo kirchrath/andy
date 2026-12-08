@@ -3,6 +3,8 @@ package de.kirchrath.andy.source;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -23,6 +25,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -31,6 +34,8 @@ import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.api.TenantEncryption;
 import de.kirchrath.andy.source.data.entity.Source;
 import de.kirchrath.andy.source.data.repository.SourceRepository;
+import de.kirchrath.andy.source.exception.SourceFetchException;
+import de.kirchrath.andy.source.outbound.CaldavClient;
 import de.kirchrath.andy.tenant.services.TenantApplicationService;
 
 @SpringBootTest
@@ -42,6 +47,10 @@ class SourceIntegrationTest {
     private static final String CREATE = """
             {"type": "MAIL_IMAP", "name": " Private ", "host": " 93.184.216.34 ", "username": " me ",
              "password": "secret", "since": "2026-11-08"}""";
+
+    private static final String CALENDAR = """
+            {"type": "CALENDAR_CALDAV", "name": " Calendar ", "url": " https://93.184.216.34/dav/calendar/ ",
+             "username": "me", "password": "secret", "since": "2026-11-08"}""";
 
     @Autowired
     private MockMvc mockMvc;
@@ -57,6 +66,9 @@ class SourceIntegrationTest {
 
     @Autowired
     private TenantEncryption encryption;
+
+    @MockitoBean
+    private CaldavClient caldavClient;
 
     private UUID tenantId;
     private String user;
@@ -169,6 +181,63 @@ class SourceIntegrationTest {
         mockMvc.perform(member(user, delete(PATH + "/{id}", tenantId, id))).andExpect(status().isNoContent());
         mockMvc.perform(member(user, get(PATH + "/{id}", tenantId, id))).andExpect(status().isNotFound());
         mockMvc.perform(member(user, delete(PATH + "/{id}", tenantId, id))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void thatACalendarSourceShouldKeepItsAddressAndNoMailSettings() throws Exception {
+        // when
+        var id = create(user, CALENDAR);
+
+        // then
+        var stored = context.callInTenant(tenantId, () -> repository.findById(id)).orElseThrow();
+        assertThat(stored).extracting(Source::url, Source::host, Source::port, Source::mailbox)
+                .containsExactly("https://93.184.216.34/dav/calendar/", null, null, null);
+        mockMvc.perform(member(user, get(PATH + "/{id}", tenantId, id)))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(":null"))))
+                .andExpect(jsonPath("$.url").value("https://93.184.216.34/dav/calendar/"))
+                .andExpect(jsonPath("$.host").doesNotExist())
+                .andExpect(jsonPath("$.port").doesNotExist());
+        mockMvc.perform(member(user, put(PATH + "/{id}", tenantId, id)).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name": "Moved", "url": "https://93.184.216.34/other/", "host": "ignored.example", "username": "me",
+                         "version": 0}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value("https://93.184.216.34/other/"))
+                .andExpect(jsonPath("$.host").doesNotExist());
+    }
+
+    @Test
+    void thatACalendarSourceWithoutAnHttpsAddressOnAPublicHostShouldResultIntoBadRequest() throws Exception {
+        // when / then
+        for (var url : List.of("", "\"url\": \"http://93.184.216.34/cal/\",", "\"url\": \"https://me@93.184.216.34/cal/\",",
+                "\"url\": \"https://10.0.0.7/cal/\",", "\"url\": \"not a url\",", "\"url\": \" \",", "\"url\": \"https:///cal\",")) {
+            mockMvc.perform(member(user, post(PATH, tenantId)).contentType(MediaType.APPLICATION_JSON)
+                            .content(("""
+                                    {"type": "CALENDAR_CALDAV", "name": "Calendar", %s "username": "me", "password": "x",
+                                     "since": "2026-11-08"}""").formatted(url)))
+                    .andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(member(user, post(PATH, tenantId)).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"type": "MAIL_IMAP", "name": "Mails", "username": "me", "password": "x", "since": "2026-11-08"}"""))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void thatTestingACalendarSourceShouldResultIntoSuccessOrTheReasonOfTheFailure() throws Exception {
+        // given
+        var id = create(user, CALENDAR);
+
+        // when / then
+        mockMvc.perform(member(user, post(PATH + "/{id}/test", tenantId, id)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true));
+        doThrow(new SourceFetchException("The server of Calendar answered with status 401", true))
+                .when(caldavClient).check(any());
+        mockMvc.perform(member(user, post(PATH + "/{id}/test", tenantId, id)))
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("The server of Calendar answered with status 401"));
     }
 
     private static String update(int version, String password) {

@@ -3,6 +3,7 @@ package de.kirchrath.andy.source.converter;
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.source.data.entity.Source;
+import de.kirchrath.andy.source.data.entity.SourceType;
 import de.kirchrath.andy.source.dto.SourceCreateDto;
 import de.kirchrath.andy.source.dto.SourceDto;
 import de.kirchrath.andy.source.dto.SourceUpdateDto;
@@ -21,30 +22,37 @@ public class SourceConverter {
 
     /** The password is set separately, encrypted. */
     public Source fromCreate(SourceCreateDto create, String owner) {
-        return Source.builder()
+        var source = Source.builder()
                 .owner(owner)
                 .type(mapper.toEntity(create.type()))
                 .name(create.name().strip())
-                .host(create.host().strip())
-                .port(portOf(create.port()))
                 .username(create.username().strip())
-                .mailbox(mailboxOf(create.mailbox()))
                 .since(create.since())
                 .build();
+        return withTarget(source, create.host(), create.url(), create.port(), create.mailbox());
     }
 
     public Source applyUpdate(Source source, SourceUpdateDto update) {
-        return source.toBuilder()
+        return withTarget(source.toBuilder()
                 .name(update.name().strip())
-                .host(update.host().strip())
-                .port(portOf(update.port()))
                 .username(update.username().strip())
-                .mailbox(mailboxOf(update.mailbox()))
-                .build();
+                .build(), update.host(), update.url(), update.port(), update.mailbox());
     }
 
     public SourceDto toDto(Source source) {
         return mapper.toDto(source);
+    }
+
+    /** A mail source keeps host, port and mailbox, a calendar source its address; the rest is dropped. */
+    private static Source withTarget(Source source, String host, String url, Integer port, String mailbox) {
+        if (source.type() == SourceType.CALENDAR_CALDAV) {
+            return source.toBuilder().url(blankToNull(url)).host(null).port(null).mailbox(null).build();
+        }
+        return source.toBuilder().url(null).host(blankToNull(host)).port(portOf(port)).mailbox(mailboxOf(mailbox)).build();
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     private static Integer portOf(Integer port) {

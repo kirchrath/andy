@@ -1599,6 +1599,7 @@ components:
       enum:
       - MANUAL
       - MAIL
+      - CALENDAR
     TaskStatusDto:
       type: string
       enum:
@@ -1614,6 +1615,10 @@ components:
         host:
           type: string
           maxLength: 255
+          minLength: 0
+        url:
+          type: string
+          maxLength: 2000
           minLength: 0
         port:
           type: integer
@@ -1636,7 +1641,6 @@ components:
           type: integer
           format: int64
       required:
-      - host
       - name
       - username
       - version
@@ -1649,6 +1653,8 @@ components:
         type:
           $ref: "#/components/schemas/SourceTypeDto"
         name:
+          type: string
+        url:
           type: string
         host:
           type: string
@@ -1668,12 +1674,9 @@ components:
           $ref: "#/components/schemas/AuditDto"
       required:
       - audit
-      - host
       - id
-      - mailbox
       - name
       - passwordSet
-      - port
       - since
       - type
       - username
@@ -1681,6 +1684,7 @@ components:
       type: string
       enum:
       - MAIL_IMAP
+      - CALENDAR_CALDAV
     ElementTypeDto:
       type: string
       enum:
@@ -1977,6 +1981,7 @@ components:
       enum:
       - MANUAL
       - MAIL
+      - CALENDAR
     AppointmentStatusDto:
       type: string
       enum:
@@ -1994,6 +1999,10 @@ components:
         host:
           type: string
           maxLength: 255
+          minLength: 0
+        url:
+          type: string
+          maxLength: 2000
           minLength: 0
         port:
           type: integer
@@ -2016,7 +2025,6 @@ components:
           type: string
           format: date
       required:
-      - host
       - name
       - password
       - since

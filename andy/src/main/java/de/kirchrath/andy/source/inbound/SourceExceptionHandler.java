@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import de.kirchrath.andy.source.exception.InvalidSourceException;
 import de.kirchrath.andy.source.exception.InvalidSourceHostException;
 import de.kirchrath.andy.source.exception.SourceNotFoundException;
 import de.kirchrath.andy.source.exception.SourceVersionConflictException;
@@ -19,7 +20,7 @@ public class SourceExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
     }
 
-    @ExceptionHandler(InvalidSourceHostException.class)
+    @ExceptionHandler({InvalidSourceHostException.class, InvalidSourceException.class})
     public ResponseEntity<Void> handleInvalidHost() {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
     }

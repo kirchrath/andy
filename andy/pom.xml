@@ -17,6 +17,7 @@
 
     <properties>
         <jsoup.version>1.24.1</jsoup.version>
+        <ical4j.version>4.5.0</ical4j.version>
         <java.version>25</java.version>
         <jib-maven-plugin.version>3.5.2</jib-maven-plugin.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
@@ -99,6 +100,12 @@
             <groupId>org.jsoup</groupId>
             <artifactId>jsoup</artifactId>
             <version>${jsoup.version}</version>
+        </dependency>
+        <dependency>
+            <!-- Parses the iCalendar data of CalDAV sources (BSD-3-Clause style license). -->
+            <groupId>org.mnode.ical4j</groupId>
+            <artifactId>ical4j</artifactId>
+            <version>${ical4j.version}</version>
         </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>

@@ -1,18 +1,39 @@
 package de.kirchrath.andy.source.services;
 
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.UUID;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.kirchrath.andy.platform.api.ElementKind;
+import de.kirchrath.andy.platform.api.ElementTypes;
 import de.kirchrath.andy.platform.api.NotificationKind;
 import de.kirchrath.andy.platform.api.Notifications;
 import de.kirchrath.andy.platform.api.TenantEncryption;
+import de.kirchrath.andy.platform.api.TimeProvider;
 import de.kirchrath.andy.source.config.SourceProperties;
 import de.kirchrath.andy.source.exception.SourceFetchException;
-import de.kirchrath.andy.source.outbound.FetchResult;
+import de.kirchrath.andy.source.outbound.CaldavAccount;
+import de.kirchrath.andy.source.outbound.CaldavClient;
+import de.kirchrath.andy.source.outbound.CalendarEntry;
+import de.kirchrath.andy.source.outbound.CalendarParser;
+import de.kirchrath.andy.source.outbound.CalendarResource;
+import de.kirchrath.andy.source.outbound.SourceElementPublisher;
 import de.kirchrath.andy.source.data.entity.Source;
 import de.kirchrath.andy.source.data.entity.SourceCursor;
+import de.kirchrath.andy.source.data.entity.SourceElement;
+import de.kirchrath.andy.source.data.entity.SourceElementKind;
+import de.kirchrath.andy.source.data.entity.SourceType;
+import de.kirchrath.andy.source.data.repository.SourceElementRepository;
 import de.kirchrath.andy.source.data.repository.SourceCursorRepository;
 import de.kirchrath.andy.source.data.repository.SourceRepository;
 import de.kirchrath.andy.source.outbound.ImapAccount;
@@ -24,6 +45,9 @@ import de.kirchrath.andy.source.outbound.SourceInputPublisher;
 @Transactional
 public class SourcePollDomainService {
 
+    /** How far into the future series of a calendar are expanded. */
+    private static final int CALENDAR_MONTHS = 12;
+
     private static final Logger LOG = LoggerFactory.getLogger(SourcePollDomainService.class);
 
     private final SourceRepository sourceRepository;
@@ -33,10 +57,18 @@ public class SourcePollDomainService {
     private final TenantEncryption encryption;
     private final Notifications notifications;
     private final SourceProperties properties;
+    private final CaldavClient caldavClient;
+    private final CalendarParser calendarParser;
+    private final SourceElementRepository elementRepository;
+    private final SourceElementPublisher elementPublisher;
+    private final ElementTypes elementTypes;
+    private final TimeProvider timeProvider;
 
     public SourcePollDomainService(SourceRepository sourceRepository, SourceCursorRepository cursorRepository,
             ImapMailClient client, SourceInputPublisher publisher, TenantEncryption encryption,
-            Notifications notifications, SourceProperties properties) {
+            Notifications notifications, SourceProperties properties, CaldavClient caldavClient,
+            CalendarParser calendarParser, SourceElementRepository elementRepository,
+            SourceElementPublisher elementPublisher, ElementTypes elementTypes, TimeProvider timeProvider) {
         this.sourceRepository = sourceRepository;
         this.cursorRepository = cursorRepository;
         this.client = client;
@@ -44,6 +76,12 @@ public class SourcePollDomainService {
         this.encryption = encryption;
         this.notifications = notifications;
         this.properties = properties;
+        this.caldavClient = caldavClient;
+        this.calendarParser = calendarParser;
+        this.elementRepository = elementRepository;
+        this.elementPublisher = elementPublisher;
+        this.elementTypes = elementTypes;
+        this.timeProvider = timeProvider;
     }
 
     public void poll() {
@@ -57,30 +95,88 @@ public class SourcePollDomainService {
     }
 
     /**
-     * The cursor moves after the emails were published; if that fails the emails are published again, which the analysis
-     * ignores. A failed read counts; the member is told when the sign-in is refused or too many reads failed in a row, and
-     * the next successful read takes the notification back.
+     * The position of the source moves after the entries were published; if that fails they are published again, which the
+     * receivers ignore. A failed read counts; the member is told when the sign-in is refused or too many reads failed in a
+     * row, and the next successful read takes the notification back.
      */
     private void poll(Source source) {
         var cursor = cursorRepository.findBySourceId(source.id())
                 .orElseGet(() -> SourceCursor.builder().sourceId(source.id()).build());
-        var account = new ImapAccount(source.name(), source.host(), source.port(), source.username(),
-                encryption.decrypt(source.password()), source.mailbox());
-        FetchResult result;
+        SourceCursor read;
         try {
-            result = client.fetch(account, source.since(), cursor.uidValidity(),
-                    cursor.lastUid() == null ? 0 : cursor.lastUid());
+            read = source.type() == SourceType.CALENDAR_CALDAV ? readCalendar(source, cursor) : readMails(source, cursor);
         } catch (SourceFetchException e) {
             failed(source, cursor, e);
             return;
         }
-        result.mails().forEach(mail -> publisher.publish(source.id(), result.uidValidity(), mail));
-        cursorRepository.save(cursor.toBuilder()
-                .uidValidity(result.uidValidity())
-                .lastUid(result.lastUid())
-                .failures(0)
-                .build());
+        cursorRepository.save(read.toBuilder().failures(0).build());
         notifications.resolve(NotificationKind.SOURCE_RECONNECT, source.id());
+    }
+
+    private SourceCursor readMails(Source source, SourceCursor cursor) {
+        var account = new ImapAccount(source.name(), source.host(), source.port(), source.username(),
+                encryption.decrypt(source.password()), source.mailbox());
+        var result = client.fetch(account, source.since(), cursor.uidValidity(),
+                cursor.lastUid() == null ? 0 : cursor.lastUid());
+        result.mails().forEach(mail -> publisher.publish(source.id(), result.uidValidity(), mail));
+        return cursor.toBuilder().uidValidity(result.uidValidity()).lastUid(result.lastUid()).build();
+    }
+
+    private SourceCursor readCalendar(Source source, SourceCursor cursor) {
+        var account = new CaldavAccount(source.name(), URI.create(source.url()), source.username(),
+                encryption.decrypt(source.password()));
+        var changes = caldavClient.sync(account, cursor.syncToken());
+        var zone = ZoneId.systemDefault();
+        var until = timeProvider.now().atZoneSameInstant(zone).plusMonths(CALENDAR_MONTHS);
+        for (var resource : changes.changed()) {
+            apply(source, resource, until, zone);
+        }
+        changes.removed().forEach(href -> apply(source, new CalendarResource(href, null), until, zone));
+        return cursor.toBuilder().syncToken(changes.syncToken()).build();
+    }
+
+    /** The elements of an entry; those the entry does not make any more (a deleted entry makes none) are reported gone. */
+    private void apply(Source source, CalendarResource resource, ZonedDateTime until, ZoneId zone) {
+        List<CalendarEntry> entries = List.of();
+        if (resource.calendarData() != null) {
+            try {
+                entries = calendarParser.parse(resource.calendarData(), source.since(), until, zone);
+            } catch (SourceFetchException e) {
+                LOG.warn("The entry {} of source {} cannot be read, it is skipped", resource.href(), source.id(), e);
+                return;
+            }
+        }
+        var known = new HashMap<UUID, SourceElement>();
+        elementRepository.findBySourceIdAndHref(source.id(), resource.href()).forEach(row -> known.put(row.id(), row));
+        var current = new HashSet<UUID>();
+        for (var entry : entries) {
+            var kind = entry instanceof CalendarEntry.Event ? SourceElementKind.APPOINTMENT : SourceElementKind.TASK;
+            if (!elementTypes.isEnabled(ElementKind.valueOf(kind.name()))) {
+                continue;
+            }
+            var id = UUID.nameUUIDFromBytes((source.id() + ":" + entry.key()).getBytes(StandardCharsets.UTF_8));
+            current.add(id);
+            var revision = nextRevision(known.get(id));
+            elementRepository.save(row(known.get(id), id, source, resource.href(), kind, revision, false));
+            elementPublisher.publish(entry, id, source.id(), revision);
+        }
+        known.values().stream().filter(row -> !row.deleted() && !current.contains(row.id())).forEach(row -> {
+            var revision = row.revision() + 1;
+            elementRepository.save(row.toBuilder().revision(revision).deleted(true).build());
+            elementPublisher.publishDeleted(row.kind(), row.id(), source.id(), revision);
+        });
+    }
+
+    private static long nextRevision(SourceElement known) {
+        return known == null ? 1 : known.revision() + 1;
+    }
+
+    private static SourceElement row(SourceElement known, UUID id, Source source, String href, SourceElementKind kind,
+            long revision, boolean deleted) {
+        return (known == null ? SourceElement.builder().id(id).sourceId(source.id()).href(href).kind(kind) : known.toBuilder())
+                .revision(revision)
+                .deleted(deleted)
+                .build();
     }
 
     private void failed(Source source, SourceCursor cursor, SourceFetchException exception) {

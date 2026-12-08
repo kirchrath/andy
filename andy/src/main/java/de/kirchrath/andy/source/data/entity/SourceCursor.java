@@ -16,7 +16,7 @@ import lombok.With;
 
 /**
  * How far a mailbox was read: its UIDVALIDITY and the UID up to which the emails were handed to the analysis (both missing
- * until the first successful read), and how many reads failed one after the other.
+ * until the first successful read) or, for a calendar, the sync token of the server, and how many reads failed one after the other.
  */
 @Builder(toBuilder = true)
 public record SourceCursor(
@@ -24,6 +24,7 @@ public record SourceCursor(
         UUID sourceId,
         Long uidValidity,
         Long lastUid,
+        String syncToken,
         int failures,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,

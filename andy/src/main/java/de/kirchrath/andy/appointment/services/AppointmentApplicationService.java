@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto;
 import de.kirchrath.andy.appointment.dto.AppointmentDto;
+import de.kirchrath.andy.source.api.SourceAppointmentEventDto;
 import de.kirchrath.andy.appointment.dto.AppointmentListDto;
 import de.kirchrath.andy.appointment.dto.AppointmentPeriodDto;
 import de.kirchrath.andy.appointment.dto.AppointmentUpdateDto;
@@ -28,6 +29,10 @@ public class AppointmentApplicationService {
 
     public void createFromAnalysis(AnalysisAppointmentEventDto event) {
         domainService.createFromAnalysis(event);
+    }
+
+    public void applyFromSource(SourceAppointmentEventDto event) {
+        domainService.applyFromSource(event);
     }
 
     public AppointmentListDto listAppointments(AppointmentPeriodDto period, String tag, UUID project, Pageable pageable) {

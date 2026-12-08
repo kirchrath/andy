@@ -9,6 +9,7 @@ import de.kirchrath.andy.appointment.api.AppointmentEventDto;
 import de.kirchrath.andy.appointment.data.entity.Appointment;
 import de.kirchrath.andy.appointment.data.entity.AppointmentSource;
 import de.kirchrath.andy.appointment.data.entity.AppointmentStatus;
+import de.kirchrath.andy.source.api.SourceAppointmentEventDto;
 import de.kirchrath.andy.appointment.dto.AppointmentDto;
 import de.kirchrath.andy.appointment.dto.AppointmentListItemDto;
 import de.kirchrath.andy.appointment.dto.AppointmentUpdateDto;
@@ -37,6 +38,30 @@ public class AppointmentConverter {
                 .location(event.location())
                 .description(event.description())
                 .status(AppointmentStatus.SCHEDULED), event.start(), end, event.allDay());
+    }
+
+    /** A scheduled, unedited appointment of a calendar source; the id is the one the source made for the entry. */
+    public Appointment toNewAppointment(SourceAppointmentEventDto event) {
+        return applySource(Appointment.builder()
+                .id(event.id())
+                .source(AppointmentSource.CALENDAR)
+                .sourceId(event.id())
+                .originSourceId(event.sourceId()), event);
+    }
+
+    /** The content of an appointment overwritten by the newer version of its calendar source. */
+    public Appointment applySource(Appointment appointment, SourceAppointmentEventDto event) {
+        return applySource(appointment.toBuilder(), event);
+    }
+
+    private static Appointment applySource(Appointment.AppointmentBuilder builder, SourceAppointmentEventDto event) {
+        return withTimes(builder
+                .sourceRevision(event.revision())
+                .title(event.title())
+                .location(event.location())
+                .description(event.description())
+                .status(AppointmentStatus.SCHEDULED)
+                .cancelledDate(null), event.start(), event.end(), event.allDay());
     }
 
     /** The data edited by a member; the appointment counts as edited from now on. */
