@@ -99,6 +99,7 @@ app:
       appointments: appointments
       notes: notes
       projects: projects
+      notifications: notifications
   cors:
     allowed-origins:
   analysis:
@@ -119,6 +120,7 @@ app:
     # Whether this instance reads the sources (every interval).
     poller: true
     poll-interval: 1m
+    failures-until-notification: 5
     max-per-poll: 50
     max-text-length: 20000
     timeout: 30s

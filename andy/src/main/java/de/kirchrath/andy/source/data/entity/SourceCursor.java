@@ -14,13 +14,17 @@ import de.kirchrath.andy.platform.api.EntityWithId;
 import lombok.Builder;
 import lombok.With;
 
-/** How far a mailbox was read: its UIDVALIDITY and the UID up to which the emails were handed to the analysis. */
+/**
+ * How far a mailbox was read: its UIDVALIDITY and the UID up to which the emails were handed to the analysis (both missing
+ * until the first successful read), and how many reads failed one after the other.
+ */
 @Builder(toBuilder = true)
 public record SourceCursor(
         @With @Id UUID id,
         UUID sourceId,
-        long uidValidity,
-        long lastUid,
+        Long uidValidity,
+        Long lastUid,
+        int failures,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,
         @CreatedBy String createdBy,

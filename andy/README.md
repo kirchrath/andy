@@ -301,7 +301,22 @@ Quellen der Eingaben, **je Mitglied** (Schritt 4; bisher IMAP, 4a1 Konto, 4a2 Te
   `origin_subject`; eindeutig je Quelle und `external_id`). Die Analyse trägt `origin` (`ElementOriginDto`: `sourceId`, `from`, `subject`) in die
   Events der Elemente; Aufgabe, Termin und Notiz speichern `source = MAIL` (sonst `MANUAL`) und `origin_source_id`, `origin_from`, `origin_subject`
   (in `data.origin`).
-- Benachrichtigungen („Quelle neu verbinden“) folgen in 4a3.
+- **Fehler (4a3):** Ein fehlgeschlagener Abruf zählt in `source_cursor.failures` (zurück auf 0 beim nächsten erfolgreichen Abruf). Lehnt der
+  Server die Anmeldung ab, oder schlagen `app.source.failures-until-notification` (5) Abrufe nacheinander fehl, entsteht die Benachrichtigung
+  `SOURCE_RECONNECT` für den Eigentümer (`Notifications.raise`); der nächste erfolgreiche Abruf und das Löschen der Quelle nehmen sie zurück
+  (`Notifications.resolve`). Der Abruf läuft weiter jede Minute (ein Backoff folgt, siehe TASK-27).
+
+## Modul `notification`
+
+Persönliche Benachrichtigungen (Schritt 4a3; Entscheidungen in [V1.md](../V1.md), „Benachrichtigungen“). Für Meldungen, die das Mitglied
+beheben muss; keine Elemente.
+
+- **Entität `notification`** (Migration V20): `recipient` (`sub`), `kind` (`SOURCE_RECONNECT`), `subjectId` (z. B. die Quelle), `text` (z. B. ihr
+  Name), Audit. Eine offene Meldung je Empfänger, Art und Gegenstand.
+- **Schnittstelle `platform.api.Notifications`** (`raise`, `resolve`), umgesetzt in `notification.inbound` (wie `KnownTags`, vermeidet
+  Modulzyklen): `raise` ist idempotent, `resolve` löscht die Meldung **aller** Empfänger; beide senden nach dem Commit ein Signal.
+- **REST** `GET /t/{tenantId}/notifications`: die **eigenen** offenen Meldungen, neueste zuerst. **Push:** Signal `NotificationChangedDto` auf dem
+  Mandanten-Topic `notifications`; das Benutzerziel `/user/queue/…` aus V1.md folgt mit dem Frontend (TASK-31).
 
 ## Modul `member`
 

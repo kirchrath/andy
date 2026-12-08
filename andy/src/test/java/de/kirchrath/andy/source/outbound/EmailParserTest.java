@@ -21,7 +21,7 @@ import jakarta.mail.internet.MimeMultipart;
 class EmailParserTest {
 
     private final EmailParser parser = new EmailParser(new HtmlTextConverter(), new TimeProvider(),
-            new SourceProperties(true, 50, 20, Duration.ofSeconds(1), Map.of()));
+            new SourceProperties(true, 5, 50, 20, Duration.ofSeconds(1), Map.of()));
     private final Session session = Session.getInstance(new Properties());
 
     @Test
@@ -85,7 +85,7 @@ class EmailParserTest {
         message.setContent(content);
         message.saveChanges();
         var parserWithRoom = new EmailParser(new HtmlTextConverter(), new TimeProvider(),
-                new SourceProperties(true, 50, 1000, Duration.ofSeconds(1), Map.of()));
+                new SourceProperties(true, 5, 50, 1000, Duration.ofSeconds(1), Map.of()));
 
         // when
         var mail = parserWithRoom.parse(2, message);

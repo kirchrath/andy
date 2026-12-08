@@ -4,7 +4,7 @@ title: 'V1 Schritt 4: Quellen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:21Z'
-updated_date: '2026-12-08T07:15:24Z'
+updated_date: '2026-12-08T07:29:51Z'
 labels:
   - v1
 dependencies:
@@ -28,4 +28,6 @@ Quelle: V1.md (Reihenfolge der Umsetzung)
 4a1 erledigt: Modul source (Konto IMAP, REST je Mitglied, Host-Regel). Offen: 4a2 Verbindungstest + Abruf (braucht spring-boot-starter-mail und jsoup, nicht im lokalen Maven-Repo: Build einmal online), 4a3 Benachrichtigungen, weitere Quelltypen.
 
 4a2 erledigt: Verbindungstest, Abruf (UID-Delta, max. 50/Abruf), Herkunft MAIL mit originSourceId. Offen: 4a3 Benachrichtigungen, weitere Quelltypen (OAuth-Mail, CalDAV, Google, Microsoft, Markdown), Backoff bei Fehlern, TASK-42 Anhänge.
+
+4a3 erledigt: Modul notification (REST + Push-Signal), Quelle neu verbinden bei Anmeldefehler sofort bzw. nach 5 Fehlern. Offen: Benutzerziel /user/queue mit Frontend (TASK-31), Backoff beim Abruf, weitere Quelltypen.
 <!-- SECTION:NOTES:END -->

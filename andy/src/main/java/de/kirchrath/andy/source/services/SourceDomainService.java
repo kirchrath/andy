@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.kirchrath.andy.platform.api.CurrentUser;
+import de.kirchrath.andy.platform.api.NotificationKind;
+import de.kirchrath.andy.platform.api.Notifications;
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
 import de.kirchrath.andy.platform.api.TenantEncryption;
 import de.kirchrath.andy.source.converter.SourceConverter;
@@ -36,15 +38,18 @@ public class SourceDomainService {
     private final SourceHostPolicy hostPolicy;
     private final CurrentUser currentUser;
     private final ImapMailClient client;
+    private final Notifications notifications;
 
     public SourceDomainService(SourceRepository repository, SourceConverter converter, TenantEncryption encryption,
-            SourceHostPolicy hostPolicy, CurrentUser currentUser, ImapMailClient client) {
+            SourceHostPolicy hostPolicy, CurrentUser currentUser, ImapMailClient client,
+            Notifications notifications) {
         this.repository = repository;
         this.converter = converter;
         this.encryption = encryption;
         this.hostPolicy = hostPolicy;
         this.currentUser = currentUser;
         this.client = client;
+        this.notifications = notifications;
     }
 
     @Transactional(readOnly = true)
@@ -95,6 +100,7 @@ public class SourceDomainService {
 
     public void deleteSource(UUID id) {
         repository.delete(find(id));
+        notifications.resolve(NotificationKind.SOURCE_RECONNECT, id);
     }
 
     private Source find(UUID id) {

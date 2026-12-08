@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,7 +36,12 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import de.kirchrath.andy.TestcontainersConfig;
+import de.kirchrath.andy.notification.data.entity.Notification;
+import de.kirchrath.andy.notification.data.repository.NotificationRepository;
+import de.kirchrath.andy.notification.dto.NotificationChangedDto;
 import de.kirchrath.andy.platform.api.EventPublisher;
+import de.kirchrath.andy.platform.api.NotificationKind;
+import de.kirchrath.andy.platform.api.Push;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.api.TenantEncryption;
 import de.kirchrath.andy.source.api.SourceInputEventDto;
@@ -114,6 +120,12 @@ class SourceMailIntegrationTest {
     @MockitoBean
     private SourceHostPolicy hostPolicy;
 
+    @MockitoBean
+    private Push push;
+
+    @Autowired
+    private NotificationRepository notificationRepository;
+
     private UUID tenantId;
     private String address;
     private final String owner = UUID.randomUUID().toString();
@@ -123,7 +135,7 @@ class SourceMailIntegrationTest {
         tenantId = UUID.randomUUID();
         address = "u" + tenantId.toString().substring(0, 8) + "@andy.test";
         context.runGlobal(() -> tenantApplicationService.create(tenantId, "Family"));
-        clearInvocations(eventPublisher);
+        clearInvocations(eventPublisher, push);
     }
 
     @Test
@@ -213,7 +225,65 @@ class SourceMailIntegrationTest {
 
         // then
         assertThat(events()).extracting(SourceInputEventDto::sourceId).containsOnly(good.id());
-        assertThat(context.callInTenant(tenantId, () -> cursorRepository.findBySourceId(broken.id()))).isEmpty();
+        assertThat(cursor(broken)).extracting(SourceCursor::uidValidity, SourceCursor::lastUid, SourceCursor::failures)
+                .containsExactly(null, null, 1);
+        assertThat(notifications()).extracting(Notification::recipient, Notification::kind, Notification::subjectId,
+                Notification::text).containsExactly(org.assertj.core.groups.Tuple.tuple(owner,
+                        NotificationKind.SOURCE_RECONNECT, broken.id(), "Mails"));
+        verify(push).toTenant("notifications", new NotificationChangedDto());
+
+        // when
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .delete("/t/{tenantId}/sources/{id}", tenantId, broken.id()).with(member()))
+                .andExpect(status().isNoContent());
+
+        // then
+        assertThat(notifications()).isEmpty();
+    }
+
+    @Test
+    void thatOtherFailuresShouldNotifyAfterFiveInARowAndTheNextSuccessfulReadShouldTakeTheNotificationBack()
+            throws Exception {
+        // given
+        send("Mail", "Text");
+        var source = source(LocalDate.now().minusDays(1), "Missing", address);
+
+        // when / then
+        for (var read = 1; read <= 4; read++) {
+            poll();
+            assertThat(cursor(source).failures()).isEqualTo(read);
+            assertThat(notifications()).isEmpty();
+        }
+        poll();
+        assertThat(notifications()).hasSize(1);
+        poll();
+        assertThat(notifications()).hasSize(1);
+        verify(push, times(1)).toTenant("notifications", new NotificationChangedDto());
+
+        // when
+        context.runInTenant(tenantId, () -> sourceRepository.save(source.toBuilder().mailbox("INBOX").build()));
+        poll();
+
+        // then
+        assertThat(cursor(source).failures()).isZero();
+        assertThat(notifications()).isEmpty();
+        verify(push, times(2)).toTenant("notifications", new NotificationChangedDto());
+        assertThat(events()).hasSize(1);
+    }
+
+    @Test
+    void thatASourceThatCannotBeProcessedShouldNotHoldUpTheOthers() throws Exception {
+        // given
+        send("Mail", "Text");
+        var garbled = source(LocalDate.now().minusDays(1), "INBOX", address);
+        context.runInTenant(tenantId, () -> sourceRepository.save(garbled.toBuilder().password("garbage").build()));
+        var good = source(LocalDate.now().minusDays(1), "INBOX", address);
+
+        // when
+        poll();
+
+        // then
+        assertThat(events()).extracting(SourceInputEventDto::sourceId).containsOnly(good.id());
     }
 
     @Test
@@ -261,6 +331,10 @@ class SourceMailIntegrationTest {
 
     private void poll() {
         context.runInTenant(tenantId, pollService::poll);
+    }
+
+    private List<Notification> notifications() {
+        return context.callInTenant(tenantId, () -> notificationRepository.findAll());
     }
 
     private SourceCursor cursor(Source source) {

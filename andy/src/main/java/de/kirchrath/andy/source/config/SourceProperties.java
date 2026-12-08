@@ -7,12 +7,14 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * @param poller       whether this instance reads the sources (every interval)
+ * @param failuresUntilNotification how many reads of a source may fail one after the other before the member is told (a
+ *                                  failed sign-in tells at once)
  * @param maxPerPoll   how many emails are taken from a source at once, the rest at the next poll
  * @param maxTextLength longest text of an email that is analyzed
  * @param timeout      how long connecting and reading may take
  * @param session      more properties of the mail session, e.g. {@code mail.imaps.ssl.trust} for a test server
  */
 @ConfigurationProperties("app.source")
-public record SourceProperties(boolean poller, int maxPerPoll, int maxTextLength, Duration timeout,
+public record SourceProperties(boolean poller, int failuresUntilNotification, int maxPerPoll, int maxTextLength, Duration timeout,
         Map<String, String> session) {
 }
