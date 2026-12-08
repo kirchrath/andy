@@ -6,16 +6,16 @@ app:
   target:
     # The tests send to the targets themselves.
     sender: false
+  oauth:
+    redirect-url: https://andy.test/api/andy/oauth/callback
+    state-secret: test-secret-for-the-state
+    providers:
+      google:
+        client-id: google-client
+        client-secret: google-secret
   source:
     # The tests read the sources themselves.
     poller: false
-    oauth:
-      redirect-url: https://andy.test/api/andy/oauth/callback
-      state-secret: test-secret-for-the-state
-      providers:
-        google:
-          client-id: google-client
-          client-secret: google-secret
   analysis:
     # The tests run the planner themselves.
     planner: false

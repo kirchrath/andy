@@ -1,4 +1,4 @@
-package de.kirchrath.andy.source.outbound;
+package de.kirchrath.andy.platform.api;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -11,11 +11,9 @@ import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.stereotype.Component;
 
-import de.kirchrath.andy.platform.api.TimeProvider;
-import de.kirchrath.andy.source.config.SourceOAuthProperties;
 
 /**
- * The state that travels through the browser while a member gives the consent: tenant, source and member, valid for a short
+ * The state that travels through the browser while a member gives the consent: tenant, what is connected (a source or a target, {@code purpose}) and member, valid for a short
  * time and signed, so that the callback (which carries no sign-in) can trust it.
  */
 @Component
@@ -23,21 +21,25 @@ public class OAuthState {
 
     private static final String ALGORITHM = "HmacSHA256";
 
-    private final SourceOAuthProperties properties;
+    private final OAuthProperties properties;
     private final TimeProvider timeProvider;
 
-    public OAuthState(SourceOAuthProperties properties, TimeProvider timeProvider) {
+    public OAuthState(OAuthProperties properties, TimeProvider timeProvider) {
         this.properties = properties;
         this.timeProvider = timeProvider;
     }
 
-    /** @param owner the {@code sub} of the member who connects the source */
-    public record Content(UUID tenantId, UUID sourceId, String owner) {
+    /**
+     * @param purpose what is connected, e.g. {@code source}; the handler of the purpose completes the connection
+     * @param subjectId the id of what is connected
+     * @param owner the {@code sub} of the member who connects it
+     */
+    public record Content(UUID tenantId, String purpose, UUID subjectId, String owner) {
     }
 
-    public String create(UUID tenantId, UUID sourceId, String owner) {
+    public String create(UUID tenantId, String purpose, UUID subjectId, String owner) {
         var expiry = timeProvider.now().plus(properties.stateValidity()).toEpochSecond();
-        var payload = tenantId + "|" + sourceId + "|" + expiry + "|" + owner;
+        var payload = tenantId + "|" + subjectId + "|" + expiry + "|" + purpose + "|" + owner;
         var encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(payload.getBytes(StandardCharsets.UTF_8));
         return encoded + "." + sign(encoded);
     }
@@ -52,11 +54,11 @@ public class OAuthState {
                 parts[1].getBytes(StandardCharsets.UTF_8))) {
             return Optional.empty();
         }
-        var fields = new String(Base64.getUrlDecoder().decode(parts[0]), StandardCharsets.UTF_8).split("\\|", 4);
+        var fields = new String(Base64.getUrlDecoder().decode(parts[0]), StandardCharsets.UTF_8).split("\\|", 5);
         if (Long.parseLong(fields[2]) < timeProvider.now().toEpochSecond()) {
             return Optional.empty();
         }
-        return Optional.of(new Content(UUID.fromString(fields[0]), UUID.fromString(fields[1]), fields[3]));
+        return Optional.of(new Content(UUID.fromString(fields[0]), fields[3], UUID.fromString(fields[1]), fields[4]));
     }
 
     /** The tenant a state names, before it is verified (to enter the tenant that verifies it); empty if unreadable. */

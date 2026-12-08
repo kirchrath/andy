@@ -17,8 +17,9 @@ import org.junit.jupiter.api.Test;
 
 import com.sun.net.httpserver.HttpServer;
 
-import de.kirchrath.andy.source.config.SourceOAuthProperties;
-import de.kirchrath.andy.source.config.SourceProperties;
+import de.kirchrath.andy.platform.api.OAuthGateway;
+import de.kirchrath.andy.platform.api.OAuthProperties;
+import de.kirchrath.andy.platform.api.OAuthProvider;
 import de.kirchrath.andy.source.data.entity.SourceType;
 import de.kirchrath.andy.source.exception.InvalidSourceException;
 import de.kirchrath.andy.source.exception.SourceFetchException;
@@ -50,15 +51,13 @@ class OAuthClientTest {
         server.stop(0);
     }
 
-    private OAuthClient client(Map<String, SourceOAuthProperties.Provider> providers, String redirect, String secret) {
-        return new OAuthClient(new SourceOAuthProperties(redirect, secret, Duration.ofMinutes(10), providers),
-                new SourceProperties(true, 5, 50, 1000, Duration.ofSeconds(5), Duration.ofMinutes(1), Duration.ofHours(1),
-                        Map.of()));
+    private OAuthClient client(Map<String, OAuthProperties.Provider> providers, String redirect, String secret) {
+        return new OAuthClient(new OAuthGateway(new OAuthProperties(redirect, secret, Duration.ofMinutes(10), providers)));
     }
 
     private OAuthClient client() {
-        return client(Map.of("google", new SourceOAuthProperties.Provider("g-id", "g-secret", null, tokenUrl, null, null),
-                "microsoft", new SourceOAuthProperties.Provider("m-id", "m-secret", "https://login.test/authorize",
+        return client(Map.of("google", new OAuthProperties.Provider("g-id", "g-secret", null, tokenUrl, null, null),
+                "microsoft", new OAuthProperties.Provider("m-id", "m-secret", "https://login.test/authorize",
                         tokenUrl, null, null)), "https://andy.test/cb", "s");
     }
 
@@ -67,9 +66,9 @@ class OAuthClientTest {
         // given
         var google = client().authorizationUrl(SourceType.MAIL_GMAIL, "st", "me@gmail.com").toString();
         var microsoft = client().authorizationUrl(SourceType.MAIL_MICROSOFT, "st", "me@outlook.com").toString();
-        var defaults = client(Map.of("microsoft", new SourceOAuthProperties.Provider("m", "s", null, null, null, " ")),
+        var defaults = client(Map.of("microsoft", new OAuthProperties.Provider("m", "s", null, null, null, " ")),
                 "https://andy.test/cb", "s").authorizationUrl(SourceType.MAIL_MICROSOFT, "st", "a@b.c").toString();
-        var tenant = client(Map.of("microsoft", new SourceOAuthProperties.Provider("m", "s", null, null, null, "contoso")),
+        var tenant = client(Map.of("microsoft", new OAuthProperties.Provider("m", "s", null, null, null, "contoso")),
                 "https://andy.test/cb", "s").authorizationUrl(SourceType.MAIL_MICROSOFT, "st", "a@b.c").toString();
 
         // then
@@ -86,13 +85,13 @@ class OAuthClientTest {
     @Test
     void thatTheTokenAddressShouldDefaultToTheOneOfTheProvider() {
         // when / then
-        assertThat(OAuthClient.tokenUrl(SourceType.MAIL_GMAIL,
-                new SourceOAuthProperties.Provider("i", "s", null, null, null, null))).isEqualTo("https://oauth2.googleapis.com/token");
-        assertThat(OAuthClient.tokenUrl(SourceType.MAIL_MICROSOFT,
-                new SourceOAuthProperties.Provider("i", "s", null, null, null, "contoso")))
+        assertThat(OAuthGateway.tokenUrl(OAuthProvider.GOOGLE,
+                new OAuthProperties.Provider("i", "s", null, null, null, null))).isEqualTo("https://oauth2.googleapis.com/token");
+        assertThat(OAuthGateway.tokenUrl(OAuthProvider.MICROSOFT,
+                new OAuthProperties.Provider("i", "s", null, null, null, "contoso")))
                 .isEqualTo("https://login.microsoftonline.com/contoso/oauth2/v2.0/token");
-        assertThat(OAuthClient.tokenUrl(SourceType.MAIL_MICROSOFT,
-                new SourceOAuthProperties.Provider("i", "s", null, null, null, null)))
+        assertThat(OAuthGateway.tokenUrl(OAuthProvider.MICROSOFT,
+                new OAuthProperties.Provider("i", "s", null, null, null, null)))
                 .isEqualTo("https://login.microsoftonline.com/common/oauth2/v2.0/token");
     }
 
@@ -102,12 +101,14 @@ class OAuthClientTest {
         for (var client : List.of(
                 client(null, "https://andy.test/cb", "s"),
                 client(Map.of(), "https://andy.test/cb", "s"),
-                client(Map.of("google", new SourceOAuthProperties.Provider(" ", "x", null, null, null, null)), "https://x", "s"),
-                client(Map.of("google", new SourceOAuthProperties.Provider(null, "x", null, null, null, null)), "https://x", "s"),
-                client(Map.of("google", new SourceOAuthProperties.Provider("id", "x", null, null, null, null)), null, "s"),
-                client(Map.of("google", new SourceOAuthProperties.Provider("id", "x", null, null, null, null)), "https://x", null))) {
+                client(Map.of("google", new OAuthProperties.Provider(" ", "x", null, null, null, null)), "https://x", "s"),
+                client(Map.of("google", new OAuthProperties.Provider(null, "x", null, null, null, null)), "https://x", "s"),
+                client(Map.of("google", new OAuthProperties.Provider("id", "x", null, null, null, null)), null, "s"),
+                client(Map.of("google", new OAuthProperties.Provider("id", "x", null, null, null, null)), "https://x", null))) {
             assertThatThrownBy(() -> client.authorizationUrl(SourceType.MAIL_GMAIL, "st", "me"))
                     .isInstanceOf(InvalidSourceException.class).hasMessageContaining("google");
+            assertThatThrownBy(() -> client.refreshToken(SourceType.MAIL_GMAIL, "c")).isInstanceOf(InvalidSourceException.class);
+            assertThatThrownBy(() -> client.accessToken(SourceType.MAIL_GMAIL, "r")).isInstanceOf(InvalidSourceException.class);
         }
     }
 

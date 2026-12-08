@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import de.kirchrath.andy.platform.api.CurrentUser;
 import de.kirchrath.andy.platform.api.HostPolicy;
 import de.kirchrath.andy.platform.api.NotificationKind;
+import de.kirchrath.andy.platform.api.OAuthState;
 import de.kirchrath.andy.platform.api.Notifications;
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
 import de.kirchrath.andy.platform.api.TenantContext;
@@ -36,12 +37,14 @@ import de.kirchrath.andy.source.outbound.CaldavClient;
 import de.kirchrath.andy.source.outbound.ImapAccounts;
 import de.kirchrath.andy.source.outbound.ImapMailClient;
 import de.kirchrath.andy.source.outbound.OAuthClient;
-import de.kirchrath.andy.source.outbound.OAuthState;
 
 /** The sources of the signed-in member in the tenant of the context; nobody sees the sources of another member. */
 @Service
 @Transactional
 public class SourceDomainService {
+
+    /** The purpose of the state of a source that is connected at a provider. */
+    public static final String PURPOSE = "source";
 
     private static final Sort LIST_ORDER = Sort.by(Sort.Order.asc("name"), Sort.Order.asc("id"));
 
@@ -152,16 +155,14 @@ public class SourceDomainService {
         if (!source.type().isOAuth()) {
             throw new InvalidSourceException("Only a source of Gmail or Microsoft is connected at the provider");
         }
-        var state = oauthState.create(tenantContext.current().orElseThrow(), id, owner());
+        var state = oauthState.create(tenantContext.current().orElseThrow(), PURPOSE, id, owner());
         return new SourceConnectDto(oauthClient.authorizationUrl(source.type(), state, source.username()).toString());
     }
 
     /** The consent was given: the code is swapped for the refresh token, which is kept in place of a password. */
-    public void completeConnection(String state, String code) {
-        var content = oauthState.verify(state).filter(found -> tenantContext.current().filter(found.tenantId()::equals).isPresent())
-                .orElseThrow(() -> new InvalidSourceException("The state is not valid"));
-        var source = repository.findByIdAndOwner(content.sourceId(), content.owner())
-                .orElseThrow(() -> new SourceNotFoundException(content.sourceId()));
+    public void completeConnection(OAuthState.Content content, String code) {
+        var source = repository.findByIdAndOwner(content.subjectId(), content.owner())
+                .orElseThrow(() -> new SourceNotFoundException(content.subjectId()));
         var token = oauthClient.refreshToken(source.type(), code);
         repository.save(source.toBuilder().password(encryption.encrypt(token)).build());
         notifications.resolve(NotificationKind.SOURCE_RECONNECT, source.id());

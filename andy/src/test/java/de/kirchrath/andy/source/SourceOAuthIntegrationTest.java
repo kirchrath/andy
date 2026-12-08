@@ -95,9 +95,9 @@ class SourceOAuthIntegrationTest {
 
     @DynamicPropertySource
     static void tokenUrl(DynamicPropertyRegistry registry) {
-        registry.add("app.source.oauth.providers.google.token-url",
+        registry.add("app.oauth.providers.google.token-url",
                 () -> "http://127.0.0.1:" + TOKEN_SERVER.getAddress().getPort() + "/token");
-        registry.add("app.source.oauth.providers.google.api-url",
+        registry.add("app.oauth.providers.google.api-url",
                 () -> "http://127.0.0.1:" + TOKEN_SERVER.getAddress().getPort());
     }
 
@@ -131,7 +131,7 @@ class SourceOAuthIntegrationTest {
     private SourcePollApplicationService pollService;
 
     @Autowired
-    private de.kirchrath.andy.source.outbound.OAuthState oauthState;
+    private de.kirchrath.andy.platform.api.OAuthState oauthState;
 
     @MockitoBean
     private EventPublisher eventPublisher;
@@ -257,8 +257,11 @@ class SourceOAuthIntegrationTest {
         mockMvc.perform(get("/oauth/callback").param("code", "c").param("state", "garbage"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get("/oauth/callback").param("code", "c").param("state", foreign)).andExpect(status().isBadRequest());
-        var unknownSource = oauthState.create(tenantId, UUID.randomUUID(), owner);
+        var unknownSource = oauthState.create(tenantId, "source", UUID.randomUUID(), owner);
         mockMvc.perform(get("/oauth/callback").param("code", "c").param("state", unknownSource))
+                .andExpect(status().isBadRequest());
+        var unknownPurpose = oauthState.create(tenantId, "unknown", id, owner);
+        mockMvc.perform(get("/oauth/callback").param("code", "c").param("state", unknownPurpose))
                 .andExpect(status().isBadRequest());
         tokenAnswer = "{}";
         mockMvc.perform(get("/oauth/callback").param("code", "c").param("state", state)).andExpect(status().isBadRequest());

@@ -317,12 +317,12 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   `outlook.office365.com`, Port 993), **kein Passwort**: `username` ist die E-Mail-Adresse. Das Mitglied legt die Quelle an und ruft
   `POST …/sources/{id}/connect` auf (`{url}`, nur Eigentümer, `400` bei anderem Typ oder wenn der Anbieter auf dem Server nicht
   eingerichtet ist); der Browser geht zum Anbieter, dessen Antwort `GET /oauth/callback?code&state` (**ohne Anmeldung**, in `OPEN_PATHS`;
-  Antwort als einfacher Text) beendet: `OAuthState` ist signiert (HMAC mit `app.source.oauth.state-secret`), 10 Minuten gültig und nennt
+  Antwort als einfacher Text) beendet: `OAuthState` ist signiert (HMAC mit `app.oauth.state-secret`), 10 Minuten gültig und nennt
   Mandant, Quelle und Mitglied; `OAuthClient` tauscht den Code gegen das **Refresh-Token**, das verschlüsselt anstelle des Passworts in
   `source.password` liegt (`passwordSet` zeigt, ob verbunden). Vor dem Verbinden wird die Quelle nicht gelesen. Jeder Abruf holt ein neues
   Access-Token (`ImapAccounts`) und meldet sich per IMAP `XOAUTH2` an; lehnt der Anbieter das Refresh-Token ab (`400`/`401`), gilt das als
   Anmeldefehler (Benachrichtigung `SOURCE_RECONNECT`, erneutes Verbinden löst sie). **Konfiguration (Betreiber):**
-  `app.source.oauth.redirect-url` (öffentliche Adresse des Callbacks, wie beim Anbieter eingetragen), `state-secret` und je Anbieter
+  `app.oauth.redirect-url` (öffentliche Adresse des Callbacks, wie beim Anbieter eingetragen), `state-secret` und je Anbieter
   `providers.google|microsoft.client-id`/`client-secret` (Microsoft: `tenant`, Standard `common`; `auth-url`/`token-url` überschreibbar).
   Scopes: Google `https://mail.google.com/`, Microsoft `IMAP.AccessAsUser.All offline_access`.
 - **Ziele, Verwaltung (5a-2a):** Modul `target`, `/t/{tenantId}/targets` (Liste, anlegen, lesen, ändern, `…/test`, löschen). Ein Ziel gehört dem
@@ -350,7 +350,7 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
 - **Google- und Microsoft-365-Kalender (4e):** Quellen `CALENDAR_GOOGLE` und `CALENDAR_MICROSOFT` (ohne Adresse und Passwort, `username` =
   Konto) werden wie die Mail-Quellen per OAuth verbunden (`/connect`, Callback); Scopes Google `calendar.readonly` und `tasks.readonly`,
   Microsoft `Calendars.Read`, `Tasks.Read`, `offline_access`. Gelesen wird der **Hauptkalender** und die **Standardliste der Aufgaben**
-  (Google Calendar API und Google Tasks, Microsoft Graph und To Do; `app.source.oauth.providers.<anbieter>.api-url` überschreibt die
+  (Google Calendar API und Google Tasks, Microsoft Graph und To Do; `app.oauth.providers.<anbieter>.api-url` überschreibt die
   Adresse). Jeder Abruf liest **ab `since` bis 12 Monate voraus** als Ganzes (Serien expandiert der Anbieter zu Einzelterminen) und
   vergleicht je Eintrag einen **Inhalts-Hash** (`source_element.content_hash`, Migration V24): nur Neues und Geändertes geht als Event
   hinaus, was fehlt, als gelöscht (Termin abgesagt, Aufgabe erledigt). Der Hash gilt auch für CalDAV (ein vollständiges Neulesen sendet

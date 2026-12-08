@@ -1678,8 +1678,8 @@ paths:
   /oauth/callback:
     get:
       tags:
-      - Sources
-      operationId: completeSourceConnection
+      - OAuth
+      operationId: completeOAuthConnection
       parameters:
       - name: code
         in: query

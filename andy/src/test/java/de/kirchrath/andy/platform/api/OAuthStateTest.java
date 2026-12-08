@@ -1,4 +1,4 @@
-package de.kirchrath.andy.source.outbound;
+package de.kirchrath.andy.platform.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -11,8 +11,6 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import de.kirchrath.andy.platform.api.TimeProvider;
-import de.kirchrath.andy.source.config.SourceOAuthProperties;
 
 class OAuthStateTest {
 
@@ -20,7 +18,7 @@ class OAuthStateTest {
 
     private final TimeProvider timeProvider = mock(TimeProvider.class);
     private final OAuthState state = new OAuthState(
-            new SourceOAuthProperties("https://x/cb", "secret", Duration.ofMinutes(10), Map.of()), timeProvider);
+            new OAuthProperties("https://x/cb", "secret", Duration.ofMinutes(10), Map.of()), timeProvider);
 
     @Test
     void thatAStateShouldBeVerifiedWithinItsValidity() {
@@ -28,13 +26,13 @@ class OAuthStateTest {
         when(timeProvider.now()).thenReturn(NOW);
         var tenant = UUID.randomUUID();
         var source = UUID.randomUUID();
-        var created = state.create(tenant, source, "me|you");
+        var created = state.create(tenant, "source", source, "me|you");
 
         // when
         when(timeProvider.now()).thenReturn(NOW.plusMinutes(9));
 
         // then
-        assertThat(state.verify(created)).contains(new OAuthState.Content(tenant, source, "me|you"));
+        assertThat(state.verify(created)).contains(new OAuthState.Content(tenant, "source", source, "me|you"));
         assertThat(OAuthState.tenantOf(created)).contains(tenant);
     }
 
@@ -42,10 +40,10 @@ class OAuthStateTest {
     void thatAnOldChangedOrForeignStateShouldNotBeVerified() {
         // given
         when(timeProvider.now()).thenReturn(NOW);
-        var created = state.create(UUID.randomUUID(), UUID.randomUUID(), "me");
-        var other = new OAuthState(new SourceOAuthProperties("https://x/cb", "other", Duration.ofMinutes(10), Map.of()),
+        var created = state.create(UUID.randomUUID(), "source", UUID.randomUUID(), "me");
+        var other = new OAuthState(new OAuthProperties("https://x/cb", "other", Duration.ofMinutes(10), Map.of()),
                 timeProvider);
-        var withoutSecret = new OAuthState(new SourceOAuthProperties("https://x/cb", null, Duration.ofMinutes(10), Map.of()),
+        var withoutSecret = new OAuthState(new OAuthProperties("https://x/cb", null, Duration.ofMinutes(10), Map.of()),
                 timeProvider);
         var forged = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString("a|b".getBytes());
 

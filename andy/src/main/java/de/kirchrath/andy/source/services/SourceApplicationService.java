@@ -4,6 +4,8 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import de.kirchrath.andy.platform.api.OAuthState;
+
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
 import de.kirchrath.andy.source.dto.SourceConnectDto;
 import de.kirchrath.andy.source.dto.SourceCreateDto;
@@ -45,8 +47,8 @@ public class SourceApplicationService {
         return domainService.connectSource(id);
     }
 
-    public void completeConnection(String state, String code) {
-        domainService.completeConnection(state, code);
+    public void completeConnection(OAuthState.Content content, String code) {
+        domainService.completeConnection(content, code);
     }
 
     public void deleteSource(UUID id) {

@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import com.sun.net.httpserver.HttpServer;
 
 import de.kirchrath.andy.source.api.SourceTaskPriorityDto;
-import de.kirchrath.andy.source.config.SourceOAuthProperties;
+import de.kirchrath.andy.platform.api.OAuthProperties;
 import de.kirchrath.andy.source.config.SourceProperties;
 import de.kirchrath.andy.source.data.entity.SourceType;
 import de.kirchrath.andy.source.exception.SourceFetchException;
@@ -62,9 +62,9 @@ class CalendarApisTest {
         base = "http://127.0.0.1:" + server.getAddress().getPort();
         var properties = new SourceProperties(true, 5, 50, 1000, Duration.ofSeconds(5), Duration.ofMinutes(1),
                 Duration.ofHours(1), Map.of());
-        var oauth = new SourceOAuthProperties("https://x/cb", "s", Duration.ofMinutes(10), Map.of(
-                "google", new SourceOAuthProperties.Provider("g", "s", null, null, base, null),
-                "microsoft", new SourceOAuthProperties.Provider("m", "s", null, null, base, null)));
+        var oauth = new OAuthProperties("https://x/cb", "s", Duration.ofMinutes(10), Map.of(
+                "google", new OAuthProperties.Provider("g", "s", null, null, base, null),
+                "microsoft", new OAuthProperties.Provider("m", "s", null, null, base, null)));
         var api = new JsonApi(properties);
         apis = new CalendarApis(new GoogleCalendarClient(api), new MicrosoftCalendarClient(api), oauth);
     }
@@ -193,15 +193,15 @@ class CalendarApisTest {
     @Test
     void thatTheAddressOfTheApiShouldDefaultToTheOneOfTheProvider() {
         // when / then
-        assertThat(CalendarApis.base(new SourceOAuthProperties("r", "s", null, null), "google", "https://g"))
+        assertThat(CalendarApis.base(new OAuthProperties("r", "s", null, null), "google", "https://g"))
                 .isEqualTo("https://g");
-        assertThat(CalendarApis.base(new SourceOAuthProperties("r", "s", null, Map.of()), "google", "https://g"))
+        assertThat(CalendarApis.base(new OAuthProperties("r", "s", null, Map.of()), "google", "https://g"))
                 .isEqualTo("https://g");
-        assertThat(CalendarApis.base(new SourceOAuthProperties("r", "s", null,
-                Map.of("google", new SourceOAuthProperties.Provider("i", "s", null, null, null, null))), "google", "https://g"))
+        assertThat(CalendarApis.base(new OAuthProperties("r", "s", null,
+                Map.of("google", new OAuthProperties.Provider("i", "s", null, null, null, null))), "google", "https://g"))
                 .isEqualTo("https://g");
-        assertThat(CalendarApis.base(new SourceOAuthProperties("r", "s", null,
-                Map.of("google", new SourceOAuthProperties.Provider("i", "s", null, null, "http://t", null))), "google", "https://g"))
+        assertThat(CalendarApis.base(new OAuthProperties("r", "s", null,
+                Map.of("google", new OAuthProperties.Provider("i", "s", null, null, "http://t", null))), "google", "https://g"))
                 .isEqualTo("http://t");
     }
 

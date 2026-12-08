@@ -6,6 +6,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
 @EnableScheduling
-@EnableConfigurationProperties({SourceProperties.class, SourceTopicProperties.class, SourceOAuthProperties.class})
+@EnableConfigurationProperties({SourceProperties.class, SourceTopicProperties.class})
 public class SourceConfig {
 }

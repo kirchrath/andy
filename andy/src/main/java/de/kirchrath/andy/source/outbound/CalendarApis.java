@@ -8,7 +8,7 @@ import java.util.List;
 
 import org.springframework.stereotype.Component;
 
-import de.kirchrath.andy.source.config.SourceOAuthProperties;
+import de.kirchrath.andy.platform.api.OAuthProperties;
 import de.kirchrath.andy.source.data.entity.SourceType;
 
 /** Reads the events and the tasks of the main calendar of a Google or Microsoft account for a period. */
@@ -20,9 +20,9 @@ public class CalendarApis {
 
     private final GoogleCalendarClient google;
     private final MicrosoftCalendarClient microsoft;
-    private final SourceOAuthProperties oauth;
+    private final OAuthProperties oauth;
 
-    public CalendarApis(GoogleCalendarClient google, MicrosoftCalendarClient microsoft, SourceOAuthProperties oauth) {
+    public CalendarApis(GoogleCalendarClient google, MicrosoftCalendarClient microsoft, OAuthProperties oauth) {
         this.google = google;
         this.microsoft = microsoft;
         this.oauth = oauth;
@@ -49,7 +49,7 @@ public class CalendarApis {
     public record CalendarContent(List<CalendarEntry> events, List<CalendarEntry> tasks) {
     }
 
-    static String base(SourceOAuthProperties oauth, String provider, String fallback) {
+    static String base(OAuthProperties oauth, String provider, String fallback) {
         var configured = oauth.providers() == null ? null : oauth.providers().get(provider);
         return configured == null || configured.apiUrl() == null ? fallback : configured.apiUrl();
     }
