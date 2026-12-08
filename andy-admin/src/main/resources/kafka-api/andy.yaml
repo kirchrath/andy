@@ -129,6 +129,7 @@ components:
       - MANUAL
       - MAIL
       - CALENDAR
+      - CONTRACT
     TaskStatusDto:
       type: string
       enum:

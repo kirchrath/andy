@@ -3,6 +3,7 @@ package de.kirchrath.andy.task.converter;
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
+import de.kirchrath.andy.contract.api.ContractTaskEventDto;
 import de.kirchrath.andy.source.api.SourceTaskEventDto;
 import de.kirchrath.andy.task.api.TaskEventDto;
 import de.kirchrath.andy.task.api.TaskStatusDto;
@@ -59,6 +60,26 @@ public class TaskConverter {
                 .dueDate(event.dueDate())
                 .priority(TaskPriority.valueOf(event.priority().name()))
                 .build();
+    }
+
+    /** The open task to cancel a contract; the id is the one the contract made for it. */
+    public Task toNewTask(ContractTaskEventDto event) {
+        return applyContract(Task.builder()
+                .id(event.id())
+                .source(TaskSource.CONTRACT)
+                .sourceId(event.contractId())
+                .triggeredBy(event.triggeredBy())
+                .priority(TaskPriority.NORMAL)
+                .status(TaskStatus.OPEN), event);
+    }
+
+    /** The content of an unedited task to cancel a contract, overwritten by the newer state of the contract. */
+    public Task applyContract(Task task, ContractTaskEventDto event) {
+        return applyContract(task.toBuilder(), event);
+    }
+
+    private static Task applyContract(Task.TaskBuilder builder, ContractTaskEventDto event) {
+        return builder.title(event.title()).description(event.description()).dueDate(event.dueDate()).build();
     }
 
     /** An open, unedited task of a manual input; the id comes from the event. */

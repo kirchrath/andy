@@ -546,6 +546,97 @@ paths:
           description: Not Found
         "409":
           description: Conflict
+  /t/{tenantId}/contracts/{id}:
+    get:
+      tags:
+      - Contracts
+      operationId: getContract
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Contracts
+      operationId: updateContract
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+    delete:
+      tags:
+      - Contracts
+      operationId: deleteContract
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
   /t/{tenantId}/appointments/{id}:
     get:
       tags:
@@ -1558,6 +1649,129 @@ paths:
           description: Forbidden
         "404":
           description: Not Found
+  /t/{tenantId}/contracts:
+    get:
+      tags:
+      - Contracts
+      operationId: listContracts
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Contracts
+      operationId: createContract
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractContentDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/contracts/{id}/terminate:
+    post:
+      tags:
+      - Contracts
+      operationId: terminateContract
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractTerminateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/contracts/{id}/reactivate:
+    post:
+      tags:
+      - Contracts
+      operationId: reactivateContract
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
   /t/{tenantId}/appointments/{id}/restore:
     post:
       tags:
@@ -2204,6 +2418,7 @@ components:
       - MANUAL
       - MAIL
       - CALENDAR
+      - CONTRACT
     TaskStatusDto:
       type: string
       enum:
@@ -2616,6 +2831,149 @@ components:
       enum:
       - ACTIVE
       - ARCHIVED
+    ContractContentDto:
+      type: object
+      properties:
+        provider:
+          type: string
+          maxLength: 200
+          minLength: 0
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        contractNumber:
+          type: string
+          maxLength: 100
+          minLength: 0
+        startDate:
+          type: string
+          format: date
+        durationMonths:
+          type: integer
+          format: int32
+          maximum: 600
+          minimum: 1
+        noticeAmount:
+          type: integer
+          format: int32
+          maximum: 999
+          minimum: 0
+        noticeUnit:
+          $ref: "#/components/schemas/NoticeUnitDto"
+        costAmount:
+          type: number
+          maximum: 999999999999.99
+          minimum: 0
+        costCurrency:
+          type: string
+          pattern: "[A-Z]{3}"
+        costInterval:
+          $ref: "#/components/schemas/ContractIntervalDto"
+        cancellationDate:
+          type: string
+          format: date
+        leadWeeks:
+          type: integer
+          format: int32
+          maximum: 52
+          minimum: 0
+      required:
+      - title
+    ContractIntervalDto:
+      type: string
+      enum:
+      - ONCE
+      - MONTHLY
+      - QUARTERLY
+      - YEARLY
+    ContractUpdateDto:
+      type: object
+      properties:
+        content:
+          $ref: "#/components/schemas/ContractContentDto"
+        version:
+          type: integer
+          format: int64
+      required:
+      - content
+      - version
+    NoticeUnitDto:
+      type: string
+      enum:
+      - DAYS
+      - WEEKS
+      - MONTHS
+    ContractDataDto:
+      type: object
+      properties:
+        provider:
+          type: string
+        title:
+          type: string
+        contractNumber:
+          type: string
+        startDate:
+          type: string
+          format: date
+        durationMonths:
+          type: integer
+          format: int32
+        noticeAmount:
+          type: integer
+          format: int32
+        noticeUnit:
+          $ref: "#/components/schemas/NoticeUnitDto"
+        costAmount:
+          type: number
+        costCurrency:
+          type: string
+        costInterval:
+          $ref: "#/components/schemas/ContractIntervalDto"
+        nextCancellationDate:
+          type: string
+          format: date
+        cancellationDateSetByMember:
+          type: boolean
+        leadWeeks:
+          type: integer
+          format: int32
+        status:
+          $ref: "#/components/schemas/ContractStatusDto"
+        endDate:
+          type: string
+          format: date
+        edited:
+          type: boolean
+        deleted:
+          type: boolean
+      required:
+      - cancellationDateSetByMember
+      - deleted
+      - edited
+      - leadWeeks
+      - status
+      - title
+    ContractDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        data:
+          $ref: "#/components/schemas/ContractDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+      - id
+    ContractStatusDto:
+      type: string
+      enum:
+      - ACTIVE
+      - TERMINATED
+      - ENDED
     AppointmentUpdateDto:
       type: object
       properties:
@@ -2925,6 +3283,14 @@ components:
       - ownerId
       - ownerType
       - size
+    ContractTerminateDto:
+      type: object
+      properties:
+        endDate:
+          type: string
+          format: date
+      required:
+      - endDate
     TaskListDto:
       type: object
       properties:
@@ -3228,6 +3594,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DocumentDto"
+      required:
+      - items
+    ContractListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContractDto"
       required:
       - items
     AppointmentPeriodDto:

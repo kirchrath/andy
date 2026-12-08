@@ -363,6 +363,18 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
 - **Dokumente (Baustein für Verträge und Rechnungen):** Modul `document`, `/t/{tenantId}/documents`: `GET ?ownerType=&ownerId=` (Liste), `POST` (multipart: `file`, `ownerType` `CONTRACT`/`INVOICE`, `ownerId`; `201`),
   `GET /{id}/content` (Download als `attachment`, `nosniff`), `DELETE /{id}`. Der Inhalt liegt in PostgreSQL (`document_content`, `bytea`, getrennt von den Metadaten). Leere Dateien → `400`, größer als `app.document.max-size` (Standard 10 MB) → `413`.
   **Offen:** Die Größe je Mandant stellt später der Betreiber ein (TASK-29).
+- **Verträge (6b):** Modul `contract`, `/t/{tenantId}/contracts`: `GET` (laufende Verträge nach nächstem Kündigungstermin, dann ohne Termin, dann gekündigte), `GET /{id}`, `POST`,
+  `PUT /{id}` (Body `{content, version}`, `409` bei Konflikt; zählt als Bearbeitung, `edited`), `POST /{id}/terminate` (`{endDate}`), `POST /{id}/reactivate`, `DELETE /{id}`;
+  jedes Mitglied darf ändern. Felder: Anbieter, Bezeichnung, Vertragsnummer, Beginn, Laufzeit (Monate), Kündigungsfrist (Menge + Einheit `DAYS`/`WEEKS`/`MONTHS`), Kosten (Betrag,
+  Währung, Intervall `ONCE`/`MONTHLY`/`QUARTERLY`/`YEARLY`), Vorlauf in Wochen (Standard 4, `app.contract.default-lead-weeks`). Status `ACTIVE`, `TERMINATED` (mit Ende) und
+  `ENDED` (gekündigt und Ende vorbei, nur abgeleitet). **Kündigungstermin:** Die Laufzeit verlängert sich um die gleiche Dauer; das Laufzeitende ist der Tag vor dem nächsten
+  Beginn, die Frist zählt davon zurück; der erste Termin, der nicht vor heute liegt, ist `nextCancellationDate`. Ein vom Mitglied gesetzter Termin (`cancellationDate`) gilt, solange er nicht
+  vergangen ist (`cancellationDateSetByMember`). Dateien: über `document` (`ownerType=CONTRACT`); beim Löschen entfernt `document` sie über das letzte Event.
+  Events: `andy_contract_contract` (`data.deleted` beim Löschen), Signal `contracts`. **Kündigungsaufgabe:** zu jedem Vertrag sendet `contract` ein Event `andy_contract_task`
+  (`ContractTaskEventDto`, Aufgaben-ID fest aus der Vertrags-ID, Besitzer = der Benutzer, der den Vertrag angelegt hat); `task` legt daraus eine Aufgabe (`source = CONTRACT`) an, fällig
+  `leadWeeks` vor dem Kündigungstermin, aktualisiert sie, solange kein Mitglied sie bearbeitet hat, und erledigt sie, wenn der Vertrag gekündigt oder gelöscht wird oder keinen Termin
+  hat (wieder öffnen bei Reaktivierung). Texte: `app.contract.task-title` / `task-description`. **Offen:** die Aufgabe für die nächste Laufzeit entsteht erst bei der nächsten Änderung
+  des Vertrags (kein Zeitplaner); KI-Typ `CONTRACT` folgt im nächsten Schritt.
 - **Markdown-Ziel (Git, 5d):** Typ `MARKDOWN_GIT`, Art `NOTE` (nur Notizen; CALDAV nimmt Termine und Aufgaben, Google je eine Art). Wie bei der
   Markdown-Quelle: https-Adresse des Repositorys (Hostprüfung), `username`, `password` (Token, verschlüsselt). `target` hört zusätzlich auf
   `andy_note_note` (Retry-Topic `andy_target_note_retry`). Der Scheduler klont den Standard-Branch flach (JGit), schreibt **alle fälligen Notizen** in

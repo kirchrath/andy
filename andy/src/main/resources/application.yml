@@ -84,6 +84,10 @@ server:
   forward-headers-strategy: framework
 
 app:
+  contract:
+    task-title: "Vertrag kündigen: %s"
+    task-description: "Kündigung spätestens am %s (%s)"
+    default-lead-weeks: 4
   document:
     # The largest file a tenant may store (Standard of V1.md; per tenant by the operator later).
     max-size: 10MB
@@ -106,6 +110,7 @@ app:
       appointments: appointments
       notes: notes
       shopping: shopping
+      contracts: contracts
       projects: projects
       notifications: notifications
   cors:
@@ -171,6 +176,10 @@ app:
       appointment: andy_appointment_appointment
       note: andy_note_note
       shopping-item: andy_shopping_item
+      contract-contract: andy_contract_contract
+      contract-task: andy_contract_task
+      contract-task-retry: andy_task_contract_retry
+      contract-contract-retry: andy_document_contract_retry
       project: andy_project_project
       task-project-retry: andy_task_project_retry
       target-task-retry: andy_target_task_retry
@@ -217,3 +226,5 @@ app:
       source-input: de.kirchrath.andy.source.api.SourceInputEventDto
       source-appointment: de.kirchrath.andy.source.api.SourceAppointmentEventDto
       source-task: de.kirchrath.andy.source.api.SourceTaskEventDto
+      contract-task: de.kirchrath.andy.contract.api.ContractTaskEventDto
+      contract-contract: de.kirchrath.andy.contract.api.ContractEventDto

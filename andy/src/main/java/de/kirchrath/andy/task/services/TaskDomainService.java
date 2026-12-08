@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
+import de.kirchrath.andy.contract.api.ContractTaskEventDto;
 import de.kirchrath.andy.platform.api.TimeProvider;
 import de.kirchrath.andy.source.api.SourceTaskEventDto;
 import de.kirchrath.andy.task.api.TaskStatusDto;
@@ -139,6 +140,25 @@ public class TaskDomainService {
         } else {
             save(withStatus(taskConverter.applySource(task, event), event.completed()));
         }
+    }
+
+    /**
+     * Applies the task to cancel a contract: a closed one completes the task, otherwise the task is created or, if no member
+     * edited it, brought up to date (and reopened if it was completed because the contract was terminated).
+     */
+    public void applyFromContract(ContractTaskEventDto event) {
+        var existing = taskRepository.findById(event.id()).map(taskTags::load);
+        if (existing.isEmpty()) {
+            if (!event.closed()) {
+                save(taskConverter.toNewTask(event), List.of());
+            }
+            return;
+        }
+        var task = existing.get();
+        if (task.edited()) {
+            return;
+        }
+        save(event.closed() ? withStatus(task, true) : withStatus(taskConverter.applyContract(task, event), false));
     }
 
     private Task withStatus(Task task, boolean done) {

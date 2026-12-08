@@ -12,4 +12,6 @@ import de.kirchrath.andy.document.data.entity.DocumentOwnerType;
 public interface DocumentRepository extends ListCrudRepository<Document, UUID> {
 
     List<Document> findByOwnerTypeAndOwnerId(DocumentOwnerType ownerType, UUID ownerId, Sort sort);
+
+    void deleteByOwnerTypeAndOwnerId(DocumentOwnerType ownerType, UUID ownerId);
 }

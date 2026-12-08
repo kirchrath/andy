@@ -70,6 +70,11 @@ public class DocumentDomainService {
         return new DocumentFileDto(document.fileName(), document.contentType(), content.content());
     }
 
+    /** Removes the files of an owner that no longer exists. */
+    public void deleteDocumentsOf(DocumentOwnerTypeDto ownerType, UUID ownerId) {
+        repository.deleteByOwnerTypeAndOwnerId(mapper.toEntity(ownerType), ownerId);
+    }
+
     public void deleteDocument(UUID id) {
         repository.delete(repository.findById(id).orElseThrow(() -> new DocumentNotFoundException(id)));
     }

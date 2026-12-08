@@ -4,5 +4,6 @@ package de.kirchrath.andy.task.data.entity;
 public enum TaskSource {
     MANUAL,
     MAIL,
-    CALENDAR
+    CALENDAR,
+    CONTRACT
 }

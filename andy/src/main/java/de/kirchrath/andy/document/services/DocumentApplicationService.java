@@ -34,4 +34,8 @@ public class DocumentApplicationService {
     public void deleteDocument(UUID id) {
         domainService.deleteDocument(id);
     }
+
+    public void deleteDocumentsOf(DocumentOwnerTypeDto ownerType, UUID ownerId) {
+        domainService.deleteDocumentsOf(ownerType, ownerId);
+    }
 }
