@@ -38,7 +38,7 @@ import de.kirchrath.andy.source.data.entity.SourceType;
 import de.kirchrath.andy.source.data.repository.SourceElementRepository;
 import de.kirchrath.andy.source.data.repository.SourceCursorRepository;
 import de.kirchrath.andy.source.data.repository.SourceRepository;
-import de.kirchrath.andy.source.outbound.ImapAccount;
+import de.kirchrath.andy.source.outbound.ImapAccounts;
 import de.kirchrath.andy.source.outbound.ImapMailClient;
 import de.kirchrath.andy.source.outbound.SourceInputPublisher;
 
@@ -68,12 +68,14 @@ public class SourcePollDomainService {
     private final SourceElementPublisher elementPublisher;
     private final ElementTypes elementTypes;
     private final TimeProvider timeProvider;
+    private final ImapAccounts imapAccounts;
 
     public SourcePollDomainService(SourceRepository sourceRepository, SourceCursorRepository cursorRepository,
             ImapMailClient client, SourceInputPublisher publisher, TenantEncryption encryption,
             Notifications notifications, SourceProperties properties, CaldavClient caldavClient,
             CalendarParser calendarParser, SourceElementRepository elementRepository,
-            SourceElementPublisher elementPublisher, ElementTypes elementTypes, TimeProvider timeProvider) {
+            SourceElementPublisher elementPublisher, ElementTypes elementTypes, TimeProvider timeProvider,
+            ImapAccounts imapAccounts) {
         this.sourceRepository = sourceRepository;
         this.cursorRepository = cursorRepository;
         this.client = client;
@@ -87,6 +89,7 @@ public class SourcePollDomainService {
         this.elementPublisher = elementPublisher;
         this.elementTypes = elementTypes;
         this.timeProvider = timeProvider;
+        this.imapAccounts = imapAccounts;
     }
 
     public void poll() {
@@ -108,6 +111,9 @@ public class SourcePollDomainService {
         var cursor = cursorRepository.findBySourceId(source.id())
                 .orElseGet(() -> SourceCursor.builder().sourceId(source.id()).build());
         var now = timeProvider.now();
+        if (source.password() == null) {
+            return;
+        }
         if (cursor.nextAttempt() != null && now.isBefore(cursor.nextAttempt())) {
             return;
         }
@@ -123,8 +129,7 @@ public class SourcePollDomainService {
     }
 
     private SourceCursor readMails(Source source, SourceCursor cursor) {
-        var account = new ImapAccount(source.name(), source.host(), source.port(), source.username(),
-                encryption.decrypt(source.password()), source.mailbox());
+        var account = imapAccounts.of(source);
         var result = client.fetch(account, source.since(), cursor.uidValidity(),
                 cursor.lastUid() == null ? 0 : cursor.lastUid());
         result.mails().forEach(mail -> publisher.publish(source.id(), result.uidValidity(), mail));

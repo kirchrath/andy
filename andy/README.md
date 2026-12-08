@@ -313,6 +313,18 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   `source_cursor.next_attempt` (Migration V22), vorher überspringt der Abruf die Quelle, ein Erfolg setzt sie zurück. Antwortet ein CalDAV-Server
   mit `429`, wartet die Quelle `Retry-After` (mindestens die Basis, höchstens das Maximum; ohne lesbare Angabe die Basis), **ohne** als Fehler
   zu zählen und ohne Benachrichtigung.
+- **Gmail und Microsoft per OAuth (4d):** Quellen `MAIL_GMAIL` und `MAIL_MICROSOFT` haben feste Server (`imap.gmail.com`,
+  `outlook.office365.com`, Port 993), **kein Passwort**: `username` ist die E-Mail-Adresse. Das Mitglied legt die Quelle an und ruft
+  `POST …/sources/{id}/connect` auf (`{url}`, nur Eigentümer, `400` bei anderem Typ oder wenn der Anbieter auf dem Server nicht
+  eingerichtet ist); der Browser geht zum Anbieter, dessen Antwort `GET /oauth/callback?code&state` (**ohne Anmeldung**, in `OPEN_PATHS`;
+  Antwort als einfacher Text) beendet: `OAuthState` ist signiert (HMAC mit `app.source.oauth.state-secret`), 10 Minuten gültig und nennt
+  Mandant, Quelle und Mitglied; `OAuthClient` tauscht den Code gegen das **Refresh-Token**, das verschlüsselt anstelle des Passworts in
+  `source.password` liegt (`passwordSet` zeigt, ob verbunden). Vor dem Verbinden wird die Quelle nicht gelesen. Jeder Abruf holt ein neues
+  Access-Token (`ImapAccounts`) und meldet sich per IMAP `XOAUTH2` an; lehnt der Anbieter das Refresh-Token ab (`400`/`401`), gilt das als
+  Anmeldefehler (Benachrichtigung `SOURCE_RECONNECT`, erneutes Verbinden löst sie). **Konfiguration (Betreiber):**
+  `app.source.oauth.redirect-url` (öffentliche Adresse des Callbacks, wie beim Anbieter eingetragen), `state-secret` und je Anbieter
+  `providers.google|microsoft.client-id`/`client-secret` (Microsoft: `tenant`, Standard `common`; `auth-url`/`token-url` überschreibbar).
+  Scopes: Google `https://mail.google.com/`, Microsoft `IMAP.AccessAsUser.All offline_access`.
 - **Kalender per CalDAV (4b):** Eine Quelle `CALENDAR_CALDAV` hat statt Host/Port/Postfach die `url` des Kalenders (**nur https**, ohne
   Zugangsdaten in der Adresse, Host-Regel wie bei IMAP; sonst `400`); Anmeldung mit Basic-Authentifizierung. `CaldavClient` (JDK
   `HttpClient`, **keine Weiterleitungen**, Antworten höchstens 10 MB, XML ohne DTD) holt die Änderungen per `sync-collection` (RFC 6578;

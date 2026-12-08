@@ -1,0 +1,85 @@
+package de.kirchrath.andy.source.outbound;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Base64;
+import java.util.Optional;
+import java.util.UUID;
+
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
+
+import org.springframework.stereotype.Component;
+
+import de.kirchrath.andy.platform.api.TimeProvider;
+import de.kirchrath.andy.source.config.SourceOAuthProperties;
+
+/**
+ * The state that travels through the browser while a member gives the consent: tenant, source and member, valid for a short
+ * time and signed, so that the callback (which carries no sign-in) can trust it.
+ */
+@Component
+public class OAuthState {
+
+    private static final String ALGORITHM = "HmacSHA256";
+
+    private final SourceOAuthProperties properties;
+    private final TimeProvider timeProvider;
+
+    public OAuthState(SourceOAuthProperties properties, TimeProvider timeProvider) {
+        this.properties = properties;
+        this.timeProvider = timeProvider;
+    }
+
+    /** @param owner the {@code sub} of the member who connects the source */
+    public record Content(UUID tenantId, UUID sourceId, String owner) {
+    }
+
+    public String create(UUID tenantId, UUID sourceId, String owner) {
+        var expiry = timeProvider.now().plus(properties.stateValidity()).toEpochSecond();
+        var payload = tenantId + "|" + sourceId + "|" + expiry + "|" + owner;
+        var encoded = Base64.getUrlEncoder().withoutPadding().encodeToString(payload.getBytes(StandardCharsets.UTF_8));
+        return encoded + "." + sign(encoded);
+    }
+
+    /** Empty if the state was not made here, was changed or is too old (a signed state is always well formed). */
+    public Optional<Content> verify(String state) {
+        if (state == null || properties.stateSecret() == null) {
+            return Optional.empty();
+        }
+        var parts = state.split("\\.", -1);
+        if (parts.length != 2 || !MessageDigest.isEqual(sign(parts[0]).getBytes(StandardCharsets.UTF_8),
+                parts[1].getBytes(StandardCharsets.UTF_8))) {
+            return Optional.empty();
+        }
+        var fields = new String(Base64.getUrlDecoder().decode(parts[0]), StandardCharsets.UTF_8).split("\\|", 4);
+        if (Long.parseLong(fields[2]) < timeProvider.now().toEpochSecond()) {
+            return Optional.empty();
+        }
+        return Optional.of(new Content(UUID.fromString(fields[0]), UUID.fromString(fields[1]), fields[3]));
+    }
+
+    /** The tenant a state names, before it is verified (to enter the tenant that verifies it); empty if unreadable. */
+    public static Optional<UUID> tenantOf(String state) {
+        try {
+            var payload = new String(Base64.getUrlDecoder().decode(state.split("\\.", 2)[0]), StandardCharsets.UTF_8);
+            return Optional.of(UUID.fromString(payload.split("\\|", 2)[0]));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
+
+    private String sign(String encoded) {
+        return hmac(ALGORITHM, properties.stateSecret(), encoded);
+    }
+
+    static String hmac(String algorithm, String secret, String data) {
+        try {
+            var mac = Mac.getInstance(algorithm);
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), algorithm));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(mac.doFinal(data.getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException("The state cannot be signed", e);
+        }
+    }
+}

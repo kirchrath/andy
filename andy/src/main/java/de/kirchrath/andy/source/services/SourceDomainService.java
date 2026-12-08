@@ -13,10 +13,12 @@ import de.kirchrath.andy.platform.api.CurrentUser;
 import de.kirchrath.andy.platform.api.NotificationKind;
 import de.kirchrath.andy.platform.api.Notifications;
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
+import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.api.TenantEncryption;
 import de.kirchrath.andy.source.converter.SourceConverter;
 import de.kirchrath.andy.source.data.entity.Source;
 import de.kirchrath.andy.source.data.repository.SourceRepository;
+import de.kirchrath.andy.source.dto.SourceConnectDto;
 import de.kirchrath.andy.source.dto.SourceCreateDto;
 import de.kirchrath.andy.source.dto.SourceDto;
 import de.kirchrath.andy.source.dto.SourceListDto;
@@ -28,8 +30,10 @@ import de.kirchrath.andy.source.exception.SourceNotFoundException;
 import de.kirchrath.andy.source.exception.SourceVersionConflictException;
 import de.kirchrath.andy.source.outbound.CaldavAccount;
 import de.kirchrath.andy.source.outbound.CaldavClient;
-import de.kirchrath.andy.source.outbound.ImapAccount;
+import de.kirchrath.andy.source.outbound.ImapAccounts;
 import de.kirchrath.andy.source.outbound.ImapMailClient;
+import de.kirchrath.andy.source.outbound.OAuthClient;
+import de.kirchrath.andy.source.outbound.OAuthState;
 
 /** The sources of the signed-in member in the tenant of the context; nobody sees the sources of another member. */
 @Service
@@ -45,11 +49,16 @@ public class SourceDomainService {
     private final CurrentUser currentUser;
     private final ImapMailClient client;
     private final CaldavClient caldavClient;
+    private final ImapAccounts imapAccounts;
+    private final OAuthClient oauthClient;
+    private final OAuthState oauthState;
+    private final TenantContext tenantContext;
     private final Notifications notifications;
 
     public SourceDomainService(SourceRepository repository, SourceConverter converter, TenantEncryption encryption,
             SourceHostPolicy hostPolicy, CurrentUser currentUser, ImapMailClient client,
-            CaldavClient caldavClient, Notifications notifications) {
+            CaldavClient caldavClient, ImapAccounts imapAccounts, OAuthClient oauthClient, OAuthState oauthState,
+            TenantContext tenantContext, Notifications notifications) {
         this.repository = repository;
         this.converter = converter;
         this.encryption = encryption;
@@ -57,6 +66,10 @@ public class SourceDomainService {
         this.currentUser = currentUser;
         this.client = client;
         this.caldavClient = caldavClient;
+        this.imapAccounts = imapAccounts;
+        this.oauthClient = oauthClient;
+        this.oauthState = oauthState;
+        this.tenantContext = tenantContext;
         this.notifications = notifications;
     }
 
@@ -74,7 +87,12 @@ public class SourceDomainService {
     public ResourceReferenceDto createSource(SourceCreateDto create) {
         var source = converter.fromCreate(create, owner());
         checkTarget(source);
-        source = source.toBuilder().password(encryption.encrypt(create.password())).build();
+        if (!source.type().isOAuth()) {
+            if (create.password() == null || create.password().isBlank()) {
+                throw new InvalidSourceException("A source needs a password");
+            }
+            source = source.toBuilder().password(encryption.encrypt(create.password())).build();
+        }
         return new ResourceReferenceDto(repository.save(source).id());
     }
 
@@ -98,17 +116,41 @@ public class SourceDomainService {
         var source = find(id);
         try {
             checkTarget(source);
-            var password = encryption.decrypt(source.password());
+            if (source.password() == null) {
+                throw new InvalidSourceException("The source is not connected yet");
+            }
             if (source.type() == SourceType.CALENDAR_CALDAV) {
-                caldavClient.check(new CaldavAccount(source.name(), URI.create(source.url()), source.username(), password));
+                caldavClient.check(new CaldavAccount(source.name(), URI.create(source.url()), source.username(),
+                        encryption.decrypt(source.password())));
             } else {
-                client.check(new ImapAccount(source.name(), source.host(), source.port(), source.username(), password,
-                        source.mailbox()));
+                client.check(imapAccounts.of(source));
             }
             return new SourceTestResultDto(true, null);
         } catch (RuntimeException e) {
             return new SourceTestResultDto(false, String.valueOf(e.getMessage()));
         }
+    }
+
+    /** The address at which the member gives the consent; the callback leads back with the state made here. */
+    @Transactional(readOnly = true)
+    public SourceConnectDto connectSource(UUID id) {
+        var source = find(id);
+        if (!source.type().isOAuth()) {
+            throw new InvalidSourceException("Only a source of Gmail or Microsoft is connected at the provider");
+        }
+        var state = oauthState.create(tenantContext.current().orElseThrow(), id, owner());
+        return new SourceConnectDto(oauthClient.authorizationUrl(source.type(), state, source.username()).toString());
+    }
+
+    /** The consent was given: the code is swapped for the refresh token, which is kept in place of a password. */
+    public void completeConnection(String state, String code) {
+        var content = oauthState.verify(state).filter(found -> tenantContext.current().filter(found.tenantId()::equals).isPresent())
+                .orElseThrow(() -> new InvalidSourceException("The state is not valid"));
+        var source = repository.findByIdAndOwner(content.sourceId(), content.owner())
+                .orElseThrow(() -> new SourceNotFoundException(content.sourceId()));
+        var token = oauthClient.refreshToken(source.type(), code);
+        repository.save(source.toBuilder().password(encryption.encrypt(token)).build());
+        notifications.resolve(NotificationKind.SOURCE_RECONNECT, source.id());
     }
 
     public void deleteSource(UUID id) {

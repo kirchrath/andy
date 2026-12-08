@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
+import de.kirchrath.andy.source.dto.SourceConnectDto;
 import de.kirchrath.andy.source.dto.SourceCreateDto;
 import de.kirchrath.andy.source.dto.SourceDto;
 import de.kirchrath.andy.source.dto.SourceListDto;
@@ -104,6 +105,19 @@ public class SourceController {
             })
     public SourceTestResultDto testSource(@PathVariable UUID tenantId, @PathVariable UUID id) {
         return applicationService.testSource(id);
+    }
+
+    @PostMapping(path = ID + "/connect", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "connectSource",
+            responses = {
+                @ApiResponse(responseCode = "200"),
+                @ApiResponse(responseCode = "400", content = @Content),
+                @ApiResponse(responseCode = "401", content = @Content),
+                @ApiResponse(responseCode = "404", content = @Content)
+            })
+    public SourceConnectDto connectSource(@PathVariable UUID tenantId, @PathVariable UUID id) {
+        return applicationService.connectSource(id);
     }
 
     @DeleteMapping(ID)

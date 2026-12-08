@@ -126,6 +126,13 @@ app:
     timeout: 30s
     backoff-base: 1m
     backoff-max: 1h
+    oauth:
+      # The public address of /oauth/callback, as registered at the providers (set per environment).
+      redirect-url:
+      state-secret:
+      state-validity: 10m
+      # google and microsoft: client-id, client-secret (microsoft: tenant); none by default.
+      providers: {}
     # More properties of the mail session; none in production.
     session: {}
   ai-test:

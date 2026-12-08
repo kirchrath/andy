@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
+import de.kirchrath.andy.source.dto.SourceConnectDto;
 import de.kirchrath.andy.source.dto.SourceCreateDto;
 import de.kirchrath.andy.source.dto.SourceDto;
 import de.kirchrath.andy.source.dto.SourceListDto;
@@ -38,6 +39,14 @@ public class SourceApplicationService {
 
     public SourceTestResultDto testSource(UUID id) {
         return domainService.testSource(id);
+    }
+
+    public SourceConnectDto connectSource(UUID id) {
+        return domainService.connectSource(id);
+    }
+
+    public void completeConnection(String state, String code) {
+        domainService.completeConnection(state, code);
     }
 
     public void deleteSource(UUID id) {

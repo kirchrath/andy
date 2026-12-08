@@ -1,0 +1,173 @@
+package de.kirchrath.andy.source.outbound;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.sun.net.httpserver.HttpServer;
+
+import de.kirchrath.andy.source.config.SourceOAuthProperties;
+import de.kirchrath.andy.source.config.SourceProperties;
+import de.kirchrath.andy.source.data.entity.SourceType;
+import de.kirchrath.andy.source.exception.InvalidSourceException;
+import de.kirchrath.andy.source.exception.SourceFetchException;
+
+class OAuthClientTest {
+
+    private HttpServer server;
+    private final List<String> bodies = new ArrayList<>();
+    private int status = 200;
+    private String answer = "{}";
+    private String tokenUrl;
+
+    @BeforeEach
+    void setUp() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/token", exchange -> {
+            bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            var bytes = answer.getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(status, bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        });
+        server.start();
+        tokenUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/token";
+    }
+
+    @AfterEach
+    void tearDown() {
+        server.stop(0);
+    }
+
+    private OAuthClient client(Map<String, SourceOAuthProperties.Provider> providers, String redirect, String secret) {
+        return new OAuthClient(new SourceOAuthProperties(redirect, secret, Duration.ofMinutes(10), providers),
+                new SourceProperties(true, 5, 50, 1000, Duration.ofSeconds(5), Duration.ofMinutes(1), Duration.ofHours(1),
+                        Map.of()));
+    }
+
+    private OAuthClient client() {
+        return client(Map.of("google", new SourceOAuthProperties.Provider("g-id", "g-secret", null, tokenUrl, null),
+                "microsoft", new SourceOAuthProperties.Provider("m-id", "m-secret", "https://login.test/authorize",
+                        tokenUrl, null)), "https://andy.test/cb", "s");
+    }
+
+    @Test
+    void thatTheConsentAddressesShouldNameTheProvidersWithTheirScopes() {
+        // given
+        var google = client().authorizationUrl(SourceType.MAIL_GMAIL, "st", "me@gmail.com").toString();
+        var microsoft = client().authorizationUrl(SourceType.MAIL_MICROSOFT, "st", "me@outlook.com").toString();
+        var defaults = client(Map.of("microsoft", new SourceOAuthProperties.Provider("m", "s", null, null, " ")),
+                "https://andy.test/cb", "s").authorizationUrl(SourceType.MAIL_MICROSOFT, "st", "a@b.c").toString();
+        var tenant = client(Map.of("microsoft", new SourceOAuthProperties.Provider("m", "s", null, null, "contoso")),
+                "https://andy.test/cb", "s").authorizationUrl(SourceType.MAIL_MICROSOFT, "st", "a@b.c").toString();
+
+        // then
+        assertThat(google).startsWith("https://accounts.google.com/o/oauth2/v2/auth?client_id=g-id")
+                .contains("state=st", "access_type=offline", "prompt=consent", "scope=https%3A%2F%2Fmail.google.com%2F",
+                        "redirect_uri=https%3A%2F%2Fandy.test%2Fcb", "login_hint=me%40gmail.com");
+        assertThat(microsoft).startsWith("https://login.test/authorize?client_id=m-id").doesNotContain("access_type");
+        assertThat(defaults).startsWith("https://login.microsoftonline.com/common/oauth2/v2.0/authorize");
+        assertThat(tenant).startsWith("https://login.microsoftonline.com/contoso/oauth2/v2.0/authorize");
+    }
+
+    @Test
+    void thatTheTokenAddressShouldDefaultToTheOneOfTheProvider() {
+        // when / then
+        assertThat(OAuthClient.tokenUrl(SourceType.MAIL_GMAIL,
+                new SourceOAuthProperties.Provider("i", "s", null, null, null))).isEqualTo("https://oauth2.googleapis.com/token");
+        assertThat(OAuthClient.tokenUrl(SourceType.MAIL_MICROSOFT,
+                new SourceOAuthProperties.Provider("i", "s", null, null, "contoso")))
+                .isEqualTo("https://login.microsoftonline.com/contoso/oauth2/v2.0/token");
+        assertThat(OAuthClient.tokenUrl(SourceType.MAIL_MICROSOFT,
+                new SourceOAuthProperties.Provider("i", "s", null, null, null)))
+                .isEqualTo("https://login.microsoftonline.com/common/oauth2/v2.0/token");
+    }
+
+    @Test
+    void thatAMissingSetupShouldResultIntoAnInvalidSource() {
+        // when / then
+        for (var client : List.of(
+                client(null, "https://andy.test/cb", "s"),
+                client(Map.of(), "https://andy.test/cb", "s"),
+                client(Map.of("google", new SourceOAuthProperties.Provider(" ", "x", null, null, null)), "https://x", "s"),
+                client(Map.of("google", new SourceOAuthProperties.Provider(null, "x", null, null, null)), "https://x", "s"),
+                client(Map.of("google", new SourceOAuthProperties.Provider("id", "x", null, null, null)), null, "s"),
+                client(Map.of("google", new SourceOAuthProperties.Provider("id", "x", null, null, null)), "https://x", null))) {
+            assertThatThrownBy(() -> client.authorizationUrl(SourceType.MAIL_GMAIL, "st", "me"))
+                    .isInstanceOf(InvalidSourceException.class).hasMessageContaining("google");
+        }
+    }
+
+    @Test
+    void thatTheCodeShouldBeSwappedForTheRefreshTokenAndTheRefreshTokenForAnAccessToken() {
+        // given
+        answer = "{\"refresh_token\": \"refresh-1\", \"access_token\": \"access-1\"}";
+
+        // when / then
+        assertThat(client().refreshToken(SourceType.MAIL_GMAIL, "the code")).isEqualTo("refresh-1");
+        assertThat(client().accessToken(SourceType.MAIL_MICROSOFT, "refresh-1")).isEqualTo("access-1");
+        assertThat(bodies.get(0)).contains("grant_type=authorization_code", "code=the+code", "client_id=g-id",
+                "client_secret=g-secret", "redirect_uri=https%3A%2F%2Fandy.test%2Fcb");
+        assertThat(bodies.get(1)).contains("grant_type=refresh_token", "refresh_token=refresh-1", "client_id=m-id");
+    }
+
+    @Test
+    void thatAnAnswerWithoutTokensShouldResultIntoAFailure() {
+        // given
+        answer = "{}";
+
+        // when / then
+        assertThatThrownBy(() -> client().refreshToken(SourceType.MAIL_GMAIL, "c")).isInstanceOfSatisfying(
+                SourceFetchException.class, e -> assertThat(e.isAuthentication()).isTrue());
+        assertThatThrownBy(() -> client().accessToken(SourceType.MAIL_GMAIL, "r")).isInstanceOfSatisfying(
+                SourceFetchException.class, e -> assertThat(e.isAuthentication()).isFalse());
+    }
+
+    @Test
+    void thatARefusedTokenShouldBeAnAuthenticationFailureAndAServerErrorNot() {
+        // when / then
+        for (var refused : List.of(400, 401)) {
+            status = refused;
+            assertThatThrownBy(() -> client().accessToken(SourceType.MAIL_GMAIL, "r")).isInstanceOfSatisfying(
+                    SourceFetchException.class, e -> assertThat(e.isAuthentication()).isTrue());
+        }
+        status = 503;
+        assertThatThrownBy(() -> client().accessToken(SourceType.MAIL_GMAIL, "r")).isInstanceOfSatisfying(
+                SourceFetchException.class, e -> assertThat(e.isAuthentication()).isFalse());
+    }
+
+    @Test
+    void thatAnUnreachableServerShouldResultIntoAFailure() {
+        // given
+        server.stop(0);
+
+        // when / then
+        assertThatThrownBy(() -> client().accessToken(SourceType.MAIL_GMAIL, "r")).isInstanceOf(SourceFetchException.class);
+    }
+
+    @Test
+    void thatAnInterruptedRequestShouldKeepTheInterruption() {
+        // given
+        Thread.currentThread().interrupt();
+
+        // when / then
+        try {
+            assertThatThrownBy(() -> client().accessToken(SourceType.MAIL_GMAIL, "r")).isInstanceOf(SourceFetchException.class)
+                    .hasMessageContaining("interrupted");
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+        } finally {
+            Thread.interrupted();
+        }
+    }
+}

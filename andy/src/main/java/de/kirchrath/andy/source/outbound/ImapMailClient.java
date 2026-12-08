@@ -45,7 +45,7 @@ public class ImapMailClient {
      */
     public FetchResult fetch(ImapAccount account, LocalDate since, Long knownUidValidity, long lastUid) {
         try {
-            var store = session().getStore(PROTOCOL);
+            var store = session(account.oauth()).getStore(PROTOCOL);
             store.connect(account.host(), account.port(), account.username(), account.password());
             try {
                 return read(store.getFolder(account.mailbox()), since, knownUidValidity, lastUid);
@@ -60,7 +60,7 @@ public class ImapMailClient {
     /** Signs in and opens the mailbox, to show the member whether the source works; reads nothing. */
     public void check(ImapAccount account) {
         try {
-            var store = session().getStore(PROTOCOL);
+            var store = session(account.oauth()).getStore(PROTOCOL);
             store.connect(account.host(), account.port(), account.username(), account.password());
             try {
                 var folder = store.getFolder(account.mailbox());
@@ -109,13 +109,16 @@ public class ImapMailClient {
         return Date.from(day.atStartOfDay(ZoneId.systemDefault()).toInstant());
     }
 
-    private Session session() {
+    private Session session(boolean oauth) {
         var sessionProperties = new Properties();
         var timeout = String.valueOf(properties.timeout().toMillis());
         sessionProperties.put("mail.imaps.connectiontimeout", timeout);
         sessionProperties.put("mail.imaps.timeout", timeout);
         sessionProperties.put("mail.imaps.ssl.checkserveridentity", "true");
         sessionProperties.putAll(properties.session());
+        if (oauth) {
+            sessionProperties.put("mail.imaps.auth.mechanisms", "XOAUTH2");
+        }
         return Session.getInstance(sessionProperties);
     }
 }

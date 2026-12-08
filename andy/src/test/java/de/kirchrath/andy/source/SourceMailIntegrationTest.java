@@ -52,6 +52,7 @@ import de.kirchrath.andy.source.data.entity.SourceType;
 import de.kirchrath.andy.source.data.repository.SourceCursorRepository;
 import de.kirchrath.andy.source.data.repository.SourceRepository;
 import de.kirchrath.andy.source.exception.InvalidSourceHostException;
+import de.kirchrath.andy.source.outbound.ImapAccount;
 import de.kirchrath.andy.source.services.SourceHostPolicy;
 import de.kirchrath.andy.source.services.SourcePollApplicationService;
 import de.kirchrath.andy.tenant.services.TenantApplicationService;
@@ -114,6 +115,9 @@ class SourceMailIntegrationTest {
 
     @Autowired
     private SourcePollApplicationService pollService;
+
+    @Autowired
+    private de.kirchrath.andy.source.outbound.ImapMailClient imapClient;
 
     @MockitoBean
     private EventPublisher eventPublisher;
@@ -272,6 +276,17 @@ class SourceMailIntegrationTest {
         assertThat(notifications()).isEmpty();
         verify(push, times(2)).toTenant("notifications", new NotificationChangedDto());
         assertThat(events()).hasSize(1);
+    }
+
+    @Test
+    void thatAnOAuthSignInShouldFailAgainstAServerThatHasNoAccessTokens() {
+        // given
+        var account = new ImapAccount("Mails", greenMailContainer.getHost(), greenMailContainer.getMappedPort(IMAPS_PORT),
+                address, "token", "INBOX", true);
+
+        // when / then
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> imapClient.check(account))
+                .isInstanceOf(de.kirchrath.andy.source.exception.SourceFetchException.class);
     }
 
     @Test

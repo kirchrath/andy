@@ -13,6 +13,8 @@ public class SourceConverter {
 
     static final int DEFAULT_PORT = 993;
     static final String DEFAULT_MAILBOX = "INBOX";
+    static final String GMAIL_HOST = "imap.gmail.com";
+    static final String MICROSOFT_HOST = "outlook.office365.com";
 
     private final SourceMapper mapper;
 
@@ -43,12 +45,15 @@ public class SourceConverter {
         return mapper.toDto(source);
     }
 
-    /** A mail source keeps host, port and mailbox, a calendar source its address; the rest is dropped. */
+    /** A mail source keeps host, port and mailbox (those of Gmail and Microsoft are fixed), a calendar source its address; the rest is dropped. */
     private static Source withTarget(Source source, String host, String url, Integer port, String mailbox) {
         if (source.type() == SourceType.CALENDAR_CALDAV) {
             return source.toBuilder().url(blankToNull(url)).host(null).port(null).mailbox(null).build();
         }
-        return source.toBuilder().url(null).host(blankToNull(host)).port(portOf(port)).mailbox(mailboxOf(mailbox)).build();
+        var fixedHost = source.type() == SourceType.MAIL_GMAIL ? GMAIL_HOST
+                : source.type() == SourceType.MAIL_MICROSOFT ? MICROSOFT_HOST : blankToNull(host);
+        return source.toBuilder().url(null).host(fixedHost).port(source.type().isOAuth() ? DEFAULT_PORT : portOf(port))
+                .mailbox(mailboxOf(mailbox)).build();
     }
 
     private static String blankToNull(String value) {
