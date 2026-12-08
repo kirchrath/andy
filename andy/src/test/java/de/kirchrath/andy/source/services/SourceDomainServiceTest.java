@@ -20,7 +20,7 @@ class SourceDomainServiceTest {
         // given
         var service = new SourceDomainService(mock(SourceRepository.class),
                 new SourceConverter(mock(SourceMapper.class)), mock(TenantEncryption.class), host -> { },
-                new CurrentUser(), null, null, null, null, null, null, null, null);
+                new CurrentUser(), null, null, null, null, null, null, null, null, null);
 
         // when / then
         assertThatThrownBy(service::listSources).isInstanceOf(IllegalStateException.class);

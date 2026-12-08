@@ -325,6 +325,13 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   `app.source.oauth.redirect-url` (öffentliche Adresse des Callbacks, wie beim Anbieter eingetragen), `state-secret` und je Anbieter
   `providers.google|microsoft.client-id`/`client-secret` (Microsoft: `tenant`, Standard `common`; `auth-url`/`token-url` überschreibbar).
   Scopes: Google `https://mail.google.com/`, Microsoft `IMAP.AccessAsUser.All offline_access`.
+- **Markdown-Quelle (Git, 4f):** Quelle `MARKDOWN_GIT` mit `url` (https-Adresse des Repositorys, Hostprüfung wie bei CalDAV),
+  `username` und `password` (Token, verschlüsselt). Gelesen mit **JGit** (kein git-Programm): ein `ls-remote` vergleicht den Stand des
+  Standard-Branches mit `source_cursor.sync_token`; nur bei Änderung wird flach geklont (Tiefe 1, temporäres Verzeichnis, danach gelöscht).
+  Jede `.md`-Datei (höchstens 1000, je höchstens 1 MB, nicht leer, nicht in `.git`) mit neuem Inhalts-Hash (`source_element`, Art
+  `DOCUMENT`, `href` = Pfad) wird als `SourceInputEventDto` an `analysis` gegeben (`externalId` = `Pfad@Hash`, `subject` = Pfad), die KI
+  macht daraus Elemente wie bei E-Mails. Gelöschte Dateien erzeugen nichts. **Grenzen:** nur Standard-Branch, ganzes Repository
+  (kein Unterordner), `since` wird nicht ausgewertet, ein geänderter Text ist eine neue Eingabe (keine Zuordnung zu früheren Elementen).
 - **Google- und Microsoft-365-Kalender (4e):** Quellen `CALENDAR_GOOGLE` und `CALENDAR_MICROSOFT` (ohne Adresse und Passwort, `username` =
   Konto) werden wie die Mail-Quellen per OAuth verbunden (`/connect`, Callback); Scopes Google `calendar.readonly` und `tasks.readonly`,
   Microsoft `Calendars.Read`, `Tasks.Read`, `offline_access`. Gelesen wird der **Hauptkalender** und die **Standardliste der Aufgaben**

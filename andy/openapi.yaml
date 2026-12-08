@@ -1749,6 +1749,7 @@ components:
       - CALENDAR_CALDAV
       - CALENDAR_GOOGLE
       - CALENDAR_MICROSOFT
+      - MARKDOWN_GIT
     ElementTypeDto:
       type: string
       enum:

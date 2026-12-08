@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -36,6 +37,7 @@ import de.kirchrath.andy.source.data.entity.Source;
 import de.kirchrath.andy.source.data.repository.SourceRepository;
 import de.kirchrath.andy.source.exception.SourceFetchException;
 import de.kirchrath.andy.source.outbound.CaldavClient;
+import de.kirchrath.andy.source.outbound.GitRepositories;
 import de.kirchrath.andy.tenant.services.TenantApplicationService;
 
 @SpringBootTest
@@ -69,6 +71,9 @@ class SourceIntegrationTest {
 
     @MockitoBean
     private CaldavClient caldavClient;
+
+    @MockitoBean
+    private GitRepositories gitRepositories;
 
     private UUID tenantId;
     private String user;
@@ -222,6 +227,24 @@ class SourceIntegrationTest {
                         .content("""
                                 {"type": "MAIL_IMAP", "name": "Mails", "username": "me", "password": "x", "since": "2026-11-08"}"""))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void thatARepositorySourceShouldKeepOnlyItsAddressAndBeTestedByReadingTheDefaultBranch() throws Exception {
+        // given
+        var id = create(user, """
+                {"type": "MARKDOWN_GIT", "name": "Notes", "url": " https://93.184.216.34/me/notes.git ", "host": "x",
+                 "port": 1, "mailbox": "y", "username": "me", "password": "token", "since": "2026-11-08"}""");
+
+        // when / then
+        mockMvc.perform(member(user, get(PATH, tenantId)))
+                .andExpect(jsonPath("$.items[0].url").value("https://93.184.216.34/me/notes.git"))
+                .andExpect(jsonPath("$.items[0].host").doesNotExist());
+        mockMvc.perform(member(user, post(PATH + "/{id}/test", tenantId, id)))
+                .andExpect(jsonPath("$.success").value(true));
+        when(gitRepositories.head(any(), any(), any())).thenThrow(new SourceFetchException("no", true));
+        mockMvc.perform(member(user, post(PATH + "/{id}/test", tenantId, id)))
+                .andExpect(jsonPath("$.success").value(false));
     }
 
     @Test

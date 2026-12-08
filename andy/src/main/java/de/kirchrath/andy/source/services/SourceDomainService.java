@@ -30,6 +30,7 @@ import de.kirchrath.andy.source.exception.SourceNotFoundException;
 import de.kirchrath.andy.source.exception.SourceVersionConflictException;
 import de.kirchrath.andy.source.outbound.CaldavAccount;
 import de.kirchrath.andy.source.outbound.CalendarApis;
+import de.kirchrath.andy.source.outbound.GitRepositories;
 import de.kirchrath.andy.source.outbound.CaldavClient;
 import de.kirchrath.andy.source.outbound.ImapAccounts;
 import de.kirchrath.andy.source.outbound.ImapMailClient;
@@ -56,11 +57,13 @@ public class SourceDomainService {
     private final OAuthState oauthState;
     private final TenantContext tenantContext;
     private final Notifications notifications;
+    private final GitRepositories gitRepositories;
 
     public SourceDomainService(SourceRepository repository, SourceConverter converter, TenantEncryption encryption,
             SourceHostPolicy hostPolicy, CurrentUser currentUser, ImapMailClient client,
             CaldavClient caldavClient, ImapAccounts imapAccounts, OAuthClient oauthClient, CalendarApis calendarApis,
-            OAuthState oauthState, TenantContext tenantContext, Notifications notifications) {
+            OAuthState oauthState, TenantContext tenantContext, Notifications notifications,
+            GitRepositories gitRepositories) {
         this.repository = repository;
         this.converter = converter;
         this.encryption = encryption;
@@ -74,6 +77,7 @@ public class SourceDomainService {
         this.oauthState = oauthState;
         this.tenantContext = tenantContext;
         this.notifications = notifications;
+        this.gitRepositories = gitRepositories;
     }
 
     @Transactional(readOnly = true)
@@ -125,6 +129,8 @@ public class SourceDomainService {
             if (source.type() == SourceType.CALENDAR_CALDAV) {
                 caldavClient.check(new CaldavAccount(source.name(), URI.create(source.url()), source.username(),
                         encryption.decrypt(source.password())));
+            } else if (source.type() == SourceType.MARKDOWN_GIT) {
+                gitRepositories.head(URI.create(source.url()), source.username(), encryption.decrypt(source.password()));
             } else if (source.type().isCalendar()) {
                 var token = oauthClient.accessToken(source.type(), encryption.decrypt(source.password()));
                 calendarApis.read(source.type(), token, java.time.LocalDate.now(), java.time.ZonedDateTime.now().plusDays(1),
@@ -167,13 +173,13 @@ public class SourceDomainService {
 
     /** A mail source needs a host, a calendar source an https address without credentials; the server may reach the host. */
     private void checkTarget(Source source) {
-        if (source.type() == SourceType.CALENDAR_CALDAV) {
+        if (source.type().usesUrl()) {
             var uri = parse(source.url());
             if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) {
-                throw new InvalidSourceException("A calendar needs an https address with a host and without user info");
+                throw new InvalidSourceException("A calendar or repository needs an https address with a host and without user info");
             }
             hostPolicy.check(uri.getHost());
-        } else if (!source.type().isCalendar()) {
+        } else if (source.type().isMail()) {
             if (source.host() == null) {
                 throw new InvalidSourceException("A mail source needs a host");
             }

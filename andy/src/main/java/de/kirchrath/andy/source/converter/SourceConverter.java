@@ -47,8 +47,8 @@ public class SourceConverter {
 
     /** A mail source keeps host, port and mailbox (those of Gmail and Microsoft are fixed), a calendar source its address; the rest is dropped. */
     private static Source withTarget(Source source, String host, String url, Integer port, String mailbox) {
-        if (source.type().isCalendar()) {
-            var address = source.type() == SourceType.CALENDAR_CALDAV ? blankToNull(url) : null;
+        if (!source.type().isMail()) {
+            var address = source.type().usesUrl() ? blankToNull(url) : null;
             return source.toBuilder().url(address).host(null).port(null).mailbox(null).build();
         }
         var fixedHost = source.type() == SourceType.MAIL_GMAIL ? GMAIL_HOST

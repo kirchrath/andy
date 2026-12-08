@@ -39,6 +39,7 @@ import de.kirchrath.andy.source.data.repository.SourceElementRepository;
 import de.kirchrath.andy.source.data.repository.SourceCursorRepository;
 import de.kirchrath.andy.source.data.repository.SourceRepository;
 import de.kirchrath.andy.source.outbound.CalendarApis;
+import de.kirchrath.andy.source.outbound.GitRepositories;
 import de.kirchrath.andy.source.outbound.ImapAccounts;
 import de.kirchrath.andy.source.outbound.OAuthClient;
 import de.kirchrath.andy.source.outbound.ImapMailClient;
@@ -75,13 +76,15 @@ public class SourcePollDomainService {
     private final ImapAccounts imapAccounts;
     private final OAuthClient oauthClient;
     private final CalendarApis calendarApis;
+    private final GitRepositories gitRepositories;
 
     public SourcePollDomainService(SourceRepository sourceRepository, SourceCursorRepository cursorRepository,
             ImapMailClient client, SourceInputPublisher publisher, TenantEncryption encryption,
             Notifications notifications, SourceProperties properties, CaldavClient caldavClient,
             CalendarParser calendarParser, SourceElementRepository elementRepository,
             SourceElementPublisher elementPublisher, ElementTypes elementTypes, TimeProvider timeProvider,
-            ImapAccounts imapAccounts, OAuthClient oauthClient, CalendarApis calendarApis) {
+            ImapAccounts imapAccounts, OAuthClient oauthClient, CalendarApis calendarApis,
+            GitRepositories gitRepositories) {
         this.sourceRepository = sourceRepository;
         this.cursorRepository = cursorRepository;
         this.client = client;
@@ -98,6 +101,7 @@ public class SourcePollDomainService {
         this.imapAccounts = imapAccounts;
         this.oauthClient = oauthClient;
         this.calendarApis = calendarApis;
+        this.gitRepositories = gitRepositories;
     }
 
     public void poll() {
@@ -130,6 +134,7 @@ public class SourcePollDomainService {
             read = switch (source.type()) {
                 case CALENDAR_CALDAV -> readCalendar(source, cursor);
                 case CALENDAR_GOOGLE, CALENDAR_MICROSOFT -> readProviderCalendar(source, cursor);
+                case MARKDOWN_GIT -> readRepository(source, cursor);
                 default -> readMails(source, cursor);
             };
         } catch (SourceFetchException e) {
@@ -159,6 +164,30 @@ public class SourcePollDomainService {
         }
         changes.removed().forEach(href -> apply(source, new CalendarResource(href, null), until, zone));
         return cursor.toBuilder().syncToken(changes.syncToken()).build();
+    }
+
+    /**
+     * A repository is cloned only if its default branch moved since the last read; each Markdown file that is new or changed
+     * (another hash) is handed to the analysis as an input, files that are gone make nothing.
+     */
+    private SourceCursor readRepository(Source source, SourceCursor cursor) {
+        var url = URI.create(source.url());
+        var token = encryption.decrypt(source.password());
+        var head = gitRepositories.head(url, source.username(), token);
+        if (head.equals(cursor.syncToken())) {
+            return cursor;
+        }
+        for (var document : gitRepositories.read(url, source.username(), token)) {
+            var hash = hash(document.text());
+            var known = elementRepository.findBySourceIdAndHref(source.id(), document.path());
+            if (known.stream().noneMatch(element -> hash.equals(element.contentHash()))) {
+                publisher.publish(source.id(), document.path(), hash, document.text());
+                elementRepository.save((known.isEmpty() ? SourceElement.builder().id(UUID.randomUUID())
+                        .sourceId(source.id()).href(document.path()).kind(SourceElementKind.DOCUMENT)
+                        : known.getFirst().toBuilder()).contentHash(hash).build());
+            }
+        }
+        return cursor.toBuilder().syncToken(head).build();
     }
 
     /** Google and Microsoft are read as a whole each time; what did not change (same hash) is not sent again. */
@@ -227,7 +256,11 @@ public class SourcePollDomainService {
     }
 
     private static String hash(CalendarEntry entry) {
-        return UUID.nameUUIDFromBytes(entry.toString().getBytes(StandardCharsets.UTF_8)).toString();
+        return hash(entry.toString());
+    }
+
+    private static String hash(String text) {
+        return UUID.nameUUIDFromBytes(text.getBytes(StandardCharsets.UTF_8)).toString();
     }
 
     /** A rate limit only makes the source wait; any other failure counts and makes it wait longer each time. */
