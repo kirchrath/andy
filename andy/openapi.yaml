@@ -2317,6 +2317,75 @@ paths:
           description: Unauthorized
         "404":
           description: Not Found
+  /t/{tenantId}/graph:
+    get:
+      tags:
+      - Graph
+      operationId: getGraph
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/NodeKindDto"
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: all
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1000
+          maximum: 100000
+          minimum: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
   /t/{tenantId}/documents/{id}/content:
     get:
       tags:
@@ -3941,6 +4010,86 @@ components:
       - QUEUED
       - ANALYZED
       - FAILED
+    NodeKindDto:
+      type: string
+      enum:
+      - TASK
+      - NOTE
+      - APPOINTMENT
+      - CONTRACT
+      - INVOICE
+      - PROJECT
+      - TAG
+      - DAY
+    EdgeKindDto:
+      type: string
+      enum:
+      - IN_PROJECT
+      - HAS_TAG
+      - ON_DAY
+      - OF_CONTRACT
+    GraphDto:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphNodeDto"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphEdgeDto"
+        truncated:
+          type: boolean
+        matchingElements:
+          type: integer
+          format: int64
+        shownElements:
+          type: integer
+          format: int64
+      required:
+      - edges
+      - matchingElements
+      - nodes
+      - shownElements
+      - truncated
+    GraphEdgeDto:
+      type: object
+      properties:
+        source:
+          type: string
+          format: uuid
+        target:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/EdgeKindDto"
+      required:
+      - kind
+      - source
+      - target
+    GraphNodeDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/NodeKindDto"
+        label:
+          type: string
+        status:
+          type: string
+        active:
+          type: boolean
+        date:
+          type: string
+          format: date
+      required:
+      - active
+      - id
+      - kind
+      - label
     DocumentListDto:
       type: object
       properties:

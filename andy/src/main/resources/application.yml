@@ -94,6 +94,11 @@ app:
   invoice:
     task-title: "Rechnung bezahlen: %s"
     task-description: "Betrag: %s"
+  graph:
+    # The zone that decides on which day a date-time lies.
+    time-zone: Europe/Berlin
+    # Builds the graph of every tenant whose graph is empty from the data of the modules at the start.
+    rebuild-on-start: true
   document:
     # The largest file a tenant may store (Standard of V1.md; per tenant by the operator later).
     max-size: 10MB
@@ -191,6 +196,12 @@ app:
       contract-contract-retry: andy_document_contract_retry
       contract-contract-invoice-retry: andy_invoice_contract_retry
       invoice-invoice: andy_invoice_invoice
+      graph-task-retry: andy_graph_task_retry
+      graph-note-retry: andy_graph_note_retry
+      graph-appointment-retry: andy_graph_appointment_retry
+      graph-contract-retry: andy_graph_contract_retry
+      graph-invoice-retry: andy_graph_invoice_retry
+      graph-project-retry: andy_graph_project_retry
       invoice-invoice-retry: andy_document_invoice_retry
       invoice-task: andy_invoice_task
       invoice-task-retry: andy_task_invoice_retry

@@ -428,6 +428,21 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   umgesetzt), wird er nicht gelesen. Der Verbindungstest fragt den Kalender ab. Ändert das Mitglied die `url`, bleibt der Token; kennt der
   neue Server ihn nicht, wird neu gelesen.
 
+## Modul `graph`
+
+Hält je Mandant einen Graphen aus den Ereignissen der Module `task`, `note`, `appointment`, `project`, `contract` und `invoice`
+(Tabellen `graph_node`, `graph_edge` im Mandantenschema). Knoten: Aufgaben, Notizen, Termine, Verträge, Rechnungen, Projekte sowie
+**Tags** und **Tage** als Verteiler (ihre IDs werden aus Name bzw. Datum abgeleitet). Kanten: `IN_PROJECT`, `HAS_TAG`, `ON_DAY`
+(Fälligkeitstag einer Aufgabe oder Rechnung, Beginn eines Termins, Anlegetag einer Notiz, nächster Kündigungstag eines Vertrags)
+und `OF_CONTRACT` (Rechnung → Vertrag). Der Tag wird in `app.graph.time-zone` bestimmt.
+
+- Nur **neuere Versionen** ändern den Graphen; gelöschte Verträge und Rechnungen sowie abgelehnte Projekte werden samt Kanten
+  entfernt, Verteiler ohne Kanten ebenfalls.
+- `GET /t/{tenantId}/graph` mit `kind`, `project`, `tag`, `from`, `to`, `all` und `limit` (100–100000, Standard 1000): neueste
+  Elemente zuerst samt ihren Verteilern, bis das Limit erreicht ist (`truncated`, `matchingElements`, `shownElements`).
+  Ohne `all` zählen nur aktuelle Elemente (offene Aufgaben, aktive Notizen, bevorstehende Termine usw.).
+- Der Neuaufbau aus den Tabellen der Module folgt (TASK-30).
+
 ## Modul `notification`
 
 Persönliche Benachrichtigungen (Schritt 4a3; Entscheidungen in [V1.md](../V1.md), „Benachrichtigungen“). Für Meldungen, die das Mitglied

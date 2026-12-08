@@ -1,9 +1,10 @@
 ---
 id: TASK-30
 title: 'V1 Schritt 7: Graph'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:23Z'
+updated_date: '2026-12-08T21:41:48Z'
 labels:
   - v1
 dependencies:
@@ -18,3 +19,9 @@ Graph je Mandant aus den Events der Module, Neuaufbau aus der Datenbank.
 
 Quelle: V1.md (Reihenfolge der Umsetzung)
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Teil 1 umgesetzt: Graph je Mandant aus den Ereignissen der sechs Module, GET /t/{tenantId}/graph. Offen: Neuaufbau aus den Tabellen (api-Schnittstellen, Endpunkt, Neuaufbau beim Start).
+<!-- SECTION:NOTES:END -->

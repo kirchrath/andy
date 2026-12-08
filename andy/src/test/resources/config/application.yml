@@ -22,3 +22,6 @@ app:
   analysis:
     # The tests run the planner themselves.
     planner: false
+  graph:
+    # The tests rebuild the graph themselves.
+    rebuild-on-start: false
