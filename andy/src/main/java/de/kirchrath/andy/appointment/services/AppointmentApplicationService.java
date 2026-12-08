@@ -1,5 +1,6 @@
 package de.kirchrath.andy.appointment.services;
 
+import de.kirchrath.andy.appointment.api.AppointmentEventDto;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -61,5 +62,9 @@ public class AppointmentApplicationService {
 
     public AppointmentDto restoreAppointment(UUID id) {
         return domainService.restoreAppointment(id);
+    }
+
+    public List<AppointmentEventDto> events() {
+        return domainService.events();
     }
 }

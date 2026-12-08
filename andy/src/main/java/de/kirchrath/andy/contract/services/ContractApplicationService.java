@@ -1,5 +1,7 @@
 package de.kirchrath.andy.contract.services;
 
+import de.kirchrath.andy.contract.api.ContractEventDto;
+import java.util.List;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -58,5 +60,9 @@ public class ContractApplicationService {
 
     public void deleteContract(UUID id) {
         domainService.deleteContract(id);
+    }
+
+    public List<ContractEventDto> events() {
+        return domainService.events();
     }
 }

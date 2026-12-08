@@ -1,5 +1,6 @@
 package de.kirchrath.andy.appointment.services;
 
+import de.kirchrath.andy.appointment.api.AppointmentEventDto;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -216,5 +217,11 @@ public class AppointmentDomainService {
         var saved = appointmentTags.replace(appointmentRepository.save(appointment), tags);
         eventPublisher.publishEvent(new AppointmentChangedEvent(appointmentConverter.toEventDto(saved)));
         return appointmentConverter.toDto(saved);
+    }
+
+    /** All appointments as events, for the graph to be built anew. */
+    @Transactional(readOnly = true)
+    public List<AppointmentEventDto> events() {
+        return appointmentTags.load(appointmentRepository.findAll()).stream().map(appointmentConverter::toEventDto).toList();
     }
 }

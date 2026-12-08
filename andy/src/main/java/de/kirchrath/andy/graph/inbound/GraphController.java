@@ -8,6 +8,9 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -57,5 +60,18 @@ public class GraphController {
             @RequestParam(name = "limit", defaultValue = "" + DEFAULT_LIMIT) @Min(MIN_LIMIT) @Max(MAX_LIMIT)
                     int limit) {
         return graphApplicationService.graph(kinds, project, tag, from, to, all, limit);
+    }
+
+    @PostMapping("/rebuild")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "rebuildGraph",
+            responses = {
+                @ApiResponse(responseCode = "204", content = @Content),
+                @ApiResponse(responseCode = "401", content = @Content),
+                @ApiResponse(responseCode = "404", content = @Content)
+            })
+    public void rebuild(@PathVariable UUID tenantId) {
+        graphApplicationService.rebuild();
     }
 }

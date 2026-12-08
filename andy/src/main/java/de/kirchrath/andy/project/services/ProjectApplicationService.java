@@ -1,5 +1,6 @@
 package de.kirchrath.andy.project.services;
 
+import de.kirchrath.andy.project.api.ProjectEventDto;
 import java.util.UUID;
 
 import org.springframework.data.domain.Pageable;
@@ -66,5 +67,9 @@ public class ProjectApplicationService {
 
     public ProjectDto rejectProject(UUID id) {
         return domainService.rejectProject(id);
+    }
+
+    public List<ProjectEventDto> events() {
+        return domainService.events();
     }
 }

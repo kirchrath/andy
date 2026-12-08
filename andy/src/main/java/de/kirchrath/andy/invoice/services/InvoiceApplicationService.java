@@ -1,5 +1,7 @@
 package de.kirchrath.andy.invoice.services;
 
+import de.kirchrath.andy.invoice.api.InvoiceEventDto;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -63,5 +65,9 @@ public class InvoiceApplicationService {
 
     public void removeContract(UUID contractId) {
         domainService.removeContract(contractId);
+    }
+
+    public List<InvoiceEventDto> events() {
+        return domainService.events();
     }
 }

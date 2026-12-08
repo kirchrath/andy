@@ -1,5 +1,6 @@
 package de.kirchrath.andy.note.services;
 
+import de.kirchrath.andy.note.api.NoteEventDto;
 import java.util.List;
 import java.util.UUID;
 
@@ -154,5 +155,11 @@ public class NoteDomainService {
         var saved = noteTags.replace(noteRepository.save(note), tags);
         eventPublisher.publishEvent(new NoteChangedEvent(noteConverter.toEventDto(saved)));
         return noteConverter.toDto(saved);
+    }
+
+    /** All notes as events, for the graph to be built anew. */
+    @Transactional(readOnly = true)
+    public List<NoteEventDto> events() {
+        return noteTags.load(noteRepository.findAll()).stream().map(noteConverter::toEventDto).toList();
     }
 }

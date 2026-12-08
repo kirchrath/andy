@@ -441,7 +441,9 @@ und `OF_CONTRACT` (Rechnung → Vertrag). Der Tag wird in `app.graph.time-zone` 
 - `GET /t/{tenantId}/graph` mit `kind`, `project`, `tag`, `from`, `to`, `all` und `limit` (100–100000, Standard 1000): neueste
   Elemente zuerst samt ihren Verteilern, bis das Limit erreicht ist (`truncated`, `matchingElements`, `shownElements`).
   Ohne `all` zählen nur aktuelle Elemente (offene Aufgaben, aktive Notizen, bevorstehende Termine usw.).
-- Der Neuaufbau aus den Tabellen der Module folgt (TASK-30).
+- **Neuaufbau aus den Tabellen:** Jedes der sechs Module stellt in seinem `api`-Paket eine `<Element>EventSource` bereit (alle
+  Elemente als Events, Tags geladen). `POST /t/{tenantId}/graph/rebuild` (jedes Mitglied) baut den Graphen aus ihnen neu auf;
+  beim Start baut `GraphRebuildRunner` den Graphen jedes aktiven Mandanten, der noch leer ist (`app.graph.rebuild-on-start`).
 
 ## Modul `notification`
 

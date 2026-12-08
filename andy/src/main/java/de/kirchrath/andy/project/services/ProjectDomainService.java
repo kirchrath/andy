@@ -1,5 +1,6 @@
 package de.kirchrath.andy.project.services;
 
+import de.kirchrath.andy.project.api.ProjectEventDto;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -151,5 +152,11 @@ public class ProjectDomainService {
         var saved = projectRepository.save(project);
         eventPublisher.publishEvent(new ProjectChangedEvent(projectConverter.toEventDto(saved)));
         return saved;
+    }
+
+    /** All projects as events, for the graph to be built anew. */
+    @Transactional(readOnly = true)
+    public List<ProjectEventDto> events() {
+        return projectRepository.findAll().stream().map(projectConverter::toEventDto).toList();
     }
 }

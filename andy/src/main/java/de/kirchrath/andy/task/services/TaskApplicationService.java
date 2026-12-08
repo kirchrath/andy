@@ -1,5 +1,6 @@
 package de.kirchrath.andy.task.services;
 
+import de.kirchrath.andy.task.api.TaskEventDto;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -67,5 +68,9 @@ public class TaskApplicationService {
 
     public TaskDto reopenTask(UUID id) {
         return taskDomainService.reopenTask(id);
+    }
+
+    public List<TaskEventDto> events() {
+        return taskDomainService.events();
     }
 }

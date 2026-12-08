@@ -1,5 +1,6 @@
 package de.kirchrath.andy.task.services;
 
+import de.kirchrath.andy.task.api.TaskEventDto;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -235,5 +236,11 @@ public class TaskDomainService {
         var saved = taskTags.replace(taskRepository.save(task), tags);
         eventPublisher.publishEvent(new TaskChangedEvent(taskConverter.toEventDto(saved)));
         return taskConverter.toDto(saved);
+    }
+
+    /** All tasks as events, for the graph to be built anew. */
+    @Transactional(readOnly = true)
+    public List<TaskEventDto> events() {
+        return taskTags.load(taskRepository.findAll()).stream().map(taskConverter::toEventDto).toList();
     }
 }

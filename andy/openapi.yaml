@@ -1792,6 +1792,25 @@ paths:
           description: Not Found
         "409":
           description: Conflict
+  /t/{tenantId}/graph/rebuild:
+    post:
+      tags:
+      - Graph
+      operationId: rebuildGraph
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
   /t/{tenantId}/documents:
     get:
       tags:

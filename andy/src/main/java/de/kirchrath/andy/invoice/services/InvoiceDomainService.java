@@ -1,5 +1,7 @@
 package de.kirchrath.andy.invoice.services;
 
+import de.kirchrath.andy.invoice.api.InvoiceEventDto;
+import java.util.List;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.UUID;
@@ -156,5 +158,11 @@ public class InvoiceDomainService {
 
     private LocalDate today() {
         return timeProvider.now().toLocalDate();
+    }
+
+    /** All invoices as events, for the graph to be built anew. */
+    @Transactional(readOnly = true)
+    public List<InvoiceEventDto> events() {
+        return repository.findAll().stream().map(converter::toEventDto).toList();
     }
 }

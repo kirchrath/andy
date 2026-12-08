@@ -2,6 +2,7 @@ package de.kirchrath.andy.graph.services;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.stream.Stream;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,6 +18,13 @@ import de.kirchrath.andy.invoice.api.InvoiceEventDto;
 import de.kirchrath.andy.note.api.NoteEventDto;
 import de.kirchrath.andy.project.api.ProjectEventDto;
 import de.kirchrath.andy.task.api.TaskEventDto;
+import java.util.stream.Stream;
+import de.kirchrath.andy.appointment.api.AppointmentEventSource;
+import de.kirchrath.andy.contract.api.ContractEventSource;
+import de.kirchrath.andy.invoice.api.InvoiceEventSource;
+import de.kirchrath.andy.note.api.NoteEventSource;
+import de.kirchrath.andy.project.api.ProjectEventSource;
+import de.kirchrath.andy.task.api.TaskEventSource;
 import de.kirchrath.andy.graph.converter.ElementSnapshot;
 import de.kirchrath.andy.graph.converter.ElementSnapshotConverter;
 import de.kirchrath.andy.graph.data.entity.EdgeKind;
@@ -43,14 +51,28 @@ public class GraphProjectionDomainService {
     private final JdbcAggregateTemplate aggregateTemplate;
     private final ElementSnapshotConverter converter;
     private final TimeProvider timeProvider;
+    private final TaskEventSource tasks;
+    private final NoteEventSource notes;
+    private final AppointmentEventSource appointments;
+    private final ProjectEventSource projects;
+    private final ContractEventSource contracts;
+    private final InvoiceEventSource invoices;
 
     public GraphProjectionDomainService(GraphNodeRepository graphNodeRepository, GraphEdgeRepository graphEdgeRepository,
-            JdbcAggregateTemplate aggregateTemplate, ElementSnapshotConverter converter, TimeProvider timeProvider) {
+            JdbcAggregateTemplate aggregateTemplate, ElementSnapshotConverter converter, TimeProvider timeProvider,
+            TaskEventSource tasks, NoteEventSource notes, AppointmentEventSource appointments, ProjectEventSource projects,
+            ContractEventSource contracts, InvoiceEventSource invoices) {
         this.graphNodeRepository = graphNodeRepository;
         this.graphEdgeRepository = graphEdgeRepository;
         this.aggregateTemplate = aggregateTemplate;
         this.converter = converter;
         this.timeProvider = timeProvider;
+        this.tasks = tasks;
+        this.notes = notes;
+        this.appointments = appointments;
+        this.projects = projects;
+        this.contracts = contracts;
+        this.invoices = invoices;
     }
 
     public void applyTask(TaskEventDto event) {
@@ -96,6 +118,28 @@ public class GraphProjectionDomainService {
             aggregateTemplate.insert(node);
         }
         replaceEdges(snapshot);
+    }
+
+    /** Builds the graph anew from the current data of the modules instead of from the events. */
+    public void rebuild() {
+        graphEdgeRepository.deleteAll();
+        graphNodeRepository.deleteAll();
+        Stream.of(
+                projects.events().stream().map(converter::fromProject),
+                tasks.events().stream().map(converter::fromTask),
+                notes.events().stream().map(converter::fromNote),
+                appointments.events().stream().map(converter::fromAppointment),
+                contracts.events().stream().map(converter::fromContract),
+                invoices.events().stream().map(converter::fromInvoice))
+                .flatMap(stream -> stream)
+                .forEach(this::apply);
+    }
+
+    /** Only a graph without any node is built, so events that arrived meanwhile are not undone. */
+    public void rebuildIfEmpty() {
+        if (graphNodeRepository.count() == 0) {
+            rebuild();
+        }
     }
 
     /** A removed element or rejected project is gone; the edges of elements that still point to it end nowhere and are not shown. */

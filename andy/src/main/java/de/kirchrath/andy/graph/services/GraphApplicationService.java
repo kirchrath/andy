@@ -53,4 +53,12 @@ public class GraphApplicationService {
     public void process(ProjectEventDto event) {
         projectionDomainService.applyProject(event);
     }
+
+    public void rebuild() {
+        projectionDomainService.rebuild();
+    }
+
+    public void rebuildIfEmpty() {
+        projectionDomainService.rebuildIfEmpty();
+    }
 }

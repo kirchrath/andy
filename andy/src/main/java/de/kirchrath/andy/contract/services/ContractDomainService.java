@@ -1,5 +1,7 @@
 package de.kirchrath.andy.contract.services;
 
+import de.kirchrath.andy.contract.api.ContractEventDto;
+import java.util.List;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.UUID;
@@ -131,5 +133,12 @@ public class ContractDomainService {
 
     private LocalDate today() {
         return timeProvider.now().toLocalDate();
+    }
+
+    /** All contracts as events, for the graph to be built anew. */
+    @Transactional(readOnly = true)
+    public List<ContractEventDto> events() {
+        var today = today();
+        return repository.findAll().stream().map(contract -> converter.toEventDto(contract, today)).toList();
     }
 }
