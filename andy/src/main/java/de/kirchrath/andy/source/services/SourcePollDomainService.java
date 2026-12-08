@@ -2,6 +2,8 @@ package de.kirchrath.andy.source.services;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.HashMap;
@@ -47,6 +49,9 @@ public class SourcePollDomainService {
 
     /** How far into the future series of a calendar are expanded. */
     private static final int CALENDAR_MONTHS = 12;
+
+    /** More doublings would not change the capped wait and could overflow. */
+    private static final int MAX_DOUBLINGS = 20;
 
     private static final Logger LOG = LoggerFactory.getLogger(SourcePollDomainService.class);
 
@@ -102,14 +107,18 @@ public class SourcePollDomainService {
     private void poll(Source source) {
         var cursor = cursorRepository.findBySourceId(source.id())
                 .orElseGet(() -> SourceCursor.builder().sourceId(source.id()).build());
+        var now = timeProvider.now();
+        if (cursor.nextAttempt() != null && now.isBefore(cursor.nextAttempt())) {
+            return;
+        }
         SourceCursor read;
         try {
             read = source.type() == SourceType.CALENDAR_CALDAV ? readCalendar(source, cursor) : readMails(source, cursor);
         } catch (SourceFetchException e) {
-            failed(source, cursor, e);
+            failed(source, cursor, e, now);
             return;
         }
-        cursorRepository.save(read.toBuilder().failures(0).build());
+        cursorRepository.save(read.toBuilder().failures(0).nextAttempt(null).build());
         notifications.resolve(NotificationKind.SOURCE_RECONNECT, source.id());
     }
 
@@ -179,12 +188,25 @@ public class SourcePollDomainService {
                 .build();
     }
 
-    private void failed(Source source, SourceCursor cursor, SourceFetchException exception) {
+    /** A rate limit only makes the source wait; any other failure counts and makes it wait longer each time. */
+    private void failed(Source source, SourceCursor cursor, SourceFetchException exception, OffsetDateTime now) {
         LOG.warn("Reading source {} failed, it is tried again", source.id(), exception);
+        if (exception.retryAfter() != null) {
+            var wait = exception.retryAfter().compareTo(properties.backoffBase()) < 0 ? properties.backoffBase()
+                    : exception.retryAfter();
+            cursorRepository.save(cursor.toBuilder().nextAttempt(now.plus(min(wait, properties.backoffMax()))).build());
+            return;
+        }
         var failures = cursor.failures() + 1;
-        cursorRepository.save(cursor.toBuilder().failures(failures).build());
+        var wait = failures > MAX_DOUBLINGS ? properties.backoffMax()
+                : min(properties.backoffBase().multipliedBy(1L << failures), properties.backoffMax());
+        cursorRepository.save(cursor.toBuilder().failures(failures).nextAttempt(now.plus(wait)).build());
         if (exception.isAuthentication() || failures >= properties.failuresUntilNotification()) {
             notifications.raise(source.owner(), NotificationKind.SOURCE_RECONNECT, source.id(), source.name());
         }
+    }
+
+    private static Duration min(Duration a, Duration b) {
+        return a.compareTo(b) < 0 ? a : b;
     }
 }

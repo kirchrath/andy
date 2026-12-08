@@ -124,6 +124,8 @@ app:
     max-per-poll: 50
     max-text-length: 20000
     timeout: 30s
+    backoff-base: 1m
+    backoff-max: 1h
     # More properties of the mail session; none in production.
     session: {}
   ai-test:

@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
@@ -250,25 +251,64 @@ class SourceMailIntegrationTest {
 
         // when / then
         for (var read = 1; read <= 4; read++) {
-            poll();
+            pollDue();
             assertThat(cursor(source).failures()).isEqualTo(read);
             assertThat(notifications()).isEmpty();
         }
         poll();
+        assertThat(cursor(source).failures()).isEqualTo(4);
+        pollDue();
         assertThat(notifications()).hasSize(1);
-        poll();
+        pollDue();
         assertThat(notifications()).hasSize(1);
         verify(push, times(1)).toTenant("notifications", new NotificationChangedDto());
 
         // when
         context.runInTenant(tenantId, () -> sourceRepository.save(source.toBuilder().mailbox("INBOX").build()));
-        poll();
+        pollDue();
 
         // then
         assertThat(cursor(source).failures()).isZero();
         assertThat(notifications()).isEmpty();
         verify(push, times(2)).toTenant("notifications", new NotificationChangedDto());
         assertThat(events()).hasSize(1);
+    }
+
+    @Test
+    void thatAFailedReadShouldMakeTheSourceWaitLongerEachTime() throws Exception {
+        // given
+        var source = source(LocalDate.now().minusDays(1), "Missing", address);
+
+        // when
+        poll();
+
+        // then
+        assertThat(cursor(source).nextAttempt()).isBetween(OffsetDateTime.now().plusSeconds(100),
+                OffsetDateTime.now().plusSeconds(140));
+
+        // when
+        pollDue();
+
+        // then
+        assertThat(cursor(source).failures()).isEqualTo(2);
+        assertThat(cursor(source).nextAttempt()).isBetween(OffsetDateTime.now().plusSeconds(220),
+                OffsetDateTime.now().plusSeconds(260));
+
+        // when many reads failed
+        context.runInTenant(tenantId, () -> cursorRepository.save(cursor(source).toBuilder().failures(30).nextAttempt(null).build()));
+        poll();
+
+        // then the wait is capped
+        assertThat(cursor(source).nextAttempt()).isBetween(OffsetDateTime.now().plusMinutes(59),
+                OffsetDateTime.now().plusMinutes(61));
+
+        // when the wait is over
+        context.runInTenant(tenantId, () -> cursorRepository.save(
+                cursor(source).toBuilder().nextAttempt(OffsetDateTime.now().minusMinutes(1)).build()));
+        poll();
+
+        // then
+        assertThat(cursor(source).failures()).isEqualTo(32);
     }
 
     @Test
@@ -327,6 +367,13 @@ class SourceMailIntegrationTest {
                 .mailbox(mailbox)
                 .since(since)
                 .build()));
+    }
+
+    /** Reads the sources even if they wait after a failure. */
+    private void pollDue() {
+        context.runInTenant(tenantId, () -> cursorRepository.findAll()
+                .forEach(cursor -> cursorRepository.save(cursor.toBuilder().nextAttempt(null).build())));
+        poll();
     }
 
     private void poll() {

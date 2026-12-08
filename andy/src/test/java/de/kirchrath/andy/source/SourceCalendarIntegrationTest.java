@@ -101,6 +101,7 @@ class SourceCalendarIntegrationTest {
     private final Map<String, Integer> removedAt = new TreeMap<>();
     private int version;
     private String password = "secret";
+    private String rateLimit;
     private UUID tenantId;
     private final String owner = UUID.randomUUID().toString();
 
@@ -114,10 +115,13 @@ class SourceCalendarIntegrationTest {
         server.createContext("/", exchange -> {
             var body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             var expected = "Basic " + java.util.Base64.getEncoder().encodeToString(("me:" + password).getBytes(StandardCharsets.UTF_8));
-            var answer = !expected.equals(exchange.getRequestHeaders().getFirst("Authorization")) ? new String[] {"401", ""}
+            var answer = rateLimit != null ? new String[] {"429", ""} : !expected.equals(exchange.getRequestHeaders().getFirst("Authorization")) ? new String[] {"401", ""}
                     : body.contains("sync-collection") ? sync(body) : body.contains("multiget") ? multiget(body)
                     : new String[] {"207", multistatus("")};
             var bytes = answer[1].getBytes(StandardCharsets.UTF_8);
+            if (rateLimit != null && !rateLimit.isEmpty()) {
+                exchange.getResponseHeaders().add("Retry-After", rateLimit);
+            }
             exchange.sendResponseHeaders(Integer.parseInt(answer[0]), bytes.length == 0 ? -1 : bytes.length);
             if (bytes.length > 0) {
                 exchange.getResponseBody().write(bytes);
@@ -265,12 +269,39 @@ class SourceCalendarIntegrationTest {
 
         // when
         password = "secret";
-        poll();
+        pollDue();
 
         // then
         assertThat(cursor(source).failures()).isZero();
         assertThat(notifications()).isEmpty();
         assertThat(appointments()).hasSize(1);
+    }
+
+    @Test
+    void thatARateLimitShouldMakeTheSourceWaitWithoutCountingAsFailure() {
+        // given
+        put("/cal/a.ics", event("a", "Dentist", 10));
+        var source = source();
+
+        // when / then: no Retry-After, a short one, a long one and an unusable one
+        for (var header : List.of("", "300", "99999", "soon")) {
+            rateLimit = header;
+            pollDue();
+            var wait = java.time.Duration.between(java.time.OffsetDateTime.now(), cursor(source).nextAttempt()).toSeconds();
+            assertThat(wait).isBetween(header.equals("300") ? 290L : header.equals("99999") ? 3590L : 50L,
+                    header.equals("300") ? 310L : header.equals("99999") ? 3610L : 70L);
+            assertThat(cursor(source).failures()).isZero();
+        }
+        assertThat(notifications()).isEmpty();
+        assertThat(appointments()).isEmpty();
+
+        // when the limit is gone
+        rateLimit = null;
+        pollDue();
+
+        // then
+        assertThat(appointments()).hasSize(1);
+        assertThat(cursor(source).nextAttempt()).isNull();
     }
 
     private String[] sync(String body) {
@@ -354,6 +385,12 @@ class SourceCalendarIntegrationTest {
                 .password(encryption.encrypt("secret"))
                 .since(LocalDate.now().minusDays(1))
                 .build()));
+    }
+
+    private void pollDue() {
+        context.runInTenant(tenantId, () -> cursorRepository.findAll()
+                .forEach(cursor -> cursorRepository.save(cursor.toBuilder().nextAttempt(null).build())));
+        poll();
     }
 
     private void poll() {

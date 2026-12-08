@@ -50,7 +50,7 @@ class CaldavClientTest {
             exchange.close();
         });
         server.start();
-        client = new CaldavClient(new SourceProperties(true, 5, 50, 1000, Duration.ofSeconds(5), Map.of()));
+        client = new CaldavClient(new SourceProperties(true, 5, 50, 1000, Duration.ofSeconds(5), Duration.ofMinutes(1), Duration.ofHours(1), Map.of()));
         account = new CaldavAccount("Work", URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/cal/"), "me",
                 "secret");
     }

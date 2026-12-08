@@ -8,6 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -38,6 +39,7 @@ public class CaldavClient {
     private static final int MULTIGET_CHUNK = 50;
     private static final int MULTI_STATUS = 207;
     private static final int OK = 200;
+    private static final int TOO_MANY_REQUESTS = 429;
 
     private final SourceProperties properties;
     private final HttpClient httpClient;
@@ -55,7 +57,7 @@ public class CaldavClient {
         var response = send(account, "PROPFIND", account.url(), "0",
                 "<d:propfind xmlns:d=\"DAV:\"><d:prop><d:resourcetype/></d:prop></d:propfind>");
         if (response.status() != MULTI_STATUS && response.status() != OK) {
-            throw failure(account, response.status());
+            throw failure(account, response);
         }
     }
 
@@ -68,7 +70,7 @@ public class CaldavClient {
             response = report(account, account.url(), "0", syncBody(null));
         }
         if (response.status() != MULTI_STATUS) {
-            throw failure(account, response.status());
+            throw failure(account, response);
         }
         var root = parse(account, response.body());
         var newToken = text(first(root, "sync-token"));
@@ -97,7 +99,7 @@ public class CaldavClient {
             body.append("</c:calendar-multiget>");
             var response = report(account, account.url(), "1", body.toString());
             if (response.status() != MULTI_STATUS) {
-                throw failure(account, response.status());
+                throw failure(account, response);
             }
             for (var entry : children(parse(account, response.body()), "response")) {
                 var data = text(first(entry, "calendar-data"));
@@ -141,7 +143,8 @@ public class CaldavClient {
                 if (bytes.length > MAX_BODY_BYTES) {
                     throw new SourceFetchException("The answer of " + account.name() + " is too large", false);
                 }
-                return new Answer(response.statusCode(), new String(bytes, StandardCharsets.UTF_8));
+                return new Answer(response.statusCode(), new String(bytes, StandardCharsets.UTF_8),
+                        response.headers().firstValue("Retry-After").orElse(null));
             }
         } catch (IOException e) {
             throw new SourceFetchException("Connecting to " + account.name() + " failed", e);
@@ -151,10 +154,21 @@ public class CaldavClient {
         }
     }
 
-    private static SourceFetchException failure(CaldavAccount account, int status) {
-        var authentication = status == 401 || status == 403;
-        return new SourceFetchException("The server of " + account.name() + " answered with status " + status,
-                authentication);
+    private static SourceFetchException failure(CaldavAccount account, Answer response) {
+        var message = "The server of " + account.name() + " answered with status " + response.status();
+        if (response.status() == TOO_MANY_REQUESTS) {
+            return new SourceFetchException(message, retryAfter(response.retryAfter()));
+        }
+        return new SourceFetchException(message, response.status() == 401 || response.status() == 403);
+    }
+
+    /** Retry-After in seconds; a date or nothing is "unknown". */
+    private static Duration retryAfter(String value) {
+        try {
+            return value == null ? Duration.ZERO : Duration.ofSeconds(Math.max(0, Long.parseLong(value.strip())));
+        } catch (NumberFormatException e) {
+            return Duration.ZERO;
+        }
     }
 
     private Element parse(CaldavAccount account, String body) {
@@ -224,6 +238,6 @@ public class CaldavClient {
         }
     }
 
-    private record Answer(int status, String body) {
+    private record Answer(int status, String body, String retryAfter) {
     }
 }

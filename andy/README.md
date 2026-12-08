@@ -308,7 +308,11 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
 - **Fehler (4a3):** Ein fehlgeschlagener Abruf zählt in `source_cursor.failures` (zurück auf 0 beim nächsten erfolgreichen Abruf). Lehnt der
   Server die Anmeldung ab, oder schlagen `app.source.failures-until-notification` (5) Abrufe nacheinander fehl, entsteht die Benachrichtigung
   `SOURCE_RECONNECT` für den Eigentümer (`Notifications.raise`); der nächste erfolgreiche Abruf und das Löschen der Quelle nehmen sie zurück
-  (`Notifications.resolve`). Der Abruf läuft weiter jede Minute (ein Backoff folgt, siehe TASK-27).
+  (`Notifications.resolve`). **Backoff (4c):** Nach jedem fehlgeschlagenen Abruf
+  wartet die Quelle `app.source.backoff-base` (1 Minute) × 2^Fehler, höchstens `app.source.backoff-max` (1 Stunde); die Zeit steht in
+  `source_cursor.next_attempt` (Migration V22), vorher überspringt der Abruf die Quelle, ein Erfolg setzt sie zurück. Antwortet ein CalDAV-Server
+  mit `429`, wartet die Quelle `Retry-After` (mindestens die Basis, höchstens das Maximum; ohne lesbare Angabe die Basis), **ohne** als Fehler
+  zu zählen und ohne Benachrichtigung.
 - **Kalender per CalDAV (4b):** Eine Quelle `CALENDAR_CALDAV` hat statt Host/Port/Postfach die `url` des Kalenders (**nur https**, ohne
   Zugangsdaten in der Adresse, Host-Regel wie bei IMAP; sonst `400`); Anmeldung mit Basic-Authentifizierung. `CaldavClient` (JDK
   `HttpClient`, **keine Weiterleitungen**, Antworten höchstens 10 MB, XML ohne DTD) holt die Änderungen per `sync-collection` (RFC 6578;
