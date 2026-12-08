@@ -4,6 +4,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -32,6 +33,8 @@ import de.kirchrath.andy.target.dto.TargetElement;
 import de.kirchrath.andy.target.exception.TargetFailureException;
 import de.kirchrath.andy.target.outbound.CaldavTargetAccount;
 import de.kirchrath.andy.target.outbound.CaldavTargetClient;
+import de.kirchrath.andy.target.outbound.GoogleTargetClient;
+import de.kirchrath.andy.target.outbound.TargetOAuthClient;
 import de.kirchrath.andy.task.api.TaskEventDto;
 
 /**
@@ -54,6 +57,8 @@ public class TargetSyncDomainService {
     private final TargetCalendarConverter converter;
     private final TargetElementConverter elementConverter;
     private final CaldavTargetClient client;
+    private final GoogleTargetClient googleClient;
+    private final TargetOAuthClient oauthClient;
     private final TenantEncryption encryption;
     private final TenantContext tenantContext;
     private final Notifications notifications;
@@ -61,7 +66,7 @@ public class TargetSyncDomainService {
     private final TimeProvider timeProvider;
 
     public TargetSyncDomainService(TargetRepository targetRepository, TargetSyncRepository syncRepository,
-            TargetCalendarConverter converter, TargetElementConverter elementConverter, CaldavTargetClient client, TenantEncryption encryption,
+            TargetCalendarConverter converter, TargetElementConverter elementConverter, CaldavTargetClient client, GoogleTargetClient googleClient, TargetOAuthClient oauthClient, TenantEncryption encryption,
             TenantContext tenantContext, Notifications notifications, TargetProperties properties,
             TimeProvider timeProvider) {
         this.targetRepository = targetRepository;
@@ -69,6 +74,8 @@ public class TargetSyncDomainService {
         this.converter = converter;
         this.elementConverter = elementConverter;
         this.client = client;
+        this.googleClient = googleClient;
+        this.oauthClient = oauthClient;
         this.encryption = encryption;
         this.tenantContext = tenantContext;
         this.notifications = notifications;
@@ -121,23 +128,54 @@ public class TargetSyncDomainService {
     }
 
     private void send(Target target) {
+        if (target.password() == null) {
+            return;
+        }
         var now = timeProvider.now();
-        var account = new CaldavTargetAccount(target.name(), URI.create(target.url()), target.username(),
-                encryption.decrypt(target.password()));
+        var secret = encryption.decrypt(target.password());
         var due = syncRepository.findByTargetIdAndStatusInAndNextAttemptLessThanEqual(target.id(), DUE, now, OLDEST_FIRST,
                 Limit.of(properties.maxPerRun()));
+        if (due.isEmpty()) {
+            return;
+        }
+        var token = target.type().isGoogle() ? oauthToken(target, secret, due, now) : null;
+        if (target.type().isGoogle() && token == null) {
+            return;
+        }
         for (var sync : due) {
             try {
-                var stored = client.put(account, sync.elementId(), converter.toContent(elementConverter.fromJson(sync.content())), sync.transferred());
-                syncRepository.save(sync.toBuilder().status(stored ? TargetSyncStatus.DONE : TargetSyncStatus.GONE)
-                        .transferred(true).transferredDate(stored ? now : sync.transferredDate())
-                        .attempts(0).failure(null).build());
+                var element = elementConverter.fromJson(sync.content());
+                var externalId = transfer(target, secret, token, sync, element);
+                syncRepository.save(sync.toBuilder().status(externalId.isPresent() ? TargetSyncStatus.DONE : TargetSyncStatus.GONE)
+                        .transferred(true).transferredDate(externalId.isPresent() ? now : sync.transferredDate())
+                        .externalId(externalId.orElse(sync.externalId())).attempts(0).failure(null).build());
             } catch (TargetFailureException e) {
                 failed(target, sync, e, now);
                 if (e.isAuthentication()) {
                     return;
                 }
             }
+        }
+    }
+
+    /** The id the target has for the element, or empty if the element is gone there (it was deleted after an earlier transfer). */
+    private Optional<String> transfer(Target target, String secret, String token, TargetSync sync, TargetElement element) {
+        return switch (target.type()) {
+            case GOOGLE_CALENDAR -> googleClient.saveEvent(token, element, sync.transferred());
+            case GOOGLE_TASKS -> googleClient.saveTask(token, element, sync.externalId());
+            case CALDAV -> client.put(new CaldavTargetAccount(target.name(), URI.create(target.url()), target.username(), secret),
+                    sync.elementId(), converter.toContent(element), sync.transferred()) ? Optional.of(sync.elementId().toString())
+                    : Optional.empty();
+        };
+    }
+
+    /** A new access token for the target; if Google refuses the refresh token, the failure is kept for what is due. */
+    private String oauthToken(Target target, String refreshToken, List<TargetSync> due, OffsetDateTime now) {
+        try {
+            return oauthClient.accessToken(refreshToken);
+        } catch (TargetFailureException e) {
+            failed(target, due.get(0), e, now);
+            return null;
         }
     }
 

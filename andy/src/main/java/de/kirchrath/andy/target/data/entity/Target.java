@@ -15,13 +15,16 @@ import lombok.Builder;
 import lombok.With;
 
 /**
- * A CalDAV calendar of a member ({@code owner}, the {@code sub}) that receives the elements of one {@code kind} the member
- * triggered; {@code password} is encrypted with the data key of the tenant, a {@code paused} target receives nothing.
+ * A calendar or task list of a member ({@code owner}, the {@code sub}) that receives the elements of one {@code kind} the member
+ * triggered. {@code url}, {@code username} and {@code password} are those of a CalDAV calendar; at Google there are none and the
+ * refresh token takes the place of the password (empty until connected). {@code password} is encrypted with the data key of the
+ * tenant, a {@code paused} target receives nothing.
  */
 @Builder(toBuilder = true)
 public record Target(
         @With @Id UUID id,
         String owner,
+        TargetType type,
         TargetKind kind,
         String name,
         String url,

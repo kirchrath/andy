@@ -24,5 +24,5 @@ Quelle: V1.md (Reihenfolge der Umsetzung)
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-5a: triggeredBy am Element, Verwaltung der CalDAV-Ziele und Übertragung (Termine, Aufgaben) umgesetzt, Frontend mit Schritt 8. Offen: Projekt als Kategorie, Notizen, Sync-Status per REST, Google, Microsoft 365, Markdown.
+5a: triggeredBy am Element, Verwaltung der CalDAV-Ziele und Übertragung (Termine, Aufgaben) umgesetzt, Frontend mit Schritt 8. 5b: Google (Calendar, Tasks) umgesetzt. Offen: Projekt als Kategorie, Notizen, Sync-Status per REST, Microsoft 365 (5c), Markdown (5d).
 <!-- SECTION:NOTES:END -->

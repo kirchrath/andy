@@ -4,7 +4,9 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import de.kirchrath.andy.platform.api.OAuthState;
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
+import de.kirchrath.andy.target.dto.TargetConnectDto;
 import de.kirchrath.andy.target.dto.TargetCreateDto;
 import de.kirchrath.andy.target.dto.TargetDto;
 import de.kirchrath.andy.target.dto.TargetListDto;
@@ -38,6 +40,14 @@ public class TargetApplicationService {
 
     public TargetTestResultDto testTarget(UUID id) {
         return domainService.testTarget(id);
+    }
+
+    public TargetConnectDto connectTarget(UUID id) {
+        return domainService.connectTarget(id);
+    }
+
+    public void completeConnection(OAuthState.Content content, String code) {
+        domainService.completeConnection(content, code);
     }
 
     public void deleteTarget(UUID id) {

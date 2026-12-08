@@ -340,6 +340,16 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   `backoff-base` × 2^Versuche bis `backoff-max` (1 h); abgelehnte Anmeldung **pausiert** das Ziel und benachrichtigt den Eigentümer
   (`TARGET_RECONNECT`, verschwindet beim Fortsetzen oder Löschen). Ein pausiertes Ziel sammelt weiter und sendet nichts. **Offen:** Projekt als
   Kategorie, Notizen, Frontend (Schritt 8), Sync-Status per REST.
+- **Ziele bei Google (5b):** `type` (`CALDAV`, Standard; `GOOGLE_CALENDAR` nur für Termine, `GOOGLE_TASKS` nur für Aufgaben). Ein Ziel bei Google hat
+  weder Adresse noch Benutzername noch Passwort (sonst `400`); es wird nach dem Anlegen mit `POST …/targets/{id}/connect` verbunden (Zustimmung wie bei
+  OAuth-Quellen, Zweck `target` im Callback `/oauth/callback`, Scopes `calendar.events` bzw. `tasks`, schreibend); der Refresh-Token ersetzt das Passwort
+  (`passwordSet` = verbunden), erneutes Verbinden hebt eine Pause auf und löst die Meldung. Ohne Verbindung wird nichts gesendet. Ein Termin geht in den
+  Hauptkalender (`POST …/calendar/v3/calendars/primary/events`, Ereignis-ID = Element-ID ohne Bindestriche; `409` → `PUT`; Update `PUT`; abgesagt →
+  `status: cancelled`; Link als `source` und am Ende der Beschreibung), eine Aufgabe in die Standardliste (`POST …/tasks/v1/lists/@default/tasks`; die ID
+  vergibt Google und steht in `target_sync.external_id`; Update `PATCH`; Fälligkeit als Tag um 00:00 UTC, erledigt → `completed`; **keine Priorität**, Google
+  Tasks kennt keine). `404`/`410` → `GONE`. `401` oder ein abgelehnter Refresh-Token pausiert das Ziel und benachrichtigt (`TARGET_RECONNECT`), andere
+  Fehler (auch `403`) warten mit steigender Frist. Die Adresse der API: `app.oauth.providers.google.api-url`. `target_sync.content` hält für alle Arten das
+  neutrale Element als JSON (`TargetElement`); den iCalendar-Text baut erst das CalDAV-Ziel.
 - **Markdown-Quelle (Git, 4f):** Quelle `MARKDOWN_GIT` mit `url` (https-Adresse des Repositorys, Hostprüfung wie bei CalDAV),
   `username` und `password` (Token, verschlüsselt). Gelesen mit **JGit** (kein git-Programm): ein `ls-remote` vergleicht den Stand des
   Standard-Branches mit `source_cursor.sync_token`; nur bei Änderung wird flach geklont (Tiefe 1, temporäres Verzeichnis, danach gelöscht).

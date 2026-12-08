@@ -690,6 +690,37 @@ paths:
           description: Unauthorized
         "404":
           description: Not Found
+  /t/{tenantId}/targets/{id}/connect:
+    post:
+      tags:
+      - Targets
+      operationId: connectTarget
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TargetConnectDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
   /t/{tenantId}/sources:
     get:
       tags:
@@ -1867,8 +1898,6 @@ components:
       required:
       - name
       - paused
-      - url
-      - username
       - version
     TargetDto:
       type: object
@@ -1876,6 +1905,8 @@ components:
         id:
           type: string
           format: uuid
+        type:
+          $ref: "#/components/schemas/TargetTypeDto"
         kind:
           $ref: "#/components/schemas/TargetKindDto"
         name:
@@ -1897,13 +1928,18 @@ components:
       - name
       - passwordSet
       - paused
-      - url
-      - username
+      - type
     TargetKindDto:
       type: string
       enum:
       - APPOINTMENT
       - TASK
+    TargetTypeDto:
+      type: string
+      enum:
+      - CALDAV
+      - GOOGLE_CALENDAR
+      - GOOGLE_TASKS
     SourceUpdateDto:
       type: object
       properties:
@@ -2298,6 +2334,8 @@ components:
     TargetCreateDto:
       type: object
       properties:
+        type:
+          $ref: "#/components/schemas/TargetTypeDto"
         kind:
           $ref: "#/components/schemas/TargetKindDto"
         name:
@@ -2319,9 +2357,6 @@ components:
       required:
       - kind
       - name
-      - password
-      - url
-      - username
     ResourceReferenceDto:
       type: object
       properties:
@@ -2339,6 +2374,13 @@ components:
           type: string
       required:
       - success
+    TargetConnectDto:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+      - url
     SourceCreateDto:
       type: object
       properties:

@@ -17,7 +17,7 @@ import lombok.With;
 /**
  * The state of an element ({@code elementId}, at {@code elementVersion}) in a target. {@code content} is the iCalendar text to
  * send, {@code transferred} tells whether the target has the element already (then it is updated, and gone if it was
- * deleted there), {@code attempts} the failed tries since the last change, {@code nextAttempt} when to try next.
+ * deleted there), {@code externalId} the id the target gave it (Google Tasks), {@code attempts} the failed tries since the last change, {@code nextAttempt} when to try next.
  */
 @Builder(toBuilder = true)
 public record TargetSync(
@@ -32,6 +32,7 @@ public record TargetSync(
         int attempts,
         OffsetDateTime nextAttempt,
         String failure,
+        String externalId,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,
         @CreatedBy String createdBy,

@@ -3,6 +3,7 @@ package de.kirchrath.andy.target.services;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -12,11 +13,14 @@ import de.kirchrath.andy.platform.api.CurrentUser;
 import de.kirchrath.andy.platform.api.HostPolicy;
 import de.kirchrath.andy.platform.api.NotificationKind;
 import de.kirchrath.andy.platform.api.Notifications;
+import de.kirchrath.andy.platform.api.OAuthState;
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
+import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.api.TenantEncryption;
 import de.kirchrath.andy.target.converter.TargetConverter;
 import de.kirchrath.andy.target.data.entity.Target;
 import de.kirchrath.andy.target.data.repository.TargetRepository;
+import de.kirchrath.andy.target.dto.TargetConnectDto;
 import de.kirchrath.andy.target.dto.TargetCreateDto;
 import de.kirchrath.andy.target.dto.TargetDto;
 import de.kirchrath.andy.target.dto.TargetListDto;
@@ -28,11 +32,16 @@ import de.kirchrath.andy.target.exception.TargetNotFoundException;
 import de.kirchrath.andy.target.exception.TargetVersionConflictException;
 import de.kirchrath.andy.target.outbound.CaldavTargetAccount;
 import de.kirchrath.andy.target.outbound.CaldavTargetClient;
+import de.kirchrath.andy.target.outbound.GoogleTargetClient;
+import de.kirchrath.andy.target.outbound.TargetOAuthClient;
 
 /** The targets of the signed-in member in the tenant of the context. */
 @Service
 @Transactional
 public class TargetDomainService {
+
+    /** The purpose of the state of a target that is connected at a provider. */
+    public static final String PURPOSE = "target";
 
     private static final Sort LIST_ORDER = Sort.by(Sort.Order.asc("name"), Sort.Order.asc("id"));
 
@@ -42,16 +51,26 @@ public class TargetDomainService {
     private final HostPolicy hostPolicy;
     private final CurrentUser currentUser;
     private final CaldavTargetClient client;
+    private final GoogleTargetClient googleClient;
+    private final TargetOAuthClient oauthClient;
+    private final OAuthState oauthState;
+    private final TenantContext tenantContext;
     private final Notifications notifications;
 
     public TargetDomainService(TargetRepository repository, TargetConverter converter, TenantEncryption encryption,
-            HostPolicy hostPolicy, CurrentUser currentUser, CaldavTargetClient client, Notifications notifications) {
+            HostPolicy hostPolicy, CurrentUser currentUser, CaldavTargetClient client, GoogleTargetClient googleClient,
+            TargetOAuthClient oauthClient, OAuthState oauthState, TenantContext tenantContext,
+            Notifications notifications) {
         this.repository = repository;
         this.converter = converter;
         this.encryption = encryption;
         this.hostPolicy = hostPolicy;
         this.currentUser = currentUser;
         this.client = client;
+        this.googleClient = googleClient;
+        this.oauthClient = oauthClient;
+        this.oauthState = oauthState;
+        this.tenantContext = tenantContext;
         this.notifications = notifications;
     }
 
@@ -67,11 +86,13 @@ public class TargetDomainService {
 
     public ResourceReferenceDto createTarget(TargetCreateDto create) {
         var target = converter.fromCreate(create, owner());
-        checkUrl(target.url());
+        checkSettings(target, create.password());
         if (repository.existsByOwnerAndKind(target.owner(), target.kind())) {
             throw new TargetKindTakenException(target.kind());
         }
-        target = target.toBuilder().password(encryption.encrypt(create.password())).build();
+        if (!target.type().isGoogle()) {
+            target = target.toBuilder().password(encryption.encrypt(create.password())).build();
+        }
         return new ResourceReferenceDto(repository.save(target).id());
     }
 
@@ -82,8 +103,8 @@ public class TargetDomainService {
             throw new TargetVersionConflictException(id, update.version(), target.version());
         }
         var changed = converter.applyUpdate(target, update);
-        checkUrl(changed.url());
-        if (update.password() != null && !update.password().isBlank()) {
+        checkSettings(changed, update.password());
+        if (!changed.type().isGoogle() && update.password() != null && !update.password().isBlank()) {
             changed = changed.toBuilder().password(encryption.encrypt(update.password())).build();
         }
         if (!changed.paused()) {
@@ -97,18 +118,68 @@ public class TargetDomainService {
     public TargetTestResultDto testTarget(UUID id) {
         var target = find(id);
         try {
-            checkUrl(target.url());
-            client.check(new CaldavTargetAccount(target.name(), URI.create(target.url()), target.username(),
-                    encryption.decrypt(target.password())));
+            if (target.type().isGoogle()) {
+                checkConnected(target);
+                googleClient.check(target.type(), oauthClient.accessToken(encryption.decrypt(target.password())));
+            } else {
+                checkUrl(target.url());
+                client.check(new CaldavTargetAccount(target.name(), URI.create(target.url()), target.username(),
+                        encryption.decrypt(target.password())));
+            }
             return new TargetTestResultDto(true, null);
         } catch (RuntimeException e) {
             return new TargetTestResultDto(false, String.valueOf(e.getMessage()));
         }
     }
 
+    /** The address at which the member gives the consent for a target at Google; the callback leads back with the state made here. */
+    @Transactional(readOnly = true)
+    public TargetConnectDto connectTarget(UUID id) {
+        var target = find(id);
+        if (!target.type().isGoogle()) {
+            throw new InvalidTargetException("Only a target at Google is connected at the provider");
+        }
+        var state = oauthState.create(tenantContext.current().orElseThrow(), PURPOSE, id, owner());
+        return new TargetConnectDto(oauthClient.authorizationUrl(target.type(), state).toString());
+    }
+
+    /** The consent was given: the code is swapped for the refresh token, which is kept in place of a password. */
+    public void completeConnection(OAuthState.Content content, String code) {
+        var target = repository.findByIdAndOwner(content.subjectId(), content.owner())
+                .orElseThrow(() -> new TargetNotFoundException(content.subjectId()));
+        var token = oauthClient.refreshToken(code);
+        repository.save(target.toBuilder().password(encryption.encrypt(token)).paused(false).build());
+        notifications.resolve(NotificationKind.TARGET_RECONNECT, target.id());
+    }
+
     public void deleteTarget(UUID id) {
         repository.delete(find(id));
         notifications.resolve(NotificationKind.TARGET_RECONNECT, id);
+    }
+
+    /** The kind must suit the type; a CalDAV calendar needs an address, a user name and a password, a target at Google none. */
+    private void checkSettings(Target target, String password) {
+        if (!target.type().accepts(target.kind())) {
+            throw new InvalidTargetException("A target of this type does not take elements of this kind");
+        }
+        var given = Stream.of(target.url(), target.username(), password).filter(value -> value != null && !value.isBlank())
+                .count();
+        if (target.type().isGoogle()) {
+            if (given > 0) {
+                throw new InvalidTargetException("A target at Google has no address, user name or password");
+            }
+            return;
+        }
+        if (target.url() == null || target.username() == null) {
+            throw new InvalidTargetException("A CalDAV calendar needs an address and a user name");
+        }
+        checkUrl(target.url());
+    }
+
+    private static void checkConnected(Target target) {
+        if (target.password() == null) {
+            throw new InvalidTargetException("The target is not connected yet");
+        }
     }
 
     /** A calendar needs an https address without credentials; the server may reach the host. */

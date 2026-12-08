@@ -50,7 +50,9 @@ public class OAuthGateway {
         query.put("response_type", "code");
         query.put("scope", scope);
         query.put("state", state);
-        query.put("login_hint", loginHint);
+        if (loginHint != null) {
+            query.put("login_hint", loginHint);
+        }
         if (provider == OAuthProvider.GOOGLE) {
             query.put("access_type", "offline");
             query.put("prompt", "consent");

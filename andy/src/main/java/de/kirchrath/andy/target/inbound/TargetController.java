@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
+import de.kirchrath.andy.target.dto.TargetConnectDto;
 import de.kirchrath.andy.target.dto.TargetCreateDto;
 import de.kirchrath.andy.target.dto.TargetDto;
 import de.kirchrath.andy.target.dto.TargetListDto;
@@ -104,6 +105,19 @@ public class TargetController {
             })
     public TargetTestResultDto testTarget(@PathVariable UUID tenantId, @PathVariable UUID id) {
         return applicationService.testTarget(id);
+    }
+
+    @PostMapping(path = ID + "/connect", produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            operationId = "connectTarget",
+            responses = {
+                @ApiResponse(responseCode = "200"),
+                @ApiResponse(responseCode = "400", content = @Content),
+                @ApiResponse(responseCode = "401", content = @Content),
+                @ApiResponse(responseCode = "404", content = @Content)
+            })
+    public TargetConnectDto connectTarget(@PathVariable UUID tenantId, @PathVariable UUID id) {
+        return applicationService.connectTarget(id);
     }
 
     @DeleteMapping(ID)

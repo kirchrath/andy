@@ -261,8 +261,10 @@ class TargetSyncIntegrationTest {
     void thatAPausedTargetShouldCollectAndAnUnusableTargetShouldNotHoldUpTheOthers() {
         // given
         var paused = target(TargetKind.APPOINTMENT, owner, true);
-        var broken = target(TargetKind.TASK, UUID.randomUUID().toString(), false);
+        var brokenOwner = UUID.randomUUID().toString();
+        var broken = target(TargetKind.TASK, brokenOwner, false);
         context.runInTenant(tenantId, () -> targetRepository.save(broken.toBuilder().url("not a url").build()));
+        run(() -> service.collect(Events.task(UUID.randomUUID(), 1, brokenOwner, "A", TaskPriorityDto.LOW, TaskStatusDto.OPEN)));
         var id = UUID.randomUUID();
 
         // when
@@ -277,6 +279,7 @@ class TargetSyncIntegrationTest {
     private Target target(TargetKind kind, String member, boolean paused) {
         return context.callInTenant(tenantId, () -> targetRepository.save(Target.builder()
                 .owner(member)
+                .type(de.kirchrath.andy.target.data.entity.TargetType.CALDAV)
                 .kind(kind)
                 .name("Work")
                 .url("http://127.0.0.1:" + server.getAddress().getPort() + "/cal/")
