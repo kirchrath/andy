@@ -72,6 +72,97 @@ paths:
           description: Not Found
         "409":
           description: Conflict
+  /t/{tenantId}/sources/{id}:
+    get:
+      tags:
+      - Sources
+      operationId: getSource
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Sources
+      operationId: updateSource
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+    delete:
+      tags:
+      - Sources
+      operationId: deleteSource
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
   /t/{tenantId}/settings/element-types/{type}:
     put:
       tags:
@@ -422,6 +513,59 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TaskDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/sources:
+    get:
+      tags:
+      - Sources
+      operationId: listSources
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Sources
+      operationId: createSource
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceCreateDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceReferenceDto"
+        "400":
+          description: Bad Request
         "401":
           description: Unauthorized
         "404":
@@ -1404,6 +1548,83 @@ components:
       enum:
       - OPEN
       - DONE
+    SourceUpdateDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        host:
+          type: string
+          maxLength: 255
+          minLength: 0
+        port:
+          type: integer
+          format: int32
+          maximum: 65535
+          minimum: 1
+        username:
+          type: string
+          maxLength: 255
+          minLength: 0
+        password:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        mailbox:
+          type: string
+          maxLength: 255
+          minLength: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - host
+      - name
+      - username
+      - version
+    SourceDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/SourceTypeDto"
+        name:
+          type: string
+        host:
+          type: string
+        port:
+          type: integer
+          format: int32
+        username:
+          type: string
+        passwordSet:
+          type: boolean
+        mailbox:
+          type: string
+        since:
+          type: string
+          format: date
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - host
+      - id
+      - mailbox
+      - name
+      - passwordSet
+      - port
+      - since
+      - type
+      - username
+    SourceTypeDto:
+      type: string
+      enum:
+      - MAIL_IMAP
     ElementTypeDto:
       type: string
       enum:
@@ -1703,6 +1924,54 @@ components:
       enum:
       - SCHEDULED
       - CANCELLED
+    SourceCreateDto:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/SourceTypeDto"
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        host:
+          type: string
+          maxLength: 255
+          minLength: 0
+        port:
+          type: integer
+          format: int32
+          maximum: 65535
+          minimum: 1
+        username:
+          type: string
+          maxLength: 255
+          minLength: 0
+        password:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        mailbox:
+          type: string
+          maxLength: 255
+          minLength: 0
+        since:
+          type: string
+          format: date
+      required:
+      - host
+      - name
+      - password
+      - since
+      - type
+      - username
+    ResourceReferenceDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
     AiTestResultDto:
       type: object
       properties:
@@ -1726,14 +1995,6 @@ components:
           minLength: 0
       required:
       - name
-    ResourceReferenceDto:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-      required:
-      - id
     MemberInviteDto:
       type: object
       properties:
@@ -1804,6 +2065,15 @@ components:
       - status
       - tags
       - title
+    SourceListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SourceDto"
+      required:
+      - items
     ElementTypeSettingListDto:
       type: object
       properties:

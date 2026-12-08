@@ -274,6 +274,20 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
   nur diese; ein Mandant ohne aktiven Typ wird vom Planer übersprungen, ein Job, dessen Typen inzwischen alle aus sind, geht ohne
   fehlgeschlagenen Versuch zurück auf `RECEIVED`.
 
+## Modul `source`
+
+Quellen der Eingaben, **je Mitglied** (Schritt 4; bisher nur das Konto, 4a1). Entscheidungen in [V1.md](../V1.md) („Quellen in andy“).
+
+- **Entität `source`** (Tabelle `source`, Migration V17): `owner` (`sub`), `type` (`MAIL_IMAP`), `name`, `host`, `port` (Standard 993),
+  `username`, `password` (verschlüsselt mit dem Datenschlüssel des Mandanten, nie in Antworten: nur `passwordSet`), `mailbox`
+  (Standard `INBOX`), `since` (Tag, ab dem beim ersten Abruf gelesen wird), Audit mit `version`.
+- **REST** `/t/{tenantId}/sources`: `GET` (eigene, nach Name), `POST` (`201` mit ID), `GET/PUT/DELETE /{id}`. `PUT` mit `version`
+  (`409` bei Konflikt), ohne neues `password` bleibt das alte; Typ und `since` bleiben. **Nur der Eigentümer** sieht und ändert eine
+  Quelle (auch Owner nicht fremde: `404`).
+- **Host-Regel** (`SourceHostPolicy`): Server-Ausgabe nur öffentliche Adressen (Schutz gegen SSRF, wie bei der KI; sonst `400`), lokale
+  Ausgabe alles. Verbindungen immer mit TLS.
+- Der Verbindungstest und der Abruf folgen in 4a2, Benachrichtigungen in 4a3.
+
 ## Modul `member`
 
 Mitglieder eines Mandanten und Einladungen (Entscheidungen in [V1.md](../V1.md), „Mitglieder in `andy`“). **Nur
