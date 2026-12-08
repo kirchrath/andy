@@ -1,0 +1,165 @@
+package de.kirchrath.andy.target.services;
+
+import java.net.URI;
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Limit;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import de.kirchrath.andy.appointment.api.AppointmentEventDto;
+import de.kirchrath.andy.platform.api.NotificationKind;
+import de.kirchrath.andy.platform.api.Notifications;
+import de.kirchrath.andy.platform.api.TenantContext;
+import de.kirchrath.andy.platform.api.TenantEncryption;
+import de.kirchrath.andy.platform.api.TimeProvider;
+import de.kirchrath.andy.target.config.TargetProperties;
+import de.kirchrath.andy.target.converter.TargetCalendarConverter;
+import de.kirchrath.andy.target.converter.TargetElementConverter;
+import de.kirchrath.andy.target.data.entity.Target;
+import de.kirchrath.andy.target.data.entity.TargetKind;
+import de.kirchrath.andy.target.data.entity.TargetSync;
+import de.kirchrath.andy.target.data.entity.TargetSyncStatus;
+import de.kirchrath.andy.target.data.repository.TargetRepository;
+import de.kirchrath.andy.target.data.repository.TargetSyncRepository;
+import de.kirchrath.andy.target.dto.TargetElement;
+import de.kirchrath.andy.target.exception.TargetFailureException;
+import de.kirchrath.andy.target.outbound.CaldavTargetAccount;
+import de.kirchrath.andy.target.outbound.CaldavTargetClient;
+import de.kirchrath.andy.task.api.TaskEventDto;
+
+/**
+ * Keeps what the targets of the tenant of the context should have (from the events of the elements) and sends it. An element
+ * goes to the target of the member who triggered it, of its kind; a paused target keeps collecting and sends nothing.
+ */
+@Service
+@Transactional
+public class TargetSyncDomainService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(TargetSyncDomainService.class);
+    private static final Sort OLDEST_FIRST = Sort.by(Sort.Order.asc("nextAttempt"), Sort.Order.asc("id"));
+    private static final List<TargetSyncStatus> DUE = List.of(TargetSyncStatus.PENDING, TargetSyncStatus.FAILED);
+
+    /** More doublings would not change the capped wait and could overflow. */
+    private static final int MAX_DOUBLINGS = 20;
+
+    private final TargetRepository targetRepository;
+    private final TargetSyncRepository syncRepository;
+    private final TargetCalendarConverter converter;
+    private final TargetElementConverter elementConverter;
+    private final CaldavTargetClient client;
+    private final TenantEncryption encryption;
+    private final TenantContext tenantContext;
+    private final Notifications notifications;
+    private final TargetProperties properties;
+    private final TimeProvider timeProvider;
+
+    public TargetSyncDomainService(TargetRepository targetRepository, TargetSyncRepository syncRepository,
+            TargetCalendarConverter converter, TargetElementConverter elementConverter, CaldavTargetClient client, TenantEncryption encryption,
+            TenantContext tenantContext, Notifications notifications, TargetProperties properties,
+            TimeProvider timeProvider) {
+        this.targetRepository = targetRepository;
+        this.syncRepository = syncRepository;
+        this.converter = converter;
+        this.elementConverter = elementConverter;
+        this.client = client;
+        this.encryption = encryption;
+        this.tenantContext = tenantContext;
+        this.notifications = notifications;
+        this.properties = properties;
+        this.timeProvider = timeProvider;
+    }
+
+    public void collect(TaskEventDto event) {
+        collect(event.data().triggeredBy(), TargetKind.TASK, event.id(), event.audit().version(),
+                () -> elementConverter.toElement(event, link("tasks", event.id())));
+    }
+
+    public void collect(AppointmentEventDto event) {
+        collect(event.data().triggeredBy(), TargetKind.APPOINTMENT, event.id(), event.audit().version(),
+                () -> elementConverter.toElement(event, link("appointments", event.id())));
+    }
+
+    /** An event older than or as old as the one kept is ignored; an element that is gone in the target stays so. */
+    private void collect(String triggeredBy, TargetKind kind, UUID elementId, long version,
+            java.util.function.Supplier<TargetElement> element) {
+        if (triggeredBy == null) {
+            return;
+        }
+        var target = targetRepository.findByOwnerAndKind(triggeredBy, kind).orElse(null);
+        if (target == null) {
+            return;
+        }
+        var known = syncRepository.findByTargetIdAndElementId(target.id(), elementId).orElse(null);
+        if (known != null && (known.elementVersion() >= version || known.status() == TargetSyncStatus.GONE)) {
+            return;
+        }
+        var now = timeProvider.now();
+        var sync = known == null ? TargetSync.builder().id(UUID.randomUUID()).targetId(target.id()).elementId(elementId).build()
+                : known;
+        syncRepository.save(sync.toBuilder().elementVersion(version).status(TargetSyncStatus.PENDING)
+                .content(elementConverter.toJson(element.get())).attempts(0).nextAttempt(now).failure(null).build());
+    }
+
+    /** Sends what is due to every target that is not paused; a failing target does not hold up the others. */
+    public void send() {
+        for (var target : targetRepository.findAll()) {
+            if (!target.paused()) {
+                try {
+                    send(target);
+                } catch (RuntimeException e) {
+                    LOG.warn("Sending to target {} failed, it is tried again", target.id(), e);
+                }
+            }
+        }
+    }
+
+    private void send(Target target) {
+        var now = timeProvider.now();
+        var account = new CaldavTargetAccount(target.name(), URI.create(target.url()), target.username(),
+                encryption.decrypt(target.password()));
+        var due = syncRepository.findByTargetIdAndStatusInAndNextAttemptLessThanEqual(target.id(), DUE, now, OLDEST_FIRST,
+                Limit.of(properties.maxPerRun()));
+        for (var sync : due) {
+            try {
+                var stored = client.put(account, sync.elementId(), converter.toContent(elementConverter.fromJson(sync.content())), sync.transferred());
+                syncRepository.save(sync.toBuilder().status(stored ? TargetSyncStatus.DONE : TargetSyncStatus.GONE)
+                        .transferred(true).transferredDate(stored ? now : sync.transferredDate())
+                        .attempts(0).failure(null).build());
+            } catch (TargetFailureException e) {
+                failed(target, sync, e, now);
+                if (e.isAuthentication()) {
+                    return;
+                }
+            }
+        }
+    }
+
+    /** A refused sign-in pauses the target and tells the member; any other failure waits longer each time. */
+    private void failed(Target target, TargetSync sync, TargetFailureException exception, OffsetDateTime now) {
+        var attempts = sync.attempts() + 1;
+        var wait = attempts > MAX_DOUBLINGS ? properties.backoffMax()
+                : min(properties.backoffBase().multipliedBy(1L << attempts), properties.backoffMax());
+        syncRepository.save(sync.toBuilder().status(TargetSyncStatus.FAILED).attempts(attempts)
+                .nextAttempt(now.plus(wait)).failure(exception.getMessage()).build());
+        if (exception.isAuthentication()) {
+            targetRepository.save(target.toBuilder().paused(true).build());
+            notifications.raise(target.owner(), NotificationKind.TARGET_RECONNECT, target.id(), target.name());
+        }
+    }
+
+    private String link(String path, UUID id) {
+        return properties.publicUrl().replaceAll("/+$", "") + "/t/"
+                + tenantContext.current().orElseThrow() + "/" + path + "/" + id;
+    }
+
+    private static Duration min(Duration a, Duration b) {
+        return a.compareTo(b) < 0 ? a : b;
+    }
+}
