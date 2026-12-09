@@ -7,7 +7,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      // The wiring with Electron (windows, tray, IPC) cannot run without a display; everything it uses is tested. The preload script is tested with a fake Electron.
+      // The wiring with Electron (windows, tray, IPC) cannot run without a display; everything it uses is tested.
       exclude: ['src/main.ts'],
       thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
     },

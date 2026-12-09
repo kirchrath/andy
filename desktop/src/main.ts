@@ -2,20 +2,19 @@ import { spawn } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, safeStorage, session, shell, Tray } from 'electron';
+import { app, BrowserWindow, dialog, Menu, nativeImage, safeStorage, session, shell, Tray } from 'electron';
 
 import { andyLocalCommand } from './command.ts';
+import { MasterKey } from './masterKey.ts';
 import { resolvePaths } from './paths.ts';
 import { freePort } from './ports.ts';
 import { waitUntilReady } from './readiness.ts';
-import { pushSecret, pushSecrets } from './secretPush.ts';
-import { SecretVault } from './secrets.ts';
 import { healthUrls } from './services.ts';
 import { Supervisor } from './supervisor.ts';
 import { createToken } from './token.ts';
 
 const LOOPBACK = '127.0.0.1';
-const SECRETS_FILE = 'secrets.bin';
+const MASTER_KEY_FILE = 'master-key.bin';
 const TRAY_ICON = 'tray.png';
 
 let window: BrowserWindow | undefined;
@@ -33,7 +32,6 @@ function createWindow(address: string, token: string): BrowserWindow {
     height: 860,
     title: 'Andy',
     webPreferences: {
-      preload: join(import.meta.dirname, 'preload.cjs'),
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
@@ -75,8 +73,8 @@ async function start(): Promise<void> {
   const userData = app.getPath('userData');
   await mkdir(userData, { recursive: true });
 
-  const vault = new SecretVault(
-    join(userData, SECRETS_FILE),
+  const masterKey = await new MasterKey(
+    join(userData, MASTER_KEY_FILE),
     {
       encrypt: (plain) => safeStorage.encryptStringAsync(plain),
       decrypt: async (encrypted) => (await safeStorage.decryptStringAsync(encrypted)).result,
@@ -85,11 +83,7 @@ async function start(): Promise<void> {
       read: (file) => readFile(file).catch(() => undefined),
       write: (file, content) => writeFile(file, content),
     },
-  );
-  ipcMain.handle('andy:saveSecret', async (_event, service: string, name: string, value: string) => {
-    await vault.save(service, name, value);
-    await pushSecret({ service, name, value }, address, token);
-  });
+  ).load();
 
   const supervisor = new Supervisor(spawn, (code) => {
     if (!quitting) {
@@ -113,6 +107,7 @@ async function start(): Promise<void> {
       dataDirectory: join(userData, 'data'),
       token,
       port,
+      masterKey,
     }),
   );
   if (!(await waitUntilReady(healthUrls(address)))) {
@@ -120,7 +115,6 @@ async function start(): Promise<void> {
     app.quit();
     return;
   }
-  await pushSecrets(await vault.all(), address, token);
 
   // Only the application itself may ask for notifications (the page shows them for alerts, appointments and new tasks).
   session.defaultSession.setPermissionRequestHandler((_contents, permission, callback) => {

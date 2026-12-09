@@ -19,8 +19,8 @@ export class Supervisor {
     this.stopTimeout = stopTimeout;
   }
 
-  start({ command, args }: Command): void {
-    const child = this.spawn(command, args, { stdio: 'inherit' });
+  start({ command, args, env }: Command): void {
+    const child = this.spawn(command, args, { stdio: 'inherit', env: { ...process.env, ...env } });
     child.once('exit', (code) => {
       if (this.child === child) {
         this.child = undefined;

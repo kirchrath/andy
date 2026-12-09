@@ -18,10 +18,13 @@ describe('Supervisor', () => {
     const spawn = vi.fn(() => child as unknown as ChildProcess);
 
     // when
-    new Supervisor(spawn, vi.fn()).start({ command: 'java', args: ['-jar', 'a.jar'] });
+    new Supervisor(spawn, vi.fn()).start({ command: 'java', args: ['-jar', 'a.jar'], env: { ANDY_MASTER_KEY: 'k' } });
 
     // then
-    expect(spawn).toHaveBeenCalledWith('java', ['-jar', 'a.jar'], { stdio: 'inherit' });
+    expect(spawn).toHaveBeenCalledWith('java', ['-jar', 'a.jar'], {
+      stdio: 'inherit',
+      env: { ...process.env, ANDY_MASTER_KEY: 'k' },
+    });
   });
 
   it('that an unexpected end should be reported once', () => {
