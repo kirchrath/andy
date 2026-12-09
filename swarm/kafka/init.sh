@@ -35,6 +35,12 @@ while IFS=: read -r service read_topics; do
   password_file="/run/secrets/kafka_${service//-/_}_password"
   topic_prefix="andy_${service#andy-}_"
   topic_prefix="${topic_prefix//-/_}"
+  # andy (Version 1) is one service for all modules: it owns every topic andy_* and its consumer groups start with "andy".
+  group_pattern=literal
+  if [[ "$service" == andy ]]; then
+    topic_prefix="andy_"
+    group_pattern=prefixed
+  fi
 
   echo "Configuring ${service} (writes ${topic_prefix}*) ..."
   "$kafka_bin/kafka-configs.sh" --bootstrap-server "$bootstrap" --command-config "$client_config" --alter \
@@ -43,12 +49,18 @@ while IFS=: read -r service read_topics; do
 
   acl --allow-principal "User:${service}" --operation Write --operation Create --operation Describe \
     --topic "$topic_prefix" --resource-pattern-type prefixed
-  acl --allow-principal "User:${service}" --operation Read --group "$service"
+  acl --allow-principal "User:${service}" --operation Read --group "$service" --resource-pattern-type "$group_pattern"
 
   IFS=, read -ra topics <<< "$read_topics"
   for topic in "${topics[@]}"; do
     topic="$(echo "$topic" | xargs)"
     [[ -z "$topic" ]] && continue
+    if [[ "$topic" == *'*' ]]; then
+      echo "  may read ${topic}"
+      acl --allow-principal "User:${service}" --operation Read --operation Describe --topic "${topic%\*}" \
+        --resource-pattern-type prefixed
+      continue
+    fi
     echo "  may read ${topic}"
     # Readers must not create foreign topics, so a consumer starting before the producer would find none.
     "$kafka_bin/kafka-topics.sh" --bootstrap-server "$bootstrap" --command-config "$client_config" \

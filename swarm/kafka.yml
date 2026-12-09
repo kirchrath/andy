@@ -60,18 +60,11 @@ services:
     entrypoint: ["/bin/bash", "/usr/local/bin/andy-kafka-init.sh"]
     environment:
       # One line per service: "<service>: <topics the service may read, comma separated>".
+      # andy (Version 1) writes and reads the topics of all its modules: "andy_*" is a prefix (see kafka/init.sh).
       # Every service may write to (and auto-create) topics starting with andy_<service without andy->_.
       # Each service needs the secret kafka_<service with _ instead of ->_password (declared below).
       ANDY_KAFKA_SERVICES: |
-        andy-core: andy_mail_email, andy_core_email_retry, andy_project_project, andy_core_project_retry, andy_task_task, andy_note_note, andy_appointment_appointment, andy_alert_alert, andy_core_task_changes_retry, andy_core_note_changes_retry, andy_core_appointment_changes_retry, andy_core_alert_changes_retry, andy_core_dlt
-        andy-task: andy_core_task, andy_task_task_retry, andy_project_project, andy_task_project_retry, andy_task_dlt
-        andy-alert: andy_core_alert, andy_alert_alert_retry, andy_project_project, andy_alert_project_retry, andy_kafka_alert, andy_alert_kafka_retry, andy_alert_dlt
-        andy-note: andy_core_note, andy_note_note_retry, andy_project_project, andy_note_project_retry, andy_note_dlt
-        andy-appointment: andy_core_appointment, andy_appointment_appointment_retry, andy_project_project, andy_appointment_project_retry, andy_appointment_dlt
-        andy-project: andy_core_project, andy_project_project_retry, andy_project_dlt
-        andy-mail:
-        andy-graph: andy_task_task, andy_graph_task_retry, andy_note_note, andy_graph_note_retry, andy_appointment_appointment, andy_graph_appointment_retry, andy_alert_alert, andy_graph_alert_retry, andy_project_project, andy_graph_project_retry, andy_graph_dlt
-        andy-kafka:
+        andy: andy_*
         andy-admin: andy_tenant_status, andy_admin_tenant_status_retry, andy_admin_dlt
     volumes:
       # Root certificate of step-ca to verify the Kafka certificate.
@@ -83,15 +76,7 @@ services:
         mode: 0555
     secrets:
       - kafka_admin_password
-      - kafka_andy_core_password
-      - kafka_andy_task_password
-      - kafka_andy_alert_password
-      - kafka_andy_note_password
-      - kafka_andy_appointment_password
-      - kafka_andy_mail_password
-      - kafka_andy_project_password
-      - kafka_andy_graph_password
-      - kafka_andy_kafka_password
+      - kafka_andy_password
       - kafka_andy_admin_password
     networks:
       - andy
@@ -118,23 +103,7 @@ configs:
 secrets:
   kafka_admin_password:
     external: true
-  kafka_andy_core_password:
-    external: true
-  kafka_andy_task_password:
-    external: true
-  kafka_andy_alert_password:
-    external: true
-  kafka_andy_note_password:
-    external: true
-  kafka_andy_appointment_password:
-    external: true
-  kafka_andy_mail_password:
-    external: true
-  kafka_andy_graph_password:
-    external: true
-  kafka_andy_project_password:
-    external: true
-  kafka_andy_kafka_password:
+  kafka_andy_password:
     external: true
   kafka_andy_admin_password:
     external: true

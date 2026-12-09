@@ -2,23 +2,21 @@
 # Brings the realms of a running Keycloak up to date with the realm files next to this script. Keycloak imports a realm
 # file only when the realm does not exist yet, so later additions are applied here (idempotent, run by setup.sh):
 #   - realm andy: the service account clients andy-admin and andy with their roles, mapper andy_tenants at andy-frontend,
-#     the user profile attribute andy_tenants, and the client secret of andy-admin (the value of the Docker secret; the
-#     secret of andy follows once andy runs in the stack, TASK-35)
+#     the user profile attribute andy_tenants, and the client secrets of andy-admin and andy (the values of the Docker secrets)
 #   - realm andy-admin: the public URL under which the operator signs in (frontendUrl)
 #
-#   swarm/keycloak/configure.sh <keycloak url> <admin password> <client secret of andy-admin> <public url of realm andy-admin>
+#   swarm/keycloak/configure.sh <keycloak url> <admin password> <client secret of andy-admin> <client secret of andy> <public url of realm andy-admin>
 #
 # Needs curl and jq. Existing clients, mappers and attributes are kept as they are.
 set -euo pipefail
 
-if [[ $# -ne 4 ]]; then
+if [[ $# -ne 5 ]]; then
   sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 1
 fi
-keycloak_url=$1 admin_password=$2 client_secret=$3 admin_realm_url=$4
+keycloak_url=$1 admin_password=$2 admin_client_secret=$3 andy_client_secret=$4 admin_realm_url=$5
 realm_file="$(dirname "$0")/andy-realm.json"
 service_clients=(andy-admin andy)
-secret_client=andy-admin
 frontend_client=andy-frontend
 attribute=andy_tenants
 
@@ -69,10 +67,13 @@ if [[ "$(jq --arg name "$attribute" '[.attributes[] | select(.name == $name)] | 
     api PUT /andy/users/profile --data-binary @- > /dev/null
 fi
 
-echo "  Realm andy: Secret des Clients $secret_client"
-secret_uuid="$(client_uuid "$secret_client")"
-api GET "/andy/clients/$secret_uuid" | jq --arg secret "$client_secret" '.secret = $secret' |
-  api PUT "/andy/clients/$secret_uuid" --data-binary @- > /dev/null
+for secret_client in andy-admin andy; do
+  echo "  Realm andy: Secret des Clients $secret_client"
+  if [[ "$secret_client" == andy-admin ]]; then client_secret=$admin_client_secret; else client_secret=$andy_client_secret; fi
+  secret_uuid="$(client_uuid "$secret_client")"
+  api GET "/andy/clients/$secret_uuid" | jq --arg secret "$client_secret" '.secret = $secret' |
+    api PUT "/andy/clients/$secret_uuid" --data-binary @- > /dev/null
+done
 
 echo "  Realm andy-admin: Adresse $admin_realm_url"
 jq -n --arg url "$admin_realm_url" '{attributes: {frontendUrl: $url}}' | api PUT /andy-admin --data-binary @- > /dev/null

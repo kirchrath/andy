@@ -1,10 +1,10 @@
 ---
 id: TASK-35
 title: 'V1: andy in den Stack aufnehmen'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-07T11:55:26Z'
-updated_date: '2026-12-07T16:06:22Z'
+updated_date: '2026-12-09T16:49:27Z'
 labels:
   - v1
   - klärung
@@ -26,4 +26,6 @@ Mit Teilschritt g) von TASK-25 braucht andy im Stack das Secret des Keycloak-Cli
 Entschieden: kein Parallelbetrieb von V0 und V1; Konflikte mit V0 (z. B. Topic andy_task_task) spielen keine Rolle. Offen bleibt die ACL: kafka-init erlaubt einem Service nur das Schreiben in andy_<service>_*, andy schreibt aber andy_<modul>_* (z. B. andy_task_task, andy_tenant_status).
 
 Für den Stack: Docker-Secret für den Hauptschlüssel (app.crypto.master-key, Base64 von 32 Bytes; setup.sh erzeugt ihn), siehe andy/README.md „Verschlüsselung“. Ohne ihn startet andy nicht.
+
+Umgesetzt: swarm/andy.yml, V0-Stack-Dateien entfernt, Kafka-Präfix-ACL für andy (kafka-init), setup.sh/README/swarm/AGENTS.md angepasst. Kein Parallelbetrieb; Datenübernahme aus V0 bleibt offen (TASK-33). Nur statisch geprüft (docker stack config, bash -n); Deploy/setup.sh nicht ausgeführt.
 <!-- SECTION:NOTES:END -->

@@ -2,11 +2,11 @@
 # Sets up Andy in the Docker Swarm of this machine, for the first start and for every later one (idempotent).
 #
 #   ./setup.sh                  set up or update the stack; asks only for what is missing
-#   ./setup.sh --reconfigure    ask for all settings again (AI providers, host, mail accounts, Kafka clusters), current values as default
+#   ./setup.sh --reconfigure    ask for all settings again (host), current values as default
 #   ./setup.sh --no-build       do not build the images (they have to exist in the versions of the pom.xml files)
 #
-# What it does: initializes the swarm, creates all secrets (generated passwords are shown once at the end), asks for
-# the AI providers, the mail accounts, the foreign Kafka clusters and the Outlook directory, builds the images, deploys the stack in the right order (step-ca first,
+# What it does: initializes the swarm, creates all secrets (generated passwords are shown once at the end), builds the
+# images, deploys the stack in the right order (step-ca first,
 # then the Kafka certificate, then everything), brings the Keycloak realms up to date (swarm/keycloak/configure.sh),
 # exports the root certificate of step-ca and offers to create the Andy account and the operator account in Keycloak.
 # Non-secret answers are kept in .andy-setup.env (not checked in), secrets only in Docker.
@@ -22,9 +22,9 @@ KEYCLOAK_LOCAL_URL=http://localhost:7080/auth
 KEYCLOAK_REALM=andy
 KEYCLOAK_OPERATOR_REALM=andy-admin
 KEYCLOAK_OPERATOR_ROLE=operator
-KAFKA_SERVICES=(core task alert note appointment project mail kafka graph admin)
-STACK_FILES=(infrastructure kafka andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph frontend andy-admin admin-frontend)
-BACKENDS=(andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph andy-admin)
+KAFKA_SERVICES=(andy admin)
+STACK_FILES=(infrastructure kafka andy frontend andy-admin admin-frontend)
+BACKENDS=(andy andy-admin)
 READY_TIMEOUT_SECONDS=600
 
 reconfigure=false
@@ -34,7 +34,7 @@ for argument in "$@"; do
     --reconfigure) reconfigure=true ;;
     --no-build) build=false ;;
     -h | --help)
-      sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -114,75 +114,10 @@ ask_yes_no() {
 save_config() {
   {
     echo "# Answers of setup.sh (no secrets). Delete lines or run ./setup.sh --reconfigure to change them."
-    for variable in ANDY_KAFKA_HOST ANDY_AI_PERSONAL_TYPE ANDY_AI_PERSONAL_MODEL ANDY_AI_PERSONAL_BASE_URL \
-      ANDY_AI_WORK_TYPE ANDY_AI_WORK_MODEL ANDY_AI_WORK_BASE_URL ANDY_KAFKA_CERT_CA ANDY_OUTLOOK_DIR \
-      ANDY_OUTLOOK_AREA; do
+    for variable in ANDY_KAFKA_HOST ANDY_KAFKA_CERT_CA; do
       printf '%s=%q\n' "$variable" "${!variable:-}"
     done
   } > "$CONFIG_FILE"
-}
-
-ask_ai_provider() {
-  local area=$1 label=$2
-  local type_var="ANDY_AI_${area}_TYPE" model_var="ANDY_AI_${area}_MODEL" url_var="ANDY_AI_${area}_BASE_URL"
-  echo "KI-Anbieter für den Lebensbereich '$label':"
-  ask "$type_var" "  Typ (ollama, anthropic oder openai)"
-  [[ "${!type_var}" =~ ^(ollama|anthropic|openai)$ ]] || fail "Unknown AI type '${!type_var}'."
-  ask "$model_var" "  Modell"
-  [[ -n "${!model_var}" ]] || fail "The model must not be empty."
-  # An empty base url means the default address of the type; it is asked once and kept (also when empty).
-  if [[ -z "${!url_var+x}" || "$reconfigure" == true ]]; then
-    require_interactive "$url_var"
-    local answer
-    read -r -p "  Basis-URL (leer = Standard des Typs)${!url_var:+ [${!url_var}]}: " answer
-    printf -v "$url_var" '%s' "${answer:-${!url_var:-}}"
-  fi
-  export "$type_var" "$model_var" "$url_var"
-}
-
-ensure_api_key_secret() {
-  local area=$1 label=$2 name key
-  # tr instead of ${area,,}: the bash 3.2 of macOS does not know it
-  name="andy_core_ai_$(printf '%s' "$area" | tr '[:upper:]' '[:lower:]')_api_key"
-  if secret_exists "$name"; then
-    [[ "$reconfigure" == true ]] &&
-      echo "  Hinweis: Das Secret $name ist unveränderlich und im Einsatz; zum Ändern den Stack entfernen (docker stack rm $STACK), das Secret löschen und ./setup.sh erneut ausführen."
-    return 0
-  fi
-  key="$(ask_secret "API-Key des Anbieters für '$label' (bei Ollama beliebig, z. B. none)")"
-  [[ -n "$key" ]] || fail "The API key must not be empty."
-  printf '%s' "$key" | docker secret create "$name" - > /dev/null
-  echo "  created secret $name"
-}
-
-# Builds mail-accounts.yml from the answers and stores it as the secret mail_accounts_v<n>.
-create_mail_accounts_secret() {
-  local version=$1 yaml='app:
-  mail:
-    accounts:' name username password area host port count=0
-  echo "E-Mail-Konten für andy-mail (leerer Name beendet die Eingabe):"
-  while true; do
-    read -r -p "  Name des Kontos (z. B. privat): " name
-    [[ -z "$name" ]] && break
-    [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "  Nur Buchstaben, Ziffern, - und _ erlaubt."; continue; }
-    read -r -p "  Adresse (Benutzername): " username
-    password="$(ask_secret "  App-Passwort")"
-    read -r -p "  Lebensbereich (PERSONAL oder WORK): " area
-    [[ "$area" =~ ^(PERSONAL|WORK)$ ]] || { echo "  Der Lebensbereich muss PERSONAL oder WORK sein."; continue; }
-    read -r -p "  IMAP-Host (leer = imap.gmail.com): " host
-    port=""
-    [[ -n "$host" ]] && read -r -p "  IMAP-Port (leer = 993): " port
-    yaml+=$'\n'"      ${name}:"
-    yaml+=$'\n'"        username: \"$(json_escape "$username")\""
-    yaml+=$'\n'"        password: \"$(json_escape "$password")\""
-    yaml+=$'\n'"        area: ${area}"
-    [[ -n "$host" ]] && yaml+=$'\n'"        host: ${host}"
-    [[ -n "$port" ]] && yaml+=$'\n'"        port: ${port}"
-    count=$((count + 1))
-  done
-  [[ "$count" -gt 0 ]] || fail "At least one mail account is needed (andy-mail does not start without)."
-  printf '%s\n' "$yaml" | docker secret create "mail_accounts_v${version}" - > /dev/null
-  echo "  created secret mail_accounts_v${version}"
 }
 
 # Project version of a pom.xml: the first <version> after the parent block.
@@ -212,7 +147,8 @@ step_ca_healthy() { [[ -n "$(docker ps --filter "name=${STACK}_step-ca" --filter
 deploy() {
   local args=() file
   for file in "$@"; do args+=(-c "swarm/${file}.yml"); done
-  docker stack deploy "${args[@]}" "$STACK"
+  # --prune removes services that are not in the files any more (the services of Version 0).
+  docker stack deploy --prune "${args[@]}" "$STACK"
 }
 
 # Images keep their tag (the version of the pom.xml) when they are built again, and Swarm does not restart a service
@@ -233,59 +169,6 @@ restart_outdated_services() {
       docker service update --force --quiet "$service" > /dev/null
     fi
   done
-}
-
-# Builds kafka-sources.yml from the answers and stores it as the secret kafka_sources_v<n>. No cluster is fine: the
-# service then reads nothing.
-create_kafka_sources_secret() {
-  local version=$1 yaml='app:
-  sources:
-    clusters:' name servers area topic_pattern username password mechanism module protocol choice count=0
-  echo "Fremde Kafka-Cluster für andy-kafka (Warnungen aus deren dlt-Topics; leerer Name beendet die Eingabe):"
-  while true; do
-    read -r -p "  Name des Clusters (z. B. partner): " name
-    [[ -z "$name" ]] && break
-    [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "  Nur Buchstaben, Ziffern, - und _ erlaubt."; continue; }
-    read -r -p "  Bootstrap-Server (host:port, mehrere mit Komma): " servers
-    [[ -n "$servers" ]] || { echo "  Die Adresse fehlt."; continue; }
-    read -r -p "  Lebensbereich (PERSONAL oder WORK): " area
-    [[ "$area" =~ ^(PERSONAL|WORK)$ ]] || { echo "  Der Lebensbereich muss PERSONAL oder WORK sein."; continue; }
-    read -r -p "  Topic-Muster (Regex, leer = alle Topics, die auf dlt enden): " topic_pattern
-    read -r -p "  Benutzer (leer = ohne Anmeldung): " username
-    mechanism="" module="" protocol=""
-    if [[ -n "$username" ]]; then
-      read -r -p "  Anmeldeverfahren des Clusters (1 = SCRAM-SHA-512, 2 = SCRAM-SHA-256, 3 = PLAIN) [1]: " choice
-      case "${choice:-1}" in
-        1) mechanism=SCRAM-SHA-512 module=scram.ScramLoginModule ;;
-        2) mechanism=SCRAM-SHA-256 module=scram.ScramLoginModule ;;
-        3) mechanism=PLAIN module=plain.PlainLoginModule ;;
-        *) echo "  Bitte 1, 2 oder 3 eingeben."; continue ;;
-      esac
-      read -r -p "  Verbindung (1 = mit TLS, SASL_SSL; 2 = ohne TLS, SASL_PLAINTEXT) [1]: " choice
-      case "${choice:-1}" in
-        1) protocol=SASL_SSL ;;
-        2) protocol=SASL_PLAINTEXT ;;
-        *) echo "  Bitte 1 oder 2 eingeben."; continue ;;
-      esac
-      password="$(ask_secret "  Passwort")"
-    fi
-    yaml+=$'\n'"      ${name}:"
-    yaml+=$'\n'"        bootstrap-servers: \"$(json_escape "$servers")\""
-    yaml+=$'\n'"        area: ${area}"
-    [[ -n "$topic_pattern" ]] && yaml+=$'\n'"        topic-pattern: \"$(json_escape "$topic_pattern")\""
-    if [[ -n "$username" ]]; then
-      yaml+=$'\n'"        properties:"
-      yaml+=$'\n'"          security.protocol: ${protocol}"
-      yaml+=$'\n'"          sasl.mechanism: ${mechanism}"
-      yaml+=$'\n'"          sasl.jaas.config: \"org.apache.kafka.common.security.${module} required username=\\\"$(json_escape "$(json_escape "$username")")\\\" password=\\\"$(json_escape "$(json_escape "$password")")\\\";\""
-    fi
-    count=$((count + 1))
-  done
-  [[ "$count" -gt 0 ]] || yaml='app:
-  sources:
-    clusters: {}'
-  printf '%s\n' "$yaml" | docker secret create "kafka_sources_v${version}" - > /dev/null
-  echo "  created secret kafka_sources_v${version}"
 }
 
 # Reads a Docker secret from the running container of a service of the stack (Docker shows no secret values).
@@ -342,15 +225,6 @@ fi
 log "Konfiguration"
 [[ -f "$CONFIG_FILE" ]] && source "$CONFIG_FILE"
 ask ANDY_KAFKA_HOST "Adresse, die Kafka externen Clients mitteilt" "$DOMAIN:7094"
-ask_ai_provider PERSONAL Privat
-ask_ai_provider WORK Beruflich
-ask ANDY_OUTLOOK_DIR "Verzeichnis, in das das Outlook-Plugin E-Mails schreibt (absolut)" "$HOME/andy-inbox/outlook"
-[[ "$ANDY_OUTLOOK_DIR" == /* ]] || fail "Das Outlook-Verzeichnis muss ein absoluter Pfad sein: $ANDY_OUTLOOK_DIR"
-ask ANDY_OUTLOOK_AREA "Lebensbereich der Outlook-E-Mails (PERSONAL oder WORK)" WORK
-[[ "$ANDY_OUTLOOK_AREA" == PERSONAL || "$ANDY_OUTLOOK_AREA" == WORK ]] ||
-  fail "Der Lebensbereich muss PERSONAL oder WORK sein: $ANDY_OUTLOOK_AREA"
-mkdir -p "$ANDY_OUTLOOK_DIR"
-export ANDY_OUTLOOK_DIR ANDY_OUTLOOK_AREA
 save_config
 echo "  gespeichert in $CONFIG_FILE"
 
@@ -362,34 +236,23 @@ generate_secret andy_db_password
 generate_secret keycloak_admin_password true
 generate_secret kafka_admin_password
 for service in "${KAFKA_SERVICES[@]}"; do generate_secret "kafka_andy_${service}_password"; done
-# Set in Keycloak as the secret of the service account client andy-admin (swarm/keycloak/configure.sh).
+# Set in Keycloak as the secret of the service account clients andy-admin and andy (swarm/keycloak/configure.sh).
 generate_secret keycloak_andy_admin_client_secret
-ensure_api_key_secret PERSONAL Privat
-ensure_api_key_secret WORK Beruflich
-
-mail_version="$(latest_secret_version mail_accounts)"
-if [[ "$mail_version" -eq 0 ]]; then
-  create_mail_accounts_secret 1
-  mail_version=1
-elif [[ "$reconfigure" == true ]] && ask_yes_no "Neue Version der E-Mail-Konten anlegen (aktuell v$mail_version)?" n; then
-  mail_version=$((mail_version + 1))
-  create_mail_accounts_secret "$mail_version"
+generate_secret keycloak_andy_client_secret
+generate_secret andy_oauth_state_secret
+# The master key wraps the data keys of all tenants: without it their credentials cannot be read any more. It is shown once.
+if ! secret_exists andy_master_key; then
+  master_key="$(openssl rand -base64 32)"
+  printf '%s' "$master_key" | docker secret create andy_master_key - > /dev/null
+  echo "  created secret andy_master_key"
+  generated_secrets+=("andy_master_key|$master_key")
 fi
-export ANDY_MAIL_ACCOUNTS_VERSION="$mail_version"
-
-sources_version="$(latest_secret_version kafka_sources)"
-if [[ "$sources_version" -eq 0 ]]; then
-  create_kafka_sources_secret 1
-  sources_version=1
-elif [[ "$reconfigure" == true ]] && ask_yes_no "Neue Version der fremden Kafka-Cluster anlegen (aktuell v$sources_version)?" n; then
-  sources_version=$((sources_version + 1))
-  create_kafka_sources_secret "$sources_version"
-fi
-export ANDY_KAFKA_SOURCES_VERSION="$sources_version"
 
 log "Versionen"
 for backend in "${BACKENDS[@]}"; do
-  variable="ANDY_$(echo "${backend#andy-}" | tr '[:lower:]' '[:upper:]')_VERSION"
+  # andy gives ANDY_VERSION, andy-admin ANDY_ADMIN_VERSION
+  variable="ANDY_$(echo "${backend#andy}" | sed 's/^-//' | tr '[:lower:]' '[:upper:]')"
+  variable="${variable%_}_VERSION"
   export "$variable=$(pom_version "$backend")"
   echo "  $variable=${!variable}"
 done
@@ -456,7 +319,8 @@ log "Keycloak-Realms aktualisieren"
 # Keycloak imports a realm file only once; configure.sh adds what came later and sets the client secret of andy-admin.
 wait_until "Keycloak" "curl -sf '$KEYCLOAK_LOCAL_URL/realms/$KEYCLOAK_OPERATOR_REALM' > /dev/null"
 swarm/keycloak/configure.sh "$KEYCLOAK_LOCAL_URL" "$(keycloak_admin_password)" \
-  "$(secret_of_service andy-admin app.keycloak.client-secret)" "https://admin.$DOMAIN/auth"
+  "$(secret_of_service andy-admin app.keycloak.client-secret)" "$(secret_of_service andy app.keycloak.client-secret)" \
+  "https://admin.$DOMAIN/auth"
 
 log "Root-Zertifikat von step-ca"
 docker exec "$(docker ps -q -f "name=${STACK}_step-ca" | head -n 1)" cat /home/step/certs/root_ca.crt > "$ROOT_CERT_FILE"
@@ -486,6 +350,7 @@ if [[ "${#generated_secrets[@]}" -gt 0 ]]; then
     case "${entry%%|*}" in
       keycloak_admin_password) echo "    Keycloak-Admin (admin):  ${entry#*|}" ;;
       step_ca_password) echo "    step-ca (CA-Schlüssel):  ${entry#*|}" ;;
+      andy_master_key) echo "    Hauptschlüssel von andy (sichern, ohne ihn sind die Zugangsdaten der Mandanten verloren):  ${entry#*|}" ;;
     esac
   done
 else

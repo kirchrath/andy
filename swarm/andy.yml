@@ -1,0 +1,67 @@
+# andy backend (Version 1, modular monolith with the tenants): everything behind https://andy.internal/api/andy.
+#
+# Build the image first (in the repository root): ./mvnw -pl andy -am package jib:dockerBuild
+# Deploy together with the other stack files (setup.sh does all of this):
+#   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml \
+#     -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
+#
+# Required variables: ANDY_VERSION (see README.md).
+# Messages of ${VAR:?message} must not contain '-': Docker reads it as default value operator.
+
+services:
+  andy:
+    image: andy:${ANDY_VERSION:?set ANDY_VERSION to the version of the andy image}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      # The address the providers send the member back to after the consent (OAuth of sources and targets).
+      - APP_OAUTH_REDIRECT_URL=https://andy.internal/api/andy/oauth/callback
+    volumes:
+      # Root certificate of step-ca to verify the Kafka certificate.
+      - step-ca-data:/step:ro
+      - /etc/localtime:/etc/localtime:ro
+    secrets:
+      # Read by Spring via configtree: the file name is the property name.
+      - source: andy_db_password
+        target: spring.datasource.password
+      - source: kafka_andy_password
+        target: app.kafka.password
+      # Secret of the service account client andy in realm andy (invitations); setup.sh sets the same value in Keycloak.
+      - source: keycloak_andy_client_secret
+        target: app.keycloak.client-secret
+      # Base64 of 32 bytes; wraps the data keys of the tenants (see andy/README.md, Verschlüsselung).
+      - source: andy_master_key
+        target: app.crypto.master-key
+      - source: andy_oauth_state_secret
+        target: app.oauth.state-secret
+    networks:
+      - andy
+    deploy:
+      labels:
+        traefik.enable: "true"
+        traefik.http.routers.andy.rule: Host(`andy.internal`) && PathPrefix(`/api/andy`)
+        traefik.http.routers.andy.entrypoints: websecure
+        traefik.http.routers.andy.tls.certresolver: stepca
+        traefik.http.routers.andy.middlewares: andy-strip-prefix
+        traefik.http.middlewares.andy-strip-prefix.stripprefix.prefixes: /api/andy
+        traefik.http.services.andy.loadbalancer.server.port: "7091"
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true
+
+volumes:
+  step-ca-data:
+
+secrets:
+  andy_db_password:
+    external: true
+  kafka_andy_password:
+    external: true
+  keycloak_andy_client_secret:
+    external: true
+  andy_master_key:
+    external: true
+  andy_oauth_state_secret:
+    external: true

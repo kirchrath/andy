@@ -2,7 +2,7 @@
 # Builds the Andy projects and their Docker images (linux/amd64, see README.md, step 9).
 #
 #   ./build.sh                          all projects with tests
-#   ./build.sh andy-core frontend       only the given projects
+#   ./build.sh andy frontend       only the given projects
 #   ./build.sh --skip-tests [project…]  images only, e.g. on the server after git pull
 #
 # Backends need Java 25 or newer (and Docker for Testcontainers), the frontend tests need Node 24; the frontend images
@@ -11,7 +11,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-BACKENDS=(andy-core andy-task andy-alert andy-note andy-appointment andy-project andy-mail andy-kafka andy-graph andy andy-admin)
+BACKENDS=(andy andy-admin)
 FRONTENDS=(frontend admin-frontend)
 PROJECTS=("${BACKENDS[@]}" "${FRONTENDS[@]}")
 
