@@ -2,9 +2,11 @@ import { Navigate, type RouteObject } from 'react-router';
 
 import { AppLayout } from './layout';
 import {
+  AI_SETTINGS_PATH,
   APPOINTMENT_PATH,
   CONTRACT_PATH,
   CONTRACTS_PATH,
+  ELEMENT_TYPES_PATH,
   INVOICE_PATH,
   INVOICES_PATH,
   NEW_CONTRACT_PATH,
@@ -16,6 +18,7 @@ import {
   TASK_PATH,
 } from './navigation';
 import {
+  AiSettingPage,
   AppointmentDetailPage,
   AppointmentsPage,
   ContractDetailPage,
@@ -24,6 +27,7 @@ import {
   InvoiceDetailPage,
   InvoiceListPage,
   InvoiceNewPage,
+  ElementTypesPage,
   GraphPage,
   NoteDetailPage,
   NoteListPage,
@@ -52,6 +56,9 @@ export const routes: RouteObject[] = [
       { path: PATHS.graph, element: <GraphPage /> },
       { path: PATHS.calendar, element: <AppointmentsPage /> },
       { path: APPOINTMENT_PATH, element: <AppointmentDetailPage /> },
+      { path: PATHS.settings, element: <Navigate to={AI_SETTINGS_PATH} replace /> },
+      { path: AI_SETTINGS_PATH, element: <AiSettingPage /> },
+      { path: ELEMENT_TYPES_PATH, element: <ElementTypesPage /> },
       { path: PATHS.finance, element: <Navigate to={CONTRACTS_PATH} replace /> },
       { path: CONTRACTS_PATH, element: <ContractListPage /> },
       { path: NEW_CONTRACT_PATH, element: <ContractNewPage /> },

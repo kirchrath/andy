@@ -73,3 +73,10 @@ export type DocumentOwnerTypeDto = Schemas['DocumentOwnerTypeDto'];
 export type DocumentListDto = Schemas['DocumentListDto'];
 export type ContractListDto = Schemas['ContractListDto'];
 export type InvoiceListDto = Schemas['InvoiceListDto'];
+
+export type AiSettingDto = Schemas['AiSettingDto'];
+export type AiSettingUpdateDto = Schemas['AiSettingUpdateDto'];
+export type AiProviderTypeDto = Schemas['AiProviderTypeDto'];
+export type AiTestResultDto = Schemas['AiTestResultDto'];
+export type ElementTypeDto = Schemas['ElementTypeDto'];
+export type ElementTypeSettingDto = Schemas['ElementTypeSettingDto'];

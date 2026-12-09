@@ -13,6 +13,8 @@ import { InputStore } from './InputStore';
 import { InvoiceStore } from './InvoiceStore';
 import { LiveListStore } from './LiveListStore';
 import { NoteListStore } from './NoteListStore';
+import { AiSettingStore } from './AiSettingStore';
+import { ElementTypeStore } from './ElementTypeStore';
 import { NotificationSettingsStore } from './NotificationSettingsStore';
 import { NoteStore } from './NoteStore';
 import { ProjectCatalogStore } from './ProjectCatalogStore';
@@ -75,6 +77,8 @@ export class RootStore {
   readonly invoiceStore: InvoiceStore;
   readonly documentStore: DocumentStore;
   readonly graphStore: GraphStore;
+  readonly aiSettingStore: AiSettingStore;
+  readonly elementTypeStore: ElementTypeStore;
   readonly tagSuggestionStore: TagSuggestionStore;
 
   constructor({
@@ -135,6 +139,8 @@ export class RootStore {
     this.invoiceStore = new InvoiceStore(andyClient);
     this.documentStore = new DocumentStore(andyClient);
     this.graphStore = new GraphStore(andyClient);
+    this.aiSettingStore = new AiSettingStore(andyClient);
+    this.elementTypeStore = new ElementTypeStore(andyClient);
     this.tagSuggestionStore = new TagSuggestionStore(andyClient);
   }
 }

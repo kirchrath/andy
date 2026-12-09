@@ -10,7 +10,7 @@ export function FinanceTabs() {
     <>
       <h1 className="title">{t('navigation.finance')}</h1>
       <p className="subtitle is-6 has-text-grey">{t('finance.lead')}</p>
-      <nav className="tabs finance-tabs" aria-label={t('finance.tabsLabel')}>
+      <nav className="tabs area-tabs" aria-label={t('finance.tabsLabel')}>
         <ul>
           <li>
             <NavLink to={CONTRACTS_PATH}>{t('finance.contracts')}</NavLink>

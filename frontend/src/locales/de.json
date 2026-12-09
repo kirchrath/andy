@@ -16,7 +16,8 @@
     "shopping": "Einkauf & Haushalt",
     "finance": "Finanzen & Verträge",
     "projects": "Projekte",
-    "graph": "Graph"
+    "graph": "Graph",
+    "settings": "Einstellungen"
   },
   "language": {
     "label": "Sprache",
@@ -590,5 +591,54 @@
     "cancel": "Stornieren",
     "reopen": "Wieder öffnen",
     "toContract": "Zum Vertrag"
+  },
+  "settings": {
+    "lead": "Einstellungen des Mandanten.",
+    "tabsLabel": "Bereiche der Einstellungen",
+    "ai": "KI",
+    "elementTypes": "Element-Typen",
+    "ownerOnly": "Diese Einstellungen sind nur für Owner des Mandanten zugänglich.",
+    "loadError": "Die Einstellungen konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "loading": "Lädt"
+  },
+  "aiSetting": {
+    "intro": "Die KI analysiert deine Eingaben. Ohne Einstellung wird nichts analysiert.",
+    "formLabel": "KI-Einstellung",
+    "typeLabel": "Anbieter",
+    "type": {
+      "OLLAMA": "Ollama",
+      "ANTHROPIC": "Anthropic Claude",
+      "OPENAI": "OpenAI-kompatibel"
+    },
+    "baseUrlLabel": "Basis-URL",
+    "baseUrlHelp": "Nur https; leer bedeutet die Standardadresse des Anbieters (nicht bei Ollama).",
+    "modelLabel": "Modell",
+    "modelMissing": "Bitte gib ein Modell ein.",
+    "apiKeyLabel": "API-Key",
+    "apiKeySet": "Ein Key ist gespeichert. Leer lassen, um ihn zu behalten.",
+    "apiKeyNotSet": "Noch kein Key gespeichert.",
+    "save": "Speichern",
+    "test": "Verbindung testen",
+    "testOk": "Die KI antwortet: {{message}}",
+    "testFailed": "Die KI antwortet nicht: {{message}}",
+    "invalid": "Andy konnte die Einstellung nicht annehmen. Prüfe die Basis-URL (nur https, öffentlich erreichbar).",
+    "forbidden": "Nur Owner dürfen die Einstellung ändern.",
+    "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal."
+  },
+  "elementTypes": {
+    "intro": "Diese Arten von Elementen sucht die KI in deinen Eingaben.",
+    "listLabel": "Element-Typen",
+    "empty": "Keine Typen vorhanden.",
+    "none": "Ohne aktiven Typ analysiert Andy nichts.",
+    "error": "Die Änderung konnte nicht gespeichert werden.",
+    "type": {
+      "TASK": "Aufgaben",
+      "APPOINTMENT": "Termine",
+      "NOTE": "Notizen",
+      "SHOPPING": "Einkauf",
+      "CONTRACT": "Verträge",
+      "INVOICE": "Rechnungen"
+    }
   }
 }

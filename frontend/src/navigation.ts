@@ -2,6 +2,7 @@ import {
   Calendar,
   FolderKanban,
   Network,
+  Settings,
   ShoppingCart,
   SquareCheck,
   SquarePen,
@@ -19,6 +20,7 @@ export const PATHS = {
   shopping: '/shopping',
   finance: '/finance',
   graph: '/graph',
+  settings: '/settings',
 } as const;
 
 export type Area = Exclude<keyof typeof PATHS, 'quickInput'>;
@@ -35,6 +37,8 @@ export const NEW_PROJECT_PATH = `${PATHS.projects}/new`;
 export const TASK_PATH = `${PATHS.tasks}/:${ID_PARAMETER}`;
 export const NOTE_PATH = `${PATHS.notes}/:${ID_PARAMETER}`;
 export const APPOINTMENT_PATH = `${PATHS.calendar}/:${ID_PARAMETER}`;
+export const AI_SETTINGS_PATH = `${PATHS.settings}/ai`;
+export const ELEMENT_TYPES_PATH = `${PATHS.settings}/element-types`;
 export const CONTRACTS_PATH = `${PATHS.finance}/contracts`;
 export const INVOICES_PATH = `${PATHS.finance}/invoices`;
 export const CONTRACT_PATH = `${CONTRACTS_PATH}/:${ID_PARAMETER}`;
@@ -72,6 +76,7 @@ export const AREAS: readonly AreaDefinition[] = [
   { area: 'shopping', icon: ShoppingCart },
   { area: 'finance', icon: Wallet },
   { area: 'graph', icon: Network },
+  { area: 'settings', icon: Settings },
 ];
 
 export function contractPath(id: string): string {

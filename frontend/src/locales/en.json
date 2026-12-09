@@ -16,7 +16,8 @@
     "shopping": "Shopping & household",
     "finance": "Finances & contracts",
     "projects": "Projects",
-    "graph": "Graph"
+    "graph": "Graph",
+    "settings": "Settings"
   },
   "language": {
     "label": "Language",
@@ -590,5 +591,54 @@
     "cancel": "Cancel",
     "reopen": "Reopen",
     "toContract": "To the contract"
+  },
+  "settings": {
+    "lead": "Settings of the tenant.",
+    "tabsLabel": "Settings sections",
+    "ai": "AI",
+    "elementTypes": "Element types",
+    "ownerOnly": "These settings are only available to owners of the tenant.",
+    "loadError": "The settings could not be loaded.",
+    "retry": "Try again",
+    "loading": "Loading"
+  },
+  "aiSetting": {
+    "intro": "The AI analyses your inputs. Nothing is analysed without a setting.",
+    "formLabel": "AI setting",
+    "typeLabel": "Provider",
+    "type": {
+      "OLLAMA": "Ollama",
+      "ANTHROPIC": "Anthropic Claude",
+      "OPENAI": "OpenAI compatible"
+    },
+    "baseUrlLabel": "Base URL",
+    "baseUrlHelp": "https only; empty means the default address of the provider (not for Ollama).",
+    "modelLabel": "Model",
+    "modelMissing": "Please enter a model.",
+    "apiKeyLabel": "API key",
+    "apiKeySet": "A key is stored. Leave empty to keep it.",
+    "apiKeyNotSet": "No key stored yet.",
+    "save": "Save",
+    "test": "Test connection",
+    "testOk": "The AI answers: {{message}}",
+    "testFailed": "The AI does not answer: {{message}}",
+    "invalid": "Andy could not accept the setting. Check the base URL (https only, publicly reachable).",
+    "forbidden": "Only owners may change the setting.",
+    "failed": "That did not work. Try again in a moment."
+  },
+  "elementTypes": {
+    "intro": "The AI looks for these kinds of elements in your inputs.",
+    "listLabel": "Element types",
+    "empty": "No types available.",
+    "none": "Without an active type Andy analyses nothing.",
+    "error": "The change could not be saved.",
+    "type": {
+      "TASK": "Tasks",
+      "APPOINTMENT": "Appointments",
+      "NOTE": "Notes",
+      "SHOPPING": "Shopping",
+      "CONTRACT": "Contracts",
+      "INVOICE": "Invoices"
+    }
   }
 }

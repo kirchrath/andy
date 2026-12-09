@@ -1,0 +1,213 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import { AI_SETTING, fakeRootStore, renderApp } from '../test';
+
+function failure(status: number) {
+  return { data: undefined, error: undefined, response: new Response(null, { status }) } as never;
+}
+
+describe('AiSettingPage', () => {
+  it('that opening the settings should result into the AI setting with tabs and a stored key hint', async () => {
+    // given
+    const fakes = fakeRootStore();
+
+    // when
+    const { router } = await renderApp('/settings', { rootStore: fakes.rootStore });
+
+    // then
+    expect(await screen.findByLabelText('Modell')).toHaveValue('llama3');
+    expect(router.state.location.pathname).toBe('/settings/ai');
+    expect(screen.getByLabelText('Anbieter')).toHaveValue('OLLAMA');
+    expect(screen.getByLabelText('Basis-URL')).toHaveValue('https://ollama.example.org');
+    expect(screen.getByLabelText('API-Key')).toHaveValue('');
+    expect(screen.getByText(/Ein Key ist gespeichert/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'KI' })).toHaveClass('active');
+    expect(screen.getByRole('link', { name: 'Element-Typen' })).toBeInTheDocument();
+  });
+
+  it('that saving should result into an update without an empty key and url and testing into the answer', async () => {
+    // given
+    const fakes = fakeRootStore();
+    await renderApp('/settings/ai', { rootStore: fakes.rootStore });
+    await screen.findByLabelText('Modell');
+
+    // when
+    await userEvent.clear(screen.getByLabelText('Basis-URL'));
+    await userEvent.selectOptions(screen.getByLabelText('Anbieter'), 'ANTHROPIC');
+    await userEvent.clear(screen.getByLabelText('Modell'));
+    await userEvent.type(screen.getByLabelText('Modell'), ' claude ');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    // then
+    expect(fakes.andySettings.PUT).toHaveBeenCalledWith('/settings/ai', {
+      body: { type: 'ANTHROPIC', model: 'claude' },
+    });
+
+    // when
+    await userEvent.click(screen.getByRole('button', { name: 'Verbindung testen' }));
+
+    // then
+    expect(await screen.findByRole('status')).toHaveTextContent('Die KI antwortet: Hello');
+  });
+
+  it('that a new key and url should be sent and a failing test shown', async () => {
+    // given
+    const fakes = fakeRootStore();
+    await renderApp('/settings/ai', { rootStore: fakes.rootStore });
+    await screen.findByLabelText('Modell');
+    fakes.andySettings.POST.mockResolvedValueOnce({
+      data: { ok: false, message: 'denied' },
+      error: undefined,
+      response: new Response(),
+    });
+
+    // when
+    await userEvent.type(screen.getByLabelText('API-Key'), 'secret');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Verbindung testen' }));
+
+    // then
+    expect(fakes.andySettings.PUT).toHaveBeenCalledWith('/settings/ai', {
+      body: { type: 'OLLAMA', baseUrl: 'https://ollama.example.org', model: 'llama3', apiKey: 'secret' },
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent('Die KI antwortet nicht: denied');
+  });
+
+  it('that saving without a model should result into a hint and no update', async () => {
+    // given
+    const fakes = fakeRootStore();
+    await renderApp('/settings/ai', { rootStore: fakes.rootStore });
+    await screen.findByLabelText('Modell');
+
+    // when
+    await userEvent.clear(screen.getByLabelText('Modell'));
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    // then
+    expect(screen.getByText('Bitte gib ein Modell ein.')).toBeInTheDocument();
+    expect(fakes.andySettings.PUT).not.toHaveBeenCalled();
+
+    // when
+    await userEvent.type(screen.getByLabelText('Modell'), 'x');
+
+    // then
+    expect(screen.queryByText('Bitte gib ein Modell ein.')).toBeNull();
+  });
+
+  it('that a refused setting should result into a notice', async () => {
+    // given
+    const fakes = fakeRootStore();
+    fakes.andySettings.PUT.mockResolvedValueOnce(failure(400));
+    await renderApp('/settings/ai', { rootStore: fakes.rootStore });
+    await screen.findByLabelText('Modell');
+
+    // when
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    // then
+    expect(await screen.findByRole('alert')).toHaveTextContent('Andy konnte die Einstellung nicht annehmen');
+  });
+
+  it('that no setting should result into an empty form, no key hint and no test', async () => {
+    // given
+    const fakes = fakeRootStore(undefined, { ai: null });
+
+    // when
+    await renderApp('/settings/ai', { rootStore: fakes.rootStore });
+
+    // then
+    expect(await screen.findByLabelText('Modell')).toHaveValue('');
+    expect(screen.getByLabelText('Anbieter')).toHaveValue('ANTHROPIC');
+    expect(screen.getByText('Noch kein Key gespeichert.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Verbindung testen' })).toBeDisabled();
+  });
+
+  it('that a member should result into the owner notice and a failing load into a retry', async () => {
+    // given
+    const fakes = fakeRootStore();
+    fakes.andySettings.GET.mockResolvedValueOnce(failure(403));
+
+    // when
+    await renderApp('/settings/ai', { rootStore: fakes.rootStore });
+
+    // then
+    expect(await screen.findByText(/nur für Owner/)).toBeInTheDocument();
+  });
+
+  it('that a failing load should result into an error with retry', async () => {
+    // given
+    const fakes = fakeRootStore();
+    fakes.andySettings.GET.mockResolvedValueOnce(failure(500));
+    await renderApp('/settings/ai', { rootStore: fakes.rootStore });
+
+    // when
+    await userEvent.click(await screen.findByRole('button', { name: 'Erneut versuchen' }));
+
+    // then
+    expect(await screen.findByLabelText('Modell')).toHaveValue(AI_SETTING.model);
+  });
+});
+
+describe('ElementTypesPage', () => {
+  it('that opening the types should result into a checkbox each and changing one into a request', async () => {
+    // given
+    const fakes = fakeRootStore();
+    await renderApp('/settings/element-types', { rootStore: fakes.rootStore });
+
+    // then
+    expect(await screen.findByRole('checkbox', { name: 'Aufgaben' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Notizen' })).not.toBeChecked();
+    expect(screen.queryByText('Ohne aktiven Typ analysiert Andy nichts.')).toBeNull();
+
+    // when
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Notizen' }));
+
+    // then
+    expect(fakes.andySettings.PUT).toHaveBeenCalledWith('/settings/element-types/{type}', {
+      params: { path: { type: 'NOTE' } },
+      body: { active: true },
+    });
+    expect(await screen.findByRole('checkbox', { name: 'Notizen' })).toBeChecked();
+  });
+
+  it('that no active type should result into a hint and a refused change into an error', async () => {
+    // given
+    const fakes = fakeRootStore(undefined, { elementTypes: [{ type: 'TASK', active: false }] });
+    fakes.andySettings.PUT.mockResolvedValueOnce(failure(500));
+    await renderApp('/settings/element-types', { rootStore: fakes.rootStore });
+
+    // when
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Aufgaben' }));
+
+    // then
+    expect(screen.getByText('Ohne aktiven Typ analysiert Andy nichts.')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Die Änderung konnte nicht gespeichert werden.');
+  });
+
+  it('that a failing load should result into an error with retry', async () => {
+    // given
+    const fakes = fakeRootStore();
+    fakes.andySettings.GET.mockResolvedValueOnce(failure(500));
+    await renderApp('/settings/element-types', { rootStore: fakes.rootStore });
+
+    // when
+    await userEvent.click(await screen.findByRole('button', { name: 'Erneut versuchen' }));
+
+    // then
+    expect(await screen.findByRole('checkbox', { name: 'Aufgaben' })).toBeInTheDocument();
+  });
+
+  it('that a member should result into the owner notice', async () => {
+    // given
+    const fakes = fakeRootStore();
+    fakes.andySettings.GET.mockResolvedValueOnce(failure(403));
+
+    // when
+    await renderApp('/settings/element-types', { rootStore: fakes.rootStore });
+
+    // then
+    expect(await screen.findByText(/nur für Owner/)).toBeInTheDocument();
+  });
+});

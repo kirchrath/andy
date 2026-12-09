@@ -4,7 +4,7 @@ title: 'V1 Schritt 8: Frontend auf andy umstellen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:23Z'
-updated_date: '2026-12-09T06:07:50Z'
+updated_date: '2026-12-09T06:23:29Z'
 labels:
   - v1
 dependencies:
@@ -34,4 +34,6 @@ Teil 1 (Fundament) umgesetzt: GET /tenants, API-Wrapper src/api/andy, TenantGate
 Teil 2 umgesetzt: Aufgaben, Notizen, Termine, Projekte, Schnelleingabe (nur Text und optionales Projekt, Liste per /inputs) und Graph (Knoten Vertrag/Rechnung statt Warnung) laufen über den einen Client von andy. Entfernt: Warnungen (werden in V1 zu Aufgaben), Kafka-Quelle, Lebensbereiche, V0-Seiten Einstellungen/E-Mail/KI; Einstellungen kommen mit Teil 4 zurück. Verträge und Rechnungen haben im Graph noch keine Detailseite (Teil 3). Die E2E-Tests laufen erst mit Teil 5 wieder.
 
 Teil 3 umgesetzt: Einkauf (eine Liste, Abhaken per Klick, Text/Menge inline, Abgehakte entfernen, Live-Push), Finanzen (Reiter Verträge/Rechnungen, Details mit Kündigen/Reaktivieren bzw. Bezahlt/Stornieren/Wieder öffnen, Löschen mit Bestätigung, Rechnungen eines Vertrags), Karte Dokumente (Liste, Download, Löschen, Upload) auf beiden Detailseiten, Graph-Knoten Vertrag/Rechnung mit Link. Platzhalterseiten und das Kennzeichen 'bald' entfernt. Offen: Teil 4 (Quellen, Ziele, Einstellungen, Benachrichtigungen), Teil 5 (E2E).
+
+Teil 4a umgesetzt: Einstellungen (/settings) mit KI (Anbieter, URL, Modell, Key, Verbindungstest) und Element-Typen, nur Owner. Offen: 4b Quellen, 4c Benachrichtigungen.
 <!-- SECTION:NOTES:END -->

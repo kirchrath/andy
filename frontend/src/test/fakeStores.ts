@@ -1,6 +1,9 @@
 import { vi } from 'vitest';
 
 import type {
+  AiSettingDto,
+  AiTestResultDto,
+  ElementTypeSettingDto,
   AndyClient,
   AndyTenantClient,
   ContractDto,
@@ -222,6 +225,41 @@ export function fakeAndyDocumentClient(list: DocumentListDto = { items: [] }) {
   return { GET, POST, DELETE, client: { GET, POST, DELETE } as unknown as AndyTenantClient };
 }
 
+export const AI_SETTING: AiSettingDto = {
+  type: 'OLLAMA',
+  baseUrl: 'https://ollama.example.org',
+  model: 'llama3',
+  apiKeySet: true,
+  audit: SHOPPING_ITEM.audit,
+};
+
+export const ELEMENT_TYPES: ElementTypeSettingDto[] = [
+  { type: 'TASK', active: true },
+  { type: 'NOTE', active: false },
+];
+
+/** Answers the AI setting (or 404 if it is null), its test and the element types; changes are accepted. */
+export function fakeAndySettingsClient(
+  ai: AiSettingDto | null = AI_SETTING,
+  elementTypes: ElementTypeSettingDto[] = ELEMENT_TYPES,
+) {
+  const GET = vi.fn((path: string) =>
+    path === '/settings/element-types'
+      ? respond<{ items: ElementTypeSettingDto[] }>({ items: elementTypes })
+      : respond<AiSettingDto>(ai ?? undefined, ai === null ? 404 : 200),
+  );
+  const PUT = vi.fn((path: string, request: { body: { active?: boolean }; params?: { path: { type: string } } }) =>
+    path === '/settings/element-types/{type}'
+      ? respond<ElementTypeSettingDto>({
+          type: request.params?.path.type as ElementTypeSettingDto['type'],
+          active: Boolean(request.body.active),
+        })
+      : respond<AiSettingDto>(AI_SETTING),
+  );
+  const POST = vi.fn(() => respond<AiTestResultDto>({ ok: true, message: 'Hello' }));
+  return { GET, PUT, POST, client: { GET, PUT, POST } as unknown as AndyTenantClient };
+}
+
 export const CONTRACT: ContractDto = {
   id: 'contract-1',
   data: {
@@ -365,6 +403,8 @@ interface FakeRootStoreOptions {
   invoiceList?: InvoiceListDto;
   invoice?: InvoiceDto | null;
   documentList?: DocumentListDto;
+  ai?: AiSettingDto | null;
+  elementTypes?: ElementTypeSettingDto[];
   /** The tags in use, as the service lists them for the filter and the suggestions. */
   taskTags?: string[];
   noteTags?: string[];
@@ -416,6 +456,8 @@ export function fakeRootStore(
     invoiceList,
     invoice,
     documentList,
+    ai,
+    elementTypes,
     taskTags,
     noteTags,
     appointmentTags,
@@ -442,6 +484,7 @@ export function fakeRootStore(
   const andyInvoice = fakeAndyInvoiceClient(invoiceList, invoice);
   const invoicePush = fakePushConnector();
   const andyDocument = fakeAndyDocumentClient(documentList);
+  const andySettings = fakeAndySettingsClient(ai, elementTypes);
   const notifier = fakeNotifier(notifierPermission, notifierAnswer);
   const client = combineClients({
     '/inputs': andyInput,
@@ -454,6 +497,7 @@ export function fakeRootStore(
     '/contracts': andyContract,
     '/invoices': andyInvoice,
     '/documents': andyDocument,
+    '/settings': andySettings,
   });
   return {
     rootStore: new RootStore({
@@ -490,6 +534,7 @@ export function fakeRootStore(
     andyInvoice,
     invoicePush,
     andyDocument,
+    andySettings,
     notifier,
   };
 }
