@@ -49,7 +49,6 @@ java -jar andy-local/target/andy-local-0.0.1-SNAPSHOT.jar \
 | `--frontend` | Ordner der gebauten Oberfläche | keiner (nur API) |
 | `--token` | Token dieses Starts | zufällig, im Log |
 | `--port` | Port des Gateways | `7090` |
-| `--only=a,b` | nur diese Services (Reihenfolge wie angegeben) | `andy` |
 | `--master-key` | Hauptschlüssel der Mandanten (Base64 von 32 Bytes; sonst die Umgebungsvariable `ANDY_MASTER_KEY`), nötig für `andy` | – |
 
 Ein fehlgeschlagener Start eines Services beendet den Prozess nicht von selbst (die schon laufenden Services halten ihn am Leben);
