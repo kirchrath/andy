@@ -66,10 +66,6 @@ public class AskItemDomainService {
         return repository.findById(id).map(mapper::toDto).orElse(null);
     }
 
-    public List<AskItemDto> get(java.util.Collection<UUID> ids) {
-        return stream(repository.findAllById(ids)).map(mapper::toDto).toList();
-    }
-
     public List<AskItemDto> projects() {
         return find(new AskSearchDto(java.util.Set.of(AskKindDto.PROJECT), null, null, null, null, null, null));
     }

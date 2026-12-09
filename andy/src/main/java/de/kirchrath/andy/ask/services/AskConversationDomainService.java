@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.StreamSupport;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Sort;
@@ -11,11 +12,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import de.kirchrath.andy.ask.converter.AskConversationMapper;
+import de.kirchrath.andy.ask.converter.AskItemMapper;
 import de.kirchrath.andy.ask.converter.AskMessageConverter;
 import de.kirchrath.andy.ask.data.entity.AskConversation;
 import de.kirchrath.andy.ask.data.entity.AskMessage;
 import de.kirchrath.andy.ask.data.entity.AskRole;
 import de.kirchrath.andy.ask.data.repository.AskConversationRepository;
+import de.kirchrath.andy.ask.data.repository.AskItemRepository;
 import de.kirchrath.andy.ask.data.repository.AskMessageRepository;
 import de.kirchrath.andy.ask.dto.AskConversationDetailDto;
 import de.kirchrath.andy.ask.dto.AskConversationDto;
@@ -33,17 +36,19 @@ public class AskConversationDomainService {
 
     private final AskConversationRepository conversations;
     private final AskMessageRepository messages;
-    private final AskItemDomainService items;
+    private final AskItemRepository items;
     private final AskConversationMapper mapper;
+    private final AskItemMapper itemMapper;
     private final AskMessageConverter messageConverter;
     private final CurrentUser currentUser;
 
-    public AskConversationDomainService(AskConversationRepository conversations, AskMessageRepository messages, AskItemDomainService items,
-            AskConversationMapper mapper, AskMessageConverter messageConverter, CurrentUser currentUser) {
+    public AskConversationDomainService(AskConversationRepository conversations, AskMessageRepository messages, AskItemRepository items,
+            AskConversationMapper mapper, AskItemMapper itemMapper, AskMessageConverter messageConverter, CurrentUser currentUser) {
         this.conversations = conversations;
         this.messages = messages;
         this.items = items;
         this.mapper = mapper;
+        this.itemMapper = itemMapper;
         this.messageConverter = messageConverter;
         this.currentUser = currentUser;
     }
@@ -73,7 +78,7 @@ public class AskConversationDomainService {
     public List<AskMessageDto> history(UUID conversationId) {
         find(conversationId);
         var all = messages.findByConversationIdOrderByCreatedDateAscIdAsc(conversationId);
-        var existing = items.get(messageConverter.sourceIds(all)).stream().collect(Collectors.toMap(AskItemDto::id, Function.identity()));
+        var existing = items(messageConverter.sourceIds(all));
         return all.stream().map(message -> messageConverter.toDto(message, existing)).toList();
     }
 
@@ -97,8 +102,14 @@ public class AskConversationDomainService {
                 .content(text)
                 .sources(sources.stream().map(UUID::toString).toList())
                 .build());
-        var existing = items.get(sources).stream().collect(Collectors.toMap(AskItemDto::id, Function.identity()));
+        var existing = items(sources);
         return messageConverter.toDto(saved, existing);
+    }
+
+    private Map<UUID, AskItemDto> items(List<UUID> ids) {
+        return StreamSupport.stream(items.findAllById(ids).spliterator(), false)
+                .map(itemMapper::toDto)
+                .collect(Collectors.toMap(AskItemDto::id, Function.identity()));
     }
 
     private AskConversation find(UUID id) {

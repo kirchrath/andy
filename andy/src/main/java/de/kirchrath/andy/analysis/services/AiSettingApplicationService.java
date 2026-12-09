@@ -1,7 +1,10 @@
 package de.kirchrath.andy.analysis.services;
 
+import java.util.Optional;
+
 import org.springframework.stereotype.Service;
 
+import de.kirchrath.andy.analysis.api.TenantChatModel;
 import de.kirchrath.andy.analysis.dto.AiSettingDto;
 import de.kirchrath.andy.analysis.dto.AiSettingUpdateDto;
 import de.kirchrath.andy.analysis.dto.AiTestResultDto;
@@ -26,5 +29,9 @@ public class AiSettingApplicationService {
 
     public AiTestResultDto test(TenantRole role) {
         return domainService.test(role);
+    }
+
+    public Optional<TenantChatModel> currentChatModel() {
+        return domainService.currentChatModel();
     }
 }

@@ -1,9 +1,12 @@
 package de.kirchrath.andy.analysis.services;
 
+import java.util.Optional;
+
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.kirchrath.andy.analysis.api.TenantChatModel;
 import de.kirchrath.andy.analysis.config.AiTestProperties;
 import de.kirchrath.andy.analysis.converter.AiSettingConverter;
 import de.kirchrath.andy.analysis.data.entity.AiSetting;
@@ -74,6 +77,16 @@ public class AiSettingDomainService {
         } catch (RuntimeException e) {
             return new AiTestResultDto(false, String.valueOf(e.getMessage()));
         }
+    }
+
+    /** The chat model of the setting for the questions; empty if the tenant has no setting yet. */
+    @Transactional(readOnly = true)
+    public Optional<TenantChatModel> currentChatModel() {
+        return repository.findSetting().map(setting -> {
+            var apiKey = setting.apiKey() == null ? null : encryption.decrypt(setting.apiKey());
+            var model = chatModelFactory.create(setting.type(), setting.baseUrl(), setting.model(), apiKey);
+            return new TenantChatModel(model, setting.askMaxToolCalls(), setting.askMaxResults());
+        });
     }
 
     private AiSetting findSetting() {
