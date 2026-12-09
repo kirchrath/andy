@@ -386,7 +386,7 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   angelegt, nur der Tasks-Scope nötig). Das Ziel bekommt den Posten von **jedem** Mitglied-Ereignis (nicht nur vom Auslöser):
   beim Anlegen werden alle **offenen** Posten einmal übertragen (Projektion `target_shopping_item`), danach jede Änderung;
   abgehakt = erledigt; im Einkaufszettel gelöschte Posten werden im Ziel gelöscht (ein nie übertragener Posten wird nicht
-  gesendet). **Offen:** Microsoft To Do (5c).
+  gesendet). **Zurückgestellt:** Microsoft To Do (5c).
 - **Dokumente (Baustein für Verträge und Rechnungen):** Modul `document`, `/t/{tenantId}/documents`: `GET ?ownerType=&ownerId=` (Liste), `POST` (multipart: `file`, `ownerType` `CONTRACT`/`INVOICE`, `ownerId`; `201`),
   `GET /{id}/content` (Download als `attachment`, `nosniff`), `DELETE /{id}`. Der Inhalt liegt in PostgreSQL (`document_content`, `bytea`, getrennt von den Metadaten). Leere Dateien → `400`, größer als `app.document.max-size` (Standard 10 MB) → `413`.
   **Offen:** Die Größe je Mandant stellt später der Betreiber ein (TASK-29).
