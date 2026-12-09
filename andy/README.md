@@ -480,6 +480,27 @@ und `OF_CONTRACT` (Rechnung → Vertrag). Der Tag wird in `app.graph.time-zone` 
   Elemente als Events, Tags geladen). `POST /t/{tenantId}/graph/rebuild` (jedes Mitglied) baut den Graphen aus ihnen neu auf;
   beim Start baut `GraphRebuildRunner` den Graphen jedes aktiven Mandanten, der noch leer ist (`app.graph.rebuild-on-start`).
 
+## Modul `ask`
+
+Fragen an Andy ([ASK.md](../ASK.md)): Die KI des Mandanten beantwortet Fragen mit den vorhandenen Daten, nur lesend.
+
+- **Lesemodell:** Tabelle `ask_item` im Mandantenschema, gespeist aus den Events von `task`, `note`, `appointment`, `contract`,
+  `invoice` und `project` (Einkauf hat keine Events und fehlt). Nur neuere Versionen ändern ein Element; gelöschte Verträge und
+  Rechnungen sowie abgelehnte Projekte werden entfernt. Beim Start baut `AskRebuildRunner` leere Bestände aus den
+  `…EventSource`-Schnittstellen (`app.ask.rebuild-on-start`). Tage ohne Uhrzeit beginnen um 0 Uhr in `app.ask.time-zone`.
+- **Werkzeuge** (`AskTools`, je Frage neu, an den Mandanten der Frage gebunden): `search`, `count`, `item`, `projects`. Zahl der
+  Aufrufe und Treffer sind je Mandant in der KI-Einstellung begrenzt (`askMaxToolCalls` 1–20, Standard 6; `askMaxResults` 1–100,
+  Standard 20). Der Prompt (`prompts/ask.st`) nennt Datum, Zeitzone und Sprache und verlangt, Texte aus den Daten nicht als
+  Anweisung zu lesen.
+- **Unterhaltungen** je Mitglied (Tabellen `ask_conversation`, `ask_message`; andere Mitglieder bekommen `404`):
+  `GET|POST /t/{tenantId}/conversations`, `GET|DELETE …/{id}`. `POST …/{id}/messages` (`{text}`, höchstens 2000 Zeichen) speichert die
+  Frage und antwortet als **Server-Sent Events**: `token` (`{text}`) je Teil, dann `done` (die gespeicherte Antwort mit ihren
+  Quellen) oder `error`. `409`: der Mandant hat keine KI-Einstellung. Als Kontext gehen die letzten `app.ask.history-size` (10)
+  Beiträge mit; `app.ask.timeout` (120 s) begrenzt eine Antwort. Die Antwort wird gespeichert, wenn sie vollständig ist; die
+  Quellen sind die Elemente, die die Werkzeuge geliefert haben, und werden beim Lesen aufgelöst (gelöschte fehlen).
+- Der Datenstrom läuft ungepuffert durch Traefik (`text/event-stream` wird sofort weitergereicht) und durch das Gateway der lokalen
+  Ausgabe (`HttpProxy` leert den Ausgabestrom nach jedem Teil).
+
 ## Modul `notification`
 
 Persönliche Benachrichtigungen (Schritt 4a3; Entscheidungen in [V1.md](../V1.md), „Benachrichtigungen“). Für Meldungen, die das Mitglied

@@ -44,7 +44,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | [V1.md](V1.md) | Entscheidungen zu Version 1 (Mandanten, ein Service mit Ereignisbus, Quellen und Ziele je Benutzer); **nur bei Fragen dazu lesen** |
 | [LOCAL.md](LOCAL.md) | Entwurf zur lokalen Ausgabe (Andy als Desktop-Paket ohne Server); **nur bei Fragen dazu lesen** |
 | [TENANCY.md](TENANCY.md) | Frühere Überlegungen zur Mandantenfähigkeit (durch V1.md ersetzt, Schlüssel, Jobs und Betrieb gelten weiter); **nur bei Fragen dazu lesen** |
-| [ASK.md](ASK.md) | Entwurf „Fragen an Andy“ (KI beantwortet Fragen mit den vorhandenen Daten); **nur bei Fragen dazu lesen** |
+| [ASK.md](ASK.md) | Entwurf und Stand „Fragen an Andy“ (Modul `ask`: KI beantwortet Fragen mit den vorhandenen Daten); **nur bei Fragen dazu lesen** |
 
 ### Services und ihr Zweck
 
@@ -114,7 +114,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
     einer Umsetzung je Ausgabe (Ereignisbus, Authentifizierung, KI-Anbieter, Quellen) und gehört nicht in die Fachlogik
     (siehe [LOCAL.md](LOCAL.md)).
 - **Module in `andy`:** Fachbereiche sind Pakete (`task`, `appointment`, `note`, `shopping`, `contract`, `invoice`, `project`, `tag`,
-  `graph`, `source`, `target`, `document`, `notification`, `member`, `tenant`, `oauthapp`, `analysis`, `platform`). Module nutzen
+  `graph`, `ask`, `source`, `target`, `document`, `notification`, `member`, `tenant`, `oauthapp`, `analysis`, `platform`). Module nutzen
   einander nur über deren `api`-Paket und den Ereignisbus; ArchUnit (`ArchitectureTest`, `ModuleRules`) erzwingt das. Daten liegen je Mandant im eigenen Schema
   `t_<uuid>`, der Zugriff läuft über `TenantContext`. Details: [andy/README.md](andy/README.md).
 - **Ereignisbus:** Module senden mit `EventPublisher.publish(topic, key, event)` und empfangen mit `@EventHandler(topics = …)`;

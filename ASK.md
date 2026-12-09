@@ -28,13 +28,13 @@ vorhandenen Daten des Mandanten beantwortet.
    kein eigener Volltextindex); Handler für die Events von task, note, appointment, contract, invoice, project (Einkauf hat keine Events
    und fehlt in der ersten Version). Beim Start baut `AskRebuildRunner` leere Bestände aus den `…EventSource`-Schnittstellen der Module
    (`app.ask.rebuild-on-start`), wie beim Graph.
-2. **Werkzeuge und Prompt:** Suchen und Filtern (Text, Typ, Tags, Status, Zeitraum, Projekt), Einzelheiten holen, zählen, Projekte
+2. **Werkzeuge und Prompt (erledigt):** Suchen und Filtern (Text, Typ, Tags, Status, Zeitraum, Projekt), Einzelheiten holen, zählen, Projekte
    listen. Der Prompt nennt das heutige Datum und die Sprache der Oberfläche, verlangt Quellenmarken und „weiß ich nicht“, wo die Daten
    nichts hergeben. Ergebnisgrößen und Zahl der Werkzeugaufrufe sind begrenzt.
-3. **API:** Unterhaltungen anlegen, auflisten, laden, löschen (`/t/{tenantId}/conversations`); Nachricht senden liefert die Antwort als
+3. **API (erledigt):** Unterhaltungen anlegen, auflisten, laden, löschen (`/t/{tenantId}/conversations`); Nachricht senden liefert die Antwort als
    SSE. Verlauf und Quellen liegen in der Datenbank, die letzten Beiträge gehen als Kontext mit.
-4. **Oberfläche:** Seite „Fragen“ (Liste der Unterhaltungen, Eingabe, Antwort im Strom, Quellenlinks, Hinweis ohne KI-Einstellung).
-5. **Betrieb:** SSE durch Traefik und das Gateway der lokalen Ausgabe (`HttpProxy` muss den Datenstrom durchreichen); der KI-Stub der
+4. **Oberfläche (erledigt):** Seite „Fragen“ (Liste der Unterhaltungen, Eingabe, Antwort im Strom, Quellenlinks, Hinweis ohne KI-Einstellung).
+5. **Betrieb (erledigt, E2E-Test `e2e/tests/ask.spec.ts` noch nicht gelaufen):** SSE durch Traefik und das Gateway der lokalen Ausgabe (`HttpProxy` muss den Datenstrom durchreichen); der KI-Stub der
    E2E-Tests muss Werkzeugaufrufe beherrschen.
 
 ## Risiken

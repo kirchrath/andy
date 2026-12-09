@@ -108,6 +108,9 @@ die visuelle Planung in [docs/README.md](docs/README.md).
 - **Quellen** (`/settings/sources`, je Mitglied): ein Formular für alle Typen, die Felder bestimmt `sourceFields(type)`; Typ und Starttag sind nach dem Anlegen fest,
   das Passwort wird nie geladen (leer lassen behält es). Quellen mit Zustimmung (Gmail, Microsoft, Google-Kalender) werden mit „Verbinden“ angelegt
   (`POST …/connect` liefert die Adresse des Anbieters, `redirectTo` in `services/location.ts` öffnet sie).
+- **Fragen** (`/ask`, `AskPage`, `AskStore`): Unterhaltungen links, die offene rechts; die Antwort kommt als Server-Sent Events (`POST …/messages` mit
+  `parseAs: 'stream'`, gelesen von `readServerEvents` in `services/`) und erscheint Teil für Teil; nach der Antwort lädt der Store Liste und Unterhaltung neu
+  (gespeicherte Titel und Quellen). `409` heißt: keine KI-Einstellung (Hinweis mit Link zu den Einstellungen).
 - **Einstellungen** (`/settings`, Reiter Quellen, Ziele, KI und Element-Typen): KI und Element-Typen nur für Owner, das Frontend fragt die Rolle nicht ab, sondern
   zeigt bei `403` den Hinweis (`AiSettingStore`, `ElementTypeStore`). Der API-Key der KI wird nie geladen: leer lassen behält ihn.
 - **Listen, die als Ganzes geladen werden** (Verträge, Rechnungen): `LiveListStore` lädt bei jedem Push-Signal neu; gefiltert
