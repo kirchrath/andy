@@ -20,7 +20,9 @@ import de.kirchrath.andy.tenant.data.entity.Tenant;
 import de.kirchrath.andy.tenant.data.entity.TenantState;
 import de.kirchrath.andy.tenant.data.repository.TenantRepository;
 import de.kirchrath.andy.tenant.dto.admin.TenantEventDto;
+import de.kirchrath.andy.tenant.exception.LastTenantException;
 import de.kirchrath.andy.tenant.exception.TenantForbiddenException;
+import de.kirchrath.andy.tenant.exception.TenantNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -179,6 +181,23 @@ public class TenantDomainService {
             repository.delete(tenant);
             report(id, TenantStatusDto.DELETED);
         }, () -> log.warn("Tenant {} to delete is unknown", id));
+    }
+
+    /** Local edition: renames a tenant. */
+    public void rename(UUID id, String name) {
+        var tenant = repository.findById(id).orElseThrow(() -> new TenantNotFoundException("Tenant " + id + " is unknown"));
+        repository.save(tenant.toBuilder().name(name).build());
+    }
+
+    /** Local edition: deletes a tenant with its schema and data key at once, but never the last one. */
+    public void deleteUnlessLast(UUID id) {
+        if (!repository.existsById(id)) {
+            throw new TenantNotFoundException("Tenant " + id + " is unknown");
+        }
+        if (repository.count() <= 1) {
+            throw new LastTenantException("The last tenant is not deleted");
+        }
+        delete(id);
     }
 
     /**

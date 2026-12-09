@@ -25,6 +25,18 @@ public class TenantApplicationService {
         domainService.create(id, name);
     }
 
+    public void createLocal(UUID id, String name) {
+        domainService.create(id, name);
+    }
+
+    public void rename(UUID id, String name) {
+        domainService.rename(id, name);
+    }
+
+    public void deleteUnlessLast(UUID id) {
+        domainService.deleteUnlessLast(id);
+    }
+
     public void apply(TenantEventDto event) {
         domainService.apply(event);
     }
