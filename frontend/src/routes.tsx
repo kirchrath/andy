@@ -13,6 +13,7 @@ import {
   ProjectListPage,
   ProjectNewPage,
   QuickInputPage,
+  ShoppingPage,
   TaskDetailPage,
   TaskListPage,
 } from './pages';
@@ -29,6 +30,7 @@ export const routes: RouteObject[] = [
       { path: TASK_PATH, element: <TaskDetailPage /> },
       { path: PATHS.notes, element: <NoteListPage /> },
       { path: NOTE_PATH, element: <NoteDetailPage /> },
+      { path: PATHS.shopping, element: <ShoppingPage /> },
       { path: PATHS.graph, element: <GraphPage /> },
       { path: PATHS.calendar, element: <AppointmentsPage /> },
       { path: APPOINTMENT_PATH, element: <AppointmentDetailPage /> },

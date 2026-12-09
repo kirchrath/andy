@@ -65,7 +65,7 @@ export const AREAS: readonly AreaDefinition[] = [
   { area: 'tasks', icon: SquareCheck, available: true },
   { area: 'notes', icon: StickyNote, available: true },
   { area: 'calendar', icon: Calendar, available: true },
-  { area: 'shopping', icon: ShoppingCart, available: false },
+  { area: 'shopping', icon: ShoppingCart, available: true },
   { area: 'finance', icon: Wallet, available: false },
   { area: 'graph', icon: Network, available: true },
 ];

@@ -13,6 +13,7 @@ import { ProjectCatalogStore } from './ProjectCatalogStore';
 import { ProjectElementsStore } from './ProjectElementsStore';
 import { ProjectListStore } from './ProjectListStore';
 import { ProjectStore } from './ProjectStore';
+import { ShoppingStore } from './ShoppingStore';
 import { TaskListStore } from './TaskListStore';
 import { TaskStore } from './TaskStore';
 
@@ -43,6 +44,7 @@ describe('createRootStore', () => {
     expect(rootStore.projectListStore).toBeInstanceOf(ProjectListStore);
     expect(rootStore.projectStore).toBeInstanceOf(ProjectStore);
     expect(rootStore.projectElementsStore).toBeInstanceOf(ProjectElementsStore);
+    expect(rootStore.shoppingStore).toBeInstanceOf(ShoppingStore);
     expect(rootStore.graphStore).toBeInstanceOf(GraphStore);
   });
 

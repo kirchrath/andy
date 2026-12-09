@@ -439,5 +439,32 @@
     "inactive": "no longer current",
     "open": "Open details",
     "filterBy": "Filter by this"
+  },
+  "shopping": {
+    "title": "Shopping & household",
+    "lead": "The shared shopping list – all members see and change it.",
+    "addLabel": "Add item",
+    "textLabel": "What is missing?",
+    "quantityLabel": "Quantity",
+    "add": "Add",
+    "textMissing": "Please enter a text.",
+    "openTitle": "To buy",
+    "checkedTitle": "Checked",
+    "removeChecked": "Remove checked",
+    "empty": "The shopping list is empty.",
+    "check": "Check {{text}}",
+    "uncheck": "Reopen {{text}}",
+    "edit": "Edit {{text}}",
+    "remove": "Delete {{text}}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "loadError": "The shopping list could not be loaded.",
+    "retry": "Try again",
+    "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
+    "error": {
+      "invalid": "The item was not accepted. Check text and quantity.",
+      "conflict": "The item was changed meanwhile. The list was reloaded.",
+      "failed": "The change failed. Try again in a moment."
+    }
   }
 }

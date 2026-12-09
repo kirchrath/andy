@@ -13,6 +13,8 @@ import type {
   ProjectDto,
   ProjectListDto,
   ProjectListItemDto,
+  ShoppingItemDto,
+  ShoppingItemListDto,
   PushConnector,
   PushHandlers,
   TaskDto,
@@ -167,6 +169,33 @@ export function fakeAndyNoteClient(list: NoteListDto = EMPTY_PAGE, note: NoteDto
   return { ...fake, client: fake.client as unknown as AndyTenantClient };
 }
 
+export const SHOPPING_ITEM: ShoppingItemDto = {
+  id: 'milk',
+  data: { text: 'Milk', quantity: 2, checked: false, deleted: false },
+  audit: {
+    createdBy: 'anna',
+    lastModifiedBy: 'anna',
+    createdDate: '2026-11-26T08:00:00Z',
+    lastModifiedDate: '2026-11-26T08:00:00Z',
+    version: 1,
+  },
+};
+
+export const SHOPPING_ITEM_CHECKED: ShoppingItemDto = {
+  id: 'bread',
+  data: { text: 'Bread', quantity: 1, checked: true, checkedDate: '2026-11-26T09:00:00Z', deleted: false },
+  audit: { ...SHOPPING_ITEM.audit, version: 2 },
+};
+
+/** Answers the list; every other call is accepted. */
+export function fakeAndyShoppingClient(list: ShoppingItemListDto = { items: [] }) {
+  const GET = vi.fn(() => respond(list));
+  const POST = vi.fn(() => respond<undefined>(undefined, 200));
+  const PUT = vi.fn(() => respond<undefined>(undefined, 200));
+  const DELETE = vi.fn(() => respond<undefined>(undefined, 204));
+  return { GET, POST, PUT, DELETE, client: { GET, POST, PUT, DELETE } as unknown as AndyTenantClient };
+}
+
 export const PROJECT_ITEM: ProjectListItemDto = {
   id: 'project-1',
   name: 'Move',
@@ -250,6 +279,7 @@ interface FakeRootStoreOptions {
   projectList?: ProjectListDto;
   project?: ProjectDto | null;
   graph?: GraphDto;
+  shoppingList?: ShoppingItemListDto;
   /** The tags in use, as the service lists them for the filter and the suggestions. */
   taskTags?: string[];
   noteTags?: string[];
@@ -259,7 +289,7 @@ interface FakeRootStoreOptions {
   notifierAnswer?: NotifierPermission;
 }
 
-type Method = 'GET' | 'POST' | 'PUT';
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 type Part = Partial<Record<Method, (path: string, ...rest: unknown[]) => unknown>>;
 
 /** One client of the tenant that hands every request to the fake of the module its path belongs to. */
@@ -274,7 +304,12 @@ export function combineClients(parts: Record<string, { client: unknown }>): Andy
       }
       return handler(path, ...rest);
     };
-  return { GET: route('GET'), POST: route('POST'), PUT: route('PUT') } as unknown as AndyTenantClient;
+  return {
+    GET: route('GET'),
+    POST: route('POST'),
+    PUT: route('PUT'),
+    DELETE: route('DELETE'),
+  } as unknown as AndyTenantClient;
 }
 
 export function fakeRootStore(
@@ -290,6 +325,7 @@ export function fakeRootStore(
     projectList,
     project,
     graph,
+    shoppingList,
     taskTags,
     noteTags,
     appointmentTags,
@@ -309,6 +345,8 @@ export function fakeRootStore(
   const andyProject = fakeAndyProjectClient(projectList, project);
   const projectPush = fakePushConnector();
   const andyGraph = fakeAndyGraphClient(graph);
+  const andyShopping = fakeAndyShoppingClient(shoppingList);
+  const shoppingPush = fakePushConnector();
   const notifier = fakeNotifier(notifierPermission, notifierAnswer);
   const client = combineClients({
     '/inputs': andyInput,
@@ -317,6 +355,7 @@ export function fakeRootStore(
     '/appointments': andyAppointment,
     '/projects': andyProject,
     '/graph': andyGraph,
+    '/shopping-items': andyShopping,
   });
   return {
     rootStore: new RootStore({
@@ -328,6 +367,7 @@ export function fakeRootStore(
       connectAppointmentPush: appointmentPush.connect,
       connectProjectPush: projectPush.connect,
       connectInputPush: inputPush.connect,
+      connectShoppingPush: shoppingPush.connect,
       notifier: notifier.notifier,
       translate,
     }),
@@ -343,6 +383,8 @@ export function fakeRootStore(
     andyProject,
     projectPush,
     andyGraph,
+    andyShopping,
+    shoppingPush,
     notifier,
   };
 }

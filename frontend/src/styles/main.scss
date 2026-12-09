@@ -1105,3 +1105,23 @@ html {
 .graph-info {
   margin-top: 1rem;
 }
+
+.shopping-add {
+  padding: 0.75rem;
+
+  .field {
+    margin-bottom: 0;
+  }
+}
+
+.shopping-quantity {
+  width: 5.5rem;
+}
+
+.shopping-edit {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}

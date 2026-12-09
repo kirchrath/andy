@@ -51,3 +51,22 @@ export type EdgeKindDto = Schemas['EdgeKindDto'];
 export interface ChangedDto {
   id?: string;
 }
+
+export type ShoppingItemDto = Schemas['ShoppingItemDto'];
+export type ShoppingItemDataDto = Schemas['ShoppingItemDataDto'];
+export type ShoppingItemListDto = Schemas['ShoppingItemListDto'];
+
+export type ContractDto = Schemas['ContractDto'];
+export type ContractDataDto = Schemas['ContractDataDto'];
+export type ContractContentDto = Schemas['ContractContentDto'];
+export type ContractStatusDto = Schemas['ContractStatusDto'];
+export type ContractIntervalDto = Schemas['ContractIntervalDto'];
+export type NoticeUnitDto = Schemas['NoticeUnitDto'];
+
+export type InvoiceDto = Schemas['InvoiceDto'];
+export type InvoiceDataDto = Schemas['InvoiceDataDto'];
+export type InvoiceContentDto = Schemas['InvoiceContentDto'];
+export type InvoiceStatusDto = Schemas['InvoiceStatusDto'];
+
+export type DocumentDto = Schemas['DocumentDto'];
+export type DocumentOwnerTypeDto = Schemas['DocumentOwnerTypeDto'];

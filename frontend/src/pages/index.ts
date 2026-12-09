@@ -15,6 +15,7 @@ export * from './ProjectNewPage';
 export * from './ProjectSelect';
 export * from './ProjectTag';
 export * from './QuickInputPage';
+export * from './ShoppingPage';
 export * from './TaskDetailPage';
 export * from './TaskListPage';
 export * from './taskDates';

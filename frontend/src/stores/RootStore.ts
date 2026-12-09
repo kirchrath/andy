@@ -15,6 +15,7 @@ import { ProjectCatalogStore } from './ProjectCatalogStore';
 import { ProjectElementsStore } from './ProjectElementsStore';
 import { ProjectListStore } from './ProjectListStore';
 import { ProjectStore } from './ProjectStore';
+import { ShoppingStore } from './ShoppingStore';
 import { TagSuggestionStore } from './TagSuggestionStore';
 import { TaskListStore } from './TaskListStore';
 import { TaskNotificationStore } from './TaskNotificationStore';
@@ -33,6 +34,7 @@ export interface RootStoreDependencies {
   connectAppointmentPush: AndyPushConnector;
   connectProjectPush: AndyPushConnector;
   connectInputPush: AndyPushConnector;
+  connectShoppingPush: AndyPushConnector;
   notifier: Notifier;
   translate: Translate;
 }
@@ -60,6 +62,7 @@ export class RootStore {
   readonly projectListStore: ProjectListStore;
   readonly projectStore: ProjectStore;
   readonly projectElementsStore: ProjectElementsStore;
+  readonly shoppingStore: ShoppingStore;
   readonly graphStore: GraphStore;
   readonly tagSuggestionStore: TagSuggestionStore;
 
@@ -72,6 +75,7 @@ export class RootStore {
     connectAppointmentPush,
     connectProjectPush,
     connectInputPush,
+    connectShoppingPush,
     notifier,
     translate,
   }: RootStoreDependencies) {
@@ -105,6 +109,7 @@ export class RootStore {
     this.projectListStore = new ProjectListStore(andyClient, connectProjectPush);
     this.projectStore = new ProjectStore(andyClient);
     this.projectElementsStore = new ProjectElementsStore(andyClient);
+    this.shoppingStore = new ShoppingStore(andyClient, connectShoppingPush);
     this.graphStore = new GraphStore(andyClient);
     this.tagSuggestionStore = new TagSuggestionStore(andyClient);
   }

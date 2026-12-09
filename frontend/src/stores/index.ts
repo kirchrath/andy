@@ -15,6 +15,7 @@ export * from './ProjectElementsStore';
 export * from './ProjectListStore';
 export * from './ProjectStore';
 export * from './RootStore';
+export * from './ShoppingStore';
 export * from './StoresContext';
 export * from './StoresProvider';
 export * from './TagSuggestionStore';
