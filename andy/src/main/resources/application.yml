@@ -171,6 +171,8 @@ app:
     # Whether this instance reads the sources (every interval).
     poller: true
     poll-interval: 1m
+    # A CalDAV calendar is read as a whole this often (series are resolved again, so the instances of a later time appear).
+    calendar-full-read-interval: 1d
     failures-until-notification: 5
     max-per-poll: 50
     max-text-length: 20000

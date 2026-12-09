@@ -96,6 +96,7 @@ class SourceCalendarIntegrationTest {
     private ElementTypes elementTypes;
 
     private HttpServer server;
+    private final java.util.List<String> requestedTokens = new java.util.ArrayList<>();
     private final Map<String, String> entries = new TreeMap<>();
     private final Map<String, Integer> changedAt = new TreeMap<>();
     private final Map<String, Integer> removedAt = new TreeMap<>();
@@ -197,6 +198,43 @@ class SourceCalendarIntegrationTest {
         // then
         assertThat(appointments().stream().filter(event -> !event.deleted())).singleElement()
                 .satisfies(event -> assertThat(event.revision()).isEqualTo(3));
+    }
+
+    @Test
+    void thatACalendarShouldBeReadAsAWholeAgainAfterTheInterval() {
+        // given
+        put("/cal/a.ics", event("a", "Dentist", 10));
+        var source = source();
+        poll();
+        assertThat(requestedTokens).containsExactly("");
+        var firstFullRead = cursor(source).fullReadAt();
+        assertThat(firstFullRead).isNotNull();
+
+        // when the next read is within the interval
+        clearInvocations(eventPublisher);
+        poll();
+
+        // then it asks for the changes since the token
+        assertThat(requestedTokens).containsExactly("", "1");
+        assertThat(cursor(source).fullReadAt()).isEqualTo(firstFullRead);
+
+        // when the last whole read is longer ago than the interval
+        context.runInTenant(tenantId, () -> cursorRepository.save(
+                cursor(source).toBuilder().fullReadAt(firstFullRead.minusDays(2)).build()));
+        poll();
+
+        // then everything is read again, what did not change is not sent again
+        assertThat(requestedTokens).containsExactly("", "1", "");
+        assertThat(appointments()).isEmpty();
+        assertThat(cursor(source).fullReadAt()).isAfter(firstFullRead.minusDays(1));
+
+        // when a calendar read before has no time of a whole read yet
+        context.runInTenant(tenantId, () -> cursorRepository.save(cursor(source).toBuilder().fullReadAt(null).build()));
+        poll();
+
+        // then it is read as a whole as well
+        assertThat(requestedTokens).containsExactly("", "1", "", "");
+        assertThat(cursor(source).fullReadAt()).isNotNull();
     }
 
     @Test
@@ -303,6 +341,7 @@ class SourceCalendarIntegrationTest {
     private String[] sync(String body) {
         var matcher = TOKEN.matcher(body);
         var token = matcher.find() ? matcher.group(1) : "";
+        requestedTokens.add(token);
         if (token.equals("bad")) {
             return new String[] {"403", "<d:error xmlns:d=\"DAV:\"><d:valid-sync-token/></d:error>"};
         }

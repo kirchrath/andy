@@ -61,7 +61,7 @@ class CalendarApisTest {
         server.start();
         base = "http://127.0.0.1:" + server.getAddress().getPort();
         var properties = new SourceProperties(true, 5, 50, 1000, Duration.ofSeconds(5), Duration.ofMinutes(1),
-                Duration.ofHours(1), Map.of());
+                Duration.ofHours(1), Duration.ofDays(1), Map.of());
         var oauth = new OAuthProperties("https://x/cb", "s", Duration.ofMinutes(10), Map.of(
                 "google", new OAuthProperties.Provider(null, null, base, null),
                 "microsoft", new OAuthProperties.Provider(null, null, base, null)));

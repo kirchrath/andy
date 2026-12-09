@@ -156,14 +156,18 @@ public class SourcePollDomainService {
     private SourceCursor readCalendar(Source source, SourceCursor cursor) {
         var account = new CaldavAccount(source.name(), URI.create(source.url()), source.username(),
                 encryption.decrypt(source.password()));
-        var changes = caldavClient.sync(account, cursor.syncToken());
+        var now = timeProvider.now();
+        var full = cursor.syncToken() == null || cursor.fullReadAt() == null
+                || !now.isBefore(cursor.fullReadAt().plus(properties.calendarFullReadInterval()));
+        var changes = caldavClient.sync(account, full ? null : cursor.syncToken());
         var zone = ZoneId.systemDefault();
         var until = timeProvider.now().atZoneSameInstant(zone).plusMonths(CALENDAR_MONTHS);
         for (var resource : changes.changed()) {
             apply(source, resource, until, zone);
         }
         changes.removed().forEach(href -> apply(source, new CalendarResource(href, null), until, zone));
-        return cursor.toBuilder().syncToken(changes.syncToken()).build();
+        var fullRead = changes.full() ? now : cursor.fullReadAt();
+        return cursor.toBuilder().syncToken(changes.syncToken()).fullReadAt(fullRead).build();
     }
 
     /**

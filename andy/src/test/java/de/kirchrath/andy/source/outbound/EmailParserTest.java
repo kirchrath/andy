@@ -31,7 +31,7 @@ class EmailParserTest {
     }
 
     private final EmailParser parser = new EmailParser(new HtmlTextConverter(), new TimeProvider(),
-            new SourceProperties(true, 5, 50, 20, Duration.ofSeconds(1), Duration.ofMinutes(1), Duration.ofHours(1), Map.of()),
+            new SourceProperties(true, 5, 50, 20, Duration.ofSeconds(1), Duration.ofMinutes(1), Duration.ofHours(1), Duration.ofDays(1), Map.of()),
             new Attachments(10));
     private final Session session = Session.getInstance(new Properties());
 
@@ -96,7 +96,7 @@ class EmailParserTest {
         message.setContent(content);
         message.saveChanges();
         var parserWithRoom = new EmailParser(new HtmlTextConverter(), new TimeProvider(),
-                new SourceProperties(true, 5, 50, 1000, Duration.ofSeconds(1), Duration.ofMinutes(1), Duration.ofHours(1), Map.of()), new Attachments(10));
+                new SourceProperties(true, 5, 50, 1000, Duration.ofSeconds(1), Duration.ofMinutes(1), Duration.ofHours(1), Duration.ofDays(1), Map.of()), new Attachments(10));
 
         // when
         var mail = parserWithRoom.parse(2, message);

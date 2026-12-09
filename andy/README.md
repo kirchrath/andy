@@ -449,7 +449,7 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   der Token liegt in `source_cursor.sync_token`) und die Einträge per `calendar-multiget` (je 50). Ein Server ohne `sync-collection` ist ein
   Fehler; kennt er den Token nicht mehr, wird alles neu gelesen (ohne Löschungen). `CalendarParser` (ical4j 4.5) macht aus `VEVENT` Termine
   und aus `VTODO` Aufgaben: Serien (`RRULE`, `RDATE`, `EXDATE`) werden ab `since` bis **12 Monate ab dem Abruf** in einzelne Termine
-  aufgelöst (Neu-Auflösung ohne Änderung: TASK-43), geänderte Instanzen (`RECURRENCE-ID`) ersetzen die Instanz, abgesagte Einträge fehlen.
+  aufgelöst (ohne Änderung des Eintrags löst `app.source.calendar-full-read-interval`, Standard 1 Tag, eine vollständige Neu-Lesung aus: `source_cursor.full_read_at` hält den Zeitpunkt, der Sync-Token wird dann nicht gesendet; Unverändertes (gleicher Hash) geht nicht erneut hinaus, Löschungen erkennt diese Lesung wie jede vollständige nicht), geänderte Instanzen (`RECURRENCE-ID`) ersetzen die Instanz, abgesagte Einträge fehlen.
   Zeiten ohne Zone gelten in der Zone des Servers; ganztägige Termine enden am letzten Tag. Priorität: `PRIORITY` 1–4 `HIGH`, 5 oder fehlend
   `NORMAL`, ab 6 `LOW`. Erledigte Aufgaben vor `since` fehlen. Ein nicht lesbarer Eintrag wird
   übersprungen (Warnung im Log). **Revisionen:** `source_element` (href, Art, `revision`, `deleted`) zählt je Termin bzw. Aufgabe (Element-ID
