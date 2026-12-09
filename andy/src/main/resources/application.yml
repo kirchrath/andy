@@ -104,6 +104,11 @@ app:
     time-zone: Europe/Berlin
     # Builds the items of every tenant whose items are empty from the data of the modules at the start.
     rebuild-on-start: true
+    prompt: classpath:prompts/ask.st
+    # How long the AI may take for one answer.
+    timeout: 120s
+    # How many earlier messages of a conversation go along with a question.
+    history-size: 10
   document:
     # The largest file a tenant may store (Standard of V1.md; per tenant by the operator later).
     max-size: 10MB

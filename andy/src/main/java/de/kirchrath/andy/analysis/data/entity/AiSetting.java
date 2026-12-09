@@ -17,6 +17,7 @@ import lombok.With;
 /**
  * The AI provider that analyzes all inputs of the tenant; at most one per tenant. {@code baseUrl} is the address of the
  * API (the default address of the type if empty), {@code apiKey} the API key encrypted with the data key of the tenant.
+ * {@code askMaxToolCalls} and {@code askMaxResults} limit the questions to Andy.
  */
 @Builder(toBuilder = true)
 public record AiSetting(
@@ -25,9 +26,14 @@ public record AiSetting(
         String baseUrl,
         String model,
         String apiKey,
+        int askMaxToolCalls,
+        int askMaxResults,
         @CreatedDate OffsetDateTime createdDate,
         @LastModifiedDate OffsetDateTime lastModifiedDate,
         @CreatedBy String createdBy,
         @LastModifiedBy String lastModifiedBy,
         @Version Long version) implements EntityWithId<AiSetting> {
+
+    public static final int DEFAULT_ASK_MAX_TOOL_CALLS = 6;
+    public static final int DEFAULT_ASK_MAX_RESULTS = 20;
 }

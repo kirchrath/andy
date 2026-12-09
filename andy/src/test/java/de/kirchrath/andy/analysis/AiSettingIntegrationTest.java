@@ -55,6 +55,9 @@ class AiSettingIntegrationTest {
     private TenantContext context;
 
     @Autowired
+    private de.kirchrath.andy.analysis.api.TenantChatModels tenantChatModels;
+
+    @Autowired
     private TenantEncryption encryption;
 
     @Autowired
@@ -95,6 +98,8 @@ class AiSettingIntegrationTest {
                 .andExpect(jsonPath("$.model").value("claude-test"))
                 .andExpect(jsonPath("$.baseUrl").doesNotExist())
                 .andExpect(jsonPath("$.apiKeySet").value(true))
+                .andExpect(jsonPath("$.askMaxToolCalls").value(6))
+                .andExpect(jsonPath("$.askMaxResults").value(20))
                 .andExpect(jsonPath("$.audit.lastModifiedBy").value(ownerId.toString()));
 
         // then
@@ -105,6 +110,34 @@ class AiSettingIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("sk-secret"))))
                 .andExpect(jsonPath("$.apiKeySet").value(true));
+    }
+
+    @Test
+    void thatTheLimitsOfTheQuestionsShouldBeSetKeptAndValidatedAndGiveTheChatModelOfTheTenant() throws Exception {
+        // given
+        assertThat(context.callInTenant(tenantId, () -> tenantChatModels.current())).isEmpty();
+
+        // when
+        mockMvc.perform(save("""
+                {"type": "ANTHROPIC", "model": "claude", "apiKey": "sk-1", "askMaxToolCalls": 3, "askMaxResults": 5}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.askMaxToolCalls").value(3))
+                .andExpect(jsonPath("$.askMaxResults").value(5));
+        mockMvc.perform(save("""
+                {"type": "ANTHROPIC", "model": "claude2"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.askMaxToolCalls").value(3))
+                .andExpect(jsonPath("$.askMaxResults").value(5));
+        mockMvc.perform(save("""
+                {"type": "ANTHROPIC", "model": "claude", "apiKey": "sk-1", "askMaxToolCalls": 0}""")).andExpect(status().isBadRequest());
+        mockMvc.perform(save("""
+                {"type": "ANTHROPIC", "model": "claude", "apiKey": "sk-1", "askMaxResults": 101}""")).andExpect(status().isBadRequest());
+
+        // then
+        var chat = context.callInTenant(tenantId, () -> tenantChatModels.current()).orElseThrow();
+        assertThat(chat.model()).isNotNull();
+        assertThat(chat.maxToolCalls()).isEqualTo(3);
+        assertThat(chat.maxResults()).isEqualTo(5);
     }
 
     @Test

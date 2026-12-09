@@ -148,9 +148,9 @@ class AskProjectionIntegrationTest {
     void thatTheRunnerShouldBuildOnlyTheEmptyItemsAndOnlyIfAskedFor() {
         // given
         fill();
-        var disabled = new AskRebuildRunner(new AskProperties(java.time.ZoneId.of("Europe/Berlin"), false), activeTenantIds, context,
+        var disabled = new AskRebuildRunner(new AskProperties(java.time.ZoneId.of("Europe/Berlin"), false, null, java.time.Duration.ofSeconds(5), 10), activeTenantIds, context,
                 applicationService);
-        var enabled = new AskRebuildRunner(new AskProperties(java.time.ZoneId.of("Europe/Berlin"), true), activeTenantIds, context,
+        var enabled = new AskRebuildRunner(new AskProperties(java.time.ZoneId.of("Europe/Berlin"), true, null, java.time.Duration.ofSeconds(5), 10), activeTenantIds, context,
                 applicationService);
 
         // when
@@ -175,7 +175,7 @@ class AskProjectionIntegrationTest {
     @Test
     void thatAFailingTenantShouldNotStopTheRunner() {
         // given
-        var failing = new AskRebuildRunner(new AskProperties(java.time.ZoneId.of("Europe/Berlin"), true),
+        var failing = new AskRebuildRunner(new AskProperties(java.time.ZoneId.of("Europe/Berlin"), true, null, java.time.Duration.ofSeconds(5), 10),
                 () -> List.of(UUID.randomUUID()), context, applicationService);
 
         // when

@@ -25,7 +25,14 @@ public class AiSettingConverter {
                 .type(mapper.toEntity(update.type()))
                 .baseUrl(blankToNull(update.baseUrl()))
                 .model(update.model().trim())
+                .askMaxToolCalls(limit(update.askMaxToolCalls(), setting.askMaxToolCalls(), AiSetting.DEFAULT_ASK_MAX_TOOL_CALLS))
+                .askMaxResults(limit(update.askMaxResults(), setting.askMaxResults(), AiSetting.DEFAULT_ASK_MAX_RESULTS))
                 .build();
+    }
+
+    /** The new value, else the one set before, else (a setting that is new) the default. */
+    private static int limit(Integer value, int before, int defaultValue) {
+        return value != null ? value : before != 0 ? before : defaultValue;
     }
 
     public static String blankToNull(String value) {

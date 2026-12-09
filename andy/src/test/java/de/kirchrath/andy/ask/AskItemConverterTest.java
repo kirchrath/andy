@@ -46,7 +46,7 @@ class AskItemConverterTest {
     private static final UUID ID = UUID.randomUUID();
     private static final UUID PROJECT = UUID.randomUUID();
 
-    private final AskItemConverter converter = new AskItemConverter(new AskProperties(ZoneId.of("Europe/Berlin"), true));
+    private final AskItemConverter converter = new AskItemConverter(new AskProperties(ZoneId.of("Europe/Berlin"), true, null, java.time.Duration.ofSeconds(5), 10));
 
     @Test
     void thatATaskShouldBecomeAnItemWithItsDescriptionAndTags() {

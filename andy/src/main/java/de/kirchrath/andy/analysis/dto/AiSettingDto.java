@@ -9,5 +9,7 @@ public record AiSettingDto(
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) String baseUrl,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) String model,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) boolean apiKeySet,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int askMaxToolCalls,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) int askMaxResults,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) AuditDto audit) {
 }
