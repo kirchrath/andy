@@ -1,32 +1,27 @@
 """OpenAI-compatible chat endpoint with fixed answers for the end-to-end tests.
 
-The classification prompt asks for element types, the qualification prompts for items. Every input becomes one
-task, so the tests can rely on a predictable result; a marker like [e2e-alert-123], [e2e-note-123] or
-[e2e-appointment-123] makes it an alert, a note or an appointment (tomorrow 10:00-11:00 UTC) instead; [e2e-appointment-soon-123] makes the appointment begin in 3 minutes. The project prompt answers
-with no project; a marker like [e2e-propose-123] makes the stub propose a new project. The marker is copied into the title, so that a test finds its own element among those of
-other tests. Every element gets the tag e2e-ki (tasks and alerts a second one; the task tags are sent in capitals to see them normalized). The requested model is added to the title as well, so that a test sees which provider analyzed an input.
+Andy asks once per element type; the prompt tells which one. Every input becomes one task, so the tests can rely on a
+predictable result; a marker like [e2e-note-123], [e2e-appointment-123], [e2e-shopping-123], [e2e-contract-123] or
+[e2e-invoice-123] makes it that element instead ([e2e-appointment-soon-123]: the appointment begins in 3 minutes). The
+project prompt answers with no project; a marker like [e2e-propose-123] makes the stub propose a new project. The marker
+is copied into the title, so that a test finds its own element among those of other tests. Every element gets the tag
+e2e-ki (tasks a second one, sent in capitals to see them normalized). The requested model is added to the title as well.
 """
 import json
 import re
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-CLASSIFICATION_MARKER = "Element types"
-ALERT_PROMPT = "You extract all alerts"
-NOTE_PROMPT = "You summarize"
-APPOINTMENT_PROMPT = "You extract all appointments"
-PROJECT_PROMPT = "Decide whether the following input belongs to a project"
+PROMPTS = {
+    "appointment": "You extract all appointments",
+    "note": "You summarize",
+    "shopping": "You find instructions for the shopping list",
+    "contract": "You find contracts",
+    "invoice": "You find invoices",
+    "task": "You extract all tasks",
+}
+PROJECT_PROMPT = "whether the following input belongs to a"
 TEST_MARKER = re.compile(r"\[e2e-[\w-]+\]")
-
-
-def classification(body):
-    if "[e2e-alert-" in body:
-        return {"types": ["ALERT"]}
-    if "[e2e-note-" in body:
-        return {"types": ["NOTE"]}
-    if "[e2e-appointment-" in body:
-        return {"types": ["APPOINTMENT"]}
-    return {"types": ["TASK"]}
 
 
 def title(prefix, body):
@@ -43,22 +38,36 @@ def project_decision(body):
     return {}
 
 
-def qualification(body):
-    if ALERT_PROMPT in body:
-        return {"items": [{"title": title("E2E alert", body), "message": "Disk almost full",
-                           "severity": "CRITICAL", "affectedSystem": "nas01", "tags": ["e2e-ki", "disk"]}]}
-    if APPOINTMENT_PROMPT in body:
+def wanted(kind, body):
+    """Whether the input asks for this element type: without any marker it is a task."""
+    marked = [k for k in ("note", "appointment", "shopping", "contract", "invoice") if f"[e2e-{k}-" in body]
+    return kind in marked or (kind == "task" and not marked)
+
+
+def qualification(kind, body):
+    if not wanted(kind, body):
+        return []
+    if kind == "appointment":
         if "[e2e-appointment-soon-" in body:
             # The notification test needs an appointment that begins within the reminder time.
             start = (datetime.now(timezone.utc) + timedelta(minutes=3)).replace(second=0, microsecond=0)
         else:
             start = (datetime.now(timezone.utc) + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
-        return {"items": [{"title": title("E2E appointment", body), "start": start.isoformat(),
+        return [{"title": title("E2E appointment", body), "start": start.isoformat(),
                            "end": (start + timedelta(hours=1)).isoformat(), "allDay": False,
-                           "location": "Practice at the market", "tags": ["e2e-ki"]}]}
-    if NOTE_PROMPT in body:
-        return {"items": [{"title": title("E2E note", body), "summary": "Roof will be renovated in May", "tags": ["e2e-ki"]}]}
-    return {"items": [{"title": title("E2E task", body), "priority": "NORMAL", "tags": ["E2E-KI", "errands"]}]}
+                 "location": "Practice at the market", "tags": ["e2e-ki"]}]
+    if kind == "note":
+        return [{"title": title("E2E note", body), "summary": "Roof will be renovated in May", "tags": ["e2e-ki"]}]
+    if kind == "shopping":
+        return [{"text": title("E2E item", body), "quantity": 2, "action": "ADD"}]
+    if kind == "contract":
+        return [{"title": title("E2E contract", body), "provider": "E2E Telecom", "startDate": "2026-01-01",
+                 "durationMonths": 24, "noticeAmount": 3, "noticeUnit": "MONTHS", "costAmount": 29.99,
+                 "costCurrency": "EUR", "costInterval": "MONTHLY"}]
+    if kind == "invoice":
+        return [{"sender": title("E2E Sender", body), "amount": 59.9,
+                 "currency": "EUR", "dueDate": "2099-01-31"}]
+    return [{"title": title("E2E task", body), "priority": "NORMAL", "tags": ["E2E-KI", "errands"]}]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -67,7 +76,8 @@ class Handler(BaseHTTPRequestHandler):
         if PROJECT_PROMPT in body:
             answer = project_decision(body)
         else:
-            answer = classification(body) if CLASSIFICATION_MARKER in body else qualification(body)
+            kind = next((k for k, phrase in PROMPTS.items() if phrase in body), "task")
+            answer = qualification(kind, body)
         payload = json.dumps({
             "id": "e2e",
             "object": "chat.completion",

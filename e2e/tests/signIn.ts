@@ -1,12 +1,19 @@
+import { readFileSync } from 'node:fs';
+
 import { expect, type Page } from '@playwright/test';
 
-import { TEST_USER } from '../environment/settings.ts';
+import { TENANT_FILE, TEST_USER } from '../environment/settings.ts';
 
 export const KEYCLOAK_LOGIN = /\/auth\/realms\/andy\/protocol\/openid-connect\/auth/;
 
-/** Opens a page of Andy, signs in at Keycloak and waits until Andy shows the requested page again. */
-export async function signIn(page: Page, path = '/'): Promise<void> {
-  await page.goto(path);
+/** The path of a page in the test tenant, e.g. {@code tenantPath('/tasks')}. */
+export function tenantPath(path = ''): string {
+  return `/t/${readFileSync(TENANT_FILE, 'utf8')}${path}`;
+}
+
+/** Opens a page of the test tenant, signs in at Keycloak and waits until Andy shows the requested page again. */
+export async function signIn(page: Page, path = ''): Promise<void> {
+  await page.goto(tenantPath(path));
   await page.waitForURL(KEYCLOAK_LOGIN);
   await page.locator('#username').fill(TEST_USER.username);
   await page.locator('#password').fill(TEST_USER.password);

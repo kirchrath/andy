@@ -1,8 +1,8 @@
 # Andy E2E-Tests
 
 Ende-zu-Ende-Tests mit Playwright gegen eine eigene Test-Umgebung (Docker Compose), die alle Teile von Andy so
-verbindet wie der Stack: Traefik, Frontend (nginx-Image), `andy-core`, `andy-task`, `andy-alert`, `andy-note`, `andy-appointment`, `andy-project`, `andy-mail`, `andy-kafka` und `andy-graph` (Jib-Images), ein
-Test-Mailserver (GreenMail), Keycloak, PostgreSQL
+verbindet wie der Stack: Traefik, Frontend (nginx-Image), `andy` und `andy-admin` (Jib-Images), ein
+Test-Mailserver (GreenMail), Keycloak (Realms `andy` und `andy-admin`), PostgreSQL
 und Kafka.
 Statt eines KI-Anbieters antwortet ein Stub mit festen Antworten (jede Eingabe wird zu einer Aufgabe).
 
@@ -24,11 +24,11 @@ npm run env:down    # Umgebung samt Volumes entfernen
 npm run lint        # TypeScript, ESLint und Prettier
 ```
 
-| Variable                    | Wirkung                                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------------------ |
-| `E2E_SKIP_BUILD=true`       | Images nicht neu bauen (sie müssen als `andy-frontend:e2e` und `<backend>:e2e` existieren) |
-| `E2E_KEEP_ENVIRONMENT=true` | Umgebung nach `npm test` stehen lassen, z. B. zur Fehlersuche                              |
-| `E2E_CHROMIUM_EXECUTABLE`   | Pfad zu einem vorhandenen Chromium, falls `playwright install` nicht möglich ist           |
+| Variable                    | Wirkung                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `E2E_SKIP_BUILD=true`       | Images nicht neu bauen (sie müssen als `andy-frontend:e2e` und `andy:e2e`, `andy-admin:e2e` existieren) |
+| `E2E_KEEP_ENVIRONMENT=true` | Umgebung nach `npm test` stehen lassen, z. B. zur Fehlersuche                                           |
+| `E2E_CHROMIUM_EXECUTABLE`   | Pfad zu einem vorhandenen Chromium, falls `playwright install` nicht möglich ist                        |
 
 Traces sind standardmäßig aus; für die Fehlersuche einzelne Tests mit `npx playwright test <datei> --trace on` erneut
 starten. Der HTML-Report liegt danach in `playwright-report/`.
@@ -42,19 +42,20 @@ Die Szenarien liegen in `tests-local/`, die Konfiguration in `playwright.local.c
 
 ## Aufbau
 
-| Pfad                  | Inhalt                                                                                                                                                                                                                  |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docker-compose.yml`  | Test-Umgebung (Projekt `andy-e2e`, erreichbar unter `http://localhost:7180`)                                                                                                                                            |
-| `traefik/dynamic.yml` | Routing wie im Stack, ohne TLS: `/api/<backend>` (mit StripPrefix), `/auth`, Rest ans Frontend                                                                                                                          |
-| `ai-stub/stub.py`     | OpenAI-kompatibler Stub für `andy-core`                                                                                                                                                                                 |
-| `environment/`        | Bauen, Starten, Warten und Vorbereiten von Keycloak (Weiterleitung auf Port 7180, Testbenutzer)                                                                                                                         |
-| `tests/`              | Szenarien: Anmelden/Abmelden, Schnelleingabe mit Push-Signal, Aufgaben, Notizen, Warnungen und Termine (Push, Bearbeiten, Statuswechsel, Monat), E-Mail (SMTP an GreenMail → „Letzte Eingaben“), Navigation und Sprache |
+| Pfad                  | Inhalt                                                                                                                                                                                                                                                                               |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docker-compose.yml`  | Test-Umgebung (Projekt `andy-e2e`, erreichbar unter `http://localhost:7180`)                                                                                                                                                                                                         |
+| `traefik/dynamic.yml` | Routing wie im Stack, ohne TLS: `/api/<backend>` (mit StripPrefix), `/auth`, Rest ans Frontend                                                                                                                                                                                       |
+| `ai-stub/stub.py`     | OpenAI-kompatibler Stub für `andy-core`                                                                                                                                                                                                                                              |
+| `environment/`        | Bauen, Starten, Warten, Vorbereiten von Keycloak (Weiterleitung auf Port 7180, Client-Secrets, Testbenutzer, Betreiber) und Anlegen des Test-Mandanten über `andy-admin`                                                                                                             |
+| `tests/`              | Szenarien: KI-Einstellung (`setup`), Anmelden/Abmelden, Schnelleingabe mit Push-Signal, Aufgaben, Notizen, Termine, Projekte, Einkauf, Finanzen (Verträge, Rechnungen, Dokumente), Tags, Graph, Einstellungen, Benachrichtigungen, E-Mail-Quelle (GreenMail), Navigation und Sprache |
 
 - Das Frontend-Image wird mit `--build-arg MODE=e2e` gebaut und nutzt `frontend/.env.e2e`.
-- Alle Backends laufen mit und müssen bereit sein (`/api/<backend>/actuator/health`).
-- Der KI-Stub macht aus jeder Eingabe eine Aufgabe, mit `[e2e-alert-…]`, `[e2e-note-…]` bzw.
-  `[e2e-appointment-…]` eine Warnung, Notiz bzw. einen Termin (morgen 10:00 UTC); die Markierung landet im Titel, damit jeder Test sein eigenes Element findet.
-- Keycloak importiert den Realm aus `swarm/keycloak/andy-realm.json`; die zusätzliche Weiterleitung auf
+- `andy` und `andy-admin` müssen bereit sein (`/api/andy/actuator/health`, `/api/andy-admin/actuator/health`).
+- Der KI-Stub macht aus jeder Eingabe eine Aufgabe, mit `[e2e-note-…]`, `[e2e-appointment-…]`, `[e2e-shopping-…]`,
+  `[e2e-contract-…]` bzw. `[e2e-invoice-…]` eine Notiz, einen Termin (morgen 10:00 UTC), einen Einkaufsposten, einen Vertrag bzw. eine Rechnung; die Markierung landet im Titel, damit jeder Test sein eigenes Element findet.
+  Nicht abgedeckt: Ziele und OAuth-Verbindungen (brauchen fremde Server, offen in TASK-31), Meldungen (entstehen nur bei OAuth-Quellen).
+- Keycloak importiert die Realms aus `swarm/keycloak/andy-realm.json` und `andy-admin-realm.json`; die zusätzliche Weiterleitung auf
   `http://localhost:7180/*` setzt nur die Test-Umgebung über die Admin-API, der Realm im Repo bleibt unverändert.
 - Alle Werte (Passwörter, Testbenutzer `e2e`) sind Testwerte ohne Bedeutung außerhalb dieser Umgebung.
 - Jeder Test läuft in Chromium als Desktop und als Smartphone (Pixel 7).

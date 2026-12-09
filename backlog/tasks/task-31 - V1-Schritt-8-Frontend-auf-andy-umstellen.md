@@ -4,7 +4,7 @@ title: 'V1 Schritt 8: Frontend auf andy umstellen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:23Z'
-updated_date: '2026-12-09T07:49:41Z'
+updated_date: '2026-12-09T08:37:10Z'
 labels:
   - v1
 dependencies:
@@ -42,4 +42,6 @@ Teil 4b umgesetzt: Quellen unter /settings/sources (alle sieben Typen, Test, Ver
 Teil 4c umgesetzt: Meldungen (Glocke im Header, Seite /notifications, Signal auf dem Mandanten-Topic). Offen: Ziele; TARGET_RECONNECT führt bis dahin nur auf /settings.
 
 Teil 4d umgesetzt: Ziele (/settings/targets, CalDAV, Google Kalender/Aufgaben, Markdown-Git; pausieren, verbinden, testen). Teil 4 damit komplett; offen nur Teil 5 (E2E).
+
+Teil 5 umgesetzt: E2E auf V1 umgeschrieben (andy + andy-admin, Mandant über andy-admin, KI-Einstellung per Setup-Projekt, Stub je Elementart, neue Szenarien Einkauf, Finanzen, Einstellungen, E-Mail-Quelle). Testschalter app.allow-private-hosts nur für die E2E-Umgebung. Nicht abgedeckt: Ziele, OAuth, Meldungen.
 <!-- SECTION:NOTES:END -->

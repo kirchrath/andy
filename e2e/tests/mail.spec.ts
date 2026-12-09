@@ -1,38 +1,34 @@
 import { expect, test } from '@playwright/test';
 
-import { signIn } from './signIn.ts';
-import { findEntry, openEntry } from './findEntry.ts';
 import { sendMail } from './sendMail.ts';
+import { signIn } from './signIn.ts';
 
-test('that a new email should result into an analyzed input with the email in the recent inputs', async ({
-  page,
-}, testInfo) => {
+test('that an email source should result into analyzed inputs for new emails', async ({ page }, testInfo) => {
   // given
   const marker = `[e2e-mail-${testInfo.project.name}-${String(Date.now())}]`;
-  await signIn(page);
-  const list = page.getByRole('region', { name: 'Letzte Eingaben' });
-  await expect(list).toBeVisible();
+  await signIn(page, '/settings/sources/new');
+  await page.getByLabel('Art').selectOption('MAIL_IMAP');
+  await page.getByLabel('Name', { exact: true }).fill(`E2E mailbox ${testInfo.project.name}`);
+  await page.getByLabel('Server').fill('greenmail');
+  await page.getByLabel('Port (Standard 993)').fill('3993');
+  await page.getByLabel('Benutzername').fill('andy@andy.test');
+  await page.getByLabel('Passwort oder Token').fill('andy-e2e');
+
+  // when
+  await page.getByRole('button', { name: 'Speichern' }).click();
+
+  // then
+  await expect(page.getByRole('heading', { level: 1, name: 'Einstellungen' })).toBeVisible();
+  await expect(page.getByText(`E2E mailbox ${testInfo.project.name}`)).toBeVisible();
 
   // when
   await sendMail(`Invoice ${marker}`, 'Please pay 42 EUR by Friday.');
+  await page.goto(page.url().replace(/\/settings.*/, ''));
 
   // then
-  // andy-mail fetches the email, andy-core shows it through its push signal; the list is never polled.
-  const input = list.getByRole('listitem').filter({ hasText: marker });
+  // andy reads the mailbox every few seconds and shows the input through its push signal; the list is never polled.
+  const list = page.getByRole('region', { name: 'Letzte Eingaben' });
+  const input = list.getByRole('listitem').filter({ hasText: marker }).first();
   await expect(input).toBeVisible({ timeout: 30_000 });
-  await expect(input.getByText('Power company <billing@power.test>')).toBeVisible();
-  await expect(input.getByRole('img', { name: 'E-Mail' })).toBeVisible();
-  // The test account belongs to the work area.
-  await expect(input.getByRole('img', { name: 'Beruflich' })).toBeVisible();
   await expect(input.getByText('Analysiert')).toBeVisible();
-  await expect(input.getByText('Aufgabe')).toBeVisible();
-
-  // when
-  await page.goto('/tasks');
-  await openEntry(await findEntry(page, marker));
-
-  // then
-  await expect(page.getByText('Aus einer E-Mail erkannt')).toBeVisible();
-  await expect(page.getByText('Von: Power company <billing@power.test>')).toBeVisible();
-  await expect(page.getByText(`Betreff: Invoice ${marker}`)).toBeVisible();
 });

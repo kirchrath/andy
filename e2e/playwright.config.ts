@@ -18,7 +18,9 @@ export default defineConfig({
     ...(executablePath === undefined ? {} : { launchOptions: { executablePath } }),
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    // Configures the AI of the test tenant once (the stub), as the owner would on the settings page.
+    { name: 'setup', testMatch: 'setup.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    { name: 'desktop', testIgnore: 'setup.spec.ts', dependencies: ['setup'], use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile', testIgnore: 'setup.spec.ts', dependencies: ['setup'], use: { ...devices['Pixel 7'] } },
   ],
 });

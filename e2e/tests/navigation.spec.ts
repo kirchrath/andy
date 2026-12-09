@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-import { openNavigation, signIn } from './signIn.ts';
+import { openNavigation, signIn, tenantPath } from './signIn.ts';
 
-test('that choosing an area should result into its placeholder page', async ({ page, isMobile }) => {
+test('that choosing an area should result into its page', async ({ page, isMobile }) => {
   // given
   await signIn(page);
   await openNavigation(page, isMobile);
@@ -14,9 +14,9 @@ test('that choosing an area should result into its placeholder page', async ({ p
     .click();
 
   // then
-  await expect(page).toHaveURL('/shopping');
+  await expect(page).toHaveURL(tenantPath('/shopping'));
   await expect(page.getByRole('heading', { name: 'Einkauf & Haushalt' })).toBeVisible();
-  await expect(page.getByText('Dieser Bereich kommt in einem späteren Schritt.')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Was fehlt?' })).toBeVisible();
 });
 
 test('that the navigation should result into a collapsible rail on desktop and an overlay on phones', async ({

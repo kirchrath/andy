@@ -99,8 +99,8 @@ test('that a proposal of the AI should result into a project that can be confirm
   await openArea(page, isMobile, 'Aufgaben');
 
   // then
-  const confirmedTask = await findEntry(page, `E2E task (personal-stub) ${confirmed}`);
-  const rejectedTask = await findEntry(page, `E2E task (personal-stub) ${rejected}`);
+  const confirmedTask = await findEntry(page, `E2E task (stub) ${confirmed}`);
+  const rejectedTask = await findEntry(page, `E2E task (stub) ${rejected}`);
   await expect(confirmedTask.getByText(`E2E project ${confirmed}`)).toBeVisible();
   await expect(rejectedTask).toBeVisible();
   await expect(rejectedTask.getByText(`E2E project ${rejected}`)).toHaveCount(0);
