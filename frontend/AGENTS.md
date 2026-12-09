@@ -96,7 +96,12 @@ die visuelle Planung in [docs/README.md](docs/README.md).
   ein, siehe oben); Push: `tenantTopic`/`userTopic` aus `src/api/andy/push.ts`.
 - **Routen** sind englisch (`/`, `/projects`, `/tasks`, `/notes`, `/calendar`, `/shopping`, `/finance`, `/graph`;
   Details unter `/<bereich>/:id`) und stehen in
-  `src/navigation.ts`.
+  `src/navigation.ts`. Finanzen: ein Bereich mit den Reitern Verträge und Rechnungen (`/finance` leitet auf `/finance/contracts`;
+  Details `/finance/contracts/:id` und `/finance/invoices/:id`, neu unter `…/new`; `…/invoices/new?contract=<id>` wählt den Vertrag vor).
+- **Listen, die als Ganzes geladen werden** (Verträge, Rechnungen): `LiveListStore` lädt bei jedem Push-Signal neu; gefiltert
+  wird im Browser (Status der Rechnungen, Rechnungen eines Vertrags). **Dokumente** (`DocumentStore`, `DocumentCard`) gehören zu
+  einem Vertrag oder einer Rechnung: Liste, Herunterladen (`saveBlob`), Löschen und Hochladen per Dateiauswahl (multipart,
+  `bodySerializer`). Alle Bereiche sind gebaut; es gibt keine Platzhalterseiten mehr.
 - **Sprache:** Start auf Deutsch; die Wahl im DE/EN-Umschalter wird im `localStorage` gemerkt.
 - **Tests** folgen denselben Konventionen wie im Backend: Namen `that … should result into …`, Abschnitte
   `// given`, `// when`, `// then`.

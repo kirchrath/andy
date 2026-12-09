@@ -70,3 +70,6 @@ export type InvoiceStatusDto = Schemas['InvoiceStatusDto'];
 
 export type DocumentDto = Schemas['DocumentDto'];
 export type DocumentOwnerTypeDto = Schemas['DocumentOwnerTypeDto'];
+export type DocumentListDto = Schemas['DocumentListDto'];
+export type ContractListDto = Schemas['ContractListDto'];
+export type InvoiceListDto = Schemas['InvoiceListDto'];

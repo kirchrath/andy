@@ -5,7 +5,6 @@
   "navigation": {
     "label": "Hauptnavigation",
     "areas": "Bereiche",
-    "soon": "bald",
     "open": "Navigation öffnen",
     "close": "Navigation schließen",
     "collapse": "Einklappen",
@@ -192,9 +191,6 @@
     "created": "Angelegt {{date}}",
     "modified": "Geändert {{date}}",
     "archived": "Archiviert {{date}}"
-  },
-  "comingSoon": {
-    "text": "Dieser Bereich kommt in einem späteren Schritt."
   },
   "auth": {
     "signingIn": "Anmeldung läuft …",
@@ -466,5 +462,133 @@
       "conflict": "Der Posten wurde inzwischen geändert. Die Liste ist neu geladen.",
       "failed": "Die Änderung ist fehlgeschlagen. Versuche es gleich noch einmal."
     }
+  },
+  "documents": {
+    "title": "Dokumente",
+    "upload": "Hochladen",
+    "choose": "Dateien auswählen",
+    "empty": "Noch keine Dokumente.",
+    "download": "{{name}} herunterladen",
+    "remove": "{{name}} löschen",
+    "error": {
+      "load": "Die Dokumente konnten nicht geladen werden.",
+      "empty": "Leere Dateien werden nicht angenommen.",
+      "tooLarge": "Die Datei ist zu groß.",
+      "upload": "Die Datei konnte nicht hochgeladen werden.",
+      "delete": "Die Datei konnte nicht gelöscht werden.",
+      "download": "Die Datei konnte nicht heruntergeladen werden."
+    }
+  },
+  "finance": {
+    "lead": "Verträge, Kündigungsfristen und Rechnungen auf einen Blick.",
+    "tabsLabel": "Bereiche der Finanzen",
+    "contracts": "Verträge",
+    "invoices": "Rechnungen",
+    "liveInterrupted": "Die Live-Aktualisierung ist unterbrochen. Die Liste wird beim Neuladen aktualisiert.",
+    "retry": "Erneut versuchen",
+    "loading": "Lädt",
+    "notFound": "Nicht gefunden",
+    "notFoundText": "Diesen Eintrag gibt es nicht (mehr).",
+    "loadError": "Der Eintrag konnte nicht geladen werden.",
+    "conflict": "Der Eintrag wurde inzwischen geändert.",
+    "conflictText": "Deine Eingaben sind nicht gespeichert.",
+    "reload": "Neu laden",
+    "invalid": "Andy konnte die Änderungen nicht annehmen. Prüfe die Eingaben und versuche es erneut.",
+    "saveFailed": "Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal.",
+    "delete": "Löschen",
+    "deleteConfirm": "Wirklich löschen?",
+    "deleteYes": "Ja, löschen",
+    "deleteNo": "Abbrechen"
+  },
+  "contracts": {
+    "new": "Neuer Vertrag",
+    "count": "{{count}} Verträge",
+    "empty": "Noch keine Verträge.",
+    "loadError": "Die Verträge konnten nicht geladen werden.",
+    "back": "Verträge",
+    "formLabel": "Vertrag bearbeiten",
+    "titleLabel": "Bezeichnung",
+    "titleMissing": "Bitte gib eine Bezeichnung ein.",
+    "providerLabel": "Anbieter",
+    "numberLabel": "Vertragsnummer",
+    "startLabel": "Beginn",
+    "durationLabel": "Laufzeit (Monate)",
+    "noticeLabel": "Kündigungsfrist",
+    "noticeUnitLabel": "Einheit der Frist",
+    "costLabel": "Kosten",
+    "currencyLabel": "Währung (z. B. EUR)",
+    "intervalLabel": "Zahlungsrhythmus",
+    "cancellationLabel": "Kündigungstermin (manuell)",
+    "leadLabel": "Erinnerung (Wochen vorher)",
+    "cancellationHelp": "Ohne manuellen Kündigungstermin berechnet Andy den nächsten aus Beginn, Laufzeit und Frist.",
+    "save": "Speichern",
+    "status": {
+      "ACTIVE": "Aktiv",
+      "TERMINATED": "Gekündigt",
+      "ENDED": "Beendet"
+    },
+    "noticeUnit": {
+      "DAYS": "Tage",
+      "WEEKS": "Wochen",
+      "MONTHS": "Monate"
+    },
+    "interval": {
+      "ONCE": "einmalig",
+      "MONTHLY": "monatlich",
+      "QUARTERLY": "vierteljährlich",
+      "YEARLY": "jährlich"
+    },
+    "statusTitle": "Status",
+    "cancelBy": "Kündigen bis {{date}}",
+    "noCancellationDate": "Kein Kündigungstermin bekannt.",
+    "endsOn": "endet am {{date}}",
+    "terminate": "Kündigen",
+    "endDateLabel": "Ende am",
+    "terminateConfirm": "Vertrag beenden",
+    "terminateCancel": "Abbrechen",
+    "reactivate": "Wieder aktivieren",
+    "invoices": "Rechnungen",
+    "newInvoice": "Rechnung anlegen",
+    "noInvoices": "Zu diesem Vertrag gibt es noch keine Rechnungen."
+  },
+  "invoices": {
+    "new": "Neue Rechnung",
+    "count": "{{count}} Rechnungen",
+    "filterLabel": "Rechnungen anzeigen",
+    "filter": {
+      "OPEN": "Offen",
+      "PAID": "Bezahlt",
+      "CANCELLED": "Storniert",
+      "ALL": "Alle"
+    },
+    "empty": {
+      "OPEN": "Keine offenen Rechnungen.",
+      "PAID": "Keine bezahlten Rechnungen.",
+      "CANCELLED": "Keine stornierten Rechnungen.",
+      "ALL": "Noch keine Rechnungen."
+    },
+    "loadError": "Die Rechnungen konnten nicht geladen werden.",
+    "back": "Rechnungen",
+    "formLabel": "Rechnung bearbeiten",
+    "senderLabel": "Absender",
+    "senderMissing": "Bitte gib einen Absender ein.",
+    "numberLabel": "Rechnungsnummer",
+    "amountLabel": "Betrag",
+    "currencyLabel": "Währung (z. B. EUR)",
+    "dateLabel": "Rechnungsdatum",
+    "dueLabel": "Fällig am",
+    "contractLabel": "Vertrag",
+    "save": "Speichern",
+    "status": {
+      "OPEN": "Offen",
+      "PAID": "Bezahlt",
+      "CANCELLED": "Storniert"
+    },
+    "dueOn": "fällig {{date}}",
+    "paidOn": "bezahlt am {{date}}",
+    "pay": "Bezahlt",
+    "cancel": "Stornieren",
+    "reopen": "Wieder öffnen",
+    "toContract": "Zum Vertrag"
   }
 }

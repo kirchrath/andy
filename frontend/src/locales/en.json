@@ -5,7 +5,6 @@
   "navigation": {
     "label": "Main navigation",
     "areas": "Areas",
-    "soon": "soon",
     "open": "Open navigation",
     "close": "Close navigation",
     "collapse": "Collapse",
@@ -192,9 +191,6 @@
     "created": "Created {{date}}",
     "modified": "Changed {{date}}",
     "archived": "Archived {{date}}"
-  },
-  "comingSoon": {
-    "text": "This area comes in a later step."
   },
   "auth": {
     "signingIn": "Signing in …",
@@ -466,5 +462,133 @@
       "conflict": "The item was changed meanwhile. The list was reloaded.",
       "failed": "The change failed. Try again in a moment."
     }
+  },
+  "documents": {
+    "title": "Documents",
+    "upload": "Upload",
+    "choose": "Choose files",
+    "empty": "No documents yet.",
+    "download": "Download {{name}}",
+    "remove": "Delete {{name}}",
+    "error": {
+      "load": "The documents could not be loaded.",
+      "empty": "Empty files are not accepted.",
+      "tooLarge": "The file is too large.",
+      "upload": "The file could not be uploaded.",
+      "delete": "The file could not be deleted.",
+      "download": "The file could not be downloaded."
+    }
+  },
+  "finance": {
+    "lead": "Contracts, notice periods and invoices at a glance.",
+    "tabsLabel": "Finance sections",
+    "contracts": "Contracts",
+    "invoices": "Invoices",
+    "liveInterrupted": "Live updates are interrupted. The list is updated on reload.",
+    "retry": "Try again",
+    "loading": "Loading",
+    "notFound": "Not found",
+    "notFoundText": "This entry does not exist (anymore).",
+    "loadError": "The entry could not be loaded.",
+    "conflict": "The entry has been changed in the meantime.",
+    "conflictText": "Your input is not saved.",
+    "reload": "Reload",
+    "invalid": "Andy could not accept the changes. Check the input and try again.",
+    "saveFailed": "Saving failed. Your input is kept – try again in a moment.",
+    "delete": "Delete",
+    "deleteConfirm": "Really delete?",
+    "deleteYes": "Yes, delete",
+    "deleteNo": "Cancel"
+  },
+  "contracts": {
+    "new": "New contract",
+    "count": "{{count}} contracts",
+    "empty": "No contracts yet.",
+    "loadError": "The contracts could not be loaded.",
+    "back": "Contracts",
+    "formLabel": "Edit contract",
+    "titleLabel": "Title",
+    "titleMissing": "Please enter a title.",
+    "providerLabel": "Provider",
+    "numberLabel": "Contract number",
+    "startLabel": "Start",
+    "durationLabel": "Term (months)",
+    "noticeLabel": "Notice period",
+    "noticeUnitLabel": "Unit of the period",
+    "costLabel": "Cost",
+    "currencyLabel": "Currency (e.g. EUR)",
+    "intervalLabel": "Payment interval",
+    "cancellationLabel": "Cancellation date (manual)",
+    "leadLabel": "Reminder (weeks before)",
+    "cancellationHelp": "Without a manual cancellation date Andy calculates the next one from start, term and notice period.",
+    "save": "Save",
+    "status": {
+      "ACTIVE": "Active",
+      "TERMINATED": "Terminated",
+      "ENDED": "Ended"
+    },
+    "noticeUnit": {
+      "DAYS": "days",
+      "WEEKS": "weeks",
+      "MONTHS": "months"
+    },
+    "interval": {
+      "ONCE": "once",
+      "MONTHLY": "monthly",
+      "QUARTERLY": "quarterly",
+      "YEARLY": "yearly"
+    },
+    "statusTitle": "Status",
+    "cancelBy": "Cancel by {{date}}",
+    "noCancellationDate": "No cancellation date known.",
+    "endsOn": "ends on {{date}}",
+    "terminate": "Terminate",
+    "endDateLabel": "Ends on",
+    "terminateConfirm": "End contract",
+    "terminateCancel": "Cancel",
+    "reactivate": "Reactivate",
+    "invoices": "Invoices",
+    "newInvoice": "Add invoice",
+    "noInvoices": "There are no invoices for this contract yet."
+  },
+  "invoices": {
+    "new": "New invoice",
+    "count": "{{count}} invoices",
+    "filterLabel": "Show invoices",
+    "filter": {
+      "OPEN": "Open",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled",
+      "ALL": "All"
+    },
+    "empty": {
+      "OPEN": "No open invoices.",
+      "PAID": "No paid invoices.",
+      "CANCELLED": "No cancelled invoices.",
+      "ALL": "No invoices yet."
+    },
+    "loadError": "The invoices could not be loaded.",
+    "back": "Invoices",
+    "formLabel": "Edit invoice",
+    "senderLabel": "Sender",
+    "senderMissing": "Please enter a sender.",
+    "numberLabel": "Invoice number",
+    "amountLabel": "Amount",
+    "currencyLabel": "Currency (e.g. EUR)",
+    "dateLabel": "Invoice date",
+    "dueLabel": "Due on",
+    "contractLabel": "Contract",
+    "save": "Save",
+    "status": {
+      "OPEN": "Open",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled"
+    },
+    "dueOn": "due {{date}}",
+    "paidOn": "paid on {{date}}",
+    "pay": "Paid",
+    "cancel": "Cancel",
+    "reopen": "Reopen",
+    "toContract": "To the contract"
   }
 }

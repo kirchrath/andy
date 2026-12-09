@@ -5,7 +5,6 @@ export interface SidebarItem {
   to: string;
   label: string;
   icon: ReactNode;
-  tag?: string;
 }
 
 export interface SidebarGroup {
@@ -59,7 +58,6 @@ export function Sidebar({
               >
                 {item.icon}
                 <span className="sidebar-label">{item.label}</span>
-                {item.tag !== undefined && <span className="tag is-rounded sidebar-tag">{item.tag}</span>}
               </NavLink>
             </li>
           ))}

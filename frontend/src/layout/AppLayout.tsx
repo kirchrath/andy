@@ -106,11 +106,10 @@ export function AppLayout() {
         },
         {
           title: t('navigation.areas'),
-          items: AREAS.map(({ area, icon: Icon, available }) => ({
+          items: AREAS.map(({ area, icon: Icon }) => ({
             to: PATHS[area],
             label: t(`navigation.${area}`),
             icon: <Icon size={ICON_SIZE} aria-hidden="true" />,
-            ...(available ? {} : { tag: t('navigation.soon') }),
           })),
         },
       ]}

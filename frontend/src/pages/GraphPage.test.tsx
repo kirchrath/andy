@@ -8,7 +8,7 @@ import { fakeCytoscape, fakeRootStore, GRAPH, renderApp } from '../test';
 async function renderPage(options: Parameters<typeof fakeRootStore>[1] = {}) {
   const fakes = fakeRootStore(undefined, options);
   const rendered = await renderApp('/graph', { rootStore: fakes.rootStore });
-  await screen.findByText('7 Knoten, 3 Kanten');
+  await screen.findByText('8 Knoten, 3 Kanten');
   return { ...fakes, ...rendered };
 }
 
@@ -147,6 +147,8 @@ describe('GraphPage', () => {
   it.each([
     ['note-1', '/notes/note-1'],
     ['appointment-1', '/calendar/appointment-1'],
+    ['contract-1', '/finance/contracts/contract-1'],
+    ['invoice-1', '/finance/invoices/invoice-1'],
     ['project-1', '/projects/project-1'],
   ])('that the node %s should result into a link to its details', async (id, path) => {
     // given
@@ -158,19 +160,6 @@ describe('GraphPage', () => {
     // then
     const info = await screen.findByRole('region', { name: 'Ausgewählter Knoten' });
     expect(within(info).getByRole('link', { name: 'Details öffnen' })).toHaveAttribute('href', path);
-  });
-
-  it('that a contract node should result into no link as long as contracts have no page', async () => {
-    // given
-    await renderPage();
-
-    // when
-    fakeCytoscape.tapNode('contract-1');
-
-    // then
-    const info = await screen.findByRole('region', { name: 'Ausgewählter Knoten' });
-    expect(within(info).getByText(/Verträge · ACTIVE/)).toBeInTheDocument();
-    expect(within(info).queryByRole('link', { name: 'Details öffnen' })).toBeNull();
   });
 
   it('that a tag node should result into a filter button without link and filtering by it', async () => {
@@ -256,7 +245,7 @@ describe('GraphPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Erneut versuchen' }));
 
     // then
-    expect(await screen.findByText('7 Knoten, 3 Kanten')).toBeInTheDocument();
+    expect(await screen.findByText('8 Knoten, 3 Kanten')).toBeInTheDocument();
 
     // when
     fakes.andyGraph.GET.mockClear();
@@ -273,7 +262,7 @@ describe('GraphPage', () => {
 
     // when
     await renderApp('/graph', { rootStore: fakes.rootStore });
-    await screen.findByText('7 Knoten, 3 Kanten');
+    await screen.findByText('8 Knoten, 3 Kanten');
     const tag = screen.getByRole('combobox', { name: 'Tag' });
 
     // then

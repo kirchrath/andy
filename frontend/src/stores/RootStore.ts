@@ -1,13 +1,17 @@
-import type { AndyPushConnector, AndyTenantClient } from '../api';
+import type { AndyPushConnector, AndyTenantClient, ContractDto, InvoiceDto } from '../api';
 import type { Notifier } from '../services';
 import type { TenantStore } from './TenantStore';
 import { AppointmentListStore } from './AppointmentListStore';
 import { AppointmentMonthStore } from './AppointmentMonthStore';
 import { AppointmentReminderStore } from './AppointmentReminderStore';
 import { AppointmentStore } from './AppointmentStore';
+import { ContractStore } from './ContractStore';
+import { DocumentStore } from './DocumentStore';
 import { DueTaskStore } from './DueTaskStore';
 import { GraphStore } from './GraphStore';
 import { InputStore } from './InputStore';
+import { InvoiceStore } from './InvoiceStore';
+import { LiveListStore } from './LiveListStore';
 import { NoteListStore } from './NoteListStore';
 import { NotificationSettingsStore } from './NotificationSettingsStore';
 import { NoteStore } from './NoteStore';
@@ -35,6 +39,8 @@ export interface RootStoreDependencies {
   connectProjectPush: AndyPushConnector;
   connectInputPush: AndyPushConnector;
   connectShoppingPush: AndyPushConnector;
+  connectContractPush: AndyPushConnector;
+  connectInvoicePush: AndyPushConnector;
   notifier: Notifier;
   translate: Translate;
 }
@@ -63,6 +69,11 @@ export class RootStore {
   readonly projectStore: ProjectStore;
   readonly projectElementsStore: ProjectElementsStore;
   readonly shoppingStore: ShoppingStore;
+  readonly contractListStore: LiveListStore<ContractDto>;
+  readonly contractStore: ContractStore;
+  readonly invoiceListStore: LiveListStore<InvoiceDto>;
+  readonly invoiceStore: InvoiceStore;
+  readonly documentStore: DocumentStore;
   readonly graphStore: GraphStore;
   readonly tagSuggestionStore: TagSuggestionStore;
 
@@ -76,6 +87,8 @@ export class RootStore {
     connectProjectPush,
     connectInputPush,
     connectShoppingPush,
+    connectContractPush,
+    connectInvoicePush,
     notifier,
     translate,
   }: RootStoreDependencies) {
@@ -110,6 +123,17 @@ export class RootStore {
     this.projectStore = new ProjectStore(andyClient);
     this.projectElementsStore = new ProjectElementsStore(andyClient);
     this.shoppingStore = new ShoppingStore(andyClient, connectShoppingPush);
+    this.contractListStore = new LiveListStore(
+      async () => (await andyClient.GET('/contracts')).data?.items,
+      connectContractPush,
+    );
+    this.contractStore = new ContractStore(andyClient);
+    this.invoiceListStore = new LiveListStore(
+      async () => (await andyClient.GET('/invoices')).data?.items,
+      connectInvoicePush,
+    );
+    this.invoiceStore = new InvoiceStore(andyClient);
+    this.documentStore = new DocumentStore(andyClient);
     this.graphStore = new GraphStore(andyClient);
     this.tagSuggestionStore = new TagSuggestionStore(andyClient);
   }

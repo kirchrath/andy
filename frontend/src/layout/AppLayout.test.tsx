@@ -60,11 +60,9 @@ describe('AppLayout', () => {
     for (const area of ['Aufgaben', 'Termine', 'Einkauf & Haushalt', 'Finanzen & Verträge']) {
       expect(within(navigation).getByRole('link', { name: area })).toBeInTheDocument();
     }
-    expect(within(navigation).getAllByText('bald')).toHaveLength(1);
-    expect(within(within(navigation).getByRole('link', { name: 'Aufgaben' })).queryByText('bald')).toBeNull();
   });
 
-  it('that choosing an area should result into its placeholder page', async () => {
+  it('that choosing the finance area should result into its contracts', async () => {
     // given
     const { router } = await renderApp('/');
     const navigation = screen.getByRole('navigation', { name: 'Hauptnavigation' });
@@ -73,9 +71,8 @@ describe('AppLayout', () => {
     await userEvent.click(within(navigation).getByRole('link', { name: /Finanzen & Verträge/ }));
 
     // then
-    expect(router.state.location.pathname).toBe('/finance');
-    expect(screen.getByRole('heading', { name: 'Finanzen & Verträge' })).toBeInTheDocument();
-    expect(screen.getByText('Dieser Bereich kommt in einem späteren Schritt.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Finanzen & Verträge' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/finance/contracts');
   });
 
   it('that collapsing the navigation should result into a remembered collapsed navigation', async () => {

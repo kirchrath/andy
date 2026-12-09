@@ -141,7 +141,7 @@ describe('GraphStore', () => {
     // given
     const { store } = createStore();
     await store.load();
-    const [, , , , project, tag, day] = GRAPH.nodes;
+    const [, , , , , project, tag, day] = GRAPH.nodes;
 
     // when / then
     await store.filterBy(tag as never);

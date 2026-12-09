@@ -3,9 +3,15 @@ import { vi } from 'vitest';
 import type {
   AndyClient,
   AndyTenantClient,
+  ContractDto,
+  ContractListDto,
+  InvoiceDto,
+  InvoiceListDto,
   ChangedDto,
   AppointmentDto,
   AppointmentListDto,
+  DocumentDto,
+  DocumentListDto,
   GraphDto,
   InputListDto,
   NoteDto,
@@ -196,6 +202,79 @@ export function fakeAndyShoppingClient(list: ShoppingItemListDto = { items: [] }
   return { GET, POST, PUT, DELETE, client: { GET, POST, PUT, DELETE } as unknown as AndyTenantClient };
 }
 
+export const DOCUMENT: DocumentDto = {
+  id: 'doc-1',
+  ownerType: 'CONTRACT',
+  ownerId: 'contract-1',
+  fileName: 'contract.pdf',
+  contentType: 'application/pdf',
+  size: 2048,
+  audit: SHOPPING_ITEM.audit,
+};
+
+/** Answers the list and the content; uploads and deletions are accepted. */
+export function fakeAndyDocumentClient(list: DocumentListDto = { items: [] }) {
+  const GET = vi.fn((path: string) =>
+    path === '/documents/{id}/content' ? respond<Blob>(new Blob(['content'])) : respond<DocumentListDto>(list),
+  );
+  const POST = vi.fn(() => respond<DocumentDto>(DOCUMENT, 201));
+  const DELETE = vi.fn(() => respond<undefined>(undefined, 204));
+  return { GET, POST, DELETE, client: { GET, POST, DELETE } as unknown as AndyTenantClient };
+}
+
+export const CONTRACT: ContractDto = {
+  id: 'contract-1',
+  data: {
+    provider: 'Power company',
+    title: 'Electricity',
+    contractNumber: 'C-4711',
+    startDate: '2025-01-01',
+    durationMonths: 12,
+    noticeAmount: 3,
+    noticeUnit: 'MONTHS',
+    costAmount: 59.9,
+    costCurrency: 'EUR',
+    costInterval: 'MONTHLY',
+    nextCancellationDate: '2026-09-30',
+    cancellationDateSetByMember: false,
+    leadWeeks: 4,
+    status: 'ACTIVE',
+    edited: false,
+    deleted: false,
+  },
+  audit: { ...SHOPPING_ITEM.audit, version: 3 },
+};
+
+export const INVOICE: InvoiceDto = {
+  id: 'invoice-1',
+  data: {
+    sender: 'Power company',
+    invoiceNumber: 'R-2026-11',
+    amount: 59.9,
+    currency: 'EUR',
+    invoiceDate: '2026-11-01',
+    dueDate: '2026-11-30',
+    contractId: 'contract-1',
+    status: 'OPEN',
+    edited: false,
+    deleted: false,
+  },
+  audit: { ...SHOPPING_ITEM.audit, version: 2 },
+};
+
+/** Answers the list and the contract for every id (or 404 if it is null); changes answer with the contract. */
+export function fakeAndyContractClient(list: ContractListDto = { items: [] }, contract: ContractDto | null = CONTRACT) {
+  const fake = fakeElementClient<ContractListDto, ContractDto>('/contracts', list, contract);
+  const DELETE = vi.fn(() => respond<undefined>(undefined, 204));
+  return { ...fake, DELETE, client: { ...fake.client, DELETE } as unknown as AndyTenantClient };
+}
+
+export function fakeAndyInvoiceClient(list: InvoiceListDto = { items: [] }, invoice: InvoiceDto | null = INVOICE) {
+  const fake = fakeElementClient<InvoiceListDto, InvoiceDto>('/invoices', list, invoice);
+  const DELETE = vi.fn(() => respond<undefined>(undefined, 204));
+  return { ...fake, DELETE, client: { ...fake.client, DELETE } as unknown as AndyTenantClient };
+}
+
 export const PROJECT_ITEM: ProjectListItemDto = {
   id: 'project-1',
   name: 'Move',
@@ -225,6 +304,7 @@ export const GRAPH: GraphDto = {
     { id: 'note-1', kind: 'NOTE', label: 'Owners meeting', status: 'ACTIVE', active: true },
     { id: 'appointment-1', kind: 'APPOINTMENT', label: 'Dentist', status: 'SCHEDULED', active: true },
     { id: 'contract-1', kind: 'CONTRACT', label: 'Electricity', status: 'ACTIVE', active: true },
+    { id: 'invoice-1', kind: 'INVOICE', label: 'R-2026-11', status: 'OPEN', active: true },
     { id: 'project-1', kind: 'PROJECT', label: 'Move', status: 'ACTIVE', active: true },
     { id: 'tag-1', kind: 'TAG', label: 'home', active: true },
     { id: 'day-1', kind: 'DAY', label: '2026-12-01', active: true, date: '2026-12-01' },
@@ -280,6 +360,11 @@ interface FakeRootStoreOptions {
   project?: ProjectDto | null;
   graph?: GraphDto;
   shoppingList?: ShoppingItemListDto;
+  contractList?: ContractListDto;
+  contract?: ContractDto | null;
+  invoiceList?: InvoiceListDto;
+  invoice?: InvoiceDto | null;
+  documentList?: DocumentListDto;
   /** The tags in use, as the service lists them for the filter and the suggestions. */
   taskTags?: string[];
   noteTags?: string[];
@@ -326,6 +411,11 @@ export function fakeRootStore(
     project,
     graph,
     shoppingList,
+    contractList,
+    contract,
+    invoiceList,
+    invoice,
+    documentList,
     taskTags,
     noteTags,
     appointmentTags,
@@ -347,6 +437,11 @@ export function fakeRootStore(
   const andyGraph = fakeAndyGraphClient(graph);
   const andyShopping = fakeAndyShoppingClient(shoppingList);
   const shoppingPush = fakePushConnector();
+  const andyContract = fakeAndyContractClient(contractList, contract);
+  const contractPush = fakePushConnector();
+  const andyInvoice = fakeAndyInvoiceClient(invoiceList, invoice);
+  const invoicePush = fakePushConnector();
+  const andyDocument = fakeAndyDocumentClient(documentList);
   const notifier = fakeNotifier(notifierPermission, notifierAnswer);
   const client = combineClients({
     '/inputs': andyInput,
@@ -356,6 +451,9 @@ export function fakeRootStore(
     '/projects': andyProject,
     '/graph': andyGraph,
     '/shopping-items': andyShopping,
+    '/contracts': andyContract,
+    '/invoices': andyInvoice,
+    '/documents': andyDocument,
   });
   return {
     rootStore: new RootStore({
@@ -368,6 +466,8 @@ export function fakeRootStore(
       connectProjectPush: projectPush.connect,
       connectInputPush: inputPush.connect,
       connectShoppingPush: shoppingPush.connect,
+      connectContractPush: contractPush.connect,
+      connectInvoicePush: invoicePush.connect,
       notifier: notifier.notifier,
       translate,
     }),
@@ -385,6 +485,11 @@ export function fakeRootStore(
     andyGraph,
     andyShopping,
     shoppingPush,
+    andyContract,
+    contractPush,
+    andyInvoice,
+    invoicePush,
+    andyDocument,
     notifier,
   };
 }

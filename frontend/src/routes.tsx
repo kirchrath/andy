@@ -1,11 +1,29 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 
 import { AppLayout } from './layout';
-import { APPOINTMENT_PATH, AREAS, NEW_PROJECT_PATH, NOTE_PATH, PATHS, PROJECT_PATH, TASK_PATH } from './navigation';
+import {
+  APPOINTMENT_PATH,
+  CONTRACT_PATH,
+  CONTRACTS_PATH,
+  INVOICE_PATH,
+  INVOICES_PATH,
+  NEW_CONTRACT_PATH,
+  NEW_INVOICE_PATH,
+  NEW_PROJECT_PATH,
+  NOTE_PATH,
+  PATHS,
+  PROJECT_PATH,
+  TASK_PATH,
+} from './navigation';
 import {
   AppointmentDetailPage,
   AppointmentsPage,
-  ComingSoonPage,
+  ContractDetailPage,
+  ContractListPage,
+  ContractNewPage,
+  InvoiceDetailPage,
+  InvoiceListPage,
+  InvoiceNewPage,
   GraphPage,
   NoteDetailPage,
   NoteListPage,
@@ -34,10 +52,13 @@ export const routes: RouteObject[] = [
       { path: PATHS.graph, element: <GraphPage /> },
       { path: PATHS.calendar, element: <AppointmentsPage /> },
       { path: APPOINTMENT_PATH, element: <AppointmentDetailPage /> },
-      ...AREAS.filter(({ available }) => !available).map((definition) => ({
-        path: PATHS[definition.area],
-        element: <ComingSoonPage {...definition} />,
-      })),
+      { path: PATHS.finance, element: <Navigate to={CONTRACTS_PATH} replace /> },
+      { path: CONTRACTS_PATH, element: <ContractListPage /> },
+      { path: NEW_CONTRACT_PATH, element: <ContractNewPage /> },
+      { path: CONTRACT_PATH, element: <ContractDetailPage /> },
+      { path: INVOICES_PATH, element: <InvoiceListPage /> },
+      { path: NEW_INVOICE_PATH, element: <InvoiceNewPage /> },
+      { path: INVOICE_PATH, element: <InvoiceDetailPage /> },
     ],
   },
 ];
