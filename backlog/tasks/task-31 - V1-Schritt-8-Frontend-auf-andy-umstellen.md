@@ -1,10 +1,10 @@
 ---
 id: TASK-31
 title: 'V1 Schritt 8: Frontend auf andy umstellen'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-06T14:49:23Z'
-updated_date: '2026-12-09T08:37:10Z'
+updated_date: '2026-12-09T08:45:47Z'
 labels:
   - v1
 dependencies:
