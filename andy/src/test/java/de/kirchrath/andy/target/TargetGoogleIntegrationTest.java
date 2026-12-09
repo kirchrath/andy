@@ -282,6 +282,40 @@ class TargetGoogleIntegrationTest {
     }
 
     @Test
+    void thatTheShoppingListShouldGoToAListOfItsOwnAndAFailureOfThatListShouldMakeItWait() throws Exception {
+        // given an open item, then a shopping target at Google that is connected
+        var id = UUID.randomUUID();
+        run(() -> service.collect(Events.shopping(id, 1, "Milk", 1, false, false)));
+        var target = connected("GOOGLE_TASKS", "SHOPPING");
+        apiStatus = 500;
+
+        // when the list cannot be found
+        run(service::send);
+
+        // then the item waits
+        assertThat(sync(target, id).status()).isEqualTo(TargetSyncStatus.FAILED);
+        assertThat(REQUESTS).singleElement().satisfies(request -> assertThat(request).startsWith("GET /tasks/v1/users/@me/lists "));
+
+        // when it works again
+        apiStatus = 200;
+        REQUESTS.clear();
+        run(() -> service.collect(Events.shopping(id, 2, "Milk", 1, false, false)));
+        run(service::send);
+        run(() -> service.collect(Events.shopping(id, 3, "Milk", 1, true, false)));
+        run(service::send);
+        run(() -> service.collect(Events.shopping(id, 4, "Milk", 1, true, true)));
+        run(service::send);
+
+        // then the list is made once, the item goes into it, is completed and deleted
+        assertThat(REQUESTS.stream().map(request -> request.substring(0, request.indexOf(' ', request.indexOf(' ') + 1)))
+                .filter(request -> !request.startsWith("GET"))).containsExactly("POST /tasks/v1/users/@me/lists",
+                        "POST /tasks/v1/lists/google-task-1/tasks", "POST /tasks/v1/users/@me/lists",
+                        "PATCH /tasks/v1/lists/google-task-1/tasks/google-task-1", "POST /tasks/v1/users/@me/lists",
+                        "DELETE /tasks/v1/lists/google-task-1/tasks/google-task-1");
+        assertThat(sync(target, id).status()).isEqualTo(TargetSyncStatus.GONE);
+    }
+
+    @Test
     void thatATaskDeletedInGoogleShouldBeGoneAndAnUnconnectedTargetShouldSendNothing() throws Exception {
         // given
         var unconnected = create("GOOGLE_TASKS", "TASK", "unconnected");

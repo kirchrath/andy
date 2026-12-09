@@ -22,7 +22,7 @@ public enum TargetType {
             case CALDAV -> kind != TargetKind.NOTE;
             case MARKDOWN_GIT -> kind == TargetKind.NOTE;
             case GOOGLE_CALENDAR -> kind == TargetKind.APPOINTMENT;
-            case GOOGLE_TASKS -> kind == TargetKind.TASK;
+            case GOOGLE_TASKS -> kind == TargetKind.TASK || kind == TargetKind.SHOPPING;
         };
     }
 }

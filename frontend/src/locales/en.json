@@ -705,7 +705,7 @@
     }
   },
   "targets": {
-    "intro": "Targets receive tasks, appointments or notes from Andy (calendars, task lists, Markdown repository). Each target belongs to you alone, one per kind.",
+    "intro": "Targets receive tasks, appointments, notes or the shopping list from Andy (calendars, task lists, Markdown repository). Each target belongs to you alone, one per kind. The shopping list goes into a list of its own, “Einkauf”.",
     "new": "New target",
     "empty": "No targets yet.",
     "back": "Targets",
@@ -718,7 +718,8 @@
     "kind": {
       "APPOINTMENT": "Appointments",
       "TASK": "Tasks",
-      "NOTE": "Notes"
+      "NOTE": "Notes",
+      "SHOPPING": "Shopping list"
     },
     "paused": "paused",
     "pausedLabel": "Pause the transfer",

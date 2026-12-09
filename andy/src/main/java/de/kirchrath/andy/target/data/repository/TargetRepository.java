@@ -18,5 +18,7 @@ public interface TargetRepository extends ListCrudRepository<Target, UUID> {
 
     Optional<Target> findByOwnerAndKind(String owner, TargetKind kind);
 
+    List<Target> findByKind(TargetKind kind);
+
     boolean existsByOwnerAndKind(String owner, TargetKind kind);
 }

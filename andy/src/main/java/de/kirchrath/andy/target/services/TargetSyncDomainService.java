@@ -24,16 +24,19 @@ import de.kirchrath.andy.platform.api.Notifications;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.api.TenantEncryption;
 import de.kirchrath.andy.platform.api.TimeProvider;
+import de.kirchrath.andy.shopping.api.ShoppingItemEventDto;
 import de.kirchrath.andy.target.config.TargetProperties;
 import de.kirchrath.andy.target.converter.TargetCalendarConverter;
 import de.kirchrath.andy.target.converter.TargetElementConverter;
 import de.kirchrath.andy.target.converter.TargetMarkdownConverter;
 import de.kirchrath.andy.target.data.entity.Target;
 import de.kirchrath.andy.target.data.entity.TargetKind;
+import de.kirchrath.andy.target.data.entity.TargetShoppingItem;
 import de.kirchrath.andy.target.data.entity.TargetSync;
 import de.kirchrath.andy.target.data.entity.TargetSyncStatus;
 import de.kirchrath.andy.target.data.entity.TargetType;
 import de.kirchrath.andy.target.data.repository.TargetRepository;
+import de.kirchrath.andy.target.data.repository.TargetShoppingItemRepository;
 import de.kirchrath.andy.target.data.repository.TargetSyncRepository;
 import de.kirchrath.andy.target.dto.TargetElement;
 import de.kirchrath.andy.target.exception.TargetFailureException;
@@ -62,6 +65,7 @@ public class TargetSyncDomainService {
 
     private final TargetRepository targetRepository;
     private final TargetSyncRepository syncRepository;
+    private final TargetShoppingItemRepository itemRepository;
     private final TargetCalendarConverter converter;
     private final TargetElementConverter elementConverter;
     private final CaldavTargetClient client;
@@ -76,12 +80,14 @@ public class TargetSyncDomainService {
     private final TimeProvider timeProvider;
 
     public TargetSyncDomainService(TargetRepository targetRepository, TargetSyncRepository syncRepository,
+            TargetShoppingItemRepository itemRepository,
             TargetCalendarConverter converter, TargetElementConverter elementConverter, CaldavTargetClient client, GoogleTargetClient googleClient, TargetOAuthClient oauthClient, GitTargetClient gitClient,
             TargetMarkdownConverter markdownConverter, TenantEncryption encryption,
             TenantContext tenantContext, Notifications notifications, TargetProperties properties,
             TimeProvider timeProvider) {
         this.targetRepository = targetRepository;
         this.syncRepository = syncRepository;
+        this.itemRepository = itemRepository;
         this.converter = converter;
         this.elementConverter = elementConverter;
         this.client = client;
@@ -109,6 +115,48 @@ public class TargetSyncDomainService {
     public void collect(AppointmentEventDto event) {
         collect(event.data().triggeredBy(), TargetKind.APPOINTMENT, event.id(), event.audit().version(),
                 () -> elementConverter.toElement(event, link("appointments", event.id())));
+    }
+
+    /**
+     * An item of the shopping list goes to the target of the kind SHOPPING of every member. Open items are kept to fill a target
+     * that is made later; an item that is checked or deleted before a target has it is not sent, one that was sent is updated,
+     * and a deleted one is removed there.
+     */
+    public void collect(ShoppingItemEventDto event) {
+        var version = event.audit().version();
+        var item = itemRepository.findById(event.id()).orElse(null);
+        if (item != null && item.itemVersion() >= version) {
+            return;
+        }
+        var data = event.data();
+        var content = elementConverter.toJson(elementConverter.toElement(event, shoppingLink()));
+        var open = !data.checked() && !data.deleted();
+        if (open) {
+            itemRepository.save(new TargetShoppingItem(event.id(), version, content, item == null ? null : item.version()));
+        } else if (item != null) {
+            itemRepository.delete(item);
+        }
+        for (var target : targetRepository.findByKind(TargetKind.SHOPPING)) {
+            collectShopping(target, event.id(), version, content, open, data.deleted());
+        }
+    }
+
+    private void collectShopping(Target target, UUID itemId, long version, String content, boolean open, boolean deleted) {
+        var known = syncRepository.findByTargetIdAndElementId(target.id(), itemId).orElse(null);
+        if (known != null && (known.elementVersion() >= version || known.status() == TargetSyncStatus.GONE)) {
+            return;
+        }
+        if (known == null && !open) {
+            return;
+        }
+        if (deleted && !known.transferred()) {
+            syncRepository.delete(known);
+            return;
+        }
+        var sync = known == null ? TargetSync.builder().id(UUID.randomUUID()).targetId(target.id()).elementId(itemId).build()
+                : known;
+        syncRepository.save(sync.toBuilder().elementVersion(version).status(TargetSyncStatus.PENDING).content(content)
+                .attempts(0).nextAttempt(timeProvider.now()).failure(null).build());
     }
 
     /** An event older than or as old as the one kept is ignored; an element that is gone in the target stays so. */
@@ -160,6 +208,15 @@ public class TargetSyncDomainService {
         if (target.type().isGoogle() && token == null) {
             return;
         }
+        var list = GoogleTargetClient.DEFAULT_LIST;
+        if (target.type() == TargetType.GOOGLE_TASKS && target.kind() == TargetKind.SHOPPING) {
+            try {
+                list = googleClient.shoppingList(token);
+            } catch (TargetFailureException e) {
+                failed(target, due.get(0), e, now);
+                return;
+            }
+        }
         if (target.type() == TargetType.MARKDOWN_GIT) {
             sendFiles(target, secret, due, now);
             return;
@@ -167,7 +224,7 @@ public class TargetSyncDomainService {
         for (var sync : due) {
             try {
                 var element = elementConverter.fromJson(sync.content());
-                var externalId = transfer(target, secret, token, sync, element);
+                var externalId = transfer(target, secret, token, list, sync, element);
                 syncRepository.save(sync.toBuilder().status(externalId.isPresent() ? TargetSyncStatus.DONE : TargetSyncStatus.GONE)
                         .transferred(true).transferredDate(externalId.isPresent() ? now : sync.transferredDate())
                         .externalId(externalId.orElse(sync.externalId())).attempts(0).failure(null).build());
@@ -212,14 +269,29 @@ public class TargetSyncDomainService {
     }
 
     /** The id the target has for the element (not for notes, which are sent together), or empty if the element is gone there (it was deleted after an earlier transfer). */
-    private Optional<String> transfer(Target target, String secret, String token, TargetSync sync, TargetElement element) {
+    private Optional<String> transfer(Target target, String secret, String token, String list, TargetSync sync,
+            TargetElement element) {
+        if (element.deleted()) {
+            return remove(target, secret, token, list, sync);
+        }
         return switch (target.type()) {
             case GOOGLE_CALENDAR -> googleClient.saveEvent(token, element, sync.transferred());
-            case GOOGLE_TASKS -> googleClient.saveTask(token, element, sync.externalId());
+            case GOOGLE_TASKS -> googleClient.saveTask(token, list, element, sync.externalId());
             default -> client.put(new CaldavTargetAccount(target.name(), URI.create(target.url()), target.username(), secret),
                     sync.elementId(), converter.toContent(element), sync.transferred()) ? Optional.of(sync.elementId().toString())
                     : Optional.empty();
         };
+    }
+
+    /** Deletes the item in the target; it is gone there afterwards, so the result is always empty. */
+    private Optional<String> remove(Target target, String secret, String token, String list, TargetSync sync) {
+        if (target.type() == TargetType.GOOGLE_TASKS) {
+            googleClient.deleteTask(token, list, sync.externalId());
+        } else {
+            client.delete(new CaldavTargetAccount(target.name(), URI.create(target.url()), target.username(), secret),
+                    sync.elementId());
+        }
+        return Optional.empty();
     }
 
     /** A new access token for the target; if Google refuses the refresh token, the failure is kept for what is due. */
@@ -243,6 +315,10 @@ public class TargetSyncDomainService {
             targetRepository.save(target.toBuilder().paused(true).build());
             notifications.raise(target.owner(), NotificationKind.TARGET_RECONNECT, target.id(), target.name());
         }
+    }
+
+    private String shoppingLink() {
+        return properties.publicUrl().replaceAll("/+$", "") + "/t/" + tenantContext.current().orElseThrow() + "/shopping";
     }
 
     private String link(String path, UUID id) {

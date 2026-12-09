@@ -6,11 +6,11 @@ export const TARGET_TYPES: readonly TargetTypeDto[] = ['CALDAV', 'GOOGLE_CALENDA
 export function targetKinds(type: TargetTypeDto): readonly [TargetKindDto, ...TargetKindDto[]] {
   switch (type) {
     case 'CALDAV':
-      return ['APPOINTMENT', 'TASK'];
+      return ['APPOINTMENT', 'TASK', 'SHOPPING'];
     case 'GOOGLE_CALENDAR':
       return ['APPOINTMENT'];
     case 'GOOGLE_TASKS':
-      return ['TASK'];
+      return ['TASK', 'SHOPPING'];
     case 'MARKDOWN_GIT':
       return ['NOTE'];
   }

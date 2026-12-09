@@ -16,7 +16,7 @@ class TargetMarkdownConverterTest {
 
     private static TargetElement note(String title, String summary, List<String> tags, boolean archived) {
         return new TargetElement(ID, 3, title, summary, "https://andy.test/t/1/notes/" + ID, null, null, false, null, false, null,
-                null, false, null, tags, archived);
+                null, false, null, tags, archived, false);
     }
 
     @Test

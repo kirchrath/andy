@@ -25,7 +25,10 @@ class TargetEventHandlersTest {
 
         var note = Events.note(UUID.randomUUID(), 1, "u", "N", false);
 
+        var item = Events.shopping(UUID.randomUUID(), 1, "Milk", 1, false, false);
+
         // when
+        new TargetShoppingEventHandler(service).handle(item);
         new TargetTaskEventHandler(service).handle(task);
         new TargetAppointmentEventHandler(service).handle(appointment);
         new TargetNoteEventHandler(service).handle(note);
@@ -34,5 +37,6 @@ class TargetEventHandlersTest {
         verify(service).collect(task);
         verify(service).collect(appointment);
         verify(service).collect(note);
+        verify(service).collect(item);
     }
 }

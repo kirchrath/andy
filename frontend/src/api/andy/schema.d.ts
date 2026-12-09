@@ -1063,7 +1063,7 @@ export interface components {
             audit: components["schemas"]["AuditDto"];
         };
         /** @enum {string} */
-        TargetKindDto: "APPOINTMENT" | "TASK" | "NOTE";
+        TargetKindDto: "APPOINTMENT" | "TASK" | "NOTE" | "SHOPPING";
         /** @enum {string} */
         TargetTypeDto: "CALDAV" | "GOOGLE_CALENDAR" | "GOOGLE_TASKS" | "MARKDOWN_GIT";
         SourceUpdateDto: {

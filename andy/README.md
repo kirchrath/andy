@@ -380,7 +380,13 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   der Einstellungen wie die anderen; Prompt `prompts/shopping.st`). Die Analyse liefert je Eingabe **Anweisungen** `{text, quantity, action}` (`ADD` oder
   `CHECK`) auf `andy_analysis_shopping` (Retry `andy_shopping_analysis_retry`, ID aus Eingabe und Position); `shopping` wendet `ADD` wie `POST` an (gleicher
   offener Posten → Menge addiert), `CHECK` hakt den ältesten offenen Posten gleichen Textes ab (keiner: nichts). Eine doppelt gelieferte Anweisung zählt
-  einmal (`shopping_instruction`). **Offen (6a-3):** Abonnement und Ziele (Google Tasks, To Do, CalDAV-Liste).
+  einmal (`shopping_instruction`). **Ziele (6a-3):** Das Abonnement ist ein
+  Ziel der Art `SHOPPING` (je Mitglied höchstens eines, neben dem der Art `TASK`); Pausieren oder Löschen beendet es. Typen:
+  `CALDAV` (VTODO je Posten, wie bei Aufgaben) und `GOOGLE_TASKS` (eigene Liste „Einkauf“, wird per Titel gesucht und bei Bedarf
+  angelegt, nur der Tasks-Scope nötig). Das Ziel bekommt den Posten von **jedem** Mitglied-Ereignis (nicht nur vom Auslöser):
+  beim Anlegen werden alle **offenen** Posten einmal übertragen (Projektion `target_shopping_item`), danach jede Änderung;
+  abgehakt = erledigt; im Einkaufszettel gelöschte Posten werden im Ziel gelöscht (ein nie übertragener Posten wird nicht
+  gesendet). **Offen:** Microsoft To Do (5c).
 - **Dokumente (Baustein für Verträge und Rechnungen):** Modul `document`, `/t/{tenantId}/documents`: `GET ?ownerType=&ownerId=` (Liste), `POST` (multipart: `file`, `ownerType` `CONTRACT`/`INVOICE`, `ownerId`; `201`),
   `GET /{id}/content` (Download als `attachment`, `nosniff`), `DELETE /{id}`. Der Inhalt liegt in PostgreSQL (`document_content`, `bytea`, getrennt von den Metadaten). Leere Dateien → `400`, größer als `app.document.max-size` (Standard 10 MB) → `413`.
   **Offen:** Die Größe je Mandant stellt später der Betreiber ein (TASK-29).

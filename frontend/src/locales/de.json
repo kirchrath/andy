@@ -705,7 +705,7 @@
     }
   },
   "targets": {
-    "intro": "Ziele nehmen Aufgaben, Termine oder Notizen von Andy auf (Kalender, Aufgabenlisten, Markdown-Repository). Jedes Ziel gehört dir allein, je Art gibt es eines.",
+    "intro": "Ziele nehmen Aufgaben, Termine, Notizen oder den Einkaufszettel von Andy auf (Kalender, Aufgabenlisten, Markdown-Repository). Jedes Ziel gehört dir allein, je Art gibt es eines. Der Einkaufszettel geht in eine eigene Liste „Einkauf“.",
     "new": "Neues Ziel",
     "empty": "Noch keine Ziele.",
     "back": "Ziele",
@@ -718,7 +718,8 @@
     "kind": {
       "APPOINTMENT": "Termine",
       "TASK": "Aufgaben",
-      "NOTE": "Notizen"
+      "NOTE": "Notizen",
+      "SHOPPING": "Einkaufszettel"
     },
     "paused": "pausiert",
     "pausedLabel": "Übertragung pausieren",

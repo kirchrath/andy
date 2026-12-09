@@ -276,6 +276,57 @@ class TargetSyncIntegrationTest {
         assertThat(sync(paused, id).status()).isEqualTo(TargetSyncStatus.PENDING);
     }
 
+    @Test
+    void thatAnItemOfTheShoppingListShouldGoToEveryShoppingTargetAndBeRemovedThereWhenDeleted() {
+        // given two targets, an item that is checked unseen, one deleted unseen, and a stale event
+        var first = target(TargetKind.SHOPPING, owner, false);
+        var second = target(TargetKind.SHOPPING, UUID.randomUUID().toString(), false);
+        var milk = UUID.randomUUID();
+        var bread = UUID.randomUUID();
+        var eggs = UUID.randomUUID();
+        run(() -> service.collect(Events.shopping(milk, 1, "Milk", 2, false, false)));
+        run(() -> service.collect(Events.shopping(milk, 1, "Old milk", 1, false, false)));
+        run(() -> service.collect(Events.shopping(bread, 1, "Bread", 1, true, false)));
+        run(() -> service.collect(Events.shopping(eggs, 1, "Eggs", 1, false, true)));
+
+        // when it is sent, both targets get the open item, whoever triggered it
+        run(service::send);
+
+        // then
+        assertThat(requests).hasSize(2).allSatisfy(request -> assertThat(request.replace("\r\n ", ""))
+                .startsWith("PUT /cal/" + milk + ".ics null\n").contains("SUMMARY:2× Milk", "BEGIN:VTODO",
+                        "URL:https://andy.internal/t/" + tenantId + "/shopping"));
+        assertThat(sync(first, milk).transferred()).isTrue();
+
+        // when it is checked, and then an item that was never sent is deleted
+        requests.clear();
+        run(() -> service.collect(Events.shopping(milk, 2, "Milk", 2, true, false)));
+        run(() -> service.collect(Events.shopping(bread, 2, "Bread", 1, false, false)));
+        run(() -> service.collect(Events.shopping(bread, 3, "Bread", 1, false, true)));
+        run(service::send);
+
+        // then the checked one is completed and the other is not sent at all
+        assertThat(requests).hasSize(2).allSatisfy(request -> assertThat(request).startsWith("PUT /cal/" + milk + ".ics *\n")
+                .contains("STATUS:COMPLETED"));
+        assertThat(context.callInTenant(tenantId, () -> syncRepository.findByTargetIdAndElementId(first.id(), bread))).isEmpty();
+
+        // when the event of the checked one is delivered again, nothing is sent again
+        requests.clear();
+        run(() -> service.collect(Events.shopping(milk, 2, "Milk", 2, true, false)));
+        run(service::send);
+        assertThat(requests).isEmpty();
+
+        // when the checked one is deleted, it is deleted in the targets
+        run(() -> service.collect(Events.shopping(milk, 3, "Milk", 2, true, true)));
+        run(service::send);
+        run(() -> service.collect(Events.shopping(milk, 4, "Milk", 2, false, false)));
+        run(service::send);
+
+        // then
+        assertThat(requests).hasSize(2).allSatisfy(request -> assertThat(request).startsWith("DELETE /cal/" + milk + ".ics"));
+        assertThat(sync(first, milk).status()).isEqualTo(TargetSyncStatus.GONE);
+    }
+
     private Target target(TargetKind kind, String member, boolean paused) {
         return context.callInTenant(tenantId, () -> targetRepository.save(Target.builder()
                 .owner(member)

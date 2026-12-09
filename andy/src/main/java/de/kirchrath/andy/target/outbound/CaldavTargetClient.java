@@ -58,6 +58,17 @@ public class CaldavTargetClient {
         return true;
     }
 
+    /** Deletes the entry {@code uid}.ics; an entry that is not there any more is as good as deleted. */
+    public void delete(CaldavTargetAccount account, java.util.UUID uid) {
+        var base = account.url().toString();
+        var url = java.net.URI.create((base.endsWith("/") ? base : base + "/") + uid + ".ics");
+        var status = execute(account, HttpRequest.newBuilder(url).DELETE()
+                .header("Authorization", authorization(account)).timeout(properties.timeout()).build());
+        if (status / 100 != 2 && status != 404) {
+            throw failure(account, status);
+        }
+    }
+
     private int send(CaldavTargetAccount account, String method, String depth, String body) {
         return execute(account, HttpRequest.newBuilder(account.url())
                 .method(method, BodyPublishers.ofString(body))

@@ -2852,6 +2852,7 @@ components:
       - APPOINTMENT
       - TASK
       - NOTE
+      - SHOPPING
     TargetTypeDto:
       type: string
       enum:

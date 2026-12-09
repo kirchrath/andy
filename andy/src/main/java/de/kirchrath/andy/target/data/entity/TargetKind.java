@@ -4,5 +4,6 @@ package de.kirchrath.andy.target.data.entity;
 public enum TargetKind {
     APPOINTMENT,
     TASK,
-    NOTE
+    NOTE,
+    SHOPPING
 }

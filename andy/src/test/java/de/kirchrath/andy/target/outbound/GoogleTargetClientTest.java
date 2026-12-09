@@ -73,12 +73,12 @@ class GoogleTargetClientTest {
 
     private static TargetElement event(boolean allDay, OffsetDateTime end, String link, String location, boolean cancelled) {
         return new TargetElement(ID, 3, "Dentist", "Bring the card", link, START, end, allDay, location, cancelled, null,
-                null, false, null, List.of(), false);
+                null, false, null, List.of(), false, false);
     }
 
     private static TargetElement task(OffsetDateTime due, boolean done, OffsetDateTime doneDate) {
         return new TargetElement(ID, 3, "Taxes", null, null, null, null, false, null, false, due,
-                de.kirchrath.andy.target.dto.TargetPriority.HIGH, done, doneDate, List.of(), false);
+                de.kirchrath.andy.target.dto.TargetPriority.HIGH, done, doneDate, List.of(), false, false);
     }
 
     @Test
@@ -147,10 +147,10 @@ class GoogleTargetClientTest {
         assertThatThrownBy(() -> client().saveEvent("tok", event(false, null, null, null, false), false))
                 .isInstanceOfSatisfying(TargetFailureException.class, e -> assertThat(e.isAuthentication()).isTrue());
         status.set(403);
-        assertThatThrownBy(() -> client().saveTask("tok", task(null, false, null), null))
+        assertThatThrownBy(() -> client().saveTask("tok", "@default", task(null, false, null), null))
                 .isInstanceOfSatisfying(TargetFailureException.class, e -> assertThat(e.isAuthentication()).isFalse());
         status.set(500);
-        assertThatThrownBy(() -> client().saveTask("tok", task(null, false, null), "t1")).hasMessageContaining("500");
+        assertThatThrownBy(() -> client().saveTask("tok", "@default", task(null, false, null), "t1")).hasMessageContaining("500");
     }
 
     @Test
@@ -159,8 +159,8 @@ class GoogleTargetClientTest {
         answer.set("{\"id\": \"t1\"}");
 
         // when
-        var created = client().saveTask("tok", task(START, false, null), null);
-        var updated = client().saveTask("tok", task(null, true, START), "t1");
+        var created = client().saveTask("tok", "@default", task(START, false, null), null);
+        var updated = client().saveTask("tok", "@default", task(null, true, START), "t1");
 
         // then
         assertThat(created).contains("t1");
@@ -169,7 +169,7 @@ class GoogleTargetClientTest {
                 "\"notes\":\"\"", "\"status\":\"needsAction\"", "\"completed\":null", "\"due\":\"2026-12-24T00:00:00.000Z\"");
         assertThat(requests.get(1)).startsWith("PATCH /tasks/v1/lists/@default/tasks/t1\n").contains("\"status\":\"completed\"",
                 "\"completed\":\"2026-12-24T09:30:00Z\"", "\"due\":null");
-        assertThat(client().saveTask("tok", task(null, true, null), "t1")).contains("t1");
+        assertThat(client().saveTask("tok", "@default", task(null, true, null), "t1")).contains("t1");
         assertThat(requests.get(2)).contains("\"completed\":null");
     }
 
@@ -177,12 +177,67 @@ class GoogleTargetClientTest {
     void thatATaskWithoutAnIdInTheAnswerShouldBeAFailureAndOneDeletedInTheListShouldBeGone() {
         // when / then
         answer.set("not json");
-        assertThatThrownBy(() -> client().saveTask("tok", task(null, false, null), null)).hasMessageContaining("id");
+        assertThatThrownBy(() -> client().saveTask("tok", "@default", task(null, false, null), null)).hasMessageContaining("id");
         answer.set("");
-        assertThatThrownBy(() -> client().saveTask("tok", task(null, false, null), null)).hasMessageContaining("id");
+        assertThatThrownBy(() -> client().saveTask("tok", "@default", task(null, false, null), null)).hasMessageContaining("id");
         status.set(404);
-        assertThat(client().saveTask("tok", task(null, false, null), "t1")).isEmpty();
-        assertThat(client().saveTask("tok", task(null, false, null), null)).isEmpty();
+        assertThat(client().saveTask("tok", "@default", task(null, false, null), "t1")).isEmpty();
+        assertThat(client().saveTask("tok", "@default", task(null, false, null), null)).isEmpty();
+    }
+
+    @Test
+    void thatTheShoppingListShouldBeFoundByItsTitleOnAnyPageAndMadeIfMissing() {
+        // given
+        answers("{\"items\": [{\"id\": \"x\", \"title\": \"Other\"}], \"nextPageToken\": \"p2\"}",
+                "{\"items\": [{\"id\": \"shop\", \"title\": \"Einkauf\"}]}");
+
+        // when / then
+        assertThat(client().shoppingList("tok")).isEqualTo("shop");
+        assertThat(requests).containsExactly("GET /tasks/v1/users/@me/lists", "GET /tasks/v1/users/@me/lists?pageToken=p2");
+
+        // and a list without id does not count, none at all makes a new one
+        requests.clear();
+        answers("{\"items\": [{\"title\": \"Einkauf\"}]}", "{\"id\": \"new\"}");
+        assertThat(client().shoppingList("tok")).isEqualTo("new");
+        assertThat(requests).containsExactly("GET /tasks/v1/users/@me/lists", "POST /tasks/v1/users/@me/lists");
+    }
+
+    private void answers(String... bodies) {
+        var queue = new ArrayList<>(List.of(bodies));
+        server.removeContext("/");
+        server.createContext("/", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            requests.add(exchange.getRequestMethod() + " " + exchange.getRequestURI());
+            var bytes = queue.remove(0).getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, bytes.length);
+            exchange.getResponseBody().write(bytes);
+            exchange.close();
+        });
+    }
+
+    @Test
+    void thatAFailureWhileFindingOrMakingTheShoppingListShouldBeAFailureOfTheTarget() {
+        // when / then
+        status.set(500);
+        assertThatThrownBy(() -> client().shoppingList("tok")).hasMessageContaining("500");
+        statuses.addAll(List.of(200, 403));
+        assertThatThrownBy(() -> client().shoppingList("tok")).hasMessageContaining("403");
+        statuses.addAll(List.of(200, 200));
+        answer.set("{}");
+        assertThatThrownBy(() -> client().shoppingList("tok")).hasMessageContaining("id of the list");
+    }
+
+    @Test
+    void thatATaskShouldBeDeletedInItsListAndOneThatIsGoneAlreadyShouldDoNoHarm() {
+        // when / then
+        client().deleteTask("tok", "shop", "t1");
+        assertThat(requests.get(0)).startsWith("DELETE /tasks/v1/lists/shop/tasks/t1\n");
+        status.set(404);
+        client().deleteTask("tok", "shop", "t1");
+        status.set(410);
+        client().deleteTask("tok", "shop", "t1");
+        status.set(500);
+        assertThatThrownBy(() -> client().deleteTask("tok", "shop", "t1")).hasMessageContaining("500");
     }
 
     @Test
@@ -192,7 +247,7 @@ class GoogleTargetClientTest {
         server.stop(0);
 
         // when / then
-        assertThatThrownBy(() -> client.saveTask("tok", task(null, false, null), null)).isInstanceOf(TargetFailureException.class)
+        assertThatThrownBy(() -> client.saveTask("tok", "@default", task(null, false, null), null)).isInstanceOf(TargetFailureException.class)
                 .hasMessageContaining("failed");
     }
 
@@ -204,7 +259,7 @@ class GoogleTargetClientTest {
 
         // when / then
         try {
-            assertThatThrownBy(() -> client.saveTask("tok", task(null, false, null), null))
+            assertThatThrownBy(() -> client.saveTask("tok", "@default", task(null, false, null), null))
                     .isInstanceOf(TargetFailureException.class).hasMessageContaining("interrupted");
             assertThat(Thread.currentThread().isInterrupted()).isTrue();
         } finally {

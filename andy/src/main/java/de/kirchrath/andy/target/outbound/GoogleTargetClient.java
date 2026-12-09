@@ -36,7 +36,10 @@ public class GoogleTargetClient {
 
     private static final String API = "https://www.googleapis.com";
     private static final String EVENTS = "/calendar/v3/calendars/primary/events";
-    private static final String TASKS = "/tasks/v1/lists/@default/tasks";
+    /** The list every Google account has; the shopping list is a list of its own. */
+    public static final String DEFAULT_LIST = "@default";
+    private static final String LISTS = "/tasks/v1/users/@me/lists";
+    private static final String SHOPPING_LIST = "Einkauf";
     private static final String START = "start";
     private static final String DUE_FORMAT = "yyyy-MM-dd'T'00:00:00.000'Z'";
     private static final DateTimeFormatter DUE = DateTimeFormatter.ofPattern(DUE_FORMAT);
@@ -74,14 +77,49 @@ public class GoogleTargetClient {
     }
 
     /** The id of the task ({@code externalId} if it is one already), or empty if it is gone in the list. */
-    public Optional<String> saveTask(String token, TargetElement element, String externalId) {
+    public Optional<String> saveTask(String token, String list, TargetElement element, String externalId) {
         var body = taskBody(element);
-        var response = externalId == null ? call("POST", TASKS, token, body)
-                : call("PATCH", TASKS + "/" + externalId, token, body);
+        var tasks = "/tasks/v1/lists/" + list + "/tasks";
+        var response = externalId == null ? call("POST", tasks, token, body)
+                : call("PATCH", tasks + "/" + externalId, token, body);
         if (externalId == null && response.status() / 100 == 2 && response.body().path("id").asString(null) == null) {
             throw new TargetFailureException("Google did not send the id of the task", false);
         }
         return result(response, externalId == null ? response.body().path("id").asString(null) : externalId);
+    }
+
+    /** Deletes the task; one that is gone already is as good as deleted. */
+    public void deleteTask(String token, String list, String externalId) {
+        var response = call("DELETE", "/tasks/v1/lists/" + list + "/tasks/" + externalId, token, null);
+        if (response.status() / 100 != 2 && response.status() != 404 && response.status() != 410) {
+            throw failure(response.status());
+        }
+    }
+
+    /** The id of the list "Einkauf" of the account; it is made if the account has none. */
+    public String shoppingList(String token) {
+        String page = null;
+        do {
+            var response = call("GET", LISTS + (page == null ? "" : "?pageToken=" + page), token, null);
+            if (response.status() != 200) {
+                throw failure(response.status());
+            }
+            for (var list : response.body().path("items")) {
+                if (SHOPPING_LIST.equals(list.path("title").asString(null)) && list.path("id").asString(null) != null) {
+                    return list.path("id").asString();
+                }
+            }
+            page = response.body().path("nextPageToken").asString(null);
+        } while (page != null);
+        var created = call("POST", LISTS, token, Map.of("title", SHOPPING_LIST));
+        if (created.status() / 100 != 2) {
+            throw failure(created.status());
+        }
+        var id = created.body().path("id").asString(null);
+        if (id == null) {
+            throw new TargetFailureException("Google did not send the id of the list", false);
+        }
+        return id;
     }
 
     private Optional<String> result(Response response, String id) {

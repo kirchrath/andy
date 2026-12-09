@@ -13,6 +13,8 @@ import de.kirchrath.andy.note.api.NoteEventDto;
 import de.kirchrath.andy.note.api.NoteSourceDto;
 import de.kirchrath.andy.note.api.NoteStatusDto;
 import de.kirchrath.andy.platform.api.AuditDto;
+import de.kirchrath.andy.shopping.api.ShoppingItemDataDto;
+import de.kirchrath.andy.shopping.api.ShoppingItemEventDto;
 import de.kirchrath.andy.task.api.TaskDataDto;
 import de.kirchrath.andy.task.api.TaskEventDto;
 import de.kirchrath.andy.task.api.TaskPriorityDto;
@@ -36,6 +38,12 @@ public final class Events {
         return new TaskEventDto(id, audit(version), new TaskDataDto(title, "Pay; soon, please", START, priority, status,
                 status == TaskStatusDto.DONE ? START : null, TaskSourceDto.MANUAL, null, null, triggeredBy, false, null,
                 List.of()));
+    }
+
+    public static ShoppingItemEventDto shopping(UUID id, long version, String text, int quantity, boolean checked,
+            boolean deleted) {
+        return new ShoppingItemEventDto(id, audit(version),
+                new ShoppingItemDataDto(text, quantity, checked, checked ? START : null, deleted));
     }
 
     public static NoteEventDto note(UUID id, long version, String triggeredBy, String title, boolean archived) {

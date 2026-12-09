@@ -211,6 +211,7 @@ app:
       target-task-retry: andy_target_task_retry
       target-appointment-retry: andy_target_appointment_retry
       target-note-retry: andy_target_note_retry
+      target-shopping-retry: andy_target_shopping_retry
       appointment-project-retry: andy_appointment_project_retry
       note-project-retry: andy_note_project_retry
       tag-task-retry: andy_tag_task_retry
@@ -247,6 +248,7 @@ app:
       project: de.kirchrath.andy.project.api.ProjectEventDto
       appointment: de.kirchrath.andy.appointment.api.AppointmentEventDto
       note: de.kirchrath.andy.note.api.NoteEventDto
+      shopping-item: de.kirchrath.andy.shopping.api.ShoppingItemEventDto
       analysis-task: de.kirchrath.andy.analysis.api.AnalysisTaskEventDto
       analysis-project: de.kirchrath.andy.analysis.api.AnalysisProjectEventDto
       analysis-job: de.kirchrath.andy.analysis.dto.AnalysisJobDto

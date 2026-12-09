@@ -17,10 +17,16 @@ import de.kirchrath.andy.platform.api.OAuthState;
 import de.kirchrath.andy.platform.api.ResourceReferenceDto;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.api.TenantEncryption;
+import de.kirchrath.andy.platform.api.TimeProvider;
 import de.kirchrath.andy.target.converter.TargetConverter;
 import de.kirchrath.andy.target.data.entity.Target;
+import de.kirchrath.andy.target.data.entity.TargetKind;
+import de.kirchrath.andy.target.data.entity.TargetSync;
+import de.kirchrath.andy.target.data.entity.TargetSyncStatus;
 import de.kirchrath.andy.target.data.entity.TargetType;
 import de.kirchrath.andy.target.data.repository.TargetRepository;
+import de.kirchrath.andy.target.data.repository.TargetShoppingItemRepository;
+import de.kirchrath.andy.target.data.repository.TargetSyncRepository;
 import de.kirchrath.andy.target.dto.TargetConnectDto;
 import de.kirchrath.andy.target.dto.TargetCreateDto;
 import de.kirchrath.andy.target.dto.TargetDto;
@@ -60,11 +66,15 @@ public class TargetDomainService {
     private final OAuthState oauthState;
     private final TenantContext tenantContext;
     private final Notifications notifications;
+    private final TargetShoppingItemRepository itemRepository;
+    private final TargetSyncRepository syncRepository;
+    private final TimeProvider timeProvider;
 
     public TargetDomainService(TargetRepository repository, TargetConverter converter, TenantEncryption encryption,
             HostPolicy hostPolicy, CurrentUser currentUser, CaldavTargetClient client, GoogleTargetClient googleClient, GitTargetClient gitClient,
             TargetOAuthClient oauthClient, OAuthState oauthState, TenantContext tenantContext,
-            Notifications notifications) {
+            Notifications notifications, TargetShoppingItemRepository itemRepository, TargetSyncRepository syncRepository,
+            TimeProvider timeProvider) {
         this.repository = repository;
         this.converter = converter;
         this.encryption = encryption;
@@ -77,6 +87,9 @@ public class TargetDomainService {
         this.oauthState = oauthState;
         this.tenantContext = tenantContext;
         this.notifications = notifications;
+        this.itemRepository = itemRepository;
+        this.syncRepository = syncRepository;
+        this.timeProvider = timeProvider;
     }
 
     @Transactional(readOnly = true)
@@ -98,7 +111,11 @@ public class TargetDomainService {
         if (!target.type().isGoogle()) {
             target = target.toBuilder().password(encryption.encrypt(create.password())).build();
         }
-        return new ResourceReferenceDto(repository.save(target).id());
+        var saved = repository.save(target);
+        if (saved.kind() == TargetKind.SHOPPING) {
+            fillWithOpenItems(saved);
+        }
+        return new ResourceReferenceDto(saved.id());
     }
 
     /** Without a new password the one set before stays. */
@@ -159,6 +176,16 @@ public class TargetDomainService {
         var token = oauthClient.refreshToken(code, content.codeVerifier());
         repository.save(target.toBuilder().password(encryption.encrypt(token)).paused(false).build());
         notifications.resolve(NotificationKind.TARGET_RECONNECT, target.id());
+    }
+
+    /** A new target of the kind SHOPPING gets every open item of the shopping list once. */
+    private void fillWithOpenItems(Target target) {
+        var now = timeProvider.now();
+        for (var item : itemRepository.findAll()) {
+            syncRepository.save(TargetSync.builder().id(UUID.randomUUID()).targetId(target.id()).elementId(item.id())
+                    .elementVersion(item.itemVersion()).status(TargetSyncStatus.PENDING).content(item.content()).attempts(0)
+                    .nextAttempt(now).build());
+        }
     }
 
     public void deleteTarget(UUID id) {

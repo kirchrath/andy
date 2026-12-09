@@ -126,6 +126,25 @@ class CaldavTargetClientTest {
     }
 
     @Test
+    void thatAnEntryShouldBeDeletedAndOneThatIsGoneAlreadyShouldDoNoHarm() {
+        // given
+        var id = UUID.randomUUID();
+
+        // when / then
+        status.set(204);
+        client().delete(account(), id);
+        assertThat(method).isEqualTo("DELETE");
+        assertThat(path).isEqualTo("/cal/" + id + ".ics");
+        assertThat(authorization).startsWith("Basic ");
+        status.set(404);
+        client().delete(new CaldavTargetAccount("Work", URI.create(account().url().toString().replaceAll("/$", "")), "me", "x"), id);
+        assertThat(path).isEqualTo("/cal/" + id + ".ics");
+        status.set(403);
+        assertThatThrownBy(() -> client().delete(account(), id)).isInstanceOfSatisfying(TargetFailureException.class,
+                e -> assertThat(e.isAuthentication()).isTrue());
+    }
+
+    @Test
     void thatAnEntryDeletedInTheCalendarShouldBeToldOnUpdate() {
         // given
         var id = UUID.randomUUID();
