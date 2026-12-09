@@ -87,3 +87,7 @@ export type SourceUpdateDto = Schemas['SourceUpdateDto'];
 export type SourceTypeDto = Schemas['SourceTypeDto'];
 export type SourceTestResultDto = Schemas['SourceTestResultDto'];
 export type SourceListDto = Schemas['SourceListDto'];
+
+export type NotificationDto = Schemas['NotificationDto'];
+export type NotificationKindDto = Schemas['NotificationKindDto'];
+export type NotificationListDto = Schemas['NotificationListDto'];

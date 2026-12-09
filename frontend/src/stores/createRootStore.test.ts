@@ -59,6 +59,7 @@ describe('createRootStore', () => {
     expect(rootStore.aiSettingStore).toBeInstanceOf(AiSettingStore);
     expect(rootStore.elementTypeStore).toBeInstanceOf(ElementTypeStore);
     expect(rootStore.sourceStore).toBeInstanceOf(SourceStore);
+    expect(rootStore.notificationListStore).toBeInstanceOf(LiveListStore);
     expect(rootStore.documentStore).toBeInstanceOf(DocumentStore);
     expect(rootStore.graphStore).toBeInstanceOf(GraphStore);
   });

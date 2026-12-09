@@ -688,5 +688,18 @@
       "conflict": "Die Quelle wurde inzwischen geändert. Lade die Seite neu.",
       "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal."
     }
+  },
+  "inbox": {
+    "title": "Meldungen",
+    "lead": "Hier steht, was du beheben musst.",
+    "empty": "Keine Meldungen.",
+    "loadError": "Die Meldungen konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "fix": "Beheben",
+    "bell": "Meldungen ({{count}})",
+    "kind": {
+      "SOURCE_RECONNECT": "Die Quelle „{{name}}“ muss neu verbunden werden.",
+      "TARGET_RECONNECT": "Das Ziel „{{name}}“ muss neu verbunden werden."
+    }
   }
 }

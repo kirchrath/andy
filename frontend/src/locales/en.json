@@ -688,5 +688,18 @@
       "conflict": "The source has been changed in the meantime. Reload the page.",
       "failed": "That did not work. Try again in a moment."
     }
+  },
+  "inbox": {
+    "title": "Messages",
+    "lead": "What you need to fix is listed here.",
+    "empty": "No messages.",
+    "loadError": "The messages could not be loaded.",
+    "retry": "Try again",
+    "fix": "Fix",
+    "bell": "Messages ({{count}})",
+    "kind": {
+      "SOURCE_RECONNECT": "The source “{{name}}” needs to be reconnected.",
+      "TARGET_RECONNECT": "The target “{{name}}” needs to be reconnected."
+    }
   }
 }

@@ -3,6 +3,8 @@ import { vi } from 'vitest';
 import type {
   AiSettingDto,
   AiTestResultDto,
+  NotificationDto,
+  NotificationListDto,
   SourceDto,
   SourceListDto,
   SourceTestResultDto,
@@ -291,6 +293,19 @@ export function fakeAndySourceClient(list: SourceListDto = { items: [SOURCE] }) 
   return { GET, POST, PUT, DELETE, client: { GET, POST, PUT, DELETE } as unknown as AndyTenantClient };
 }
 
+export const NOTIFICATION: NotificationDto = {
+  id: 'notification-1',
+  kind: 'SOURCE_RECONNECT',
+  subjectId: 'source-1',
+  text: 'Private mail',
+  createdDate: '2026-11-26T13:20:00Z',
+};
+
+export function fakeAndyNotificationClient(list: NotificationListDto = { items: [] }) {
+  const GET = vi.fn(() => respond<NotificationListDto>(list));
+  return { GET, client: { GET } as unknown as AndyTenantClient };
+}
+
 export const CONTRACT: ContractDto = {
   id: 'contract-1',
   data: {
@@ -436,6 +451,7 @@ interface FakeRootStoreOptions {
   documentList?: DocumentListDto;
   ai?: AiSettingDto | null;
   sourceList?: SourceListDto;
+  notificationList?: NotificationListDto;
   elementTypes?: ElementTypeSettingDto[];
   /** The tags in use, as the service lists them for the filter and the suggestions. */
   taskTags?: string[];
@@ -491,6 +507,7 @@ export function fakeRootStore(
     ai,
     elementTypes,
     sourceList,
+    notificationList,
     taskTags,
     noteTags,
     appointmentTags,
@@ -516,6 +533,8 @@ export function fakeRootStore(
   const contractPush = fakePushConnector();
   const andyInvoice = fakeAndyInvoiceClient(invoiceList, invoice);
   const invoicePush = fakePushConnector();
+  const andyNotification = fakeAndyNotificationClient(notificationList);
+  const notificationPush = fakePushConnector();
   const andyDocument = fakeAndyDocumentClient(documentList);
   const andySettings = fakeAndySettingsClient(ai, elementTypes);
   const andySource = fakeAndySourceClient(sourceList);
@@ -533,6 +552,7 @@ export function fakeRootStore(
     '/documents': andyDocument,
     '/settings': andySettings,
     '/sources': andySource,
+    '/notifications': andyNotification,
   });
   return {
     rootStore: new RootStore({
@@ -547,6 +567,7 @@ export function fakeRootStore(
       connectShoppingPush: shoppingPush.connect,
       connectContractPush: contractPush.connect,
       connectInvoicePush: invoicePush.connect,
+      connectNotificationPush: notificationPush.connect,
       notifier: notifier.notifier,
       translate,
     }),
@@ -571,6 +592,8 @@ export function fakeRootStore(
     andyDocument,
     andySettings,
     andySource,
+    andyNotification,
+    notificationPush,
     notifier,
   };
 }

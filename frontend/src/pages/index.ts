@@ -23,6 +23,7 @@ export * from './InvoiceListPage';
 export * from './InvoiceNewPage';
 export * from './NoteDetailPage';
 export * from './NoteListPage';
+export * from './NotificationsPage';
 export * from './ProjectDetailPage';
 export * from './ProjectFilter';
 export * from './ProjectListPage';

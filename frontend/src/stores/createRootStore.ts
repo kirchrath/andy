@@ -35,6 +35,7 @@ export function createRootStore(
     connectShoppingPush: connect('shopping'),
     connectContractPush: connect('contracts'),
     connectInvoicePush: connect('invoices'),
+    connectNotificationPush: connect('notifications'),
     notifier: browserNotifier,
     translate,
   });

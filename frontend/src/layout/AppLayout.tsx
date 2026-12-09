@@ -10,6 +10,7 @@ import { appointmentPath, AREAS, PATHS, QUICK_INPUT_ICON, taskPath } from '../na
 import { readPreference, STORAGE_KEYS, writePreference } from '../services';
 import { useStores } from '../stores';
 import { AppShell, LanguageSwitch, Logo, UserMenu } from '../ui';
+import { NotificationBell } from './NotificationBell';
 import { NotificationSettings } from './NotificationSettings';
 import { TenantSwitch } from './TenantSwitch';
 
@@ -19,7 +20,7 @@ const COLLAPSED = 'true';
 export function AppLayout() {
   const { t, i18n } = useTranslation();
   const auth = useAuth();
-  const { projectCatalogStore, taskNotificationStore, appointmentReminderStore } = useStores();
+  const { projectCatalogStore, taskNotificationStore, appointmentReminderStore, notificationListStore } = useStores();
   const navigate = useNavigate();
   const profile = auth.user?.profile;
   const userName = profile?.given_name ?? profile?.preferred_username ?? '';
@@ -33,6 +34,15 @@ export function AppLayout() {
       void projectCatalogStore.stop();
     };
   }, [projectCatalogStore]);
+
+  // The messages of the member are counted by the bell on every page.
+  useEffect(() => {
+    void notificationListStore.load();
+    notificationListStore.connect();
+    return () => {
+      void notificationListStore.disconnect();
+    };
+  }, [notificationListStore]);
 
   // New tasks and appointments about to begin are announced on every page.
   useEffect(() => {
@@ -69,6 +79,7 @@ export function AppLayout() {
       headerEnd={
         <>
           <TenantSwitch />
+          <NotificationBell />
           <LanguageSwitch
             label={t('language.label')}
             options={languageOptions}

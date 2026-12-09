@@ -98,6 +98,8 @@ die visuelle Planung in [docs/README.md](docs/README.md).
   Details unter `/<bereich>/:id`) und stehen in
   `src/navigation.ts`. Finanzen: ein Bereich mit den Reitern Verträge und Rechnungen (`/finance` leitet auf `/finance/contracts`;
   Details `/finance/contracts/:id` und `/finance/invoices/:id`, neu unter `…/new`; `…/invoices/new?contract=<id>` wählt den Vertrag vor).
+- **Meldungen** (`/notifications`): die Glocke im Header (`NotificationBell`) zählt die eigenen offenen Meldungen (`notificationListStore`, vom Layout geladen
+  und per Signal auf dem Mandanten-Topic `notifications` neu geladen; das Benutzerziel `userTopic` nutzt das Backend noch nicht). Jede Art führt zu ihrer Behebung (`TARGETS` in `NotificationsPage`).
 - **Quellen** (`/settings/sources`, je Mitglied): ein Formular für alle Typen, die Felder bestimmt `sourceFields(type)`; Typ und Starttag sind nach dem Anlegen fest,
   das Passwort wird nie geladen (leer lassen behält es). Quellen mit Zustimmung (Gmail, Microsoft, Google-Kalender) werden mit „Verbinden“ angelegt
   (`POST …/connect` liefert die Adresse des Anbieters, `redirectTo` in `services/location.ts` öffnet sie).

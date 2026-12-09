@@ -37,6 +37,8 @@ export const NEW_PROJECT_PATH = `${PATHS.projects}/new`;
 export const TASK_PATH = `${PATHS.tasks}/:${ID_PARAMETER}`;
 export const NOTE_PATH = `${PATHS.notes}/:${ID_PARAMETER}`;
 export const APPOINTMENT_PATH = `${PATHS.calendar}/:${ID_PARAMETER}`;
+/** The messages of the member; not an area of the navigation but reached by the bell in the header. */
+export const NOTIFICATIONS_PATH = '/notifications';
 export const SOURCES_PATH = `${PATHS.settings}/sources`;
 export const NEW_SOURCE_PATH = `${SOURCES_PATH}/new`;
 export const SOURCE_PATH = `${SOURCES_PATH}/:${ID_PARAMETER}`;
