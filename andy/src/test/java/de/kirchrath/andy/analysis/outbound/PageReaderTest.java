@@ -48,6 +48,8 @@ class PageReaderTest {
         server.createContext("/redirect", exchange -> redirect(exchange, "/html"));
         server.createContext("/loop", exchange -> redirect(exchange, "/loop"));
         server.createContext("/nowhere", exchange -> redirect(exchange, null));
+        server.createContext("/nohost", exchange -> redirect(exchange, "http:///x"));
+        server.createContext("/xhtml", exchange -> answer(exchange, 200, "application/xhtml+xml", "<html><body><p>Strict</p></body></html>"));
         server.createContext("/invalid", exchange -> redirect(exchange, "http://[bad"));
         server.createContext("/cut", exchange -> {
             exchange.getResponseHeaders().add("Content-Type", "text/plain");
@@ -103,6 +105,7 @@ class PageReaderTest {
         assertThat(read("/plain")).isEqualTo("Just text");
         assertThat(read("/untyped")).isEqualTo("No type given");
         assertThat(read("/notitle")).isEqualTo("Only body");
+        assertThat(read("/xhtml")).isEqualTo("Strict");
     }
 
     @Test
@@ -125,6 +128,7 @@ class PageReaderTest {
         assertThatThrownBy(() -> read("/empty")).hasMessage("The page has no text");
         assertThatThrownBy(() -> read("/loop")).hasMessage("The page redirects too often");
         assertThatThrownBy(() -> read("/nowhere")).hasMessage("The page redirects without a target");
+        assertThatThrownBy(() -> read("/nohost")).hasMessage("The address of the page is not allowed");
         assertThatThrownBy(() -> read("/invalid")).hasMessage("The page redirects to an invalid address");
         assertThatThrownBy(() -> read("/cut")).hasMessage("The page could not be read");
     }
@@ -171,6 +175,7 @@ class PageReaderTest {
         assertThat(PageReader.linkOf("https://example.org and more")).isEmpty();
         assertThat(PageReader.linkOf("ftp://example.org")).isEmpty();
         assertThat(PageReader.linkOf("https://")).isEmpty();
+        assertThat(PageReader.linkOf("https:///path")).isEmpty();
         assertThat(PageReader.linkOf("https://exa mple")).isEmpty();
         assertThat(PageReader.linkOf("http://[bad")).isEmpty();
         assertThat(PageReader.linkOf(" ")).isEmpty();
