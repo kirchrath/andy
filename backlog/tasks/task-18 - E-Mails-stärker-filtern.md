@@ -1,9 +1,10 @@
 ---
 id: TASK-18
 title: E-Mails stärker filtern
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-06T14:26:28Z'
+updated_date: '2026-12-09T19:43:57Z'
 labels:
   - v0
   - klärung
@@ -18,3 +19,9 @@ Aus E-Mails entstehen sehr viele Notizen. Eingangs-Mails sollen sich gezielter f
 
 Quelle: ROADMAP.md
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Umgesetzt: Ausschluss-Listen je Mail-Quelle (Absender, Betreff, Text; ohne Einschluss-Regeln), übersprungene Mails gezählt (skippedMails), Frontend-Felder.
+<!-- SECTION:NOTES:END -->
