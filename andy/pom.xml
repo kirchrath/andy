@@ -17,6 +17,9 @@
 
     <properties>
         <jsoup.version>1.24.1</jsoup.version>
+        <web-push.version>5.1.2</web-push.version>
+        <bouncycastle.version>1.87</bouncycastle.version>
+        <jose4j.version>0.9.7</jose4j.version>
         <ical4j.version>4.5.0</ical4j.version>
         <jgit.version>7.8.1.202611041320-r</jgit.version>
         <java.version>25</java.version>
@@ -101,6 +104,24 @@
             <groupId>org.jsoup</groupId>
             <artifactId>jsoup</artifactId>
             <version>${jsoup.version}</version>
+        </dependency>
+        <dependency>
+            <!-- Sends Web Push messages (VAPID, RFC 8291 encryption; MIT license). -->
+            <groupId>nl.martijndwars</groupId>
+            <artifactId>web-push</artifactId>
+            <version>${web-push.version}</version>
+        </dependency>
+        <dependency>
+            <!-- The encryption of Web Push needs it; web-push declares it only as provided (MIT license). -->
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>${bouncycastle.version}</version>
+        </dependency>
+        <dependency>
+            <!-- The VAPID signature of Web Push needs it; web-push declares it only as provided (Apache-2.0 license). -->
+            <groupId>org.bitbucket.b_c</groupId>
+            <artifactId>jose4j</artifactId>
+            <version>${jose4j.version}</version>
         </dependency>
         <dependency>
             <!-- Parses the iCalendar data of CalDAV sources (BSD-3-Clause style license). -->

@@ -5,6 +5,56 @@ info:
 servers:
 - url: /api/andy
 paths:
+  /t/{tenantId}/web-push/subscription:
+    put:
+      tags:
+      - Web Push
+      operationId: subscribeWebPush
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebPushSubscriptionDto"
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    delete:
+      tags:
+      - Web Push
+      operationId: unsubscribeWebPush
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: endpoint
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
   /t/{tenantId}/tasks/{id}:
     get:
       tags:
@@ -2262,6 +2312,29 @@ paths:
                   $ref: "#/components/schemas/TenantListItemDto"
         "401":
           description: Unauthorized
+  /t/{tenantId}/web-push/key:
+    get:
+      tags:
+      - Web Push
+      operationId: getWebPushKey
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebPushKeyDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
   /t/{tenantId}/tasks:
     get:
       tags:
@@ -2868,6 +2941,25 @@ paths:
           description: Not Found
 components:
   schemas:
+    WebPushSubscriptionDto:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        p256dh:
+          type: string
+          maxLength: 200
+          minLength: 0
+        auth:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - auth
+      - endpoint
+      - p256dh
     TaskPriorityDto:
       type: string
       enum:
@@ -4133,6 +4225,13 @@ components:
       enum:
       - OWNER
       - MEMBER
+    WebPushKeyDto:
+      type: object
+      properties:
+        publicKey:
+          type: string
+      required:
+      - publicKey
     TaskListDto:
       type: object
       properties:

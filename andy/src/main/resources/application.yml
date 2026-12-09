@@ -191,6 +191,10 @@ app:
     backoff-max: 1h
     # More properties of the mail session; none in production.
     session: {}
+  web-push:
+    # Web Push to members whose browser is closed: sent by the server to the push service of the browser.
+    subject: https://andy.internal
+    ttl: 24h
   analysis-page:
     # An input that is nothing but a link is analyzed with the text of the page.
     timeout: 20s

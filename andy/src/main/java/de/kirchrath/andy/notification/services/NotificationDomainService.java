@@ -47,6 +47,7 @@ public class NotificationDomainService {
         }
         repository.save(Notification.builder().recipient(recipient).kind(kind).subjectId(subjectId).text(text).build());
         eventPublisher.publishEvent(new NotificationChangedEvent());
+        eventPublisher.publishEvent(new NotificationRaisedEvent(recipient, kind, text));
     }
 
     public void resolve(NotificationKind kind, UUID subjectId) {
