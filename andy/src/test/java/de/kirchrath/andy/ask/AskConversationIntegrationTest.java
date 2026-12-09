@@ -1,6 +1,7 @@
 package de.kirchrath.andy.ask;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,6 +44,9 @@ import de.kirchrath.andy.analysis.api.TenantChatModel;
 import de.kirchrath.andy.analysis.api.TenantChatModels;
 import de.kirchrath.andy.ask.data.entity.AskItem;
 import de.kirchrath.andy.ask.data.entity.AskKind;
+import de.kirchrath.andy.ask.data.entity.AskMessage;
+import de.kirchrath.andy.ask.data.entity.AskRole;
+import de.kirchrath.andy.ask.services.AskConversationApplicationService;
 import de.kirchrath.andy.platform.api.EventPublisher;
 import de.kirchrath.andy.platform.api.Push;
 import de.kirchrath.andy.platform.api.TenantContext;
@@ -69,6 +73,9 @@ class AskConversationIntegrationTest {
 
     @Autowired
     private JdbcAggregateTemplate template;
+
+    @Autowired
+    private AskConversationApplicationService conversationService;
 
     @MockitoBean
     private TenantChatModels chatModels;
@@ -151,6 +158,48 @@ class AskConversationIntegrationTest {
         mockMvc.perform(member(get(PATH, tenantId), userId.toString()))
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].title").value("What is open?"));
+    }
+
+    @Test
+    void thatASecondQuestionShouldKeepTheTitleAndALongFirstQuestionShouldBeAbbreviated() throws Exception {
+        // given
+        when(model.stream(any(Prompt.class))).thenReturn(Flux.just(part("Ok")));
+        var id = create();
+        var longQuestion = "word ".repeat(40).strip();
+
+        // when
+        ask(id, longQuestion);
+        when(model.stream(any(Prompt.class))).thenReturn(Flux.just(part("Ok")));
+        ask(id, "Second?");
+
+        // then
+        mockMvc.perform(member(get(PATH + "/{id}", tenantId, id), userId.toString()))
+                .andExpect(jsonPath("$.title").value(longQuestion.substring(0, 79) + "…"))
+                .andExpect(jsonPath("$.messages.length()").value(4));
+    }
+
+    @Test
+    void thatSourcesThatStillExistShouldBeShownAndGoneOnesLeftOut() throws Exception {
+        // given
+        var item = UUID.randomUUID();
+        var id = create();
+        context.runInTenant(tenantId, () -> {
+            template.insert(new AskItem(item, AskKind.TASK, "Pack boxes", "", "OPEN", true, null, null, null, List.of(), 1, OffsetDateTime.now()));
+            template.insert(new AskMessage(UUID.randomUUID(), id, AskRole.ASSISTANT, "See", List.of(item.toString(), UUID.randomUUID().toString()),
+                    OffsetDateTime.now(), null));
+        });
+
+        // when / then
+        mockMvc.perform(member(get(PATH + "/{id}", tenantId, id), userId.toString()))
+                .andExpect(jsonPath("$.messages[0].sources.length()").value(1))
+                .andExpect(jsonPath("$.messages[0].sources[0].title").value("Pack boxes"))
+                .andExpect(jsonPath("$.messages[0].sources[0].kind").value("TASK"));
+    }
+
+    @Test
+    void thatWithoutASignedInUserNoConversationShouldBeListed() {
+        // when / then
+        assertThatThrownBy(() -> context.runInTenant(tenantId, conversationService::list)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

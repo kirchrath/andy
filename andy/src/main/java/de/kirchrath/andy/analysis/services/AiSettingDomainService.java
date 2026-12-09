@@ -70,7 +70,7 @@ public class AiSettingDomainService {
         var setting = findSetting();
         try {
             baseUrlPolicy.check(setting.type(), setting.baseUrl());
-            var apiKey = setting.apiKey() == null ? null : encryption.decrypt(setting.apiKey());
+            var apiKey = apiKeyOf(setting);
             var client = ChatClient.create(
                     chatModelFactory.create(setting.type(), setting.baseUrl(), setting.model(), apiKey));
             return new AiTestResultDto(true, testClient.ask(client, testProperties.prompt(), testProperties.timeout()));
@@ -83,10 +83,14 @@ public class AiSettingDomainService {
     @Transactional(readOnly = true)
     public Optional<TenantChatModel> currentChatModel() {
         return repository.findSetting().map(setting -> {
-            var apiKey = setting.apiKey() == null ? null : encryption.decrypt(setting.apiKey());
+            var apiKey = apiKeyOf(setting);
             var model = chatModelFactory.create(setting.type(), setting.baseUrl(), setting.model(), apiKey);
             return new TenantChatModel(model, setting.askMaxToolCalls(), setting.askMaxResults());
         });
+    }
+
+    private String apiKeyOf(AiSetting setting) {
+        return setting.apiKey() == null ? null : encryption.decrypt(setting.apiKey());
     }
 
     private AiSetting findSetting() {
