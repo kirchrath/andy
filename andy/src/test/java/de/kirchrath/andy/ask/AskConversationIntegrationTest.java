@@ -117,7 +117,7 @@ class AskConversationIntegrationTest {
     private static String awaitEnd(MvcResult result) throws Exception {
         for (var i = 0; i < 100; i++) {
             var body = result.getResponse().getContentAsString();
-            if (body.contains("event:done") || body.contains("event:error")) {
+            if (body.matches("(?s).*event:(done|error)\\ndata:.+\\n\\n$")) {
                 return body;
             }
             Thread.sleep(100);
