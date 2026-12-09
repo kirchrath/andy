@@ -35,6 +35,8 @@ im Hauptverzeichnis. Einzeln:
 cd desktop && npm ci && npm start                           # Hülle bauen und starten
 ```
 
+Ohne neuen Build, aus einem früheren Stand von `./build-desktop.sh`: `./start-desktop.sh [--headless]` (prüft, ob alles gebaut ist).
+
 Java: `ANDY_JAVA`, sonst `JAVA_HOME/bin/java`, sonst `java` (Version 25 oder neuer). Ohne Bildschirm (z. B. in einem Container):
 `xvfb-run -a npx electron . --no-sandbox --user-data-dir=/tmp/andy`.
 
