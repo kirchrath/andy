@@ -120,15 +120,15 @@ public class TargetSyncDomainService {
     /**
      * An item of the shopping list goes to the target of the kind SHOPPING of every member. Open items are kept to fill a target
      * that is made later; an item that is checked or deleted before a target has it is not sent, one that was sent is updated,
-     * and a deleted one is removed there.
+     * and a deleted one is removed there. The event of a deleted item has the version of the last change, so it always counts.
      */
     public void collect(ShoppingItemEventDto event) {
         var version = event.audit().version();
         var item = itemRepository.findById(event.id()).orElse(null);
-        if (item != null && item.itemVersion() >= version) {
+        var data = event.data();
+        if (!data.deleted() && item != null && item.itemVersion() >= version) {
             return;
         }
-        var data = event.data();
         var content = elementConverter.toJson(elementConverter.toElement(event, shoppingLink()));
         var open = !data.checked() && !data.deleted();
         if (open) {
@@ -143,7 +143,7 @@ public class TargetSyncDomainService {
 
     private void collectShopping(Target target, UUID itemId, long version, String content, boolean open, boolean deleted) {
         var known = syncRepository.findByTargetIdAndElementId(target.id(), itemId).orElse(null);
-        if (known != null && (known.elementVersion() >= version || known.status() == TargetSyncStatus.GONE)) {
+        if (known != null && ((known.elementVersion() >= version && !deleted) || known.status() == TargetSyncStatus.GONE)) {
             return;
         }
         if (known == null && !open) {

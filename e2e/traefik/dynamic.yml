@@ -12,6 +12,11 @@ http:
       entryPoints: [web]
       middlewares: [andy-admin-strip-prefix]
       service: andy-admin
+    provider-stub:
+      rule: PathPrefix(`/oauth-stub`)
+      entryPoints: [web]
+      middlewares: [provider-stub-strip-prefix]
+      service: provider-stub
     keycloak:
       rule: PathPrefix(`/auth`)
       entryPoints: [web]
@@ -21,6 +26,9 @@ http:
       entryPoints: [web]
       service: frontend
   middlewares:
+    provider-stub-strip-prefix:
+      stripPrefix:
+        prefixes: [/oauth-stub]
     andy-strip-prefix:
       stripPrefix:
         prefixes: [/api/andy]
@@ -34,6 +42,9 @@ http:
     andy-admin:
       loadBalancer:
         servers: [{ url: http://andy-admin:7092 }]
+    provider-stub:
+      loadBalancer:
+        servers: [{ url: http://provider-stub:8080 }]
     keycloak:
       loadBalancer:
         servers: [{ url: http://keycloak:8080 }]

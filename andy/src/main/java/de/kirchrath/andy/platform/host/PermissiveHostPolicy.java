@@ -16,4 +16,9 @@ public class PermissiveHostPolicy implements HostPolicy {
     public void check(String host) {
         // Nothing to check.
     }
+
+    @Override
+    public boolean allowsScheme(String scheme) {
+        return HostPolicy.super.allowsScheme(scheme) || "http".equalsIgnoreCase(scheme);
+    }
 }

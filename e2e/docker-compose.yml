@@ -57,6 +57,12 @@ services:
     volumes:
       - ./ai-stub/stub.py:/stub/stub.py:ro
 
+  provider-stub:
+    image: python:3.13.18-alpine
+    command: python -I /stub/stub.py
+    volumes:
+      - ./provider-stub/stub.py:/stub/stub.py:ro
+
   andy:
     image: andy:e2e
     # The first start may happen before Kafka and Keycloak are ready.
@@ -71,6 +77,8 @@ services:
       ai-stub:
         condition: service_started
       greenmail:
+        condition: service_started
+      provider-stub:
         condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy
@@ -94,6 +102,15 @@ services:
       APP_SOURCE_SESSION_MAIL_IMAPS_SSL_TRUST: '*'
       APP_SOURCE_SESSION_MAIL_IMAPS_SSL_CHECKSERVERIDENTITY: 'false'
       APP_TARGET_PUBLIC_URL: http://localhost:7180
+      APP_TARGET_SEND_INTERVAL: 2s
+      # OAuth against the provider stub: the browser goes to it through Traefik, Andy directly.
+      APP_OAUTH_REDIRECT_URL: http://localhost:7180/api/andy/oauth/callback
+      APP_OAUTH_STATE_SECRET: e2e-state-secret
+      APP_OAUTH_PROVIDERS_GOOGLE_CLIENT_ID: e2e-client
+      APP_OAUTH_PROVIDERS_GOOGLE_CLIENT_SECRET: e2e-client-secret
+      APP_OAUTH_PROVIDERS_GOOGLE_AUTH_URL: http://localhost:7180/oauth-stub/authorize
+      APP_OAUTH_PROVIDERS_GOOGLE_TOKEN_URL: http://provider-stub:8080/token
+      APP_OAUTH_PROVIDERS_GOOGLE_API_URL: http://provider-stub:8080/google
 
   andy-admin:
     image: andy-admin:e2e

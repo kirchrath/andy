@@ -8,7 +8,7 @@ Allgemeine Arbeitsregeln stehen in [../AGENTS.md](../AGENTS.md), Details zur Umg
   `http://localhost:7180`): Traefik mit demselben Routing wie im Stack (ohne TLS), Frontend-Image (`MODE=e2e`,
   `frontend/.env.e2e`), die Images von `andy` und `andy-admin` (Version 1), Keycloak mit den Realm-Importen `andy` und `andy-admin`, PostgreSQL, Kafka ohne TLS, ein
   Test-Mailserver (**GreenMail**, Tests senden per SMTP, `andy` liest per IMAP über eine Quelle) und ein
-  **OpenAI-kompatibler KI-Stub** mit festen Antworten (deterministisch). `andy` läuft mit `app.allow-private-hosts=true`
+  **OpenAI-kompatibler KI-Stub** mit festen Antworten (deterministisch) und ein **Anbieter-Stub** (`provider-stub/`: CalDAV, Google-OAuth und -Tasks). `andy` läuft mit `app.allow-private-hosts=true`
   (nur diese Umgebung), damit Stub und Mailserver im privaten Netz erreichbar sind.
 - `npm test` baut die Images, startet die Umgebung, bereitet Keycloak vor (Weiterleitung auf Port 7180, Client-Secrets,
   Testbenutzer und Betreiber per Admin-API – die Realms im Repo bleiben unverändert), legt den **Test-Mandanten wie der

@@ -131,6 +131,9 @@ public class TargetDomainService {
         }
         if (!changed.paused()) {
             notifications.resolve(NotificationKind.TARGET_RECONNECT, id);
+            if (target.paused()) {
+                retryFailed(id);
+            }
         }
         return converter.toDto(repository.save(changed));
     }
@@ -176,6 +179,15 @@ public class TargetDomainService {
         var token = oauthClient.refreshToken(code, content.codeVerifier());
         repository.save(target.toBuilder().password(encryption.encrypt(token)).paused(false).build());
         notifications.resolve(NotificationKind.TARGET_RECONNECT, target.id());
+        retryFailed(target.id());
+    }
+
+    /** What failed while the target was paused or not connected does not wait for its backoff any more. */
+    private void retryFailed(UUID targetId) {
+        var now = timeProvider.now();
+        for (var sync : syncRepository.findByTargetIdAndStatus(targetId, TargetSyncStatus.FAILED)) {
+            syncRepository.save(sync.toBuilder().attempts(0).nextAttempt(now).build());
+        }
     }
 
     /** A new target of the kind SHOPPING gets every open item of the shopping list once. */
@@ -226,7 +238,7 @@ public class TargetDomainService {
         } catch (URISyntaxException e) {
             throw new InvalidTargetException("The address is no URL");
         }
-        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) {
+        if (!hostPolicy.allowsScheme(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null) {
             throw new InvalidTargetException("A calendar needs an https address with a host and without user info");
         }
         hostPolicy.check(uri.getHost());

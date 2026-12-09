@@ -302,7 +302,7 @@ class TargetSyncIntegrationTest {
         requests.clear();
         run(() -> service.collect(Events.shopping(milk, 2, "Milk", 2, true, false)));
         run(() -> service.collect(Events.shopping(bread, 2, "Bread", 1, false, false)));
-        run(() -> service.collect(Events.shopping(bread, 3, "Bread", 1, false, true)));
+        run(() -> service.collect(Events.shopping(bread, 2, "Bread", 1, false, true)));
         run(service::send);
 
         // then the checked one is completed and the other is not sent at all
@@ -317,9 +317,9 @@ class TargetSyncIntegrationTest {
         assertThat(requests).isEmpty();
 
         // when the checked one is deleted, it is deleted in the targets
-        run(() -> service.collect(Events.shopping(milk, 3, "Milk", 2, true, true)));
+        run(() -> service.collect(Events.shopping(milk, 2, "Milk", 2, true, true)));
         run(service::send);
-        run(() -> service.collect(Events.shopping(milk, 4, "Milk", 2, false, false)));
+        run(() -> service.collect(Events.shopping(milk, 3, "Milk", 2, false, false)));
         run(service::send);
 
         // then

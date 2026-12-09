@@ -15,6 +15,8 @@ import de.kirchrath.andy.target.data.entity.TargetSyncStatus;
 
 public interface TargetSyncRepository extends ListCrudRepository<TargetSync, UUID> {
 
+    List<TargetSync> findByTargetIdAndStatus(UUID targetId, TargetSyncStatus status);
+
     Optional<TargetSync> findByTargetIdAndElementId(UUID targetId, UUID elementId);
 
     List<TargetSync> findByTargetIdAndStatusInAndNextAttemptLessThanEqual(UUID targetId,

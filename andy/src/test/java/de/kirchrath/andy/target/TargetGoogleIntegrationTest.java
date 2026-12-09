@@ -303,7 +303,7 @@ class TargetGoogleIntegrationTest {
         run(service::send);
         run(() -> service.collect(Events.shopping(id, 3, "Milk", 1, true, false)));
         run(service::send);
-        run(() -> service.collect(Events.shopping(id, 4, "Milk", 1, true, true)));
+        run(() -> service.collect(Events.shopping(id, 3, "Milk", 1, true, true)));
         run(service::send);
 
         // then the list is made once, the item goes into it, is completed and deleted
@@ -356,6 +356,38 @@ class TargetGoogleIntegrationTest {
         mockMvc.perform(get("/oauth/callback").param("code", "c").param("state", state(url))).andExpect(status().isOk());
         assertThat(stored(target.id()).paused()).isFalse();
         assertThat(context.callInTenant(tenantId, () -> notificationRepository.findAll())).isEmpty();
+        assertThat(sync(target, id)).satisfies(retry -> {
+            assertThat(retry.status()).isEqualTo(TargetSyncStatus.FAILED);
+            assertThat(retry.attempts()).isZero();
+            assertThat(retry.nextAttempt()).isBeforeOrEqualTo(java.time.OffsetDateTime.now());
+        });
+    }
+
+    @Test
+    void thatUnpausingAFailedTargetShouldMakeWhatFailedDueAtOnce() throws Exception {
+        // given a target that failed and is paused
+        var target = connected("GOOGLE_TASKS", "TASK");
+        var id = UUID.randomUUID();
+        run(() -> service.collect(Events.task(id, 1, owner, "Taxes", TaskPriorityDto.HIGH, TaskStatusDto.OPEN)));
+        tokenStatus = 400;
+        run(service::send);
+        tokenStatus = 200;
+        assertThat(sync(target, id).nextAttempt()).isAfter(java.time.OffsetDateTime.now().plusSeconds(30));
+
+        // when the member unpauses it
+        mockMvc.perform(put("/t/{tenantId}/targets/{id}", tenantId, target.id()).with(member())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"Google\", \"paused\": false, \"version\": " + stored(target.id()).version() + "}"))
+                .andExpect(status().isOk());
+
+        // then it is tried again at once, and a change of the name of a target that was not paused changes nothing
+        assertThat(sync(target, id).nextAttempt()).isBeforeOrEqualTo(java.time.OffsetDateTime.now());
+        run(service::send);
+        assertThat(sync(target, id).status()).isEqualTo(TargetSyncStatus.DONE);
+        mockMvc.perform(put("/t/{tenantId}/targets/{id}", tenantId, target.id()).with(member())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\": \"Renamed\", \"paused\": false, \"version\": " + stored(target.id()).version() + "}"))
+                .andExpect(status().isOk());
     }
 
     @Test

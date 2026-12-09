@@ -47,6 +47,7 @@ Die Szenarien liegen in `tests-local/`, die Konfiguration in `playwright.local.c
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `docker-compose.yml`  | Test-Umgebung (Projekt `andy-e2e`, erreichbar unter `http://localhost:7180`)                                                                                                                                                                                                         |
 | `traefik/dynamic.yml` | Routing wie im Stack, ohne TLS: `/api/<backend>` (mit StripPrefix), `/auth`, Rest ans Frontend                                                                                                                                                                                       |
+| `provider-stub/stub.py` | Stub für CalDAV, Google (OAuth, Tasks) und die Meldungen der Tests; Browser-Zugriff über `/oauth-stub` |
 | `ai-stub/stub.py`     | OpenAI-kompatibler Stub für `andy-core`                                                                                                                                                                                                                                              |
 | `environment/`        | Bauen, Starten, Warten, Vorbereiten von Keycloak (Weiterleitung auf Port 7180, Client-Secrets, Testbenutzer, Betreiber) und Anlegen des Test-Mandanten über `andy-admin`                                                                                                             |
 | `tests/`              | Szenarien: KI-Einstellung (`setup`), Anmelden/Abmelden, Schnelleingabe mit Push-Signal, Aufgaben, Notizen, Termine, Projekte, Einkauf, Finanzen (Verträge, Rechnungen, Dokumente), Tags, Graph, Einstellungen, Benachrichtigungen, E-Mail-Quelle (GreenMail), Navigation und Sprache |
@@ -55,7 +56,12 @@ Die Szenarien liegen in `tests-local/`, die Konfiguration in `playwright.local.c
 - `andy` und `andy-admin` müssen bereit sein (`/api/andy/actuator/health`, `/api/andy-admin/actuator/health`).
 - Der KI-Stub macht aus jeder Eingabe eine Aufgabe, mit `[e2e-note-…]`, `[e2e-appointment-…]`, `[e2e-shopping-…]`,
   `[e2e-contract-…]` bzw. `[e2e-invoice-…]` eine Notiz, einen Termin (morgen 10:00 UTC), einen Einkaufsposten, einen Vertrag bzw. eine Rechnung; die Markierung landet im Titel, damit jeder Test sein eigenes Element findet.
-  Nicht abgedeckt: Ziele und OAuth-Verbindungen (brauchen fremde Server, offen in TASK-31), Meldungen (entstehen nur bei OAuth-Quellen).
+  Ziele, OAuth-Verbindungen und Meldungen prüft `tests/targets.spec.ts` gegen den **Anbieter-Stub** (`provider-stub/stub.py`, nur Desktop,
+  die Tests laufen nacheinander und räumen auf, weil der Testbenutzer je Art ein Ziel hat): CalDAV (`/caldav/`, Benutzer `me`, Passwort `secret`;
+  Aufgaben und Einkaufszettel als VTODO, abhaken, löschen), Google (OAuth mit dem Stub, Aufgabenliste „Einkauf“, Meldung „Ziel neu verbinden“
+  und erneutes Verbinden) und eine Gmail-Quelle (Verbinden, Meldung bei abgelehntem Token). Der Stub steht für den Browser unter
+  `/oauth-stub/…` (`/authorize`, `/state`, `/control/revoke|refuse|accept`), `andy` erreicht ihn direkt (`http://provider-stub:8080`);
+  `app.allow-private-hosts=true` erlaubt in dieser Umgebung auch `http`-Adressen von Zielen. Mit `E2E_SKIP_BUILD=true` bleiben die Images stehen.
 - Keycloak importiert die Realms aus `swarm/keycloak/andy-realm.json` und `andy-admin-realm.json`; die zusätzliche Weiterleitung auf
   `http://localhost:7180/*` setzt nur die Test-Umgebung über die Admin-API, der Realm im Repo bleibt unverändert.
 - Alle Werte (Passwörter, Testbenutzer `e2e`) sind Testwerte ohne Bedeutung außerhalb dieser Umgebung.

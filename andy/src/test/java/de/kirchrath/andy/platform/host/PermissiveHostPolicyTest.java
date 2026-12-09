@@ -24,6 +24,22 @@ class PermissiveHostPolicyTest {
     }
 
     @Test
+    void thatOnlyTheEndToEndEnvironmentShouldAllowPlainHttp() {
+        // given / when / then
+        runner.withPropertyValues("app.allow-private-hosts=true").run(context -> {
+            var policy = context.getBean(HostPolicy.class);
+            assertThat(policy.allowsScheme("http")).isTrue();
+            assertThat(policy.allowsScheme("HTTPS")).isTrue();
+            assertThat(policy.allowsScheme("ftp")).isFalse();
+        });
+        runner.run(context -> {
+            var policy = context.getBean(HostPolicy.class);
+            assertThat(policy.allowsScheme("http")).isFalse();
+            assertThat(policy.allowsScheme("https")).isTrue();
+        });
+    }
+
+    @Test
     void thatNoFlagShouldResultIntoTheServerPolicy() {
         // given / when / then
         runner.run(context -> {
