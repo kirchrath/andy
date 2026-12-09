@@ -75,6 +75,9 @@ export type ContractListDto = Schemas['ContractListDto'];
 export type InvoiceListDto = Schemas['InvoiceListDto'];
 
 export type AiSettingDto = Schemas['AiSettingDto'];
+export type OAuthApplicationDto = Schemas['OAuthApplicationDto'];
+export type OAuthApplicationUpdateDto = Schemas['OAuthApplicationUpdateDto'];
+export type OAuthProviderDto = Schemas['OAuthProviderDto'];
 export type AiSettingUpdateDto = Schemas['AiSettingUpdateDto'];
 export type AiProviderTypeDto = Schemas['AiProviderTypeDto'];
 export type AiTestResultDto = Schemas['AiTestResultDto'];

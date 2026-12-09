@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import type {
   AndyLocalClient,
   AiSettingDto,
+  OAuthApplicationDto,
   AiTestResultDto,
   NotificationDto,
   NotificationListDto,
@@ -250,6 +251,13 @@ export const AI_SETTING: AiSettingDto = {
   audit: SHOPPING_ITEM.audit,
 };
 
+export const OAUTH_APPLICATION: OAuthApplicationDto = {
+  provider: 'GOOGLE',
+  clientId: 'google-client',
+  clientSecretSet: true,
+  audit: SHOPPING_ITEM.audit,
+};
+
 export const ELEMENT_TYPES: ElementTypeSettingDto[] = [
   { type: 'TASK', active: true },
   { type: 'NOTE', active: false },
@@ -259,11 +267,14 @@ export const ELEMENT_TYPES: ElementTypeSettingDto[] = [
 export function fakeAndySettingsClient(
   ai: AiSettingDto | null = AI_SETTING,
   elementTypes: ElementTypeSettingDto[] = ELEMENT_TYPES,
+  oauthApplications: OAuthApplicationDto[] = [OAUTH_APPLICATION],
 ) {
   const GET = vi.fn((path: string) =>
     path === '/settings/element-types'
       ? respond<{ items: ElementTypeSettingDto[] }>({ items: elementTypes })
-      : respond<AiSettingDto>(ai ?? undefined, ai === null ? 404 : 200),
+      : path === '/settings/oauth'
+        ? respond<{ items: OAuthApplicationDto[] }>({ items: oauthApplications })
+        : respond<AiSettingDto>(ai ?? undefined, ai === null ? 404 : 200),
   );
   const PUT = vi.fn((path: string, request: { body: { active?: boolean }; params?: { path: { type: string } } }) =>
     path === '/settings/element-types/{type}'
@@ -271,10 +282,13 @@ export function fakeAndySettingsClient(
           type: request.params?.path.type as ElementTypeSettingDto['type'],
           active: Boolean(request.body.active),
         })
-      : respond<AiSettingDto>(AI_SETTING),
+      : path === '/settings/oauth/{provider}'
+        ? respond<OAuthApplicationDto>(OAUTH_APPLICATION)
+        : respond<AiSettingDto>(AI_SETTING),
   );
   const POST = vi.fn(() => respond<AiTestResultDto>({ ok: true, message: 'Hello' }));
-  return { GET, PUT, POST, client: { GET, PUT, POST } as unknown as AndyTenantClient };
+  const DELETE = vi.fn(() => respond<undefined>(undefined, 204));
+  return { GET, PUT, POST, DELETE, client: { GET, PUT, POST, DELETE } as unknown as AndyTenantClient };
 }
 
 export const SOURCE: SourceDto = {

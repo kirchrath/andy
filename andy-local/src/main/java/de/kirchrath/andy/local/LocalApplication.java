@@ -110,7 +110,7 @@ public final class LocalApplication {
             arguments.add("--spring.datasource.url=" + jdbcUrl);
             arguments.add("--app.crypto.master-key=" + masterKey);
             // The provider leads the system browser back to the loopback address of the gateway (the app of the provider is
-            // registered with it); the client ids come from app.oauth.providers.* (e.g. APP_OAUTH_PROVIDERS_GOOGLE_CLIENTID).
+            // registered with it); the user sets the client id of the app in the settings.
             arguments.add("--app.oauth.redirect-url=http://127.0.0.1:" + gatewayPort + "/api/andy/oauth/callback");
             arguments.add("--app.oauth.state-secret=" + oauthStateSecret);
         } else {

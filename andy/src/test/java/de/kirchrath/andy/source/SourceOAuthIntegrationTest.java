@@ -39,6 +39,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import com.sun.net.httpserver.HttpServer;
 
 import de.kirchrath.andy.TestcontainersConfig;
+import de.kirchrath.andy.oauthapp.data.entity.OAuthApplication;
+import de.kirchrath.andy.oauthapp.data.repository.OAuthApplicationRepository;
+import de.kirchrath.andy.platform.api.OAuthProvider;
 import de.kirchrath.andy.notification.data.repository.NotificationRepository;
 import de.kirchrath.andy.platform.api.EventPublisher;
 import de.kirchrath.andy.platform.api.Push;
@@ -119,6 +122,9 @@ class SourceOAuthIntegrationTest {
     private TenantEncryption encryption;
 
     @Autowired
+    private OAuthApplicationRepository oauthApplicationRepository;
+
+    @Autowired
     private SourceRepository sourceRepository;
 
     @Autowired
@@ -152,6 +158,8 @@ class SourceOAuthIntegrationTest {
     void setUp() {
         tenantId = UUID.randomUUID();
         context.runGlobal(() -> tenantApplicationService.create(tenantId, "Family"));
+        context.runInTenant(tenantId, () -> oauthApplicationRepository.save(OAuthApplication.builder()
+                .provider(OAuthProvider.GOOGLE).clientId("google-client").clientSecret(encryption.encrypt("google-secret")).build()));
         tokenStatus = 200;
         eventsAnswer = "{\"items\": []}";
         tasksAnswer = "{\"items\": []}";

@@ -65,7 +65,7 @@ class GoogleTargetClientTest {
     }
 
     private GoogleTargetClient client() {
-        var google = new OAuthProperties.Provider("id", "secret", null, null, "http://127.0.0.1:" + server.getAddress().getPort(),
+        var google = new OAuthProperties.Provider(null, null, "http://127.0.0.1:" + server.getAddress().getPort(),
                 null);
         return new GoogleTargetClient(new TargetProperties(Duration.ofSeconds(5), false, 50, Duration.ofMinutes(1),
                 Duration.ofHours(1), "https://andy.test"), new OAuthProperties(null, null, null, Map.of("google", google)));
@@ -273,8 +273,8 @@ class GoogleTargetClientTest {
         assertThat(GoogleTargetClient.base(new OAuthProperties(null, null, null, null))).isEqualTo("https://www.googleapis.com");
         assertThat(GoogleTargetClient.base(new OAuthProperties(null, null, null, Map.of()))).isEqualTo("https://www.googleapis.com");
         assertThat(GoogleTargetClient.base(new OAuthProperties(null, null, null,
-                Map.of("google", new OAuthProperties.Provider("i", "s", null, null, null, null))))).isEqualTo("https://www.googleapis.com");
+                Map.of("google", new OAuthProperties.Provider(null, null, null, null))))).isEqualTo("https://www.googleapis.com");
         assertThat(GoogleTargetClient.base(new OAuthProperties(null, null, null,
-                Map.of("google", new OAuthProperties.Provider("i", "s", null, null, "http://x", null))))).isEqualTo("http://x");
+                Map.of("google", new OAuthProperties.Provider(null, null, "http://x", null))))).isEqualTo("http://x");
     }
 }

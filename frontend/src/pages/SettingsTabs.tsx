@@ -2,7 +2,14 @@ import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 
-import { AI_SETTINGS_PATH, ELEMENT_TYPES_PATH, SOURCES_PATH, TARGETS_PATH, TENANTS_PATH } from '../navigation';
+import {
+  AI_SETTINGS_PATH,
+  ELEMENT_TYPES_PATH,
+  OAUTH_SETTINGS_PATH,
+  SOURCES_PATH,
+  TARGETS_PATH,
+  TENANTS_PATH,
+} from '../navigation';
 import { useStores } from '../stores';
 
 /** The tab of the tenants, which are managed in the local edition only. */
@@ -33,6 +40,9 @@ export function SettingsTabs() {
           </li>
           <li>
             <NavLink to={AI_SETTINGS_PATH}>{t('settings.ai')}</NavLink>
+          </li>
+          <li>
+            <NavLink to={OAUTH_SETTINGS_PATH}>{t('settings.oauth')}</NavLink>
           </li>
           <li>
             <NavLink to={ELEMENT_TYPES_PATH}>{t('settings.elementTypes')}</NavLink>

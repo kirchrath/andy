@@ -596,6 +596,7 @@
     "lead": "Settings of the tenant.",
     "tabsLabel": "Settings sections",
     "ai": "AI",
+    "oauth": "OAuth app",
     "elementTypes": "Element types",
     "ownerOnly": "These settings are only available to owners of the tenant.",
     "loadError": "The settings could not be loaded.",
@@ -604,6 +605,21 @@
     "sources": "Sources",
     "targets": "Targets",
     "tenants": "Tenants"
+  },
+  "oauthApplication": {
+    "intro": "To connect Google accounts (Gmail, calendar, tasks), Andy needs your own OAuth app at Google. Create it in the Google Cloud Console and enter its client ID here.",
+    "redirectHelp": "Register this redirect URI at Google: {{url}}",
+    "formLabel": "OAuth app at Google",
+    "clientIdLabel": "Client ID",
+    "clientIdMissing": "Please enter the client ID.",
+    "clientSecretLabel": "Client secret",
+    "secretSet": "A secret is stored. Leave empty to keep it.",
+    "secretNotSet": "No secret stored (for apps without a secret).",
+    "save": "Save",
+    "remove": "Remove",
+    "invalid": "Andy could not accept the details.",
+    "forbidden": "Only owners may change the OAuth app.",
+    "failed": "That did not work. Please try again shortly."
   },
   "aiSetting": {
     "intro": "The AI analyses your inputs. Nothing is analysed without a setting.",

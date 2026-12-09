@@ -106,8 +106,6 @@ services:
       # OAuth against the provider stub: the browser goes to it through Traefik, Andy directly.
       APP_OAUTH_REDIRECT_URL: http://localhost:7180/api/andy/oauth/callback
       APP_OAUTH_STATE_SECRET: e2e-state-secret
-      APP_OAUTH_PROVIDERS_GOOGLE_CLIENT_ID: e2e-client
-      APP_OAUTH_PROVIDERS_GOOGLE_CLIENT_SECRET: e2e-client-secret
       APP_OAUTH_PROVIDERS_GOOGLE_AUTH_URL: http://localhost:7180/oauth-stub/authorize
       APP_OAUTH_PROVIDERS_GOOGLE_TOKEN_URL: http://provider-stub:8080/token
       APP_OAUTH_PROVIDERS_GOOGLE_API_URL: http://provider-stub:8080/google

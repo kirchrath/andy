@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { AI_SETTING, fakeRootStore, renderApp } from '../test';
+import { AI_SETTING, OAUTH_APPLICATION, fakeRootStore, renderApp } from '../test';
 
 function failure(status: number) {
   return { data: undefined, error: undefined, response: new Response(null, { status }) } as never;
@@ -208,5 +208,109 @@ describe('ElementTypesPage', () => {
 
     // then
     expect(await screen.findByText(/nur für Owner/)).toBeInTheDocument();
+  });
+});
+
+describe('OAuthApplicationPage', () => {
+  it('that opening the page should result into the client id and a hint for the stored secret', async () => {
+    // given
+    const fakes = fakeRootStore();
+
+    // when
+    await renderApp('/settings/oauth', { rootStore: fakes.rootStore });
+
+    // then
+    expect(await screen.findByLabelText('Client-ID')).toHaveValue(OAUTH_APPLICATION.clientId);
+    expect(screen.getByLabelText('Client-Secret')).toHaveValue('');
+    expect(screen.getByText(/Ein Secret ist gespeichert/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'OAuth-App' })).toHaveClass('active');
+  });
+
+  it('that saving should send the id without an empty secret and a missing id should be refused', async () => {
+    // given
+    const fakes = fakeRootStore();
+    await renderApp('/settings/oauth', { rootStore: fakes.rootStore });
+    await screen.findByLabelText('Client-ID');
+
+    // when
+    await userEvent.clear(screen.getByLabelText('Client-ID'));
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    // then
+    expect(screen.getByText('Bitte gib die Client-ID ein.')).toBeInTheDocument();
+    expect(fakes.andySettings.PUT).not.toHaveBeenCalled();
+
+    // when
+    await userEvent.type(screen.getByLabelText('Client-ID'), ' new-id ');
+    await userEvent.type(screen.getByLabelText('Client-Secret'), 'new-secret');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    // then
+    expect(fakes.andySettings.PUT).toHaveBeenCalledWith('/settings/oauth/{provider}', {
+      params: { path: { provider: 'GOOGLE' } },
+      body: { clientId: 'new-id', clientSecret: 'new-secret' },
+    });
+  });
+
+  it('that removing the application and a failing save should be shown', async () => {
+    // given
+    const fakes = fakeRootStore();
+    await renderApp('/settings/oauth', { rootStore: fakes.rootStore });
+    await screen.findByLabelText('Client-ID');
+
+    // when
+    fakes.andySettings.PUT.mockResolvedValueOnce(failure(400));
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    // then
+    expect(await screen.findByRole('alert')).toHaveTextContent('nicht annehmen');
+
+    // when
+    await userEvent.click(screen.getByRole('button', { name: 'Entfernen' }));
+
+    // then
+    expect(fakes.andySettings.DELETE).toHaveBeenCalled();
+    expect(await screen.findByText(/Kein Secret gespeichert/)).toBeInTheDocument();
+  });
+
+  it('that an application without secret, a forbidden member and a failing load should be shown', async () => {
+    // given
+    const fakes = fakeRootStore();
+    fakes.andySettings.GET.mockResolvedValueOnce({
+      data: { items: [{ ...OAUTH_APPLICATION, clientSecretSet: false }] },
+      error: undefined,
+      response: new Response(null, { status: 200 }),
+    });
+
+    // when
+    await renderApp('/settings/oauth', { rootStore: fakes.rootStore });
+
+    // then
+    expect(await screen.findByText(/Kein Secret gespeichert/)).toBeInTheDocument();
+  });
+
+  it('that a member should see the owner notice', async () => {
+    // given
+    const fakes = fakeRootStore();
+    fakes.andySettings.GET.mockResolvedValueOnce(failure(403));
+
+    // when
+    await renderApp('/settings/oauth', { rootStore: fakes.rootStore });
+
+    // then
+    expect(await screen.findByText(/nur für Owner/)).toBeInTheDocument();
+  });
+
+  it('that a failing load should offer to try again', async () => {
+    // given
+    const fakes = fakeRootStore();
+    fakes.andySettings.GET.mockResolvedValueOnce(failure(500));
+    await renderApp('/settings/oauth', { rootStore: fakes.rootStore });
+
+    // when
+    await userEvent.click(await screen.findByRole('button', { name: 'Erneut versuchen' }));
+
+    // then
+    expect(await screen.findByLabelText('Client-ID')).toHaveValue(OAUTH_APPLICATION.clientId);
   });
 });

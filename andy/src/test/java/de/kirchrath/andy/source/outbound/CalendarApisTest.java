@@ -63,8 +63,8 @@ class CalendarApisTest {
         var properties = new SourceProperties(true, 5, 50, 1000, Duration.ofSeconds(5), Duration.ofMinutes(1),
                 Duration.ofHours(1), Map.of());
         var oauth = new OAuthProperties("https://x/cb", "s", Duration.ofMinutes(10), Map.of(
-                "google", new OAuthProperties.Provider("g", "s", null, null, base, null),
-                "microsoft", new OAuthProperties.Provider("m", "s", null, null, base, null)));
+                "google", new OAuthProperties.Provider(null, null, base, null),
+                "microsoft", new OAuthProperties.Provider(null, null, base, null)));
         var api = new JsonApi(properties);
         apis = new CalendarApis(new GoogleCalendarClient(api), new MicrosoftCalendarClient(api), oauth);
     }
@@ -198,10 +198,10 @@ class CalendarApisTest {
         assertThat(CalendarApis.base(new OAuthProperties("r", "s", null, Map.of()), "google", "https://g"))
                 .isEqualTo("https://g");
         assertThat(CalendarApis.base(new OAuthProperties("r", "s", null,
-                Map.of("google", new OAuthProperties.Provider("i", "s", null, null, null, null))), "google", "https://g"))
+                Map.of("google", new OAuthProperties.Provider(null, null, null, null))), "google", "https://g"))
                 .isEqualTo("https://g");
         assertThat(CalendarApis.base(new OAuthProperties("r", "s", null,
-                Map.of("google", new OAuthProperties.Provider("i", "s", null, null, "http://t", null))), "google", "https://g"))
+                Map.of("google", new OAuthProperties.Provider(null, null, "http://t", null))), "google", "https://g"))
                 .isEqualTo("http://t");
     }
 

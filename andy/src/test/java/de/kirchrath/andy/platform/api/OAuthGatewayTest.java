@@ -12,7 +12,18 @@ class OAuthGatewayTest {
 
     private static OAuthGateway gateway() {
         return new OAuthGateway(new OAuthProperties("https://andy.test/cb", "s", Duration.ofMinutes(1),
-                Map.of("google", new OAuthProperties.Provider("id", "secret", null, null, null, null))));
+                Map.of()), provider -> java.util.Optional.of(new OAuthApplications.OAuthApplication("id", "secret")));
+    }
+
+    @Test
+    void thatWithoutConfiguredAddressesTheOnesOfTheProviderShouldBeUsed() {
+        // given
+        var gateway = new OAuthGateway(new OAuthProperties("https://andy.test/cb", "s", Duration.ofMinutes(1), null),
+                provider -> java.util.Optional.of(new OAuthApplications.OAuthApplication("id", null)));
+
+        // when / then
+        assertThat(gateway.authorizationUrl(OAuthProvider.GOOGLE, "scope", "st", null, "verifier").toString())
+                .startsWith("https://accounts.google.com/o/oauth2/v2/auth?");
     }
 
     @Test

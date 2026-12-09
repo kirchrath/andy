@@ -97,7 +97,7 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
   Keycloak und alles andere an `admin-frontend` (eigene Stack-Dateien `swarm/andy-admin.yml`, `swarm/admin-frontend.yml`);
   `admin.andy.internal` ist wie `andy.internal` ein Netzwerk-Alias von Traefik. `andy` (Version 1) läuft im Stack
   (`swarm/andy.yml`, Secrets `kafka_andy_password`, `keycloak_andy_client_secret`, `andy_master_key`, `andy_oauth_state_secret`).
-  Die Anbieter für OAuth-Ziele und -Quellen (Google, Microsoft) sind im Stack noch nicht konfiguriert (siehe Backlog).
+  Die OAuth-App für Google trägt jeder Mandant selbst in den Einstellungen ein, im Stack ist dafür nichts zu konfigurieren.
 - **Schema-Namen** in der Andy-Datenbank: Service-Name mit `_` statt `-` (z. B. `andy_core`).
 - Traefik entfernt das Pfad-Präfix vor der Weiterleitung; Backends kennen ihr Präfix nicht und haben
   lokal und in Produktion dieselben Pfade.

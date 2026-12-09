@@ -29,6 +29,15 @@ async function entries(request: APIRequestContext): Promise<string[]> {
   return Object.values((await state(request)).caldav).map((entry) => entry.replaceAll('\r\n ', ''));
 }
 
+/** The tenant registers its own OAuth app at the provider (the stub accepts any client). */
+async function setUpGoogleApplication(page: Page): Promise<void> {
+  await page.goto(tenantPath('/settings/oauth'));
+  await page.getByLabel('Client-ID').fill('e2e-client');
+  await page.getByLabel('Client-Secret').fill('e2e-client-secret');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Ein Secret ist gespeichert')).toBeVisible();
+}
+
 async function createTarget(page: Page, type: string, kind: string, name: string): Promise<void> {
   await page.goto(tenantPath('/settings/targets/new'));
   await page.getByLabel('Art des Ziels').selectOption(type);
@@ -148,6 +157,7 @@ test('that a Google target should be connected, receive the shopping list in its
   // given
   const stamp = String(Date.now());
   await signIn(page);
+  await setUpGoogleApplication(page);
   await createTarget(page, 'GOOGLE_TASKS', 'SHOPPING', 'E2E Google shopping');
   await expect(
     page.getByRole('listitem').filter({ hasText: 'E2E Google shopping' }).getByText('nicht verbunden'),
@@ -202,7 +212,9 @@ test('that a source at a provider should be connected and a refused sign-in shou
   // given the provider refuses every refresh token, so the first reading fails at once
   await request.post(`${STUB}/control/refuse`);
   try {
-    await signIn(page, '/settings/sources/new');
+    await signIn(page);
+    await setUpGoogleApplication(page);
+    await page.goto(tenantPath('/settings/sources/new'));
     await page.getByLabel('Art').selectOption('MAIL_GMAIL');
     await page.getByLabel('Name', { exact: true }).fill('E2E Gmail');
     await page.getByLabel('Konto (E-Mail-Adresse)').fill('anna@example.org');
@@ -223,4 +235,7 @@ test('that a source at a provider should be connected and a refused sign-in shou
   await deleteEntry(page, 'sources', 'E2E Gmail');
   await page.goto(tenantPath('/notifications'));
   await expect(page.getByText('Die Quelle „E2E Gmail“ muss neu verbunden werden.')).toBeHidden();
+  await page.goto(tenantPath('/settings/oauth'));
+  await page.getByRole('button', { name: 'Entfernen' }).click();
+  await expect(page.getByText('Kein Secret gespeichert')).toBeVisible();
 });

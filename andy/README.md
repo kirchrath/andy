@@ -334,17 +334,18 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   Mandant, Quelle und Mitglied; `OAuthClient` tauscht den Code gegen das **Refresh-Token**, das verschlüsselt anstelle des Passworts in
   `source.password` liegt (`passwordSet` zeigt, ob verbunden). Vor dem Verbinden wird die Quelle nicht gelesen. Jeder Abruf holt ein neues
   Access-Token (`ImapAccounts`) und meldet sich per IMAP `XOAUTH2` an; lehnt der Anbieter das Refresh-Token ab (`400`/`401`), gilt das als
-  Anmeldefehler (Benachrichtigung `SOURCE_RECONNECT`, erneutes Verbinden löst sie). **Konfiguration (Betreiber):**
-  `app.oauth.redirect-url` (öffentliche Adresse des Callbacks, wie beim Anbieter eingetragen), `state-secret` und je Anbieter
-  `providers.google|microsoft.client-id`/`client-secret` (Microsoft: `tenant`, Standard `common`; `auth-url`/`token-url` überschreibbar).
+  Anmeldefehler (Benachrichtigung `SOURCE_RECONNECT`, erneutes Verbinden löst sie). **Konfiguration:** Jeder Mandant hinterlegt seine **eigene OAuth-App** (Modul `oauthapp`, `GET /t/{tenantId}/settings/oauth`,
+  `PUT`/`DELETE …/settings/oauth/{provider}`, nur Owner, derzeit `GOOGLE`): Client-ID und optional Client-Secret (mit dem Datenschlüssel des Mandanten
+  verschlüsselt, nie in Antworten); der `OAuthGateway` liest die App über `OAuthApplications` aus dem Mandanten des Kontexts, ohne App gilt der Anbieter als
+  nicht eingerichtet. Der Betreiber stellt nur `app.oauth.redirect-url` (öffentliche Adresse des Callbacks, wie beim Anbieter eingetragen) und
+  `state-secret`; `app.oauth.providers.google|microsoft.auth-url`/`token-url`/`api-url` (Microsoft: `tenant`, Standard `common`) überschreiben die Adressen des Anbieters.
   Scopes: Google `https://mail.google.com/`, Microsoft `IMAP.AccessAsUser.All offline_access`.
 - **PKCE und Desktop-Clients:** Jede Zustimmung läuft mit **PKCE** (`S256`): Der `code_verifier` wird aus dem signierten State abgeleitet
   (`OAuthState.codeVerifier`, HMAC mit `state-secret`, nichts gespeichert, jede Instanz findet ihn wieder), zum Anbieter geht nur die
   `code_challenge`. `client-secret` ist **optional** (Desktop-Clients etwa von Microsoft haben keines; leer wird nicht gesendet).
   **Lokale Ausgabe:** `andy-local` setzt `app.oauth.redirect-url` auf `http://127.0.0.1:<Port des Gateways>/api/andy/oauth/callback` und
   ein zufälliges `state-secret` je Start; der Browser des Systems landet dort (`/oauth/callback` ist offen, das Gateway lässt nur
-  Loopback zu). Die Client-IDs des Desktop-Clients kommen aus der Umgebung (`APP_OAUTH_PROVIDERS_GOOGLE_CLIENTID`,
-  `…_CLIENTSECRET`, `APP_OAUTH_PROVIDERS_MICROSOFT_CLIENTID`); die Refresh-Tokens liegen wie auf dem Server verschlüsselt in der
+  Loopback zu). Die OAuth-App (Client-ID) trägt der Benutzer wie auf dem Server in den Einstellungen ein; die Refresh-Tokens liegen wie auf dem Server verschlüsselt in der
   Datenbank, geschützt durch den Datenschlüssel des Mandanten und damit durch den Hauptschlüssel aus dem Schlüsselbund.
 - **Ziele, Verwaltung (5a-2a):** Modul `target`, `/t/{tenantId}/targets` (Liste, anlegen, lesen, ändern, `…/test`, löschen). Ein Ziel gehört dem
   Mitglied und hat eine Art (`APPOINTMENT`, `TASK`), eine https-Adresse eines CalDAV-Kalenders (Hostprüfung über `HostPolicy` aus

@@ -596,6 +596,7 @@
     "lead": "Einstellungen des Mandanten.",
     "tabsLabel": "Bereiche der Einstellungen",
     "ai": "KI",
+    "oauth": "OAuth-App",
     "elementTypes": "Element-Typen",
     "ownerOnly": "Diese Einstellungen sind nur für Owner des Mandanten zugänglich.",
     "loadError": "Die Einstellungen konnten nicht geladen werden.",
@@ -604,6 +605,21 @@
     "sources": "Quellen",
     "targets": "Ziele",
     "tenants": "Mandanten"
+  },
+  "oauthApplication": {
+    "intro": "Damit Andy Google-Konten verbinden kann (Gmail, Kalender, Aufgaben), brauchst du eine eigene OAuth-App bei Google. Lege sie in der Google Cloud Console an und trage hier ihre Client-ID ein.",
+    "redirectHelp": "Als Weiterleitungs-URI bei Google eintragen: {{url}}",
+    "formLabel": "OAuth-App bei Google",
+    "clientIdLabel": "Client-ID",
+    "clientIdMissing": "Bitte gib die Client-ID ein.",
+    "clientSecretLabel": "Client-Secret",
+    "secretSet": "Ein Secret ist gespeichert. Leer lassen, um es zu behalten.",
+    "secretNotSet": "Kein Secret gespeichert (für Apps ohne Secret).",
+    "save": "Speichern",
+    "remove": "Entfernen",
+    "invalid": "Andy konnte die Angaben nicht annehmen.",
+    "forbidden": "Nur Owner dürfen die OAuth-App ändern.",
+    "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal."
   },
   "aiSetting": {
     "intro": "Die KI analysiert deine Eingaben. Ohne Einstellung wird nichts analysiert.",

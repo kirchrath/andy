@@ -41,6 +41,9 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 import de.kirchrath.andy.TestcontainersConfig;
+import de.kirchrath.andy.oauthapp.data.entity.OAuthApplication;
+import de.kirchrath.andy.oauthapp.data.repository.OAuthApplicationRepository;
+import de.kirchrath.andy.platform.api.OAuthProvider;
 import de.kirchrath.andy.appointment.api.AppointmentStatusDto;
 import de.kirchrath.andy.notification.data.repository.NotificationRepository;
 import de.kirchrath.andy.platform.api.NotificationKind;
@@ -118,6 +121,9 @@ class TargetGoogleIntegrationTest {
     private TenantEncryption encryption;
 
     @Autowired
+    private OAuthApplicationRepository oauthApplicationRepository;
+
+    @Autowired
     private TargetRepository targetRepository;
 
     @Autowired
@@ -139,6 +145,8 @@ class TargetGoogleIntegrationTest {
     void setUp() {
         tenantId = UUID.randomUUID();
         context.runGlobal(() -> tenantApplicationService.create(tenantId, "Family"));
+        context.runInTenant(tenantId, () -> oauthApplicationRepository.save(OAuthApplication.builder()
+                .provider(OAuthProvider.GOOGLE).clientId("google-client").clientSecret(encryption.encrypt("google-secret")).build()));
         tokenStatus = 200;
         apiStatus = 200;
         tokenAnswer = "{\"refresh_token\": \"refresh-1\", \"access_token\": \"access-1\"}";

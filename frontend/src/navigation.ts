@@ -48,6 +48,7 @@ export const TARGETS_PATH = `${PATHS.settings}/targets`;
 export const NEW_TARGET_PATH = `${TARGETS_PATH}/new`;
 export const TARGET_PATH = `${TARGETS_PATH}/:${ID_PARAMETER}`;
 export const AI_SETTINGS_PATH = `${PATHS.settings}/ai`;
+export const OAUTH_SETTINGS_PATH = `${PATHS.settings}/oauth`;
 export const TENANTS_PATH = `${PATHS.settings}/tenants`;
 export const ELEMENT_TYPES_PATH = `${PATHS.settings}/element-types`;
 export const CONTRACTS_PATH = `${PATHS.finance}/contracts`;

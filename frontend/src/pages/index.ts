@@ -1,4 +1,5 @@
 export * from './AiSettingPage';
+export * from './OAuthApplicationPage';
 export * from './appointmentDates';
 export * from './AppointmentDetailPage';
 export * from './AppointmentsPage';

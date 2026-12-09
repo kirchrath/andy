@@ -35,11 +35,13 @@ public class OAuthGateway {
     private static final int SERVER_ERROR = 500;
 
     private final OAuthProperties oauth;
+    private final OAuthApplications applications;
     private final HttpClient httpClient;
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
-    public OAuthGateway(OAuthProperties oauth) {
+    public OAuthGateway(OAuthProperties oauth, OAuthApplications applications) {
         this.oauth = oauth;
+        this.applications = applications;
         this.httpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER)
                 .connectTimeout(TIMEOUT).build();
     }
@@ -47,6 +49,7 @@ public class OAuthGateway {
     /** The address at which the member gives the consent for the {@code scope}. */
     public URI authorizationUrl(OAuthProvider provider, String scope, String state, String loginHint, String codeVerifier) {
         var application = application(provider);
+        var endpoints = endpoints(provider);
         var query = new LinkedHashMap<String, String>();
         query.put("client_id", application.clientId());
         query.put("redirect_uri", oauth.redirectUrl());
@@ -62,7 +65,7 @@ public class OAuthGateway {
             query.put("access_type", "offline");
             query.put("prompt", "consent");
         }
-        return URI.create(authUrl(provider, application) + "?" + form(query));
+        return URI.create(authUrl(provider, endpoints) + "?" + form(query));
     }
 
     /** Swaps the code of the consent for the refresh token. */
@@ -89,12 +92,13 @@ public class OAuthGateway {
 
     private tools.jackson.databind.JsonNode post(OAuthProvider provider, Map<String, String> fields) {
         var application = application(provider);
+        var endpoints = endpoints(provider);
         var body = new LinkedHashMap<>(fields);
         body.put("client_id", application.clientId());
         if (application.clientSecret() != null && !application.clientSecret().isBlank()) {
             body.put("client_secret", application.clientSecret());
         }
-        var request = HttpRequest.newBuilder(URI.create(tokenUrl(provider, application)))
+        var request = HttpRequest.newBuilder(URI.create(tokenUrl(provider, endpoints)))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .timeout(TIMEOUT)
                 .POST(BodyPublishers.ofString(form(body)))
@@ -116,13 +120,18 @@ public class OAuthGateway {
         }
     }
 
-    private OAuthProperties.Provider application(OAuthProvider provider) {
-        var application = oauth.providers() == null ? null : oauth.providers().get(provider.name().toLowerCase());
+    private OAuthApplications.OAuthApplication application(OAuthProvider provider) {
+        var application = applications.find(provider).orElse(null);
         if (application == null || application.clientId() == null || application.clientId().isBlank()
                 || oauth.redirectUrl() == null || oauth.stateSecret() == null) {
             throw new OAuthNotConfiguredException(provider);
         }
         return application;
+    }
+
+    private OAuthProperties.Provider endpoints(OAuthProvider provider) {
+        var configured = oauth.providers() == null ? null : oauth.providers().get(provider.name().toLowerCase());
+        return configured == null ? new OAuthProperties.Provider(null, null, null, null) : configured;
     }
 
     private static String authUrl(OAuthProvider provider, OAuthProperties.Provider application) {

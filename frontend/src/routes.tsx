@@ -3,6 +3,7 @@ import { Navigate, type RouteObject } from 'react-router';
 import { AppLayout } from './layout';
 import {
   AI_SETTINGS_PATH,
+  OAUTH_SETTINGS_PATH,
   APPOINTMENT_PATH,
   CONTRACT_PATH,
   CONTRACTS_PATH,
@@ -27,6 +28,7 @@ import {
 } from './navigation';
 import {
   AiSettingPage,
+  OAuthApplicationPage,
   AppointmentDetailPage,
   AppointmentsPage,
   ContractDetailPage,
@@ -81,6 +83,7 @@ export const routes: RouteObject[] = [
       { path: NEW_TARGET_PATH, element: <TargetNewPage /> },
       { path: TARGET_PATH, element: <TargetEditPage /> },
       { path: AI_SETTINGS_PATH, element: <AiSettingPage /> },
+      { path: OAUTH_SETTINGS_PATH, element: <OAuthApplicationPage /> },
       { path: ELEMENT_TYPES_PATH, element: <ElementTypesPage /> },
       { path: TENANTS_PATH, element: <TenantsPage /> },
       { path: PATHS.finance, element: <Navigate to={CONTRACTS_PATH} replace /> },

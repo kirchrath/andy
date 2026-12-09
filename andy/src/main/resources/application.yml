@@ -160,7 +160,8 @@ app:
     redirect-url:
     state-secret:
     state-validity: 10m
-    # google and microsoft: client-id, client-secret (microsoft: tenant); none by default.
+    # The addresses by provider (google, microsoft): auth-url, token-url, api-url and tenant (Microsoft); the application (client id
+    # and secret) is set by every tenant itself. None by default.
     providers: {}
   source:
     # Whether this instance reads the sources (every interval).
