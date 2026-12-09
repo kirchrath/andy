@@ -45,8 +45,7 @@ describe('TaskDetailPage', () => {
     expect(screen.getByLabelText('Fällig am')).toHaveValue('2026-11-30');
     expect(screen.getByLabelText('Uhrzeit (optional)')).toHaveValue('10:00');
     expect(screen.getByRole('button', { name: 'Hoch' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Von Andy aus einer Eingabe erkannt')).toBeInTheDocument();
-    expect(screen.getByText('Bereich: Privat')).toBeInTheDocument();
+    expect(screen.getByText('Aus der Schnelleingabe erkannt')).toBeInTheDocument();
     expect(
       screen.getByText('Neue Analyse-Ergebnisse aktualisieren diese Aufgabe, bis du sie bearbeitest.'),
     ).toBeInTheDocument();
@@ -126,12 +125,11 @@ describe('TaskDetailPage', () => {
     const { andyTask } = await renderLoaded({
       ...TASK,
       data: {
-        area: 'PERSONAL',
         tags: [],
         title: TASK.data.title,
         priority: 'HIGH',
         status: 'OPEN',
-        source: 'CORE',
+        source: 'MANUAL',
         edited: false,
       },
     });
@@ -316,7 +314,8 @@ describe('TaskDetailPage', () => {
       ...TASK,
       data: {
         ...TASK.data,
-        origin: { source: 'MAIL', from: 'Power company <billing@power.test>', subject: 'Invoice 4711' },
+        source: 'MAIL',
+        origin: { from: 'Power company <billing@power.test>', subject: 'Invoice 4711' },
       },
     } as const;
     const fakes = fakeRootStore(undefined, { task });

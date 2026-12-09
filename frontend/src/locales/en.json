@@ -16,12 +16,8 @@
     "calendar": "Calendar",
     "shopping": "Shopping & household",
     "finance": "Finances & contracts",
-    "monitoring": "Monitoring",
-    "alerts": "Alerts",
-    "kafka": "Kafka sources",
     "projects": "Projects",
-    "graph": "Graph",
-    "settings": "Settings"
+    "graph": "Graph"
   },
   "language": {
     "label": "Language",
@@ -47,8 +43,6 @@
     "textHelp": "Free text, at most 10,000 characters.",
     "textMissing": "Please enter some text.",
     "invalid": "Andy could not accept the input. Check the text and try again.",
-    "typeLabel": "What should it become?",
-    "automatic": "Automatic",
     "shortcut": "Ctrl + Enter",
     "submit": "Submit",
     "submitFailed": "Sending failed. Your text is kept – try again in a moment.",
@@ -61,30 +55,13 @@
     "status": {
       "RECEIVED": "Analysing",
       "ANALYZED": "Analysed",
-      "FAILED": "Failed"
+      "FAILED": "Failed",
+      "QUEUED": "Queued"
     },
-    "noSubject": "(no subject)",
-    "source": {
-      "MAIL": "Email"
-    },
-    "areaFromFilter": "Saved under “{{area}}” – change it with the life area at the top.",
     "projectLabel": "Project (optional)",
     "projectHelp": "Without a choice Andy assigns one or proposes a project.",
     "retryAnalysis": "Analyze again",
-    "retryFailed": "The input could not be queued again.",
-    "drop": {
-      "title": "Drop emails",
-      "hint": "Drag files (.eml, .msg) here or choose them. They are taken over in the area {{area}}.",
-      "choose": "Choose files",
-      "close": "Close message",
-      "result": "{{imported}} taken over, {{known}} already known.",
-      "unreadable": "Unreadable: {{names}}",
-      "errors": {
-        "unsupported": "Only .eml and .msg files are taken over.",
-        "tooLarge": "The files are too large (up to 10 MB each, 50 MB together).",
-        "failed": "The files could not be taken over."
-      }
-    }
+    "retryFailed": "The input could not be queued again."
   },
   "tasks": {
     "title": "Tasks",
@@ -119,7 +96,8 @@
     "priority": {
       "LOW": "Low",
       "NORMAL": "Normal",
-      "HIGH": "High"
+      "HIGH": "High",
+      "CRITICAL": "Critical"
     },
     "status": {
       "OPEN": "Open",
@@ -215,68 +193,6 @@
     "modified": "Changed {{date}}",
     "archived": "Archived {{date}}"
   },
-  "alerts": {
-    "title": "Alerts",
-    "lead": "Notices from your systems – acknowledge them or mark them as resolved.",
-    "filterLabel": "Show alerts",
-    "filter": {
-      "ACTIVE": "Active",
-      "OPEN": "Open",
-      "ACKNOWLEDGED": "Acknowledged",
-      "RESOLVED": "Resolved",
-      "ALL": "All"
-    },
-    "count": {
-      "ACTIVE": "{{count}} active",
-      "OPEN": "{{count}} open",
-      "ACKNOWLEDGED": "{{count}} acknowledged",
-      "RESOLVED": "{{count}} resolved",
-      "ALL": "{{count}} in total"
-    },
-    "empty": {
-      "ACTIVE": "No active alerts.",
-      "OPEN": "No open alerts.",
-      "ACKNOWLEDGED": "No acknowledged alerts.",
-      "RESOLVED": "No resolved alerts yet.",
-      "ALL": "No alerts yet."
-    },
-    "acknowledge": "Acknowledge",
-    "acknowledgeItem": "Acknowledge {{title}}",
-    "loadMore": "Load more",
-    "loadError": "The alerts could not be loaded.",
-    "retry": "Try again",
-    "actionFailed": "The alert could not be changed. Please try again in a moment.",
-    "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
-    "severity": {
-      "INFO": "Info",
-      "WARNING": "Warning",
-      "CRITICAL": "Critical"
-    },
-    "status": {
-      "OPEN": "Open",
-      "ACKNOWLEDGED": "Acknowledged",
-      "RESOLVED": "Resolved"
-    }
-  },
-  "alertDetail": {
-    "back": "Alerts",
-    "received": "received",
-    "acknowledge": "Acknowledge",
-    "resolve": "Mark as resolved",
-    "reopen": "Reopen",
-    "statusFailed": "The status could not be changed. Reload the page and try again.",
-    "message": "Message",
-    "affectedSystem": "Affected system",
-    "notFound": "Alert not found",
-    "notFoundText": "This alert does not exist (any more).",
-    "loadError": "The alert could not be loaded.",
-    "retry": "Try again",
-    "loading": "Loading alert",
-    "origin": "Origin",
-    "created": "Received {{date}}",
-    "acknowledged": "Acknowledged {{date}}",
-    "resolved": "Resolved {{date}}"
-  },
   "comingSoon": {
     "text": "This area comes in a later step."
   },
@@ -286,14 +202,6 @@
     "errorText": "Andy could not sign you in with Keycloak. Check that Keycloak is reachable and try again.",
     "retry": "Try again",
     "logout": "Sign out"
-  },
-  "elementType": {
-    "TASK": "Task",
-    "APPOINTMENT": "Appointment",
-    "INVOICE": "Invoice",
-    "CONTRACT": "Contract",
-    "ALERT": "Alert",
-    "NOTE": "Note"
   },
   "appointments": {
     "title": "Appointments",
@@ -372,16 +280,6 @@
     "modified": "Modified {{date}}",
     "cancelledOn": "Cancelled {{date}}"
   },
-  "lifeArea": {
-    "label": "Life area",
-    "filterLabel": "Shown life area",
-    "ALL": "All areas",
-    "PERSONAL": "Personal",
-    "WORK": "Work",
-    "detail": "Area: {{area}}",
-    "deviceLabel": "Areas on this device",
-    "lastVisible": "At least one area stays visible."
-  },
   "projects": {
     "title": "Projects",
     "lead": "Bundles tasks, appointments, notes and alerts about one topic.",
@@ -390,7 +288,6 @@
     "none": "No project",
     "fieldLabel": "Project (optional)",
     "editHint": "A change counts as an edit.",
-    "alertHint": "The assignment is saved at once.",
     "saveFailed": "The project could not be saved. Try again in a moment.",
     "origin": "Project: {{name}}",
     "statusFilterLabel": "Show projects",
@@ -477,49 +374,27 @@
     "nameMissing": "Please enter a name.",
     "nameTaken": "This project already exists in this area.",
     "descriptionLabel": "Description (optional)",
-    "areaHelp": "The area cannot be changed later.",
     "create": "Create",
     "cancel": "Cancel",
     "invalid": "Andy could not accept the project. Check your input and try again.",
     "failed": "Creating failed. Your input is kept – try again in a moment."
   },
   "notifications": {
-    "alerts": "Notifications (alerts, appointments, new tasks)",
+    "alerts": "Notifications (new tasks, appointments)",
     "unsupported": "This browser cannot show notifications.",
     "blocked": "The browser blocks notifications for Andy. This can be changed in the site settings.",
     "taskTitle": "New task: {{title}}",
     "taskDue": "due {{date}}",
     "appointmentTitle": "In {{minutes}} min: {{title}}"
   },
-  "kafkaSources": {
-    "title": "Kafka sources",
-    "lead": "Foreign Kafka clusters whose dlt topics Andy turns into alerts. Clusters that are switched off are not read and continue where they stopped when switched on.",
-    "refresh": "Refresh",
-    "empty": "No Kafka clusters are set up.",
-    "servers": "Servers: {{servers}}",
-    "pattern": "Topics: {{pattern}}",
-    "enabledLabel": "Read {{name}}",
-    "status": {
-      "OK": "OK",
-      "FAILED": "Failed"
-    },
-    "on": "On",
-    "off": "Off",
-    "lastPolled": "Last read",
-    "failures": "{{count}} failures in a row",
-    "loadError": "The Kafka sources could not be loaded.",
-    "retry": "Try again",
-    "actionFailed": "The switch could not be changed. Try again in a moment."
-  },
   "elementOrigin": {
-    "KAFKA": "Created from a Kafka topic",
-    "cluster": "Cluster: {{cluster}}",
-    "topic": "Topic: {{topic}}",
     "MANUAL": "Recognised from the quick input",
     "MAIL": "Recognised from an email",
-    "unknown": "Recognised by Andy from an input",
     "from": "From: {{from}}",
-    "subject": "Subject: {{subject}}"
+    "subject": "Subject: {{subject}}",
+    "CALENDAR": "Taken from a calendar",
+    "CONTRACT": "Created from a contract",
+    "INVOICE": "Created from an invoice"
   },
   "tags": {
     "label": "Tags",
@@ -529,7 +404,6 @@
     "placeholder": "Add a tag and press Enter",
     "remove": "Remove tag {{tag}}",
     "help": "Up to {{max}} tags. Tags you set stay; Andy replaces its own only while you have not edited the element.",
-    "alertHint": "Saved at once.",
     "saveFailed": "The tags could not be saved. Try again in a moment."
   },
   "graph": {
@@ -542,10 +416,11 @@
       "TASK": "Tasks",
       "NOTE": "Notes",
       "APPOINTMENT": "Appointments",
-      "ALERT": "Alerts",
       "PROJECT": "Projects",
       "TAG": "Tags",
-      "DAY": "Days"
+      "DAY": "Days",
+      "CONTRACT": "Contracts",
+      "INVOICE": "Invoices"
     },
     "from": "From",
     "to": "To",
@@ -564,62 +439,5 @@
     "inactive": "no longer current",
     "open": "Open details",
     "filterBy": "Filter by this"
-  },
-  "settings": {
-    "title": "Settings",
-    "lead": "Settings of the local Andy application: the AI that analyzes your inputs and the email sources.",
-    "save": "Save",
-    "test": "Test connection",
-    "testOk": "The connection works.",
-    "testFailed": "The connection fails: {{reason}}",
-    "loadError": "The settings could not be loaded.",
-    "retry": "Try again",
-    "actionFailed": "The change could not be saved.",
-    "ai": {
-      "title": "AI",
-      "lead": "Which AI analyzes the inputs of a life area? A local model (Ollama) or a provider with your own key.",
-      "noAnalysis": "At least one life area has no AI. Inputs of such an area are not analyzed without an AI setting.",
-      "formLabel": "AI for {{area}}",
-      "missing": "No AI set yet.",
-      "type": "Provider",
-      "types": {
-        "OLLAMA": "Ollama (local model)",
-        "ANTHROPIC": "Anthropic",
-        "OPENAI": "OpenAI or compatible"
-      },
-      "baseUrl": "Address",
-      "baseUrlHelp": "empty: default address of the provider",
-      "model": "Model",
-      "modelMissing": "Please enter a model.",
-      "apiKey": "API key",
-      "apiKeySet": "saved, leave empty to keep it",
-      "apiKeyHelp": "The key is kept in the key chain of your system, not in Andy's database."
-    },
-    "mail": {
-      "title": "Email",
-      "lead": "Mailboxes that Andy reads via IMAP, and folders from which Andy takes over emails as text files.",
-      "accounts": "Mailboxes",
-      "noAccounts": "No mailbox is set up.",
-      "noPassword": "No password stored",
-      "edit": "Edit {{name}}",
-      "test": "Test {{name}}",
-      "delete": "Delete {{name}}",
-      "accountForm": "Set up a mailbox",
-      "name": "Name",
-      "nameHelp": "Letters, digits, - and _ (up to 50 characters)",
-      "username": "User (address)",
-      "host": "IMAP server",
-      "port": "Port",
-      "folder": "Folder",
-      "password": "Password",
-      "passwordHelp": "An app password. It is kept in the key chain of your system; leave empty to keep it.",
-      "invalid": "Please check name, user, server, port and folder.",
-      "directories": "Inbox folders",
-      "directoriesLead": "Text files (*.txt) in these folders are taken over as emails, e.g. from the Outlook plugin.",
-      "noDirectories": "No inbox folder is set up.",
-      "deleteDirectory": "Remove folder {{name}}",
-      "directoryForm": "Set up an inbox folder",
-      "path": "Path"
-    }
   }
 }

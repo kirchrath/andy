@@ -23,7 +23,6 @@ import {
   type AppointmentDay,
 } from './appointmentDates';
 import { type CalendarDay, type CalendarEntry, type DueTask, withTasks } from './calendarEntries';
-import { LifeAreaIcon } from './LifeArea';
 import { ProjectFilter } from './ProjectFilter';
 import { ProjectTag } from './ProjectTag';
 import { TagFilter } from './TagFilter';
@@ -131,7 +130,6 @@ function AppointmentEntry({ entry }: { entry: AppointmentDay<AppointmentListItem
         <span className="element-body">
           <span className="appointment-title-line">
             <span className="element-title">{appointment.title}</span>
-            <LifeAreaIcon area={appointment.area} />
             <ProjectTag projectId={appointment.projectId} />
             <TagMarks tags={appointment.tags} />
             {cancelled && <span className="tag is-rounded">{t('appointments.cancelled')}</span>}
@@ -170,7 +168,6 @@ function TaskEntry({ task }: { task: DueTask }) {
           <span className="appointment-title-line">
             <ListChecks size={ICON_SIZE} aria-hidden="true" />
             <span className="element-title">{task.title}</span>
-            <LifeAreaIcon area={task.area} />
             <ProjectTag projectId={task.projectId} />
             <TagMarks tags={task.tags} />
             <span className="tag is-rounded">{done ? t('appointments.taskDone') : t('appointments.task')}</span>

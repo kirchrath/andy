@@ -23,14 +23,18 @@ describe('push of andy', () => {
     expect(queue).toBe('/user/queue/tenants/tenant-1/notifications');
   });
 
-  it('that creating the connector should result into a connector for the given topic', () => {
+  it('that creating the connector should result into a connector for the topic of the module of the tenant', () => {
     // given
     const tokenSource = { getUser: () => Promise.resolve(null) };
 
     // when
-    createAndyPushConnector('http://localhost:7091', '/topic/x', tokenSource);
+    createAndyPushConnector('http://localhost:7091', 'tenant-1', 'tasks', tokenSource);
 
     // then
-    expect(createPushConnector).toHaveBeenCalledWith('http://localhost:7091', '/topic/x', tokenSource);
+    expect(createPushConnector).toHaveBeenCalledWith(
+      'http://localhost:7091',
+      '/topic/tenants/tenant-1/tasks',
+      tokenSource,
+    );
   });
 });

@@ -5,14 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
 import type { GraphNodeDto } from '../api';
-import { alertPath, appointmentPath, notePath, projectPath, taskPath } from '../navigation';
+import { appointmentPath, notePath, projectPath, taskPath } from '../navigation';
 import { GRAPH_MAX_LIMIT, GRAPH_MIN_LIMIT, NODE_KINDS, useStores } from '../stores';
 import { FORCE_LAYOUT_MAX, KIND_COLORS } from './graphElements';
 import { GraphCanvas } from './GraphCanvas';
 import { ProjectFilter } from './ProjectFilter';
 
 const TAG_FILTER_ALL = '';
-const TAG_KINDS = ['tasks', 'notes', 'appointments', 'alerts'] as const;
+const TAG_KINDS = ['tasks', 'notes', 'appointments'] as const;
 
 /** The page of the details of an element or project node; none for the hubs (tags and days). */
 function detailsPath(node: GraphNodeDto): string | null {
@@ -23,8 +23,6 @@ function detailsPath(node: GraphNodeDto): string | null {
       return notePath(node.id);
     case 'APPOINTMENT':
       return appointmentPath(node.id);
-    case 'ALERT':
-      return alertPath(node.id);
     case 'PROJECT':
       return projectPath(node.id);
     default:
@@ -34,24 +32,18 @@ function detailsPath(node: GraphNodeDto): string | null {
 
 export const GraphPage = observer(function GraphPage() {
   const { t } = useTranslation();
-  const { graphStore: store, tagSuggestionStore, lifeAreaStore } = useStores();
-  const areaKey = lifeAreaStore.query.area?.join() ?? '';
+  const { graphStore: store, tagSuggestionStore } = useStores();
 
   useEffect(() => {
-    void store.enter();
-    return () => {
-      store.leave();
-    };
+    void store.load();
   }, [store]);
 
-  // The tags in use of the shown areas are the choices of the tag filter.
+  // The tags in use are the choices of the tag filter.
   useEffect(() => {
     for (const kind of TAG_KINDS) {
-      void tagSuggestionStore.load(kind, lifeAreaStore.query);
+      void tagSuggestionStore.load(kind);
     }
-    // The areas are compared by their content.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tagSuggestionStore, areaKey]);
+  }, [tagSuggestionStore]);
 
   const { graph } = store;
   const tags = tagSuggestionStore.allTags;
@@ -233,7 +225,7 @@ const GraphNodeInfo = observer(function GraphNodeInfo() {
     <section className="box graph-info" aria-label={t('graph.info')}>
       <h2 className="title is-6">{node.label}</h2>
       <p className="is-size-7 has-text-grey">
-        {t(`graph.kind.${node.kind}`)} · {t(`lifeArea.${node.area}`)}
+        {t(`graph.kind.${node.kind}`)}
         {node.status !== undefined && ` · ${node.status}`}
         {!node.active && ` · ${t('graph.inactive')}`}
       </p>

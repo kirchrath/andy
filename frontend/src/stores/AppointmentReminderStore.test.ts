@@ -4,7 +4,6 @@ import type { AppointmentListItemDto } from '../api';
 import { STORAGE_KEYS, writePreference } from '../services';
 import { fakeAndyAppointmentClient, fakeNotifier, fakePushConnector } from '../test';
 import { AppointmentReminderStore, CHECK_SECONDS, REFRESH_MINUTES, REMINDER_MINUTES } from './AppointmentReminderStore';
-import { LifeAreaStore } from './LifeAreaStore';
 import { NotificationSettingsStore } from './NotificationSettingsStore';
 
 const NOW = new Date('2026-12-01T09:00:00Z');
@@ -13,7 +12,6 @@ const MINUTE = 60_000;
 function item(id: string, minutesToStart: number, data: Partial<AppointmentListItemDto> = {}): AppointmentListItemDto {
   return {
     id,
-    area: 'PERSONAL',
     tags: [],
     title: `Appointment ${id}`,
     start: new Date(NOW.getTime() + minutesToStart * MINUTE).toISOString(),
@@ -26,11 +24,10 @@ function item(id: string, minutesToStart: number, data: Partial<AppointmentListI
 
 function createStore(items: AppointmentListItemDto[], active = true) {
   if (active) {
-    writePreference(STORAGE_KEYS.alertNotifications, 'true');
+    writePreference(STORAGE_KEYS.notifications, 'true');
   }
   const andyAppointment = fakeAndyAppointmentClient({ items, totalPages: 1, totalCount: items.length });
   const push = fakePushConnector();
-  const lifeAreaStore = new LifeAreaStore();
   const notifier = fakeNotifier('granted');
   const settings = new NotificationSettingsStore(notifier.notifier);
   const translate = (key: string, options?: Record<string, unknown>) => `${key}:${JSON.stringify(options ?? {})}`;
@@ -38,13 +35,12 @@ function createStore(items: AppointmentListItemDto[], active = true) {
   const store = new AppointmentReminderStore(
     andyAppointment.client,
     push.connect,
-    lifeAreaStore,
     notifier.notifier,
     settings,
     translate,
     () => clock.now,
   );
-  return { store, andyAppointment, push, lifeAreaStore, notifier, clock, settings };
+  return { store, andyAppointment, push, notifier, clock, settings };
 }
 
 describe('AppointmentReminderStore', () => {
@@ -122,11 +118,9 @@ describe('AppointmentReminderStore', () => {
     ['a cancelled appointment', item('b', 3, { status: 'CANCELLED' })],
     ['an appointment that began', item('c', -1)],
     ['an appointment that is too far away', item('d', REMINDER_MINUTES + 1)],
-    ['an appointment of a hidden area', item('e', 3, { area: 'WORK' })],
   ])('that %s should result into no notification', async (_name, appointment) => {
     // given
-    const { store, notifier, lifeAreaStore } = createStore([appointment]);
-    lifeAreaStore.changeVisibility('WORK', false);
+    const { store, notifier } = createStore([appointment]);
 
     // when
     store.start(vi.fn());
@@ -238,7 +232,6 @@ describe('AppointmentReminderStore', () => {
     const store = new AppointmentReminderStore(
       andyAppointment.client,
       fakePushConnector().connect,
-      new LifeAreaStore(),
       notifier.notifier,
       new NotificationSettingsStore(notifier.notifier),
       () => '',

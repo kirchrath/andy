@@ -1,31 +1,23 @@
-import { makeAutoObservable, reaction } from 'mobx';
+import { makeAutoObservable } from 'mobx';
 
-import type {
-  AndyCoreClient,
-  AndyCorePushConnector,
-  AndyElementTypeDto,
-  InboundEventListItemDto,
-  PushConnection,
-} from '../api';
-import type { LifeAreaStore } from './LifeAreaStore';
+import type { AndyPushConnector, AndyTenantClient, InputListItemDto, PushConnection } from '../api';
 
 export const PAGE_SIZE = 10;
-/** Largest page andy-core returns; a refresh of more visible entries is limited to it. */
+/** Largest page andy returns; a refresh of more visible entries is limited to it. */
 export const MAX_PAGE_SIZE = 100;
 const HTTP_BAD_REQUEST = 400;
-const LIST_PATH = '/inbound-events';
-const MANUAL_PATH = '/inbound-events/manual';
-const RETRY_PATH = '/inbound-events/{id}/retry';
+const LIST_PATH = '/inputs';
+const RETRY_PATH = '/inputs/{id}/retry';
 
 export type ConnectionState = 'idle' | 'connected' | 'disconnected';
 export type SubmitError = 'invalid' | 'failed';
 
 /**
- * Inputs of the user: submitting manual inputs, the list of recent inputs of all sources and its live updates.
+ * Inputs of the user: submitting inputs, the list of recent inputs and its live updates.
  * State lives in private `_` fields; every change goes through a setter, which MobX turns into an action.
  */
-export class InboundEventStore {
-  private _items: InboundEventListItemDto[] = [];
+export class InputStore {
+  private _items: InputListItemDto[] = [];
   private _totalCount = 0;
   private _loading = false;
   private _loadError = false;
@@ -34,45 +26,33 @@ export class InboundEventStore {
   private _retryError = false;
   private _connection: ConnectionState = 'idle';
 
-  private readonly client: AndyCoreClient;
-  private readonly connectPush: AndyCorePushConnector;
-  private readonly lifeAreaStore: LifeAreaStore;
+  private readonly client: AndyTenantClient;
+  private readonly connectPush: AndyPushConnector;
   private pushConnection: PushConnection | null = null;
   private wasConnected = false;
-  /** Only the response of the latest request is shown, e.g. after switching the life area quickly. */
+  /** Only the response of the latest request is shown. */
   private latestRequest = 0;
 
-  constructor(client: AndyCoreClient, connectPush: AndyCorePushConnector, lifeAreaStore: LifeAreaStore) {
+  constructor(client: AndyTenantClient, connectPush: AndyPushConnector) {
     this.client = client;
     this.connectPush = connectPush;
-    this.lifeAreaStore = lifeAreaStore;
-    makeAutoObservable<
-      InboundEventStore,
-      'client' | 'connectPush' | 'lifeAreaStore' | 'pushConnection' | 'wasConnected' | 'latestRequest'
-    >(this, {
-      client: false,
-      connectPush: false,
-      lifeAreaStore: false,
-      pushConnection: false,
-      wasConnected: false,
-      latestRequest: false,
-    });
-    // A list that is shown (connected) follows the shown areas at once; others load them when they are shown next.
-    reaction(
-      () => this.lifeAreaStore.query.area?.join(),
-      () => {
-        if (this.pushConnection !== null) {
-          void this.reload();
-        }
+    makeAutoObservable<InputStore, 'client' | 'connectPush' | 'pushConnection' | 'wasConnected' | 'latestRequest'>(
+      this,
+      {
+        client: false,
+        connectPush: false,
+        pushConnection: false,
+        wasConnected: false,
+        latestRequest: false,
       },
     );
   }
 
-  get items(): InboundEventListItemDto[] {
+  get items(): InputListItemDto[] {
     return this._items;
   }
 
-  private set items(items: InboundEventListItemDto[]) {
+  private set items(items: InputListItemDto[]) {
     this._items = items;
   }
 
@@ -149,25 +129,13 @@ export class InboundEventStore {
     await this.load(0, Math.min(Math.max(this.items.length, PAGE_SIZE), MAX_PAGE_SIZE), 'replace');
   }
 
-  /** Starts again with the first page, e.g. for another life area. */
-  private async reload(): Promise<void> {
-    this.items = [];
-    this.totalCount = 0;
-    await this.loadInitial();
-  }
-
   /** Returns whether the input was accepted. */
-  async submit(text: string, typeHint: AndyElementTypeDto | undefined, projectId?: string): Promise<boolean> {
+  async submit(text: string, projectId?: string): Promise<boolean> {
     this.submitting = true;
     this.submitError = null;
     try {
-      const { response } = await this.client.POST(MANUAL_PATH, {
-        body: {
-          text,
-          area: this.lifeAreaStore.inputArea,
-          ...(typeHint === undefined ? {} : { typeHint }),
-          ...(projectId === undefined ? {} : { projectId }),
-        },
+      const { response } = await this.client.POST(LIST_PATH, {
+        body: { text, ...(projectId === undefined ? {} : { projectId }) },
       });
       if (!response.ok) {
         this.submitError = response.status === HTTP_BAD_REQUEST ? 'invalid' : 'failed';
@@ -231,7 +199,7 @@ export class InboundEventStore {
     this.loading = true;
     try {
       const { data } = await this.client.GET(LIST_PATH, {
-        params: { query: { page, size, ...this.lifeAreaStore.query } },
+        params: { query: { page, size } },
       });
       if (request !== this.latestRequest) {
         return;
@@ -255,7 +223,7 @@ export class InboundEventStore {
   }
 
   /** New inputs shift the pages, so entries already shown are skipped. */
-  private appendNew(items: InboundEventListItemDto[]): InboundEventListItemDto[] {
+  private appendNew(items: InputListItemDto[]): InputListItemDto[] {
     const known = new Set(this.items.map((item) => item.id));
     return [...this.items, ...items.filter((item) => !known.has(item.id))];
   }

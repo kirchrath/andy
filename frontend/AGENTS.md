@@ -31,33 +31,32 @@ die visuelle Planung in [docs/README.md](docs/README.md).
   - Komponenten in `src/ui` sind fachneutral (keine Geschäftslogik, keine API-Aufrufe) und nutzen Bulma-Klassen.
 - **Backend-Zugriff:** Eigene Backends werden **ausschließlich** über den aus der OpenAPI-Spec generierten
   TypeScript-Wrapper unter **`src/api`** aufgerufen.
-  - **Ein Unterordner pro Backend** (z. B. `src/api/andy-core/`) mit eigenem Client und eigenen Typen;
-    jedes Backend wird separat generiert.
-  - Die **Basis-URL jedes Backends ist konfigurierbar** (Vite-Umgebungsvariable pro Backend):
-    lokal direkt der Backend-Port (z. B. `http://localhost:7081`), in Produktion das Pfad-Präfix
-    (z. B. `/api/andy-core`). Keine URLs fest im Code.
+  - **Ein Unterordner pro Backend** (`src/api/andy/`, Version 1: ein Service) mit eigenem Client und eigenen Typen.
+  - Die **Basis-URL des Backends ist konfigurierbar** (Vite-Umgebungsvariable `VITE_ANDY_URL`):
+    lokal direkt der Backend-Port (`http://localhost:7091`), in Produktion das Pfad-Präfix
+    (`/api/andy`). Keine URLs fest im Code.
   - Keine direkten `fetch`/`axios`-Aufrufe an eigene Backends außerhalb von `src/api`.
   - **Jede Kommunikation mit einem Backend läuft über MobX-Stores** (ausgenommen die OIDC-Anmeldung).
     Komponenten rufen den API-Wrapper nie direkt auf, sondern lesen Daten und Ladezustand aus Stores
     (`observer`) und lösen Aktionen über Store-Methoden aus. Alle Stores erzeugt der `RootStore`.
-  - Reiner UI-Zustand (z. B. Sprache, eingeklappte Navigation) bleibt in React-State bzw. i18next. Ausnahme: der
-    globale Lebensbereich und die auf dem Gerät ausgeblendeten Bereiche (`LifeAreaStore`), da sie die Anfragen aller
-    Listen-Stores bestimmen; diese laden per MobX-`reaction` neu, solange sie verbunden (sichtbar) sind.
+  - Reiner UI-Zustand (z. B. Sprache, eingeklappte Navigation) bleibt in React-State bzw. i18next.
   - MobX läuft mit **`enforceActions: 'always'`**. Zustand eines Stores liegt in **privaten `_`-Feldern** mit
     öffentlichem Getter und **privatem Setter** (`makeAutoObservable` macht Setter zu Actions); Änderungen laufen
     immer über den Setter, auch nach `await`. **`runInAction` wird nie verwendet** (leicht vergessen); ESLint
     verbietet den Import.
   - Stores bekommen ihre Abhängigkeiten (API-Client, Push-Verbindung) im Konstruktor; `createRootStore` baut sie
-    aus den Vite-Variablen. In Tests liefert `fakeRootStore()` (`src/test`) gemockte Clients.
+    aus den Vite-Variablen. In Tests liefert `fakeRootStore()` (`src/test`) einen Client, der Anfragen nach Pfad an die
+    gemockten Clients der Module verteilt (`combineClients`).
+  - **Mandantenbezogener Client:** `createAndyTenantClient(baseUrl, tenantId, tokenSource)` hängt `/t/<id>` an die Basis-URL;
+    die Stores benutzen daher Pfade ohne Mandant (`/tasks`, `/tasks/{id}`), der Typ `TenantPaths` leitet sie aus der Spec ab.
   - `src/api/shared/` enthält den gemeinsamen Code aller Backends: `createAuthorizedClient` (`openapi-fetch` mit
     Token-Middleware, Token aus dem gemeinsamen `UserManager`) und `createPushConnector` (`@stomp/stompjs`, ein Topic
     je Verbindung). `src/api/<backend>/` enthält das generierte `schema.d.ts`, dünne Fabriken
-    (`createAndyCoreClient`, `createAndyCorePushConnector` …) mit dem Push-Topic des Backends und Typ-Aliase.
+    (`createAndyClient`, `createAndyTenantClient`, `createAndyPushConnector` mit `PUSH_PATHS`) und Typ-Aliase.
     Das `schema.d.ts` wird nicht über `index.ts` exportiert (die Namen `paths`/`components` kollidieren sonst).
     Push-DTOs nimmt der springdoc-`OpenApiCustomizer` des Backends (`config/OpenApiConfig`) als Schemas in die
     OpenAPI-Definition auf, damit auch ihre Typen generiert werden.
-  - Basis-URL je Backend in `.env.development`/`.env.production`/`.env.e2e` (`VITE_ANDY_CORE_URL`,
-    `VITE_ANDY_TASK_URL`, `VITE_ANDY_ALERT_URL`, `VITE_ANDY_NOTE_URL`, `VITE_ANDY_APPOINTMENT_URL`, `VITE_ANDY_PROJECT_URL`).
+  - Basis-URL in `.env.development`/`.env.production`/`.env.e2e` (`VITE_ANDY_URL`).
   - Generierter Code wird **eingecheckt** und nie von Hand geändert (auch nicht von Prettier: `schema.d.ts` steht in
     `.prettierignore`). Bei API-Änderungen: Backend anpassen,
     Spec erzeugen, Wrapper neu generieren und im selben Commit mit einchecken.
@@ -93,9 +92,9 @@ die visuelle Planung in [docs/README.md](docs/README.md).
   startet die App für den Mandanten der Adresse und leitet sonst auf den zuletzt genutzten (`localStorage`, `STORAGE_KEYS.lastTenant`),
   sonst den ersten Mandanten weiter (ein Pfad ohne Mandant bleibt dabei erhalten). Der Wechsler im Header (`TenantSwitch`) lädt die
   Seite für den anderen Mandanten neu: **jeder Tab hat seinen Mandanten**, alle Stores entstehen neu. Die Basis-URL von `andy` ist
-  `VITE_ANDY_URL`; Pfade im generierten Wrapper `src/api/andy/` beginnen mit `/t/{tenantId}` (Parameter `tenantId` an jedem Aufruf, den
-  `RootStore.tenantId` liefert); Push: `tenantTopic`/`userTopic` aus `src/api/andy/push.ts`.
-- **Routen** sind englisch (`/`, `/projects`, `/tasks`, `/notes`, `/calendar`, `/shopping`, `/finance`, `/monitoring`, `/alerts`;
+  `VITE_ANDY_URL`; Pfade im generierten Wrapper `src/api/andy/` beginnen mit `/t/{tenantId}` (der mandantenbezogene Client setzt sie
+  ein, siehe oben); Push: `tenantTopic`/`userTopic` aus `src/api/andy/push.ts`.
+- **Routen** sind englisch (`/`, `/projects`, `/tasks`, `/notes`, `/calendar`, `/shopping`, `/finance`, `/graph`;
   Details unter `/<bereich>/:id`) und stehen in
   `src/navigation.ts`.
 - **Sprache:** Start auf Deutsch; die Wahl im DE/EN-Umschalter wird im `localStorage` gemerkt.

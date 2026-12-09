@@ -10,7 +10,6 @@ import { useStores } from '../stores';
 import { formatDay, formatTime, fromDateInput, toDateInput } from './appointmentDates';
 import { formatDateTime } from './taskDates';
 import { ElementOrigin } from './ElementOrigin';
-import { LifeAreaDetail } from './LifeArea';
 import { ProjectOrigin } from './ProjectTag';
 import { ProjectSelect } from './ProjectSelect';
 import { TagEditor } from './TagEditor';
@@ -152,8 +151,7 @@ const AppointmentDetail = observer(function AppointmentDetail({ appointment }: {
         <h2 id="appointment-origin-title" className="title is-6">
           {t('appointmentDetail.origin')}
         </h2>
-        <ElementOrigin origin={data.origin} />
-        <LifeAreaDetail area={data.area} />
+        <ElementOrigin source={data.source} origin={data.origin} />
         <ProjectOrigin projectId={data.projectId} />
         <p className="is-size-7 has-text-grey">
           {t(data.edited ? 'appointmentDetail.editedHint' : 'appointmentDetail.uneditedHint')}
@@ -382,12 +380,11 @@ const AppointmentForm = observer(function AppointmentForm({ appointment }: { app
       <ProjectSelect
         id="appointment-project"
         label={t('projects.fieldLabel')}
-        area={data.area}
         value={projectId}
         onChange={setProjectId}
         help={t('projects.editHint')}
       />
-      <TagEditor id="appointment-tags" kind="appointments" area={data.area} value={tags} onChange={setTags} />
+      <TagEditor id="appointment-tags" kind="appointments" value={tags} onChange={setTags} />
       {store.saveError === 'invalid' && (
         <p className="notification is-danger is-light" role="alert">
           {t('appointmentDetail.invalid')}

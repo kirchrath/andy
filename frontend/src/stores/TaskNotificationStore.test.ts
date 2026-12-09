@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { TaskDto } from '../api';
 import { readPreference, STORAGE_KEYS, writePreference } from '../services';
 import { fakeAndyTaskClient, fakeNotifier, fakePushConnector, TASK } from '../test';
-import { LifeAreaStore } from './LifeAreaStore';
 import { NotificationSettingsStore } from './NotificationSettingsStore';
 import { TaskNotificationStore } from './TaskNotificationStore';
 
@@ -13,23 +12,15 @@ function taskWith(data: Partial<TaskDto['data']>, version = 0): TaskDto {
 
 function createStore(task: TaskDto | null = TASK, active = true) {
   if (active) {
-    writePreference(STORAGE_KEYS.alertNotifications, 'true');
+    writePreference(STORAGE_KEYS.notifications, 'true');
   }
   const andyTask = fakeAndyTaskClient(undefined, task);
   const push = fakePushConnector();
-  const lifeAreaStore = new LifeAreaStore();
   const notifier = fakeNotifier('granted');
   const settings = new NotificationSettingsStore(notifier.notifier);
   const translate = (key: string, options?: Record<string, unknown>) => `${key}:${JSON.stringify(options ?? {})}`;
-  const store = new TaskNotificationStore(
-    andyTask.client,
-    push.connect,
-    lifeAreaStore,
-    notifier.notifier,
-    settings,
-    translate,
-  );
-  return { store, andyTask, push, lifeAreaStore, notifier, settings };
+  const store = new TaskNotificationStore(andyTask.client, push.connect, notifier.notifier, settings, translate);
+  return { store, andyTask, push, notifier, settings };
 }
 
 describe('TaskNotificationStore', () => {
@@ -64,6 +55,20 @@ describe('TaskNotificationStore', () => {
     expect(onOpen).toHaveBeenCalledWith('task-1');
   });
 
+  it('that a signal for the whole list without a task should result into no notification', async () => {
+    // given
+    const { store, push, andyTask, notifier } = createStore();
+    store.start(vi.fn());
+
+    // when
+    push.handlers[0]?.onSignal({});
+    await Promise.resolve();
+
+    // then
+    expect(andyTask.GET).not.toHaveBeenCalled();
+    expect(notifier.show).not.toHaveBeenCalled();
+  });
+
   it('that a task without description and due date should result into an empty text and a long one into a cut text', async () => {
     // given
     const bare = Object.fromEntries(
@@ -90,11 +95,9 @@ describe('TaskNotificationStore', () => {
   it.each([
     ['a changed task', taskWith({}, 1)],
     ['a done task', taskWith({ status: 'DONE' })],
-    ['a task of a hidden area', taskWith({ area: 'WORK' })],
   ])('that %s should result into no notification', async (_name, task) => {
     // given
-    const { store, push, andyTask, notifier, lifeAreaStore } = createStore(task);
-    lifeAreaStore.changeVisibility('WORK', false);
+    const { store, push, andyTask, notifier } = createStore(task);
     store.start(vi.fn());
 
     // when
@@ -116,7 +119,7 @@ describe('TaskNotificationStore', () => {
     push.handlers[0]?.onSignal({ id: 'task-1' });
 
     // then
-    expect(readPreference(STORAGE_KEYS.alertNotifications)).toBeNull();
+    expect(readPreference(STORAGE_KEYS.notifications)).toBeNull();
     expect(push.connect).not.toHaveBeenCalled();
     expect(andyTask.GET).not.toHaveBeenCalled();
     expect(notifier.show).not.toHaveBeenCalled();

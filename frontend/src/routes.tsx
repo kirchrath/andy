@@ -1,31 +1,18 @@
 import type { RouteObject } from 'react-router';
 
 import { AppLayout } from './layout';
+import { APPOINTMENT_PATH, AREAS, NEW_PROJECT_PATH, NOTE_PATH, PATHS, PROJECT_PATH, TASK_PATH } from './navigation';
 import {
-  ALERT_PATH,
-  APPOINTMENT_PATH,
-  AREAS,
-  NEW_PROJECT_PATH,
-  NOTE_PATH,
-  PATHS,
-  PROJECT_PATH,
-  TASK_PATH,
-} from './navigation';
-import {
-  AlertDetailPage,
-  AlertListPage,
   AppointmentDetailPage,
   AppointmentsPage,
   ComingSoonPage,
   GraphPage,
-  KafkaSourcesPage,
   NoteDetailPage,
   NoteListPage,
   ProjectDetailPage,
   ProjectListPage,
   ProjectNewPage,
   QuickInputPage,
-  SettingsPage,
   TaskDetailPage,
   TaskListPage,
 } from './pages';
@@ -42,11 +29,7 @@ export const routes: RouteObject[] = [
       { path: TASK_PATH, element: <TaskDetailPage /> },
       { path: PATHS.notes, element: <NoteListPage /> },
       { path: NOTE_PATH, element: <NoteDetailPage /> },
-      { path: PATHS.alerts, element: <AlertListPage /> },
-      { path: ALERT_PATH, element: <AlertDetailPage /> },
-      { path: PATHS.kafka, element: <KafkaSourcesPage /> },
       { path: PATHS.graph, element: <GraphPage /> },
-      { path: PATHS.settings, element: <SettingsPage /> },
       { path: PATHS.calendar, element: <AppointmentsPage /> },
       { path: APPOINTMENT_PATH, element: <AppointmentDetailPage /> },
       ...AREAS.filter(({ available }) => !available).map((definition) => ({

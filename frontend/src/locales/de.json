@@ -16,12 +16,8 @@
     "calendar": "Termine",
     "shopping": "Einkauf & Haushalt",
     "finance": "Finanzen & Verträge",
-    "monitoring": "Monitoring",
-    "alerts": "Warnungen",
-    "kafka": "Kafka-Quellen",
     "projects": "Projekte",
-    "graph": "Graph",
-    "settings": "Einstellungen"
+    "graph": "Graph"
   },
   "language": {
     "label": "Sprache",
@@ -47,8 +43,6 @@
     "textHelp": "Freitext, höchstens 10.000 Zeichen.",
     "textMissing": "Bitte gib einen Text ein.",
     "invalid": "Andy konnte die Eingabe nicht annehmen. Prüfe den Text und versuche es erneut.",
-    "typeLabel": "Was soll daraus werden?",
-    "automatic": "Automatisch",
     "shortcut": "Strg + Enter",
     "submit": "Absenden",
     "submitFailed": "Senden fehlgeschlagen. Dein Text bleibt erhalten – versuche es gleich noch einmal.",
@@ -61,30 +55,13 @@
     "status": {
       "RECEIVED": "Wird analysiert",
       "ANALYZED": "Analysiert",
-      "FAILED": "Fehlgeschlagen"
+      "FAILED": "Fehlgeschlagen",
+      "QUEUED": "In Warteschlange"
     },
-    "noSubject": "(ohne Betreff)",
-    "source": {
-      "MAIL": "E-Mail"
-    },
-    "areaFromFilter": "Wird unter „{{area}}“ gespeichert – umstellen über den Lebensbereich oben.",
     "projectLabel": "Projekt (optional)",
     "projectHelp": "Ohne Auswahl ordnet Andy zu oder schlägt ein Projekt vor.",
     "retryAnalysis": "Erneut analysieren",
-    "retryFailed": "Die Eingabe konnte nicht erneut eingereiht werden.",
-    "drop": {
-      "title": "E-Mails ablegen",
-      "hint": "Dateien (.eml, .msg) hierher ziehen oder auswählen. Sie werden im Bereich {{area}} übernommen.",
-      "choose": "Dateien wählen",
-      "close": "Meldung schließen",
-      "result": "{{imported}} übernommen, {{known}} schon bekannt.",
-      "unreadable": "Nicht lesbar: {{names}}",
-      "errors": {
-        "unsupported": "Nur .eml- und .msg-Dateien werden übernommen.",
-        "tooLarge": "Die Dateien sind zu groß (höchstens 10 MB je Datei, 50 MB zusammen).",
-        "failed": "Die Dateien konnten nicht übernommen werden."
-      }
-    }
+    "retryFailed": "Die Eingabe konnte nicht erneut eingereiht werden."
   },
   "tasks": {
     "title": "Aufgaben",
@@ -119,7 +96,8 @@
     "priority": {
       "LOW": "Niedrig",
       "NORMAL": "Normal",
-      "HIGH": "Hoch"
+      "HIGH": "Hoch",
+      "CRITICAL": "Kritisch"
     },
     "status": {
       "OPEN": "Offen",
@@ -215,68 +193,6 @@
     "modified": "Geändert {{date}}",
     "archived": "Archiviert {{date}}"
   },
-  "alerts": {
-    "title": "Warnungen",
-    "lead": "Hinweise deiner Systeme – bestätige sie oder markiere sie als behoben.",
-    "filterLabel": "Warnungen anzeigen",
-    "filter": {
-      "ACTIVE": "Aktiv",
-      "OPEN": "Offen",
-      "ACKNOWLEDGED": "Bestätigt",
-      "RESOLVED": "Behoben",
-      "ALL": "Alle"
-    },
-    "count": {
-      "ACTIVE": "{{count}} aktiv",
-      "OPEN": "{{count}} offen",
-      "ACKNOWLEDGED": "{{count}} bestätigt",
-      "RESOLVED": "{{count}} behoben",
-      "ALL": "{{count}} insgesamt"
-    },
-    "empty": {
-      "ACTIVE": "Keine aktiven Warnungen.",
-      "OPEN": "Keine offenen Warnungen.",
-      "ACKNOWLEDGED": "Keine bestätigten Warnungen.",
-      "RESOLVED": "Noch keine behobenen Warnungen.",
-      "ALL": "Noch keine Warnungen."
-    },
-    "acknowledge": "Bestätigen",
-    "acknowledgeItem": "{{title}} bestätigen",
-    "loadMore": "Mehr laden",
-    "loadError": "Die Warnungen konnten nicht geladen werden.",
-    "retry": "Erneut versuchen",
-    "actionFailed": "Die Warnung konnte nicht geändert werden. Versuche es gleich noch einmal.",
-    "liveInterrupted": "Live-Aktualisierung unterbrochen – Andy verbindet sich neu.",
-    "severity": {
-      "INFO": "Info",
-      "WARNING": "Warnung",
-      "CRITICAL": "Kritisch"
-    },
-    "status": {
-      "OPEN": "Offen",
-      "ACKNOWLEDGED": "Bestätigt",
-      "RESOLVED": "Behoben"
-    }
-  },
-  "alertDetail": {
-    "back": "Warnungen",
-    "received": "eingegangen",
-    "acknowledge": "Bestätigen",
-    "resolve": "Als behoben",
-    "reopen": "Wieder öffnen",
-    "statusFailed": "Der Status konnte nicht geändert werden. Lade die Seite neu und versuche es erneut.",
-    "message": "Meldung",
-    "affectedSystem": "Betroffenes System",
-    "notFound": "Warnung nicht gefunden",
-    "notFoundText": "Diese Warnung gibt es nicht (mehr).",
-    "loadError": "Die Warnung konnte nicht geladen werden.",
-    "retry": "Erneut versuchen",
-    "loading": "Warnung wird geladen",
-    "origin": "Herkunft",
-    "created": "Eingegangen {{date}}",
-    "acknowledged": "Bestätigt {{date}}",
-    "resolved": "Behoben {{date}}"
-  },
   "comingSoon": {
     "text": "Dieser Bereich kommt in einem späteren Schritt."
   },
@@ -286,14 +202,6 @@
     "errorText": "Andy konnte dich nicht bei Keycloak anmelden. Prüfe, ob Keycloak erreichbar ist, und versuche es erneut.",
     "retry": "Erneut versuchen",
     "logout": "Abmelden"
-  },
-  "elementType": {
-    "TASK": "Aufgabe",
-    "APPOINTMENT": "Termin",
-    "INVOICE": "Rechnung",
-    "CONTRACT": "Vertrag",
-    "ALERT": "Warnung",
-    "NOTE": "Notiz"
   },
   "appointments": {
     "title": "Termine",
@@ -372,16 +280,6 @@
     "modified": "Geändert {{date}}",
     "cancelledOn": "Abgesagt {{date}}"
   },
-  "lifeArea": {
-    "label": "Lebensbereich",
-    "filterLabel": "Angezeigter Lebensbereich",
-    "ALL": "Alle Bereiche",
-    "PERSONAL": "Privat",
-    "WORK": "Beruflich",
-    "detail": "Bereich: {{area}}",
-    "deviceLabel": "Bereiche auf diesem Gerät",
-    "lastVisible": "Mindestens ein Bereich bleibt sichtbar."
-  },
   "projects": {
     "title": "Projekte",
     "lead": "Sammler für Aufgaben, Termine, Notizen und Warnungen zu einem Thema.",
@@ -390,7 +288,6 @@
     "none": "Kein Projekt",
     "fieldLabel": "Projekt (optional)",
     "editHint": "Eine Änderung zählt als Bearbeitung.",
-    "alertHint": "Die Zuordnung wird sofort gespeichert.",
     "saveFailed": "Das Projekt konnte nicht gespeichert werden. Versuche es gleich noch einmal.",
     "origin": "Projekt: {{name}}",
     "statusFilterLabel": "Projekte anzeigen",
@@ -477,49 +374,27 @@
     "nameMissing": "Bitte gib einen Namen ein.",
     "nameTaken": "Dieses Projekt gibt es in diesem Bereich schon.",
     "descriptionLabel": "Beschreibung (optional)",
-    "areaHelp": "Der Bereich lässt sich später nicht mehr ändern.",
     "create": "Anlegen",
     "cancel": "Abbrechen",
     "invalid": "Andy konnte das Projekt nicht annehmen. Prüfe die Eingaben und versuche es erneut.",
     "failed": "Anlegen fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal."
   },
   "notifications": {
-    "alerts": "Benachrichtigungen (Warnungen, Termine, neue Aufgaben)",
+    "alerts": "Benachrichtigungen (neue Aufgaben, Termine)",
     "unsupported": "Dieser Browser kann keine Benachrichtigungen anzeigen.",
     "blocked": "Der Browser blockiert Benachrichtigungen für Andy. Das lässt sich in den Einstellungen der Website ändern.",
     "taskTitle": "Neue Aufgabe: {{title}}",
     "taskDue": "fällig {{date}}",
     "appointmentTitle": "In {{minutes}} Min.: {{title}}"
   },
-  "kafkaSources": {
-    "title": "Kafka-Quellen",
-    "lead": "Fremde Kafka-Cluster, aus deren dlt-Topics Andy Warnungen anlegt. Abgeschaltete Cluster werden nicht gelesen und machen beim Einschalten dort weiter, wo sie aufgehört haben.",
-    "refresh": "Aktualisieren",
-    "empty": "Es sind keine Kafka-Cluster eingerichtet.",
-    "servers": "Server: {{servers}}",
-    "pattern": "Topics: {{pattern}}",
-    "enabledLabel": "{{name}} lesen",
-    "status": {
-      "OK": "In Ordnung",
-      "FAILED": "Fehler"
-    },
-    "on": "An",
-    "off": "Aus",
-    "lastPolled": "Zuletzt gelesen",
-    "failures": "{{count}} Fehler in Folge",
-    "loadError": "Die Kafka-Quellen konnten nicht geladen werden.",
-    "retry": "Erneut versuchen",
-    "actionFailed": "Der Schalter konnte nicht umgelegt werden. Versuche es gleich noch einmal."
-  },
   "elementOrigin": {
-    "KAFKA": "Aus einem Kafka-Topic angelegt",
-    "cluster": "Cluster: {{cluster}}",
-    "topic": "Topic: {{topic}}",
     "MANUAL": "Aus der Schnelleingabe erkannt",
     "MAIL": "Aus einer E-Mail erkannt",
-    "unknown": "Von Andy aus einer Eingabe erkannt",
     "from": "Von: {{from}}",
-    "subject": "Betreff: {{subject}}"
+    "subject": "Betreff: {{subject}}",
+    "CALENDAR": "Aus einem Kalender übernommen",
+    "CONTRACT": "Aus einem Vertrag erstellt",
+    "INVOICE": "Aus einer Rechnung erstellt"
   },
   "tags": {
     "label": "Tags",
@@ -529,7 +404,6 @@
     "placeholder": "Tag eingeben und Enter drücken",
     "remove": "Tag {{tag}} entfernen",
     "help": "Bis zu {{max}} Tags. Eigene Tags bleiben erhalten; Andy ersetzt seine eigenen nur, solange du das Element nicht bearbeitet hast.",
-    "alertHint": "Wird sofort gespeichert.",
     "saveFailed": "Die Tags konnten nicht gespeichert werden. Versuche es gleich noch einmal."
   },
   "graph": {
@@ -542,10 +416,11 @@
       "TASK": "Aufgaben",
       "NOTE": "Notizen",
       "APPOINTMENT": "Termine",
-      "ALERT": "Warnungen",
       "PROJECT": "Projekte",
       "TAG": "Tags",
-      "DAY": "Tage"
+      "DAY": "Tage",
+      "CONTRACT": "Verträge",
+      "INVOICE": "Rechnungen"
     },
     "from": "Von",
     "to": "Bis",
@@ -564,62 +439,5 @@
     "inactive": "nicht mehr aktuell",
     "open": "Details öffnen",
     "filterBy": "Nach diesem filtern"
-  },
-  "settings": {
-    "title": "Einstellungen",
-    "lead": "Einstellungen der lokalen Andy-Anwendung: die KI, die deine Eingaben auswertet, und die E-Mail-Quellen.",
-    "save": "Speichern",
-    "test": "Verbindung testen",
-    "testOk": "Die Verbindung funktioniert.",
-    "testFailed": "Die Verbindung schlägt fehl: {{reason}}",
-    "loadError": "Die Einstellungen konnten nicht geladen werden.",
-    "retry": "Erneut versuchen",
-    "actionFailed": "Die Änderung konnte nicht gespeichert werden.",
-    "ai": {
-      "title": "KI",
-      "lead": "Welche KI wertet die Eingaben eines Lebensbereichs aus? Ein lokales Modell (Ollama) oder ein Anbieter mit eigenem Schlüssel.",
-      "noAnalysis": "Für mindestens einen Lebensbereich ist keine KI eingestellt. Ohne KI-Einstellung werden Eingaben dieses Bereichs nicht analysiert.",
-      "formLabel": "KI für {{area}}",
-      "missing": "Noch keine KI eingestellt.",
-      "type": "Anbieter",
-      "types": {
-        "OLLAMA": "Ollama (lokales Modell)",
-        "ANTHROPIC": "Anthropic",
-        "OPENAI": "OpenAI oder kompatibel"
-      },
-      "baseUrl": "Adresse",
-      "baseUrlHelp": "leer: Standardadresse des Anbieters",
-      "model": "Modell",
-      "modelMissing": "Bitte ein Modell angeben.",
-      "apiKey": "API-Schlüssel",
-      "apiKeySet": "gespeichert, leer lassen zum Behalten",
-      "apiKeyHelp": "Der Schlüssel wird im Schlüsselbund deines Systems abgelegt, nicht in Andys Datenbank."
-    },
-    "mail": {
-      "title": "E-Mail",
-      "lead": "Postfächer, die Andy per IMAP liest, und Ordner, aus denen Andy E-Mails als Textdateien übernimmt.",
-      "accounts": "Postfächer",
-      "noAccounts": "Es ist kein Postfach eingerichtet.",
-      "noPassword": "Kein Passwort hinterlegt",
-      "edit": "{{name}} bearbeiten",
-      "test": "{{name}} testen",
-      "delete": "{{name}} löschen",
-      "accountForm": "Postfach einrichten",
-      "name": "Name",
-      "nameHelp": "Buchstaben, Ziffern, - und _ (bis 50 Zeichen)",
-      "username": "Benutzer (Adresse)",
-      "host": "IMAP-Server",
-      "port": "Port",
-      "folder": "Ordner",
-      "password": "Passwort",
-      "passwordHelp": "Ein App-Passwort. Es wird im Schlüsselbund deines Systems abgelegt; leer lassen zum Behalten.",
-      "invalid": "Bitte Name, Benutzer, Server, Port und Ordner prüfen.",
-      "directories": "Eingangsordner",
-      "directoriesLead": "Textdateien (*.txt) in diesen Ordnern werden als E-Mails übernommen, z. B. vom Outlook-Plugin.",
-      "noDirectories": "Es ist kein Eingangsordner eingerichtet.",
-      "deleteDirectory": "Ordner {{name}} entfernen",
-      "directoryForm": "Eingangsordner einrichten",
-      "path": "Pfad"
-    }
   }
 }

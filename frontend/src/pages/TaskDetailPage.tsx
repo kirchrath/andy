@@ -10,7 +10,6 @@ import { useStores } from '../stores';
 import { ChipGroup, RelativeTime } from '../ui';
 import { formatDateTime, fromDueDateInput, toDueDateInput } from './taskDates';
 import { ElementOrigin } from './ElementOrigin';
-import { LifeAreaDetail } from './LifeArea';
 import { ProjectOrigin } from './ProjectTag';
 import { ProjectSelect } from './ProjectSelect';
 import { TagEditor } from './TagEditor';
@@ -132,8 +131,7 @@ const TaskDetail = observer(function TaskDetail({ task }: { task: TaskDto }) {
         <h2 id="task-origin-title" className="title is-6">
           {t('taskDetail.origin')}
         </h2>
-        <ElementOrigin origin={data.origin} />
-        <LifeAreaDetail area={data.area} />
+        <ElementOrigin source={data.source} origin={data.origin} />
         <ProjectOrigin projectId={data.projectId} />
         <p className="is-size-7 has-text-grey">
           {t(data.edited ? 'taskDetail.editedHint' : 'taskDetail.uneditedHint')}
@@ -289,12 +287,11 @@ const TaskForm = observer(function TaskForm({ task }: { task: TaskDto }) {
       <ProjectSelect
         id="task-project"
         label={t('projects.fieldLabel')}
-        area={task.data.area}
         value={projectId}
         onChange={setProjectId}
         help={t('projects.editHint')}
       />
-      <TagEditor id="task-tags" kind="tasks" area={task.data.area} value={tags} onChange={setTags} />
+      <TagEditor id="task-tags" kind="tasks" value={tags} onChange={setTags} />
       {store.saveError === 'invalid' && (
         <p className="notification is-danger is-light" role="alert">
           {t('taskDetail.invalid')}

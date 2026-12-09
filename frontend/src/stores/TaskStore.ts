@@ -1,6 +1,6 @@
 import { makeAutoObservable } from 'mobx';
 
-import type { AndyTaskClient, TaskDto, TaskUpdateDto } from '../api';
+import type { AndyTenantClient, TaskDto, TaskUpdateDto } from '../api';
 
 const TASK_PATH = '/tasks/{id}';
 const COMPLETE_PATH = '/tasks/{id}/complete';
@@ -26,9 +26,9 @@ export class TaskStore {
   private _statusChanging = false;
   private _statusError = false;
 
-  private readonly client: AndyTaskClient;
+  private readonly client: AndyTenantClient;
 
-  constructor(client: AndyTaskClient) {
+  constructor(client: AndyTenantClient) {
     this.client = client;
     makeAutoObservable<TaskStore, 'client'>(this, { client: false });
   }

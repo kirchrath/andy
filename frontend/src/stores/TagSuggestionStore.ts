@@ -1,38 +1,26 @@
 import { makeAutoObservable } from 'mobx';
 
-import type { AndyAlertClient, AndyAppointmentClient, AndyNoteClient, AndyTaskClient, LifeAreaDto } from '../api';
+import type { AndyTenantClient } from '../api';
 
-export type TagKind = 'tasks' | 'notes' | 'appointments' | 'alerts';
+export type TagKind = 'tasks' | 'notes' | 'appointments';
 
-export interface TagSuggestionClients {
-  taskClient: AndyTaskClient;
-  noteClient: AndyNoteClient;
-  appointmentClient: AndyAppointmentClient;
-  alertClient: AndyAlertClient;
-}
-
-export interface TagQuery {
-  area?: LifeAreaDto[];
-}
-
-type TagFetcher = (query: TagQuery) => Promise<string[] | undefined>;
+type TagFetcher = () => Promise<string[] | undefined>;
 
 /**
- * The tags in use per kind of element (of the shown life areas), as choices for the tag filter and as suggestions
+ * The tags in use per kind of element, as choices for the tag filter and as suggestions
  * when tags are edited.
  * State lives in private `_` fields; every change goes through a setter, which MobX turns into an action.
  */
 export class TagSuggestionStore {
-  private _tags: Record<TagKind, string[]> = { tasks: [], notes: [], appointments: [], alerts: [] };
+  private _tags: Record<TagKind, string[]> = { tasks: [], notes: [], appointments: [] };
 
   private readonly fetchers: Record<TagKind, TagFetcher>;
 
-  constructor({ taskClient, noteClient, appointmentClient, alertClient }: TagSuggestionClients) {
+  constructor(client: AndyTenantClient) {
     this.fetchers = {
-      tasks: async (query) => (await taskClient.GET('/tasks/tags', { params: { query } })).data,
-      notes: async (query) => (await noteClient.GET('/notes/tags', { params: { query } })).data,
-      appointments: async (query) => (await appointmentClient.GET('/appointments/tags', { params: { query } })).data,
-      alerts: async (query) => (await alertClient.GET('/alerts/tags', { params: { query } })).data,
+      tasks: async () => (await client.GET('/tasks/tags')).data,
+      notes: async () => (await client.GET('/notes/tags')).data,
+      appointments: async () => (await client.GET('/appointments/tags')).data,
     };
     makeAutoObservable<TagSuggestionStore, 'fetchers'>(this, { fetchers: false });
   }
@@ -50,10 +38,10 @@ export class TagSuggestionStore {
     this._tags = { ...this._tags, [kind]: tags };
   }
 
-  /** Loads the tags of the areas of the query (all areas when it has none); a failure keeps the tags known so far. */
-  async load(kind: TagKind, query: TagQuery = {}): Promise<void> {
+  /** Loads the tags of the kind; a failure keeps the tags known so far. */
+  async load(kind: TagKind): Promise<void> {
     try {
-      const tags = await this.fetchers[kind](query);
+      const tags = await this.fetchers[kind]();
       if (tags !== undefined) {
         this.setTags(kind, tags);
       }

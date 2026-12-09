@@ -1,25 +1,23 @@
 import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
 
-import type { InboundEventStatusDto } from '../api';
-import type { InboundEventStore } from '../stores';
+import type { InputStatusDto } from '../api';
+import type { InputStore } from '../stores';
 import { RelativeTime } from '../ui';
-import { ELEMENT_TYPE_ICONS } from './elementTypes';
-import { InboundEventText } from './InboundEventText';
-import { LifeAreaIcon } from './LifeArea';
+import { InputText } from './InputText';
 
-const TAG_ICON_SIZE = 13;
-const STATUS_CLASSES: Record<InboundEventStatusDto, string> = {
+const STATUS_CLASSES: Record<InputStatusDto, string> = {
   RECEIVED: 'is-info is-light',
+  QUEUED: 'is-info is-light',
   ANALYZED: 'is-success is-light',
   FAILED: 'is-danger is-light',
 };
 
-interface InboundEventListProps {
-  store: InboundEventStore;
+interface InputListProps {
+  store: InputStore;
 }
 
-export const InboundEventList = observer(function InboundEventList({ store }: InboundEventListProps) {
+export const InputList = observer(function InputList({ store }: InputListProps) {
   const { t, i18n } = useTranslation();
 
   return (
@@ -51,12 +49,11 @@ export const InboundEventList = observer(function InboundEventList({ store }: In
       <ul className="inbound-events">
         {store.items.map((item) => (
           <li key={item.id} className="inbound-event">
-            <InboundEventText item={item} />
+            <InputText item={item} />
             <span className="inbound-event-time has-text-grey">
               <RelativeTime dateTime={item.createdDate} locale={i18n.language} />
             </span>
             <span className="inbound-event-status">
-              <LifeAreaIcon area={item.area} />
               <span className={`tag is-rounded ${STATUS_CLASSES[item.status]}`}>
                 {t(`quickInput.status.${item.status}`)}
               </span>
@@ -65,17 +62,6 @@ export const InboundEventList = observer(function InboundEventList({ store }: In
                   {t('quickInput.retryAnalysis')}
                 </button>
               )}
-              <span className="tags">
-                {item.elements.map((element) => {
-                  const Icon = ELEMENT_TYPE_ICONS[element.type];
-                  return (
-                    <span key={element.id} className="tag is-rounded">
-                      <Icon size={TAG_ICON_SIZE} aria-hidden="true" />
-                      <span>{t(`elementType.${element.type}`)}</span>
-                    </span>
-                  );
-                })}
-              </span>
             </span>
           </li>
         ))}

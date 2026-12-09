@@ -3,17 +3,17 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import type { ProjectListDto } from '../api';
-import { ALERT, APPOINTMENT, fakeRootStore, NOTE, renderApp, TASK } from '../test';
+import { APPOINTMENT, fakeRootStore, NOTE, renderApp, TASK } from '../test';
 
-/** Projects for the selections: two of the personal area (one archived), one of the work area. */
+/** Projects for the selections: two active ones, an archived one and a proposal. */
 const PROJECTS: ProjectListDto = {
   totalPages: 1,
   totalCount: 4,
   items: [
-    { id: 'move', name: 'Move', status: 'ACTIVE', area: 'PERSONAL', createdDate: '2026-11-20T10:00:00Z' },
-    { id: 'taxes', name: 'Taxes', status: 'ARCHIVED', area: 'PERSONAL', createdDate: '2026-11-20T10:00:00Z' },
-    { id: 'relaunch', name: 'Relaunch', status: 'ACTIVE', area: 'WORK', createdDate: '2026-11-20T10:00:00Z' },
-    { id: 'idea', name: 'Idea', status: 'PROPOSED', area: 'PERSONAL', createdDate: '2026-11-20T10:00:00Z' },
+    { id: 'move', name: 'Move', status: 'ACTIVE' },
+    { id: 'taxes', name: 'Taxes', status: 'ARCHIVED' },
+    { id: 'relaunch', name: 'Relaunch', status: 'ACTIVE' },
+    { id: 'idea', name: 'Idea', status: 'PROPOSED' },
   ],
 };
 
@@ -32,7 +32,6 @@ describe('project filter and mark of the lists', () => {
       items: [
         {
           id: 'boxes',
-          area: 'PERSONAL',
           tags: [],
           title: 'Order boxes',
           priority: 'NORMAL',
@@ -78,7 +77,7 @@ describe('project filter and mark of the lists', () => {
     expect(await within(filter).findByRole('option', { name: 'gone' })).toBeInTheDocument();
   });
 
-  it('that the filters of notes, alerts and appointments should result into reloads for the project', async () => {
+  it('that the filter of notes should result into reloads for the project', async () => {
     // given
     const fakes = fakeRootStore(undefined, { projectList: PROJECTS });
 
@@ -92,37 +91,6 @@ describe('project filter and mark of the lists', () => {
     });
   });
 
-  it('that the alert and appointment lists should show the project mark and filter', async () => {
-    // given
-    const alertList = {
-      totalPages: 1,
-      totalCount: 1,
-      items: [
-        {
-          id: 'a',
-          area: 'PERSONAL',
-          tags: [],
-          title: 'Disk',
-          severity: 'INFO',
-          status: 'OPEN',
-          projectId: 'move',
-          createdDate: '2026-11-26T10:00:00Z',
-        },
-      ],
-    } as never;
-    const alerts = fakeRootStore(undefined, { alertList, projectList: PROJECTS });
-    await renderApp('/alerts', { rootStore: alerts.rootStore });
-
-    // when
-    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Projekt' }), 'Move');
-
-    // then
-    expect(await screen.findByText('Move', { selector: '.project-tag span' })).toBeInTheDocument();
-    expect(alerts.andyAlert.GET).toHaveBeenLastCalledWith('/alerts', {
-      params: { query: expect.objectContaining({ project: 'move' }) as unknown },
-    });
-  });
-
   it('that the appointment list and month should be limited to a project', async () => {
     // given
     const appointmentList = {
@@ -131,7 +99,6 @@ describe('project filter and mark of the lists', () => {
       items: [
         {
           id: 'd',
-          area: 'PERSONAL',
           tags: [],
           title: 'Dentist',
           // The list shows upcoming appointments only, so the date must not be fixed.
@@ -173,7 +140,7 @@ describe('project choice of the details', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
 
     // then
-    expect(optionNames(select)).toEqual(['Kein Projekt', 'Move']);
+    expect(optionNames(select)).toEqual(['Kein Projekt', 'Move', 'Relaunch']);
     expect(fakes.andyTask.PUT).toHaveBeenCalledWith('/tasks/{id}', {
       params: { path: { id: 'task-1' } },
       body: expect.objectContaining({ projectId: 'move', version: 3 }) as unknown,
@@ -194,7 +161,7 @@ describe('project choice of the details', () => {
 
     // then
     expect(select).toHaveValue('taxes');
-    expect(optionNames(select)).toEqual(['Kein Projekt', 'Taxes', 'Move']);
+    expect(optionNames(select)).toEqual(['Kein Projekt', 'Taxes', 'Move', 'Relaunch']);
 
     // when
     await userEvent.selectOptions(select, 'Kein Projekt');
@@ -251,32 +218,6 @@ describe('project choice of the details', () => {
       body: expect.objectContaining({ projectId: 'move' }) as unknown,
     });
   });
-
-  it('that choosing a project at an alert should result into its own request and a failing one into a hint', async () => {
-    // given
-    const fakes = fakeRootStore(undefined, { alert: ALERT, projectList: PROJECTS });
-    await renderApp('/alerts/alert-1', { rootStore: fakes.rootStore });
-    const select = await screen.findByRole('combobox', { name: 'Projekt (optional)' });
-    await screen.findByRole('option', { name: 'Move' });
-
-    // when
-    await userEvent.selectOptions(select, 'Move');
-
-    // then
-    expect(fakes.andyAlert.PUT).toHaveBeenCalledWith('/alerts/{id}/project', {
-      params: { path: { id: 'alert-1' } },
-      body: { projectId: 'move' },
-    });
-
-    // given
-    fakes.andyAlert.PUT.mockRejectedValueOnce(new Error('offline'));
-
-    // when
-    await userEvent.selectOptions(select, 'Kein Projekt');
-
-    // then
-    expect(await screen.findByText(/Das Projekt konnte nicht gespeichert werden/)).toBeInTheDocument();
-  });
 });
 
 describe('project choice of the quick input', () => {
@@ -293,28 +234,10 @@ describe('project choice of the quick input', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Absenden' }));
 
     // then
-    expect(optionNames(select)).toEqual(['Kein Projekt', 'Move']);
-    expect(fakes.andyCore.POST).toHaveBeenCalledWith('/inbound-events/manual', {
-      body: { text: 'Order boxes', area: 'PERSONAL', projectId: 'move' },
+    expect(optionNames(select)).toEqual(['Kein Projekt', 'Move', 'Relaunch']);
+    expect(fakes.andyInput.POST).toHaveBeenCalledWith('/inputs', {
+      body: { text: 'Order boxes', projectId: 'move' },
     });
     expect(select).toHaveValue('');
-  });
-
-  it('that another area should result into the projects of this area and no chosen project', async () => {
-    // given
-    const fakes = fakeRootStore(undefined, { projectList: PROJECTS });
-    await renderApp('/', { rootStore: fakes.rootStore });
-    const select = await screen.findByRole('combobox', { name: 'Projekt (optional)' });
-    await screen.findByRole('option', { name: 'Move' });
-    await userEvent.selectOptions(select, 'Move');
-
-    // when
-    await userEvent.click(
-      within(screen.getByRole('group', { name: 'Lebensbereich' })).getByRole('button', { name: 'Beruflich' }),
-    );
-
-    // then
-    expect(select).toHaveValue('');
-    expect(optionNames(select)).toEqual(['Kein Projekt', 'Relaunch']);
   });
 });

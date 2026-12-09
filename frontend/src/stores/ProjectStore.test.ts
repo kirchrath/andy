@@ -327,7 +327,7 @@ describe('ProjectStore', () => {
     andyProject.POST.mockRejectedValueOnce(new Error('offline'));
 
     // when
-    const id = await store.create({ name: 'Move', area: 'WORK' });
+    const id = await store.create({ name: 'Move' });
 
     // then
     expect(id).toBeNull();

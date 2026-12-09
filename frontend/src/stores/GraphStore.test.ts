@@ -2,12 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import { fakeAndyGraphClient, GRAPH } from '../test';
 import { GRAPH_DEFAULT_LIMIT, GRAPH_MAX_LIMIT, GRAPH_MIN_LIMIT, GraphStore, NODE_KINDS } from './GraphStore';
-import { LifeAreaStore } from './LifeAreaStore';
 
 type GraphResponse = Awaited<ReturnType<ReturnType<typeof fakeAndyGraphClient>['GET']>>;
 
-function createStore(andyGraph = fakeAndyGraphClient(), lifeAreaStore = new LifeAreaStore()) {
-  return { store: new GraphStore(andyGraph.client, lifeAreaStore), andyGraph, lifeAreaStore };
+function createStore(andyGraph = fakeAndyGraphClient()) {
+  return { store: new GraphStore(andyGraph.client), andyGraph };
 }
 
 function lastQuery(andyGraph: ReturnType<typeof fakeAndyGraphClient>): Record<string, unknown> {
@@ -24,12 +23,12 @@ function deferred() {
 }
 
 describe('GraphStore', () => {
-  it('that entering should result into the graph loaded with the default limit and without filters', async () => {
+  it('that loading should result into the graph loaded with the default limit and without filters', async () => {
     // given
     const { store, andyGraph } = createStore();
 
     // when
-    await store.enter();
+    await store.load();
 
     // then
     expect(store.graph).toEqual(GRAPH);
@@ -41,32 +40,10 @@ describe('GraphStore', () => {
     expect(store.kinds).toEqual(NODE_KINDS);
   });
 
-  it('that the shown life areas should apply and a change of them should result into a reload while entered', async () => {
-    // given
-    const { store, andyGraph, lifeAreaStore } = createStore();
-    await store.enter();
-    andyGraph.GET.mockClear();
-
-    // when
-    lifeAreaStore.changeFilter('WORK');
-
-    // then
-    await Promise.resolve();
-    expect(lastQuery(andyGraph)).toMatchObject({ area: ['WORK'] });
-
-    // when
-    store.leave();
-    andyGraph.GET.mockClear();
-    lifeAreaStore.changeFilter('PERSONAL');
-
-    // then
-    expect(andyGraph.GET).not.toHaveBeenCalled();
-  });
-
   it('that the limit should be kept within the allowed range and an unchanged one should not reload', async () => {
     // given
     const { store, andyGraph } = createStore();
-    await store.enter();
+    await store.load();
     andyGraph.GET.mockClear();
 
     // when
@@ -88,15 +65,17 @@ describe('GraphStore', () => {
   it('that toggling kinds should result into a kind filter, in the order of the kinds, and all kinds into none', async () => {
     // given
     const { store, andyGraph } = createStore();
-    await store.enter();
+    await store.load();
 
     // when
     await store.toggleKind('DAY');
     await store.toggleKind('TAG');
 
     // then
-    expect(store.kinds).toEqual(['TASK', 'NOTE', 'APPOINTMENT', 'ALERT', 'PROJECT']);
-    expect(lastQuery(andyGraph)).toMatchObject({ kind: ['TASK', 'NOTE', 'APPOINTMENT', 'ALERT', 'PROJECT'] });
+    expect(store.kinds).toEqual(['TASK', 'NOTE', 'APPOINTMENT', 'CONTRACT', 'INVOICE', 'PROJECT']);
+    expect(lastQuery(andyGraph)).toMatchObject({
+      kind: ['TASK', 'NOTE', 'APPOINTMENT', 'CONTRACT', 'INVOICE', 'PROJECT'],
+    });
 
     // when
     await store.toggleKind('DAY');
@@ -110,7 +89,7 @@ describe('GraphStore', () => {
   it('that no kind at all should result into no kind filter', async () => {
     // given
     const { store, andyGraph } = createStore();
-    await store.enter();
+    await store.load();
 
     // when
     for (const kind of NODE_KINDS) {
@@ -125,7 +104,7 @@ describe('GraphStore', () => {
   it('that project, tag, period and all should result into the query and unchanged values into no reload', async () => {
     // given
     const { store, andyGraph } = createStore();
-    await store.enter();
+    await store.load();
     andyGraph.GET.mockClear();
 
     // when
@@ -161,7 +140,7 @@ describe('GraphStore', () => {
   it('that filtering by a node should result into its tag, its day or its project', async () => {
     // given
     const { store } = createStore();
-    await store.enter();
+    await store.load();
     const [, , , , project, tag, day] = GRAPH.nodes;
 
     // when / then
@@ -179,7 +158,7 @@ describe('GraphStore', () => {
   it('that selecting should result into the selected node as long as the graph has it', async () => {
     // given
     const { store } = createStore();
-    await store.enter();
+    await store.load();
 
     // when
     store.select('note-1');

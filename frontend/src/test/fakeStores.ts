@@ -2,59 +2,47 @@ import { vi } from 'vitest';
 
 import type {
   AndyClient,
-  TenantListItemDto,
-  AiSettingListDto,
-  AiTestResultDto,
-  AlertDto,
-  AlertListDto,
+  AndyTenantClient,
+  ChangedDto,
   AppointmentDto,
   AppointmentListDto,
-  AndyAlertClient,
-  AndyAppointmentClient,
-  AndyCoreClient,
-  AndyGraphClient,
-  AndyKafkaClient,
-  AndyMailClient,
   GraphDto,
-  MailImportResultDto,
-  MailSettingListDto,
-  MailTestResultDto,
-  ClusterDto,
-  ClusterListDto,
-  AndyNoteClient,
-  AndyProjectClient,
+  InputListDto,
+  NoteDto,
+  NoteListDto,
   ProjectDto,
   ProjectListDto,
   ProjectListItemDto,
-  AndyTaskClient,
-  InboundEventListDto,
-  NoteDto,
-  NoteListDto,
   PushConnector,
   PushHandlers,
   TaskDto,
   TaskListDto,
+  TenantListItemDto,
 } from '../api';
 import type { Notifier, NotifierPermission } from '../services';
 import { RootStore, TenantStore, translate } from '../stores';
 
-const EMPTY_LIST: InboundEventListDto = { items: [], totalPages: 0, totalCount: 0 };
+const EMPTY_LIST: InputListDto = { items: [], totalPages: 0, totalCount: 0 };
 const EMPTY_PAGE = { items: [], totalPages: 0, totalCount: 0 };
 
 export const TASK: TaskDto = {
   data: {
-    area: 'PERSONAL',
     tags: [],
     title: 'Pay the electricity bill',
     description: 'Customer number 4711',
     dueDate: '2026-11-30T09:00:00Z',
     priority: 'HIGH',
     status: 'OPEN',
-    source: 'CORE',
-    sourceId: 'core-task-1',
+    source: 'MANUAL',
     edited: false,
   },
-  audit: { createdDate: '2026-11-24T08:12:00Z', lastModifiedDate: '2026-11-26T13:03:00Z', version: 3 },
+  audit: {
+    createdBy: 'anna',
+    lastModifiedBy: 'anna',
+    createdDate: '2026-11-24T08:12:00Z',
+    lastModifiedDate: '2026-11-26T13:03:00Z',
+    version: 3,
+  },
 };
 
 export const TENANTS: TenantListItemDto[] = [
@@ -68,51 +56,33 @@ export function fakeAndyClient(tenants: TenantListItemDto[] | null = TENANTS) {
   return { GET, client: { GET } as unknown as AndyClient };
 }
 
-export const ALERT: AlertDto = {
-  data: {
-    area: 'PERSONAL',
-    tags: [],
-    title: 'NAS disk almost full',
-    message: 'Volume 1 is 94 % full',
-    severity: 'CRITICAL',
-    affectedSystem: 'nas01',
-    status: 'OPEN',
-    source: 'CORE',
-    sourceId: 'core-alert-1',
-  },
-  audit: { createdDate: '2026-11-26T16:05:00Z', lastModifiedDate: '2026-11-26T16:05:00Z', version: 0 },
-};
-
 export const NOTE: NoteDto = {
   data: {
-    area: 'PERSONAL',
     tags: [],
     title: 'Owners meeting',
     summary: 'Roof will be renovated in May',
     status: 'ACTIVE',
-    source: 'CORE',
-    sourceId: 'core-note-1',
+    source: 'MANUAL',
     edited: false,
   },
-  audit: { createdDate: '2026-11-26T13:02:00Z', lastModifiedDate: '2026-11-26T13:20:00Z', version: 2 },
+  audit: {
+    createdBy: 'anna',
+    lastModifiedBy: 'anna',
+    createdDate: '2026-11-26T13:02:00Z',
+    lastModifiedDate: '2026-11-26T13:20:00Z',
+    version: 2,
+  },
 };
 
 function respond<T>(data: T | undefined, status = 200) {
   return Promise.resolve({ data, error: undefined, response: new Response(null, { status }) });
 }
 
-export function fakeAndyCoreClient(
-  list: InboundEventListDto = EMPTY_LIST,
-  aiSettings: AiSettingListDto = { items: [] },
-) {
-  const GET = vi.fn((path?: string): Promise<{ data: unknown; error: undefined; response: Response }> =>
-    path === '/settings/ai' ? respond(aiSettings) : respond(list),
-  );
-  const POST = vi.fn((path?: string) =>
-    path?.endsWith('/test') ? respond<AiTestResultDto>({ ok: true, message: 'OK' }) : respond({ id: 'new-id' }, 202),
-  );
-  const PUT = vi.fn(() => respond<undefined>(undefined, 204));
-  return { GET, POST, PUT, client: { GET, POST, PUT } as unknown as AndyCoreClient };
+/** Answers the list of the inputs; a new input and a retry are accepted. */
+export function fakeAndyInputClient(list: InputListDto = EMPTY_LIST) {
+  const GET = vi.fn(() => respond(list));
+  const POST = vi.fn(() => respond({ id: 'new-id' }, 202));
+  return { GET, POST, client: { GET, POST } as unknown as AndyTenantClient };
 }
 
 /** Answers list requests with the list and all other requests with the element (or 404 if it is null). */
@@ -150,22 +120,12 @@ export function fakeAndyTaskClient(
   return {
     ...fake,
     GET,
-    client: { ...fake.client, GET: withTags(GET, '/tasks/tags', tags) } as unknown as AndyTaskClient,
+    client: { ...fake.client, GET: withTags(GET, '/tasks/tags', tags) } as unknown as AndyTenantClient,
   };
-}
-
-export function fakeAndyAlertClient(
-  list: AlertListDto = EMPTY_PAGE,
-  alert: AlertDto | null = ALERT,
-  tags: string[] = [],
-) {
-  const fake = fakeElementClient<AlertListDto, AlertDto>('/alerts', list, alert, tags);
-  return { ...fake, client: fake.client as unknown as AndyAlertClient };
 }
 
 export const APPOINTMENT: AppointmentDto = {
   data: {
-    area: 'PERSONAL',
     tags: [],
     title: 'Dentist Dr. Weber',
     start: '2026-12-01T09:00:00Z',
@@ -174,11 +134,16 @@ export const APPOINTMENT: AppointmentDto = {
     location: 'Practice at the market',
     description: 'Bring the bonus booklet',
     status: 'SCHEDULED',
-    source: 'CORE',
-    sourceId: 'core-appointment-1',
+    source: 'MANUAL',
     edited: false,
   },
-  audit: { createdDate: '2026-11-26T08:00:00Z', lastModifiedDate: '2026-11-26T08:00:00Z', version: 1 },
+  audit: {
+    createdBy: 'anna',
+    lastModifiedBy: 'anna',
+    createdDate: '2026-11-26T08:00:00Z',
+    lastModifiedDate: '2026-11-26T08:00:00Z',
+    version: 1,
+  },
 };
 
 export function fakeAndyAppointmentClient(
@@ -193,13 +158,13 @@ export function fakeAndyAppointmentClient(
   return {
     ...fake,
     GET,
-    client: { ...fake.client, GET: withTags(GET, '/appointments/tags', tags) } as unknown as AndyAppointmentClient,
+    client: { ...fake.client, GET: withTags(GET, '/appointments/tags', tags) } as unknown as AndyTenantClient,
   };
 }
 
 export function fakeAndyNoteClient(list: NoteListDto = EMPTY_PAGE, note: NoteDto | null = NOTE, tags: string[] = []) {
   const fake = fakeElementClient<NoteListDto, NoteDto>('/notes', list, note, tags);
-  return { ...fake, client: fake.client as unknown as AndyNoteClient };
+  return { ...fake, client: fake.client as unknown as AndyTenantClient };
 }
 
 export const PROJECT_ITEM: ProjectListItemDto = {
@@ -207,65 +172,33 @@ export const PROJECT_ITEM: ProjectListItemDto = {
   name: 'Move',
   description: 'Flat in Cologne',
   status: 'ACTIVE',
-  area: 'PERSONAL',
-  createdDate: '2026-11-20T10:00:00Z',
 };
 
 export const PROJECT: ProjectDto = {
-  data: { name: 'Move', description: 'Flat in Cologne', status: 'ACTIVE', area: 'PERSONAL' },
-  audit: { createdDate: '2026-11-20T10:00:00Z', lastModifiedDate: '2026-11-21T10:00:00Z', version: 2 },
+  data: { name: 'Move', description: 'Flat in Cologne', status: 'ACTIVE' },
+  audit: {
+    createdBy: 'anna',
+    lastModifiedBy: 'anna',
+    createdDate: '2026-11-20T10:00:00Z',
+    lastModifiedDate: '2026-11-21T10:00:00Z',
+    version: 2,
+  },
 };
 
 export function fakeAndyProjectClient(list: ProjectListDto = EMPTY_PAGE, project: ProjectDto | null = PROJECT) {
   const fake = fakeElementClient<ProjectListDto, ProjectDto>('/projects', list, project);
-  return { ...fake, client: fake.client as unknown as AndyProjectClient };
-}
-
-export const CLUSTER: ClusterDto = {
-  name: 'partner',
-  area: 'WORK',
-  bootstrapServers: 'kafka.partner.test:9092',
-  topicPattern: '.*dlt$',
-  enabled: true,
-  status: 'OK',
-  failures: 0,
-  lastPolledDate: '2026-11-29T10:00:00Z',
-};
-
-/** Answers the list and, on a switch, the cluster of the path with the new state (or 404 for an unknown one). */
-export function fakeAndyKafkaClient(list: ClusterListDto = { items: [] }) {
-  const GET = vi.fn(() => respond(list));
-  const PUT = vi.fn((_path: string, init: { params: { path: { name: string } }; body: { enabled: boolean } }) => {
-    const cluster = list.items.find(({ name }) => name === init.params.path.name);
-    return cluster === undefined
-      ? respond<ClusterDto>(undefined, 404)
-      : respond({ ...cluster, enabled: init.body.enabled });
-  });
-  return { GET, PUT, client: { GET, PUT } as unknown as AndyKafkaClient };
-}
-
-/** The settings endpoints of andy-core (AI) and andy-mail: every call answers 200/204 with the given bodies. */
-export function fakeAndyMailClient(mail: MailSettingListDto = { accounts: [], directories: [] }) {
-  const GET = vi.fn(() => respond(mail));
-  const PUT = vi.fn(() => respond<undefined>(undefined, 204));
-  const POST = vi.fn((path?: string) =>
-    path === '/emails/files'
-      ? respond<MailImportResultDto>({ imported: 1, alreadyKnown: 0, failed: [] })
-      : respond<MailTestResultDto>({ ok: true, message: '' }),
-  );
-  const DELETE = vi.fn(() => respond<undefined>(undefined, 204));
-  return { GET, PUT, POST, DELETE, client: { GET, PUT, POST, DELETE } as unknown as AndyMailClient };
+  return { ...fake, client: fake.client as unknown as AndyTenantClient };
 }
 
 export const GRAPH: GraphDto = {
   nodes: [
-    { id: 'task-1', kind: 'TASK', area: 'PERSONAL', label: 'Pay the electricity bill', status: 'OPEN', active: true },
-    { id: 'note-1', kind: 'NOTE', area: 'PERSONAL', label: 'Owners meeting', status: 'ACTIVE', active: true },
-    { id: 'appointment-1', kind: 'APPOINTMENT', area: 'PERSONAL', label: 'Dentist', status: 'SCHEDULED', active: true },
-    { id: 'alert-1', kind: 'ALERT', area: 'PERSONAL', label: 'Disk almost full', status: 'OPEN', active: true },
-    { id: 'project-1', kind: 'PROJECT', area: 'PERSONAL', label: 'Move', status: 'ACTIVE', active: true },
-    { id: 'tag-1', kind: 'TAG', area: 'PERSONAL', label: 'home', active: true },
-    { id: 'day-1', kind: 'DAY', area: 'PERSONAL', label: '2026-12-01', active: true, date: '2026-12-01' },
+    { id: 'task-1', kind: 'TASK', label: 'Pay the electricity bill', status: 'OPEN', active: true },
+    { id: 'note-1', kind: 'NOTE', label: 'Owners meeting', status: 'ACTIVE', active: true },
+    { id: 'appointment-1', kind: 'APPOINTMENT', label: 'Dentist', status: 'SCHEDULED', active: true },
+    { id: 'contract-1', kind: 'CONTRACT', label: 'Electricity', status: 'ACTIVE', active: true },
+    { id: 'project-1', kind: 'PROJECT', label: 'Move', status: 'ACTIVE', active: true },
+    { id: 'tag-1', kind: 'TAG', label: 'home', active: true },
+    { id: 'day-1', kind: 'DAY', label: '2026-12-01', active: true, date: '2026-12-01' },
   ],
   edges: [
     { source: 'task-1', target: 'project-1', kind: 'IN_PROJECT' },
@@ -280,7 +213,7 @@ export const GRAPH: GraphDto = {
 /** Answers the graph; a result of the shown filters can be given. */
 export function fakeAndyGraphClient(graph: GraphDto = GRAPH) {
   const GET = vi.fn(() => respond(graph));
-  return { GET, client: { GET } as unknown as AndyGraphClient };
+  return { GET, client: { GET } as unknown as AndyTenantClient };
 }
 
 /** A notifier that is supported, allowed to ask and shows nothing; the calls can be checked. */
@@ -295,7 +228,7 @@ export function fakeNotifier(permission: NotifierPermission = 'default', answer:
   return { notifier, request, show };
 }
 
-export function fakePushConnector<Signal = { id: string }>() {
+export function fakePushConnector<Signal = ChangedDto>() {
   const handlers: PushHandlers<Signal>[] = [];
   const close = vi.fn(() => Promise.resolve());
   const connect = vi.fn<PushConnector<Signal>>((pushHandlers) => {
@@ -310,109 +243,106 @@ interface FakeRootStoreOptions {
   /** The tasks that are due in the range of the calendar (Termine). */
   dueTaskList?: TaskListDto;
   task?: TaskDto | null;
-  alertList?: AlertListDto;
-  alert?: AlertDto | null;
   noteList?: NoteListDto;
   note?: NoteDto | null;
   appointmentList?: AppointmentListDto;
   appointment?: AppointmentDto | null;
   projectList?: ProjectListDto;
   project?: ProjectDto | null;
-  clusterList?: ClusterListDto;
   graph?: GraphDto;
-  aiSettings?: AiSettingListDto;
-  mailSettings?: MailSettingListDto;
-  /** The tags in use, as the services list them for the filter and the suggestions. */
+  /** The tags in use, as the service lists them for the filter and the suggestions. */
   taskTags?: string[];
   noteTags?: string[];
   appointmentTags?: string[];
-  alertTags?: string[];
   /** What the browser says about notifications at the start, and what the user answers when asked. */
   notifierPermission?: NotifierPermission;
   notifierAnswer?: NotifierPermission;
 }
 
+type Method = 'GET' | 'POST' | 'PUT';
+type Part = Partial<Record<Method, (path: string, ...rest: unknown[]) => unknown>>;
+
+/** One client of the tenant that hands every request to the fake of the module its path belongs to. */
+export function combineClients(parts: Record<string, { client: unknown }>): AndyTenantClient {
+  const route =
+    (method: Method) =>
+    (path: string, ...rest: unknown[]) => {
+      const prefix = Object.keys(parts).find((key) => path === key || path.startsWith(`${key}/`));
+      const handler = prefix === undefined ? undefined : (parts[prefix]?.client as Part | undefined)?.[method];
+      if (handler === undefined) {
+        throw new Error(`No fake for ${method} ${path}`);
+      }
+      return handler(path, ...rest);
+    };
+  return { GET: route('GET'), POST: route('POST'), PUT: route('PUT') } as unknown as AndyTenantClient;
+}
+
 export function fakeRootStore(
-  list?: InboundEventListDto,
+  list?: InputListDto,
   {
     taskList,
     dueTaskList,
     task,
-    alertList,
-    alert,
     noteList,
     note,
     appointmentList,
     appointment,
     projectList,
     project,
-    clusterList,
     graph,
-    aiSettings,
-    mailSettings,
     taskTags,
     noteTags,
     appointmentTags,
-    alertTags,
     notifierPermission,
     notifierAnswer,
   }: FakeRootStoreOptions = {},
 ) {
   const andy = fakeAndyClient();
-  const andyCore = fakeAndyCoreClient(list, aiSettings);
-  const push = fakePushConnector();
+  const andyInput = fakeAndyInputClient(list);
+  const inputPush = fakePushConnector();
   const andyTask = fakeAndyTaskClient(taskList, task, dueTaskList, taskTags);
   const taskPush = fakePushConnector();
-  const andyAlert = fakeAndyAlertClient(alertList, alert, alertTags);
-  const alertPush = fakePushConnector();
   const andyNote = fakeAndyNoteClient(noteList, note, noteTags);
   const notePush = fakePushConnector();
   const andyAppointment = fakeAndyAppointmentClient(appointmentList, appointment, appointmentTags);
   const appointmentPush = fakePushConnector();
   const andyProject = fakeAndyProjectClient(projectList, project);
   const projectPush = fakePushConnector();
-  const andyKafka = fakeAndyKafkaClient(clusterList);
   const andyGraph = fakeAndyGraphClient(graph);
-  const andyMail = fakeAndyMailClient(mailSettings);
   const notifier = fakeNotifier(notifierPermission, notifierAnswer);
+  const client = combineClients({
+    '/inputs': andyInput,
+    '/tasks': andyTask,
+    '/notes': andyNote,
+    '/appointments': andyAppointment,
+    '/projects': andyProject,
+    '/graph': andyGraph,
+  });
   return {
     rootStore: new RootStore({
       tenantStore: new TenantStore(andy.client),
       tenantId: 'tenant-1',
-      andyCoreClient: andyCore.client,
-      connectAndyCorePush: push.connect,
-      andyTaskClient: andyTask.client,
-      connectAndyTaskPush: taskPush.connect,
-      andyAlertClient: andyAlert.client,
-      connectAndyAlertPush: alertPush.connect,
-      andyNoteClient: andyNote.client,
-      connectAndyNotePush: notePush.connect,
-      andyAppointmentClient: andyAppointment.client,
-      connectAndyAppointmentPush: appointmentPush.connect,
-      andyProjectClient: andyProject.client,
-      connectAndyProjectPush: projectPush.connect,
-      andyKafkaClient: andyKafka.client,
-      andyGraphClient: andyGraph.client,
-      andyMailClient: andyMail.client,
+      andyClient: client,
+      connectTaskPush: taskPush.connect,
+      connectNotePush: notePush.connect,
+      connectAppointmentPush: appointmentPush.connect,
+      connectProjectPush: projectPush.connect,
+      connectInputPush: inputPush.connect,
       notifier: notifier.notifier,
       translate,
     }),
     andy,
-    andyCore,
-    push,
+    andyInput,
+    inputPush,
     andyTask,
     taskPush,
-    andyAlert,
-    alertPush,
     andyNote,
     notePush,
     andyAppointment,
     appointmentPush,
     andyProject,
     projectPush,
-    andyKafka,
     andyGraph,
-    andyMail,
     notifier,
   };
 }

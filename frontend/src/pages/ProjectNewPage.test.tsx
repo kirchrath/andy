@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -10,10 +10,6 @@ function created(id: string) {
 
 function failed(status: number) {
   return { data: undefined, error: undefined, response: new Response(null, { status }) } as never;
-}
-
-function areaChip(name: string): HTMLElement {
-  return within(screen.getByRole('group', { name: 'Lebensbereich' })).getByRole('button', { name });
 }
 
 async function renderPage() {
@@ -31,28 +27,26 @@ describe('ProjectNewPage', () => {
     // when
     await userEvent.type(screen.getByLabelText('Name'), ' Move ');
     await userEvent.type(screen.getByLabelText('Beschreibung (optional)'), 'Flat in Cologne');
-    await userEvent.click(areaChip('Beruflich'));
     await userEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
 
     // then
     expect(andyProject.POST).toHaveBeenCalledWith('/projects', {
-      body: { name: 'Move', area: 'WORK', description: 'Flat in Cologne' },
+      body: { name: 'Move', description: 'Flat in Cologne' },
     });
     expect(router.state.location.pathname).toBe('/projects/new-project');
   });
 
-  it('that an area is preselected and a project without description should result into a request without it', async () => {
+  it('that a project without description should result into a request without it', async () => {
     // given
     const { andyProject } = await renderPage();
     andyProject.POST.mockResolvedValueOnce(created('p'));
-    expect(areaChip('Privat')).toHaveAttribute('aria-pressed', 'true');
 
     // when
     await userEvent.type(screen.getByLabelText('Name'), 'Taxes');
     await userEvent.click(screen.getByRole('button', { name: 'Anlegen' }));
 
     // then
-    expect(andyProject.POST).toHaveBeenCalledWith('/projects', { body: { name: 'Taxes', area: 'PERSONAL' } });
+    expect(andyProject.POST).toHaveBeenCalledWith('/projects', { body: { name: 'Taxes' } });
   });
 
   it('that no name should result into a hint and no request', async () => {
@@ -111,17 +105,5 @@ describe('ProjectNewPage', () => {
 
     // then
     expect(router.state.location.pathname).toBe('/projects');
-  });
-
-  it('that a shown area should result into this area preselected', async () => {
-    // given
-    const fakes = fakeRootStore();
-    fakes.rootStore.lifeAreaStore.changeFilter('WORK');
-
-    // when
-    await renderApp('/projects/new', { rootStore: fakes.rootStore });
-
-    // then
-    expect(areaChip('Beruflich')).toHaveAttribute('aria-pressed', 'true');
   });
 });

@@ -7,8 +7,7 @@ import { Link } from 'react-router';
 import type { ProjectListItemDto } from '../api';
 import { NEW_PROJECT_PATH, projectPath } from '../navigation';
 import { ALL_PROJECTS, useStores, type ProjectFilter } from '../stores';
-import { RelativeTime, SegmentedControl } from '../ui';
-import { LifeAreaIcon } from './LifeArea';
+import { SegmentedControl } from '../ui';
 
 const ICON_SIZE = 20;
 const SMALL_ICON_SIZE = 16;
@@ -17,8 +16,8 @@ const FILTERS: readonly ProjectFilter[] = ['ACTIVE', 'PROPOSED', 'ARCHIVED', ALL
 
 export const ProjectListPage = observer(function ProjectListPage() {
   const { t } = useTranslation();
-  const { projectListStore: store, projectCatalogStore, lifeAreaStore } = useStores();
-  const suggestions = projectCatalogStore.suggestionsIn(lifeAreaStore.query.area ?? lifeAreaStore.visibleAreas);
+  const { projectListStore: store, projectCatalogStore } = useStores();
+  const suggestions = projectCatalogStore.suggestions();
 
   useEffect(() => {
     void store.loadInitial();
@@ -103,7 +102,7 @@ export const ProjectListPage = observer(function ProjectListPage() {
 });
 
 const ProjectListEntry = observer(function ProjectListEntry({ item }: { item: ProjectListItemDto }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { projectListStore: store } = useStores();
   const faded = item.status === 'ARCHIVED' || item.status === 'REJECTED';
 
@@ -115,11 +114,9 @@ const ProjectListEntry = observer(function ProjectListEntry({ item }: { item: Pr
           <span className="element-title">{item.name}</span>
           {item.description !== undefined && <span className="element-summary has-text-grey">{item.description}</span>}
           <span className="element-meta has-text-grey">
-            <LifeAreaIcon area={item.area} />
             {item.status !== 'ACTIVE' && (
               <span className="tag is-light is-rounded">{t(`projects.status.${item.status}`)}</span>
             )}
-            <RelativeTime dateTime={item.createdDate} locale={i18n.language} />
           </span>
         </span>
         <ChevronRight className="has-text-grey" size={CHEVRON_SIZE} aria-hidden="true" />

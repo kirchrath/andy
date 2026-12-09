@@ -22,7 +22,7 @@ describe('GraphPage', () => {
     expect(andyGraph.GET).toHaveBeenCalledWith('/graph', { params: { query: { limit: 1000, all: false } } });
     expect(fakeCytoscape.add).toHaveBeenCalled();
     expect(screen.getByRole('group', { name: 'Anzeigen' })).toBeInTheDocument();
-    expect(within(screen.getByRole('list', { name: 'Legende' })).getAllByRole('listitem')).toHaveLength(7);
+    expect(within(screen.getByRole('list', { name: 'Legende' })).getAllByRole('listitem')).toHaveLength(8);
     expect(screen.getByText('Ein Klick auf einen Knoten zeigt Einzelheiten.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Graph' })).toHaveAttribute('href', '/graph');
   });
@@ -39,7 +39,7 @@ describe('GraphPage', () => {
       expect(andyGraph.GET).toHaveBeenLastCalledWith('/graph', {
         params: {
           query: expect.objectContaining({
-            kind: ['TASK', 'NOTE', 'APPOINTMENT', 'ALERT', 'PROJECT', 'TAG'],
+            kind: ['TASK', 'NOTE', 'APPOINTMENT', 'CONTRACT', 'INVOICE', 'PROJECT', 'TAG'],
           }) as unknown,
         },
       });
@@ -53,7 +53,7 @@ describe('GraphPage', () => {
       taskTags: ['urgent'],
       noteTags: ['home'],
       projectList: {
-        items: [{ id: 'move', name: 'Move', status: 'ACTIVE', area: 'PERSONAL', createdDate: '2026-11-20T10:00:00Z' }],
+        items: [{ id: 'move', name: 'Move', status: 'ACTIVE' }],
         totalPages: 1,
         totalCount: 1,
       },
@@ -131,7 +131,7 @@ describe('GraphPage', () => {
     // then
     const info = await screen.findByRole('region', { name: 'Ausgewählter Knoten' });
     expect(within(info).getByRole('heading', { name: 'Pay the electricity bill' })).toBeInTheDocument();
-    expect(within(info).getByText(/Aufgaben · Privat · OPEN/)).toBeInTheDocument();
+    expect(within(info).getByText(/Aufgaben · OPEN/)).toBeInTheDocument();
     expect(within(info).getByRole('link', { name: 'Details öffnen' })).toHaveAttribute('href', '/tasks/task-1');
     expect(within(info).queryByRole('button', { name: 'Nach diesem filtern' })).toBeNull();
 
@@ -147,7 +147,6 @@ describe('GraphPage', () => {
   it.each([
     ['note-1', '/notes/note-1'],
     ['appointment-1', '/calendar/appointment-1'],
-    ['alert-1', '/alerts/alert-1'],
     ['project-1', '/projects/project-1'],
   ])('that the node %s should result into a link to its details', async (id, path) => {
     // given
@@ -159,6 +158,19 @@ describe('GraphPage', () => {
     // then
     const info = await screen.findByRole('region', { name: 'Ausgewählter Knoten' });
     expect(within(info).getByRole('link', { name: 'Details öffnen' })).toHaveAttribute('href', path);
+  });
+
+  it('that a contract node should result into no link as long as contracts have no page', async () => {
+    // given
+    await renderPage();
+
+    // when
+    fakeCytoscape.tapNode('contract-1');
+
+    // then
+    const info = await screen.findByRole('region', { name: 'Ausgewählter Knoten' });
+    expect(within(info).getByText(/Verträge · ACTIVE/)).toBeInTheDocument();
+    expect(within(info).queryByRole('link', { name: 'Details öffnen' })).toBeNull();
   });
 
   it('that a tag node should result into a filter button without link and filtering by it', async () => {
@@ -187,7 +199,7 @@ describe('GraphPage', () => {
     // given
     const graph: GraphDto = {
       ...GRAPH,
-      nodes: [{ id: 'day-1', kind: 'DAY', area: 'WORK', label: '2026-12-01', active: false, date: '2026-12-01' }],
+      nodes: [{ id: 'day-1', kind: 'DAY', label: '2026-12-01', active: false, date: '2026-12-01' }],
       edges: [],
     };
     const fakes = fakeRootStore(undefined, { graph });
@@ -198,7 +210,7 @@ describe('GraphPage', () => {
     fakeCytoscape.tapNode('day-1');
 
     // then
-    expect(await screen.findByText(/Tage · Beruflich · nicht mehr aktuell/)).toBeInTheDocument();
+    expect(await screen.findByText(/Tage · nicht mehr aktuell/)).toBeInTheDocument();
   });
 
   it('that a truncated graph should result into a hint and a large one into a note about the layout', async () => {

@@ -34,14 +34,6 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('combobox', { name: 'Mandant' })).not.toBeInTheDocument();
   });
 
-  it('that the settings should be in the navigation of the local edition only', async () => {
-    // when
-    await renderApp('/');
-
-    // then
-    expect(screen.queryByRole('link', { name: 'Einstellungen' })).not.toBeInTheDocument();
-  });
-
   it('that the local edition should have no sign out', async () => {
     // given
     vi.stubEnv('VITE_AUTH_MODE', 'local');
@@ -54,18 +46,7 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('menuitem', { name: 'Abmelden' })).not.toBeInTheDocument();
   });
 
-  it('that the local edition should offer the settings in the navigation', async () => {
-    // given
-    vi.stubEnv('VITE_AUTH_MODE', 'local');
-
-    // when
-    await renderApp('/');
-
-    // then
-    expect(screen.getByRole('link', { name: 'Einstellungen' })).toBeInTheDocument();
-  });
-
-  it('that opening the start page should result into the quick input with all areas in the navigation', async () => {
+  it('that opening the start page should result into the quick input with the areas in the navigation', async () => {
     // given
     const path = '/';
 
@@ -76,10 +57,10 @@ describe('AppLayout', () => {
     expect(screen.getByRole('heading', { name: 'Was steht an?' })).toBeInTheDocument();
     const navigation = screen.getByRole('navigation', { name: 'Hauptnavigation' });
     expect(within(navigation).getByRole('link', { name: 'Schnelleingabe' })).toHaveClass('active');
-    for (const area of ['Aufgaben', 'Termine', 'Einkauf & Haushalt', 'Finanzen & Verträge', 'Monitoring']) {
+    for (const area of ['Aufgaben', 'Termine', 'Einkauf & Haushalt', 'Finanzen & Verträge']) {
       expect(within(navigation).getByRole('link', { name: area })).toBeInTheDocument();
     }
-    expect(within(navigation).getAllByText('bald')).toHaveLength(3);
+    expect(within(navigation).getAllByText('bald')).toHaveLength(2);
     expect(within(within(navigation).getByRole('link', { name: 'Aufgaben' })).queryByText('bald')).toBeNull();
   });
 
@@ -178,53 +159,5 @@ describe('AppLayout', () => {
 
     // then
     expect(signoutRedirect).toHaveBeenCalledTimes(1);
-  });
-
-  it('that choosing a life area should result into a remembered area and the quick input for it', async () => {
-    // given
-    await renderApp('/');
-    const areas = screen.getByRole('group', { name: 'Angezeigter Lebensbereich' });
-
-    // when
-    await userEvent.click(within(areas).getByRole('button', { name: 'Beruflich' }));
-
-    // then
-    expect(within(areas).getByRole('button', { name: 'Beruflich' })).toHaveAttribute('aria-pressed', 'true');
-    expect(within(areas).getByRole('button', { name: 'Alle Bereiche' })).toHaveAttribute('aria-pressed', 'false');
-    expect(readPreference(STORAGE_KEYS.lifeAreaFilter)).toBe('WORK');
-    expect(screen.queryByRole('group', { name: 'Lebensbereich' })).toBeNull();
-  });
-
-  it('that hiding an area on this device should result into no area switch and only the other area', async () => {
-    // given
-    await renderApp('/');
-    await userEvent.click(screen.getByRole('button', { name: 'Benutzermenü' }));
-    const areas = screen.getByRole('group', { name: 'Bereiche auf diesem Gerät' });
-
-    // when
-    await userEvent.click(within(areas).getByRole('checkbox', { name: 'Beruflich' }));
-
-    // then
-    expect(within(areas).getByRole('checkbox', { name: 'Beruflich' })).not.toBeChecked();
-    expect(within(areas).getByRole('checkbox', { name: 'Privat' })).toBeDisabled();
-    expect(screen.queryByRole('group', { name: 'Angezeigter Lebensbereich' })).toBeNull();
-    expect(readPreference(STORAGE_KEYS.lifeAreaHidden)).toBe('WORK');
-    expect(
-      screen.getByText('Wird unter „Privat“ gespeichert – umstellen über den Lebensbereich oben.'),
-    ).toBeInTheDocument();
-  });
-
-  it('that showing a hidden area again should result into the area switch with this area', async () => {
-    // given
-    writePreference(STORAGE_KEYS.lifeAreaHidden, 'WORK');
-    await renderApp('/');
-    await userEvent.click(screen.getByRole('button', { name: 'Benutzermenü' }));
-
-    // when
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Beruflich' }));
-
-    // then
-    const switcher = screen.getByRole('group', { name: 'Angezeigter Lebensbereich' });
-    expect(within(switcher).getByRole('button', { name: 'Beruflich' })).toBeInTheDocument();
   });
 });

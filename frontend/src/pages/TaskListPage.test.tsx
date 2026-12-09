@@ -12,7 +12,6 @@ const LIST: TaskListDto = {
   totalCount: 21,
   items: [
     {
-      area: 'PERSONAL',
       tags: [],
       id: 'overdue',
       title: 'Pay the electricity bill',
@@ -22,7 +21,6 @@ const LIST: TaskListDto = {
       edited: false,
     },
     {
-      area: 'PERSONAL',
       tags: [],
       id: 'timed',
       title: 'Get the bonus booklet stamped',
@@ -32,7 +30,6 @@ const LIST: TaskListDto = {
       edited: true,
     },
     {
-      area: 'PERSONAL',
       tags: [],
       id: 'someday',
       title: 'Plant the balcony',
@@ -73,7 +70,6 @@ describe('TaskListPage', () => {
 
     // then
     expect(screen.getByRole('heading', { level: 1, name: 'Aufgaben' })).toBeInTheDocument();
-    expect(screen.getAllByRole('img', { name: 'Privat' })).not.toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Offen' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('21 offen')).toBeInTheDocument();
     expect(andyTask.GET).toHaveBeenCalledWith('/tasks', { params: { query: { page: 0, size: 20, status: 'OPEN' } } });
@@ -109,7 +105,6 @@ describe('TaskListPage', () => {
         totalCount: 1,
         items: [
           {
-            area: 'PERSONAL',
             tags: [],
             id: 'done',
             title: 'Renew the passport',

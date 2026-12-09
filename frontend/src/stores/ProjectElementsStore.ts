@@ -1,10 +1,10 @@
 import { makeAutoObservable } from 'mobx';
 
-import type { AndyAlertClient, AndyAppointmentClient, AndyNoteClient, AndyTaskClient } from '../api';
+import type { AndyTenantClient } from '../api';
 
 const GROUP_SIZE = 10;
 
-export type ProjectElementKind = 'tasks' | 'appointments' | 'notes' | 'alerts';
+export type ProjectElementKind = 'tasks' | 'appointments' | 'notes';
 export interface ProjectElement {
   id: string;
   title: string;
@@ -21,35 +21,17 @@ export class ProjectElementsStore {
     tasks: EMPTY_GROUP,
     appointments: EMPTY_GROUP,
     notes: EMPTY_GROUP,
-    alerts: EMPTY_GROUP,
   };
   private _loadError = false;
 
-  private readonly taskClient: AndyTaskClient;
-  private readonly appointmentClient: AndyAppointmentClient;
-  private readonly noteClient: AndyNoteClient;
-  private readonly alertClient: AndyAlertClient;
+  private readonly client: AndyTenantClient;
   /** Only the response of the latest project is shown. */
   private latestProject: string | null = null;
 
-  constructor(
-    taskClient: AndyTaskClient,
-    appointmentClient: AndyAppointmentClient,
-    noteClient: AndyNoteClient,
-    alertClient: AndyAlertClient,
-  ) {
-    this.taskClient = taskClient;
-    this.appointmentClient = appointmentClient;
-    this.noteClient = noteClient;
-    this.alertClient = alertClient;
-    makeAutoObservable<
-      ProjectElementsStore,
-      'taskClient' | 'appointmentClient' | 'noteClient' | 'alertClient' | 'latestProject'
-    >(this, {
-      taskClient: false,
-      appointmentClient: false,
-      noteClient: false,
-      alertClient: false,
+  constructor(client: AndyTenantClient) {
+    this.client = client;
+    makeAutoObservable<ProjectElementsStore, 'client' | 'latestProject'>(this, {
+      client: false,
       latestProject: false,
     });
   }
@@ -75,16 +57,15 @@ export class ProjectElementsStore {
     this.loadError = false;
     const query = { page: 0, size: GROUP_SIZE, project: projectId };
     try {
-      const [tasks, appointments, notes, alerts] = await Promise.all([
-        this.taskClient.GET('/tasks', { params: { query } }),
-        this.appointmentClient.GET('/appointments', { params: { query: { ...query, period: 'ALL' } } }),
-        this.noteClient.GET('/notes', { params: { query } }),
-        this.alertClient.GET('/alerts', { params: { query } }),
+      const [tasks, appointments, notes] = await Promise.all([
+        this.client.GET('/tasks', { params: { query } }),
+        this.client.GET('/appointments', { params: { query: { ...query, period: 'ALL' } } }),
+        this.client.GET('/notes', { params: { query } }),
       ]);
       if (projectId !== this.latestProject) {
         return;
       }
-      if (!tasks.data || !appointments.data || !notes.data || !alerts.data) {
+      if (!tasks.data || !appointments.data || !notes.data) {
         this.loadError = true;
         return;
       }
@@ -92,7 +73,6 @@ export class ProjectElementsStore {
         tasks: group(tasks.data),
         appointments: group(appointments.data),
         notes: group(notes.data),
-        alerts: group(alerts.data),
       };
     } catch {
       if (projectId === this.latestProject) {

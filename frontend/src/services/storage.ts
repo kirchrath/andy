@@ -2,10 +2,7 @@ export const STORAGE_KEYS = {
   language: 'andy.language',
   navigationCollapsed: 'andy.navigation.collapsed',
   appointmentView: 'andy.appointments.view',
-  lifeAreaFilter: 'andy.lifeArea.filter',
-  lifeAreaInput: 'andy.lifeArea.input',
-  lifeAreaHidden: 'andy.lifeArea.hidden',
-  alertNotifications: 'andy.notifications.alerts',
+  notifications: 'andy.notifications',
   lastTenant: 'andy.tenant.last',
 } as const;
 

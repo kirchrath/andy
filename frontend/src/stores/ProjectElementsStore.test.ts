@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fakeAndyAlertClient, fakeAndyAppointmentClient, fakeAndyNoteClient, fakeAndyTaskClient } from '../test';
+import { combineClients, fakeAndyAppointmentClient, fakeAndyNoteClient, fakeAndyTaskClient } from '../test';
 import { ProjectElementsStore } from './ProjectElementsStore';
 
 function page(title: string, total: number) {
@@ -11,20 +11,14 @@ function createStore() {
   const task = fakeAndyTaskClient(page('Task', 12));
   const appointment = fakeAndyAppointmentClient(page('Appointment', 1));
   const note = fakeAndyNoteClient(page('Note', 2));
-  const alert = fakeAndyAlertClient(page('Alert', 0));
-  return {
-    store: new ProjectElementsStore(task.client, appointment.client, note.client, alert.client),
-    task,
-    appointment,
-    note,
-    alert,
-  };
+  const client = combineClients({ '/tasks': task, '/appointments': appointment, '/notes': note });
+  return { store: new ProjectElementsStore(client), task, appointment, note };
 }
 
 describe('ProjectElementsStore', () => {
-  it('that loading should result into the elements of the project in four groups', async () => {
+  it('that loading should result into the elements of the project in three groups', async () => {
     // given
-    const { store, task, appointment, note, alert } = createStore();
+    const { store, task, appointment, note } = createStore();
 
     // when
     await store.load('project-1');
@@ -34,11 +28,9 @@ describe('ProjectElementsStore', () => {
     expect(task.GET).toHaveBeenCalledWith('/tasks', { params: { query } });
     expect(appointment.GET).toHaveBeenCalledWith('/appointments', { params: { query: { ...query, period: 'ALL' } } });
     expect(note.GET).toHaveBeenCalledWith('/notes', { params: { query } });
-    expect(alert.GET).toHaveBeenCalledWith('/alerts', { params: { query } });
     expect(store.groups.tasks).toEqual({ items: [{ id: 'Task-1', title: 'Task' }], totalCount: 12 });
     expect(store.groups.appointments.totalCount).toBe(1);
     expect(store.groups.notes.totalCount).toBe(2);
-    expect(store.groups.alerts.totalCount).toBe(0);
     expect(store.loadError).toBe(false);
   });
 

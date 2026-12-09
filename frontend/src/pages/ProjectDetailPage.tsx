@@ -5,10 +5,9 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 
 import type { ProjectDto } from '../api';
-import { alertPath, appointmentPath, ID_PARAMETER, notePath, PATHS, taskPath } from '../navigation';
+import { appointmentPath, ID_PARAMETER, notePath, PATHS, taskPath } from '../navigation';
 import { useStores, type ProjectElementKind } from '../stores';
 import { RelativeTime } from '../ui';
-import { LifeAreaDetail } from './LifeArea';
 import { formatDateTime } from './taskDates';
 
 export const MAX_PROJECT_NAME_LENGTH = 200;
@@ -19,12 +18,11 @@ const IDS = {
   nameHelp: 'project-name-help',
   description: 'project-description',
 } as const;
-const ELEMENT_KINDS: readonly ProjectElementKind[] = ['tasks', 'appointments', 'notes', 'alerts'];
+const ELEMENT_KINDS: readonly ProjectElementKind[] = ['tasks', 'appointments', 'notes'];
 const ELEMENT_PATHS: Record<ProjectElementKind, (id: string) => string> = {
   tasks: taskPath,
   appointments: appointmentPath,
   notes: notePath,
-  alerts: alertPath,
 };
 
 export const ProjectDetailPage = observer(function ProjectDetailPage() {
@@ -155,7 +153,6 @@ const ProjectDetail = observer(function ProjectDetail({ project }: { project: Pr
       )}
       <ProjectForm project={project} />
       <section className="box" aria-labelledby="project-origin-title">
-        <LifeAreaDetail area={data.area} />
         <p className="is-size-7 has-text-grey">
           {t('projectDetail.created', { date: formatDateTime(audit.createdDate, i18n.language) })} ·{' '}
           {t('projectDetail.modified', { date: formatDateTime(audit.lastModifiedDate, i18n.language) })}

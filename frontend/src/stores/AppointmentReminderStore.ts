@@ -1,13 +1,7 @@
 import { makeAutoObservable, reaction } from 'mobx';
 
-import type {
-  AndyAppointmentClient,
-  AndyAppointmentPushConnector,
-  AppointmentListItemDto,
-  PushConnection,
-} from '../api';
+import type { AndyTenantClient, AndyPushConnector, AppointmentListItemDto, PushConnection } from '../api';
 import type { Notifier } from '../services';
-import type { LifeAreaStore } from './LifeAreaStore';
 import type { NotificationSettingsStore } from './NotificationSettingsStore';
 import type { Translate } from './translate';
 
@@ -27,9 +21,8 @@ export const REFRESH_MINUTES = 5;
  * to the common notification switch.
  */
 export class AppointmentReminderStore {
-  private readonly client: AndyAppointmentClient;
-  private readonly connectPush: AndyAppointmentPushConnector;
-  private readonly lifeAreaStore: LifeAreaStore;
+  private readonly client: AndyTenantClient;
+  private readonly connectPush: AndyPushConnector;
   private readonly notifier: Notifier;
   private readonly settings: NotificationSettingsStore;
   private readonly translate: Translate;
@@ -43,9 +36,8 @@ export class AppointmentReminderStore {
   private stopReaction: (() => void) | null = null;
 
   constructor(
-    client: AndyAppointmentClient,
-    connectPush: AndyAppointmentPushConnector,
-    lifeAreaStore: LifeAreaStore,
+    client: AndyTenantClient,
+    connectPush: AndyPushConnector,
     notifier: Notifier,
     settings: NotificationSettingsStore,
     translate: Translate,
@@ -53,7 +45,6 @@ export class AppointmentReminderStore {
   ) {
     this.client = client;
     this.connectPush = connectPush;
-    this.lifeAreaStore = lifeAreaStore;
     this.notifier = notifier;
     this.settings = settings;
     this.translate = translate;
@@ -61,7 +52,6 @@ export class AppointmentReminderStore {
     makeAutoObservable(this, {
       client: false,
       connectPush: false,
-      lifeAreaStore: false,
       notifier: false,
       settings: false,
       translate: false,
@@ -150,8 +140,7 @@ export class AppointmentReminderStore {
         appointment.status !== 'SCHEDULED' ||
         start <= now ||
         start - now > REMINDER_MINUTES * MINUTE_MS ||
-        this.announced.has(key) ||
-        !this.lifeAreaStore.isVisible(appointment.area)
+        this.announced.has(key)
       ) {
         continue;
       }
