@@ -15,7 +15,7 @@ Kafka-/Datenbankkenntnisse** und **ohne lokale Chrome-Erweiterung**.
 ## Ausgangslage
 
 Heute sind es ~8 Services mit eigenen Datenbank-Schemas, Kafka (SASL/SCRAM, ACLs), PostgreSQL, Keycloak, Traefik, step-ca und
-ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das Outlook-Plugin schreibt Mails in ein lokales Verzeichnis.
+ein nginx-Frontend; der Betrieb ist ein Docker-Swarm-Stack. Das (inzwischen entfernte) Outlook-Plugin schrieb Mails in ein lokales Verzeichnis.
 
 ## Entscheidungen
 

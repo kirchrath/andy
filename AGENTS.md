@@ -221,7 +221,6 @@ Monorepo mit Backends (je ein Top-Level-Ordner), zwei Frontends und der Infrastr
 ├── andy-admin/      # Verwaltung der Mandanten durch den Betreiber, Port 7092
 ├── andy-local/      # Lokale Ausgabe: startet andy mit eingebettetem PostgreSQL, ein Port (7090)
 ├── desktop/         # Hülle der lokalen Ausgabe (Electron), startet andy-local
-├── outlook-plugin/  # Outlook-Add-in (bleibt, bis es eine Quelle in andy dafür gibt)
 ├── e2e/             # E2E-Tests (Playwright) mit eigener Test-Umgebung (Docker Compose)
 ├── admin-frontend/  # Frontend des Betreibers für andy-admin (wie frontend/), Port 5174
 └── frontend/        # React-Frontend (Vite, npm, nginx-Image: Dockerfile, nginx/)
