@@ -388,7 +388,7 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   abgehakt = erledigt; im Einkaufszettel gelöschte Posten werden im Ziel gelöscht (ein nie übertragener Posten wird nicht
   gesendet). **Zurückgestellt:** Microsoft To Do (5c).
 - **Dokumente (Baustein für Verträge und Rechnungen):** Modul `document`, `/t/{tenantId}/documents`: `GET ?ownerType=&ownerId=` (Liste), `POST` (multipart: `file`, `ownerType` `CONTRACT`/`INVOICE`, `ownerId`; `201`),
-  `GET /{id}/content` (Download als `attachment`, `nosniff`), `DELETE /{id}`. Der Inhalt liegt in PostgreSQL (`document_content`, `bytea`, getrennt von den Metadaten). Leere Dateien → `400`, größer als `app.document.max-size` (Standard 10 MB) → `413`.
+  `GET /{id}/content` (Download als `attachment`, `nosniff`), `DELETE /{id}`. Der Inhalt liegt in PostgreSQL (`document_content`, `bytea`, getrennt von den Metadaten). Leere Dateien → `400`, größer als die Grenze → `413`. Die Grenze setzt der Betreiber je Mandant in `andy-admin` (`max_file_size_bytes` im Register); ohne Wert (z. B. lokale Ausgabe) gilt `app.document.max-size` (Standard 10 MB). Darüber hinaus begrenzt `spring.servlet.multipart.max-file-size` (100 MB) jeden Upload.
   **Offen:** Die Größe je Mandant stellt später der Betreiber ein (TASK-29).
 - **Verträge (6b):** Modul `contract`, `/t/{tenantId}/contracts`: `GET` (laufende Verträge nach nächstem Kündigungstermin, dann ohne Termin, dann gekündigte), `GET /{id}`, `POST`,
   `PUT /{id}` (Body `{content, version}`, `409` bei Konflikt; zählt als Bearbeitung, `edited`), `POST /{id}/terminate` (`{endDate}`), `POST /{id}/reactivate`, `DELETE /{id}`;

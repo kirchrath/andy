@@ -49,6 +49,10 @@ public class TenantApplicationService {
         return domainService.wrappedDataKey(id);
     }
 
+    public Optional<Long> maxFileSizeBytes(UUID id) {
+        return domainService.maxFileSizeBytes(id);
+    }
+
     public long count() {
         return domainService.count();
     }

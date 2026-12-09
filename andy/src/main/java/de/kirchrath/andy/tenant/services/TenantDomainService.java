@@ -140,6 +140,12 @@ public class TenantDomainService {
         return repository.findById(id).map(Tenant::dataKey);
     }
 
+    /** Like the data key, asked for inside the transaction of a tenant. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+    public Optional<Long> maxFileSizeBytes(UUID id) {
+        return repository.findById(id).map(Tenant::maxFileSizeBytes);
+    }
+
     public long count() {
         return repository.count();
     }

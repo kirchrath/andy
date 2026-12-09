@@ -20,6 +20,8 @@ import de.kirchrath.andy.document.dto.DocumentOwnerTypeDto;
 import de.kirchrath.andy.document.exception.DocumentNotFoundException;
 import de.kirchrath.andy.document.exception.DocumentTooLargeException;
 import de.kirchrath.andy.document.exception.InvalidDocumentException;
+import de.kirchrath.andy.platform.api.TenantContext;
+import de.kirchrath.andy.platform.api.TenantLimits;
 
 /** The files of the tenant of the context, stored in the database. */
 @Service
@@ -33,14 +35,19 @@ public class DocumentDomainService {
     private final DocumentConverter converter;
     private final DocumentMapper mapper;
     private final DocumentProperties properties;
+    private final TenantLimits limits;
+    private final TenantContext tenantContext;
 
     public DocumentDomainService(DocumentRepository repository, DocumentContentRepository contentRepository,
-            DocumentConverter converter, DocumentMapper mapper, DocumentProperties properties) {
+            DocumentConverter converter, DocumentMapper mapper, DocumentProperties properties, TenantLimits limits,
+            TenantContext tenantContext) {
         this.repository = repository;
         this.contentRepository = contentRepository;
         this.converter = converter;
         this.mapper = mapper;
         this.properties = properties;
+        this.limits = limits;
+        this.tenantContext = tenantContext;
     }
 
     public DocumentDto addDocument(DocumentOwnerTypeDto ownerType, UUID ownerId, String fileName, String contentType,
@@ -48,12 +55,18 @@ public class DocumentDomainService {
         if (content.length == 0) {
             throw new InvalidDocumentException("The file is empty");
         }
-        if (content.length > properties.maxSize().toBytes()) {
-            throw new DocumentTooLargeException(content.length, properties.maxSize().toBytes());
+        var limit = limit();
+        if (content.length > limit) {
+            throw new DocumentTooLargeException(content.length, limit);
         }
         var saved = repository.save(converter.toNewDocument(ownerType, ownerId, fileName, contentType, content.length));
         contentRepository.save(new DocumentContent(saved.id(), content, null));
         return converter.toDto(saved);
+    }
+
+    /** What the operator set for the tenant, otherwise the default of the service. */
+    private long limit() {
+        return limits.maxFileSizeBytes(tenantContext.current().orElseThrow()).orElse(properties.maxSize().toBytes());
     }
 
     @Transactional(readOnly = true)
