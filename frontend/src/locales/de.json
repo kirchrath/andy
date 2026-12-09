@@ -601,7 +601,8 @@
     "loadError": "Die Einstellungen konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
     "loading": "Lädt",
-    "sources": "Quellen"
+    "sources": "Quellen",
+    "targets": "Ziele"
   },
   "aiSetting": {
     "intro": "Die KI analysiert deine Eingaben. Ohne Einstellung wird nichts analysiert.",
@@ -700,6 +701,36 @@
     "kind": {
       "SOURCE_RECONNECT": "Die Quelle „{{name}}“ muss neu verbunden werden.",
       "TARGET_RECONNECT": "Das Ziel „{{name}}“ muss neu verbunden werden."
+    }
+  },
+  "targets": {
+    "intro": "Ziele nehmen Aufgaben, Termine oder Notizen von Andy auf (Kalender, Aufgabenlisten, Markdown-Repository). Jedes Ziel gehört dir allein, je Art gibt es eines.",
+    "new": "Neues Ziel",
+    "empty": "Noch keine Ziele.",
+    "back": "Ziele",
+    "type": {
+      "CALDAV": "Kalender (CalDAV)",
+      "GOOGLE_CALENDAR": "Google Kalender",
+      "GOOGLE_TASKS": "Google Aufgaben",
+      "MARKDOWN_GIT": "Markdown (Git)"
+    },
+    "kind": {
+      "APPOINTMENT": "Termine",
+      "TASK": "Aufgaben",
+      "NOTE": "Notizen"
+    },
+    "paused": "pausiert",
+    "pausedLabel": "Übertragung pausieren",
+    "formLabel": "Ziel bearbeiten",
+    "typeLabel": "Art des Ziels",
+    "kindLabel": "Übertragen werden",
+    "urlLabel": "Adresse (https)",
+    "notFound": "Ziel nicht gefunden",
+    "notFoundText": "Dieses Ziel gibt es nicht (mehr).",
+    "error": {
+      "invalid": "Andy konnte das Ziel nicht annehmen. Prüfe die Angaben (Adressen nur https und öffentlich erreichbar).",
+      "conflict": "Das Ziel wurde inzwischen geändert oder es gibt schon eines dieser Art. Lade die Seite neu.",
+      "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal."
     }
   }
 }

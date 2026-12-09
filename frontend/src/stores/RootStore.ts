@@ -25,6 +25,7 @@ import { ShoppingStore } from './ShoppingStore';
 import { TagSuggestionStore } from './TagSuggestionStore';
 import { TaskListStore } from './TaskListStore';
 import { SourceStore } from './SourceStore';
+import { TargetStore } from './TargetStore';
 import { TaskNotificationStore } from './TaskNotificationStore';
 import type { Translate } from './translate';
 import { TaskStore } from './TaskStore';
@@ -82,6 +83,7 @@ export class RootStore {
   readonly graphStore: GraphStore;
   readonly aiSettingStore: AiSettingStore;
   readonly sourceStore: SourceStore;
+  readonly targetStore: TargetStore;
   readonly elementTypeStore: ElementTypeStore;
   readonly tagSuggestionStore: TagSuggestionStore;
 
@@ -150,6 +152,7 @@ export class RootStore {
     this.graphStore = new GraphStore(andyClient);
     this.aiSettingStore = new AiSettingStore(andyClient);
     this.sourceStore = new SourceStore(andyClient);
+    this.targetStore = new TargetStore(andyClient);
     this.elementTypeStore = new ElementTypeStore(andyClient);
     this.tagSuggestionStore = new TagSuggestionStore(andyClient);
   }

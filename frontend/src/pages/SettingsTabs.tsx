@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 
-import { AI_SETTINGS_PATH, ELEMENT_TYPES_PATH, SOURCES_PATH } from '../navigation';
+import { AI_SETTINGS_PATH, ELEMENT_TYPES_PATH, SOURCES_PATH, TARGETS_PATH } from '../navigation';
 
 /** The tabs of the settings area. */
 export function SettingsTabs() {
@@ -14,6 +14,9 @@ export function SettingsTabs() {
         <ul>
           <li>
             <NavLink to={SOURCES_PATH}>{t('settings.sources')}</NavLink>
+          </li>
+          <li>
+            <NavLink to={TARGETS_PATH}>{t('settings.targets')}</NavLink>
           </li>
           <li>
             <NavLink to={AI_SETTINGS_PATH}>{t('settings.ai')}</NavLink>

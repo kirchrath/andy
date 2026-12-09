@@ -91,3 +91,11 @@ export type SourceListDto = Schemas['SourceListDto'];
 export type NotificationDto = Schemas['NotificationDto'];
 export type NotificationKindDto = Schemas['NotificationKindDto'];
 export type NotificationListDto = Schemas['NotificationListDto'];
+
+export type TargetDto = Schemas['TargetDto'];
+export type TargetCreateDto = Schemas['TargetCreateDto'];
+export type TargetUpdateDto = Schemas['TargetUpdateDto'];
+export type TargetTypeDto = Schemas['TargetTypeDto'];
+export type TargetKindDto = Schemas['TargetKindDto'];
+export type TargetListDto = Schemas['TargetListDto'];
+export type TargetTestResultDto = Schemas['TargetTestResultDto'];

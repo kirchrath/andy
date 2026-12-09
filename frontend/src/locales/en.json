@@ -601,7 +601,8 @@
     "loadError": "The settings could not be loaded.",
     "retry": "Try again",
     "loading": "Loading",
-    "sources": "Sources"
+    "sources": "Sources",
+    "targets": "Targets"
   },
   "aiSetting": {
     "intro": "The AI analyses your inputs. Nothing is analysed without a setting.",
@@ -700,6 +701,36 @@
     "kind": {
       "SOURCE_RECONNECT": "The source “{{name}}” needs to be reconnected.",
       "TARGET_RECONNECT": "The target “{{name}}” needs to be reconnected."
+    }
+  },
+  "targets": {
+    "intro": "Targets receive tasks, appointments or notes from Andy (calendars, task lists, Markdown repository). Each target belongs to you alone, one per kind.",
+    "new": "New target",
+    "empty": "No targets yet.",
+    "back": "Targets",
+    "type": {
+      "CALDAV": "Calendar (CalDAV)",
+      "GOOGLE_CALENDAR": "Google Calendar",
+      "GOOGLE_TASKS": "Google Tasks",
+      "MARKDOWN_GIT": "Markdown (Git)"
+    },
+    "kind": {
+      "APPOINTMENT": "Appointments",
+      "TASK": "Tasks",
+      "NOTE": "Notes"
+    },
+    "paused": "paused",
+    "pausedLabel": "Pause the transfer",
+    "formLabel": "Edit target",
+    "typeLabel": "Type of target",
+    "kindLabel": "Transferred",
+    "urlLabel": "Address (https)",
+    "notFound": "Target not found",
+    "notFoundText": "This target does not exist (anymore).",
+    "error": {
+      "invalid": "Andy could not accept the target. Check the entries (addresses only https and publicly reachable).",
+      "conflict": "The target has been changed in the meantime or there already is one of this kind. Reload the page.",
+      "failed": "That did not work. Try again in a moment."
     }
   }
 }

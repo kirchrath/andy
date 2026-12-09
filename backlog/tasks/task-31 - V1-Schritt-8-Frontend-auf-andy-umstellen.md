@@ -4,7 +4,7 @@ title: 'V1 Schritt 8: Frontend auf andy umstellen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:23Z'
-updated_date: '2026-12-09T06:46:44Z'
+updated_date: '2026-12-09T07:49:41Z'
 labels:
   - v1
 dependencies:
@@ -40,4 +40,6 @@ Teil 4a umgesetzt: Einstellungen (/settings) mit KI (Anbieter, URL, Modell, Key,
 Teil 4b umgesetzt: Quellen unter /settings/sources (alle sieben Typen, Test, Verbinden per Zustimmung). Ziele (5a/5b/5d) und Benachrichtigungen folgen als 4c und 4d.
 
 Teil 4c umgesetzt: Meldungen (Glocke im Header, Seite /notifications, Signal auf dem Mandanten-Topic). Offen: Ziele; TARGET_RECONNECT führt bis dahin nur auf /settings.
+
+Teil 4d umgesetzt: Ziele (/settings/targets, CalDAV, Google Kalender/Aufgaben, Markdown-Git; pausieren, verbinden, testen). Teil 4 damit komplett; offen nur Teil 5 (E2E).
 <!-- SECTION:NOTES:END -->

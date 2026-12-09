@@ -36,6 +36,13 @@ describe('NotificationsPage', () => {
 
     // then
     expect(router.state.location.pathname).toBe('/settings/sources');
+
+    // when
+    await act(() => router.navigate('/notifications'));
+    await userEvent.click((await screen.findAllByRole('link', { name: 'Beheben' }))[1] as HTMLElement);
+
+    // then
+    expect(router.state.location.pathname).toBe('/settings/targets');
   });
 
   it('that a signal should result into a reloaded list and the bell on every page should open the messages', async () => {

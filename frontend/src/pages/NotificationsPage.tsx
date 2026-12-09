@@ -2,16 +2,10 @@ import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import type { NotificationDto, NotificationKindDto } from '../api';
-import { PATHS, SOURCES_PATH } from '../navigation';
+import type { NotificationDto } from '../api';
+import { notificationFixPath } from '../navigation';
 import { useStores } from '../stores';
 import { RelativeTime } from '../ui';
-
-/** Where a message is dealt with. */
-const TARGETS: Record<NotificationKindDto, string> = {
-  SOURCE_RECONNECT: SOURCES_PATH,
-  TARGET_RECONNECT: PATHS.settings,
-};
 
 /** The messages of the member that need an action (the list itself is loaded by the layout). */
 export const NotificationsPage = observer(function NotificationsPage() {
@@ -50,7 +44,7 @@ const NotificationEntry = observer(function NotificationEntry({ item }: { item: 
       <p className="is-size-7 has-text-grey">
         <RelativeTime dateTime={item.createdDate} locale={i18n.language} />
       </p>
-      <Link className="button is-small is-primary" to={TARGETS[item.kind]}>
+      <Link className="button is-small is-primary" to={notificationFixPath(item.kind)}>
         {t('inbox.fix')}
       </Link>
     </li>

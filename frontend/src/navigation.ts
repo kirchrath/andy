@@ -11,6 +11,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import type { NotificationKindDto } from './api';
+
 export const PATHS = {
   quickInput: '/',
   projects: '/projects',
@@ -42,6 +44,9 @@ export const NOTIFICATIONS_PATH = '/notifications';
 export const SOURCES_PATH = `${PATHS.settings}/sources`;
 export const NEW_SOURCE_PATH = `${SOURCES_PATH}/new`;
 export const SOURCE_PATH = `${SOURCES_PATH}/:${ID_PARAMETER}`;
+export const TARGETS_PATH = `${PATHS.settings}/targets`;
+export const NEW_TARGET_PATH = `${TARGETS_PATH}/new`;
+export const TARGET_PATH = `${TARGETS_PATH}/:${ID_PARAMETER}`;
 export const AI_SETTINGS_PATH = `${PATHS.settings}/ai`;
 export const ELEMENT_TYPES_PATH = `${PATHS.settings}/element-types`;
 export const CONTRACTS_PATH = `${PATHS.finance}/contracts`;
@@ -88,10 +93,19 @@ export function sourcePath(id: string): string {
   return detailPath(SOURCES_PATH, id);
 }
 
+export function targetPath(id: string): string {
+  return detailPath(TARGETS_PATH, id);
+}
+
 export function contractPath(id: string): string {
   return detailPath(CONTRACTS_PATH, id);
 }
 
 export function invoicePath(id: string): string {
   return detailPath(INVOICES_PATH, id);
+}
+
+/** Where a message is dealt with. */
+export function notificationFixPath(kind: NotificationKindDto): string {
+  return kind === 'SOURCE_RECONNECT' ? SOURCES_PATH : TARGETS_PATH;
 }

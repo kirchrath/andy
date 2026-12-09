@@ -25,6 +25,7 @@ export * from './SourceStore';
 export * from './StoresContext';
 export * from './StoresProvider';
 export * from './TagSuggestionStore';
+export * from './TargetStore';
 export * from './TaskListStore';
 export * from './TaskNotificationStore';
 export * from './TaskStore';
