@@ -47,7 +47,9 @@ public class AndySecurityAutoConfiguration {
     private static final Logger LOG = LoggerFactory.getLogger(AndySecurityAutoConfiguration.class);
     /** The paths that work without a token and without a tenant. */
     public static final String[] OPEN_PATHS = {
-        "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui.html", "/swagger-ui/**", "/actuator/health", "/oauth/callback"
+        "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml", "/swagger-ui.html", "/swagger-ui/**", "/actuator/health", "/oauth/callback",
+        // The error dispatch of the container (e.g. the 404 of a tenant) has no sign-in any more; without it the status would turn into a 401.
+        "/error"
     };
     private static final int TOKEN_BYTES = 32;
 

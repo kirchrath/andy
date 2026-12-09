@@ -122,6 +122,8 @@ Register der Mandanten und ihre Schemas.
   `DELETION_REQUESTED` sperren, `DELETING` löscht (ein unbekannter Mandant meldet sofort `DELETED`), `FAILED` und `DELETED`
   ändern nur die Daten. Name, Größengrenze (`max_file_size_bytes`) und Version des Events (`admin_version`) stehen im
   Register; ein Event, das nicht neuer ist, wird verworfen.
+- **Offene Pfade und Fehlerstatus:** `OPEN_PATHS` (ohne Token und Mandant) enthält auch `/error`, damit der Status eines Fehlers (z. B. `404` für einen
+  unbekannten Mandanten) nicht als `401` ankommt; `/tenants/*` braucht lokal keinen Mandanten im Pfad (`TenantFilter`).
 - **Mandanten der lokalen Ausgabe** (`LocalTenantController`, nur `andy.mode=local`): **`POST /tenants`** `{name}` → `201`
   mit `TenantListItemDto` (neue UUID, Rolle `OWNER`), **`PUT /tenants/{id}`** `{name}` benennt um (`404` bei unbekannter ID),
   **`DELETE /tenants/{id}`** → `204`: löscht Schema und Datenschlüssel **sofort**; der **letzte** Mandant wird nie gelöscht

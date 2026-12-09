@@ -2,6 +2,8 @@ package de.kirchrath.andy.tenant;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -12,6 +14,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.ArrayList;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -20,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
+import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.tenant.exception.LastTenantException;
 import de.kirchrath.andy.tenant.exception.TenantNotFoundException;
 import de.kirchrath.andy.tenant.inbound.LocalTenantController;
@@ -29,7 +33,8 @@ import de.kirchrath.andy.tenant.services.TenantApplicationService;
 class LocalTenantControllerTest {
 
     private final TenantApplicationService service = mock(TenantApplicationService.class);
-    private final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new LocalTenantController(service))
+    private final TenantContext context = new TenantContext("andy");
+    private final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new LocalTenantController(service, context))
             .setControllerAdvice(new LocalTenantExceptionHandler())
             .setValidator(validator())
             .build();
@@ -46,6 +51,24 @@ class LocalTenantControllerTest {
                 .andExpect(jsonPath("$.role").value("OWNER"))
                 .andExpect(jsonPath("$.id").exists());
         verify(service).createLocal(any(UUID.class), eq("Work"));
+    }
+
+    @Test
+    void thatEveryCallShouldRunInTheGlobalContextOfTheRegister() throws Exception {
+        // given
+        var schemas = new ArrayList<String>();
+        var id = UUID.randomUUID();
+        doAnswer(call -> schemas.add(context.schema())).when(service).createLocal(any(), any());
+        doAnswer(call -> schemas.add(context.schema())).when(service).rename(any(), any());
+        doAnswer(call -> schemas.add(context.schema())).when(service).deleteUnlessLast(any());
+
+        // when
+        mockMvc.perform(post("/tenants").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Work\"}"));
+        mockMvc.perform(put("/tenants/" + id).contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Job\"}"));
+        mockMvc.perform(delete("/tenants/" + id));
+
+        // then
+        assertThat(schemas).containsExactly("andy", "andy", "andy");
     }
 
     @Test

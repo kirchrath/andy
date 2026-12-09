@@ -8,7 +8,9 @@ und umgesetzt ist. **Neue offene Aufgaben kommen in das Backlog** (`backlog/`, s
 
 **Version 1:** Reihenfolge der Umsetzung festgelegt, Schritte 1–10 als TASK-24 bis TASK-33 im Backlog (Details in
 [V1.md](V1.md#umsetzung)). Schritt 1 (Gerüst `andy`, TASK-24) und Schritt 2 (`andy-admin`, Mitgliedschaften, Einladungen, Audit mit Benutzer,
-Löschantrag mit Frist; TASK-25) sind erledigt, der Export eines Mandanten ist offen (TASK-40); Schritt 8 (Frontend auf `andy`, E2E-Tests auf V1, TASK-31) ist erledigt (offen: E2E für Ziele und OAuth, TASK-44); jeder weitere Schritt nur mit ausdrücklichem
+Löschantrag mit Frist; TASK-25) sind erledigt, der Export eines Mandanten ist offen (TASK-40); Schritt 8 (Frontend auf `andy`, E2E-Tests auf V1, TASK-31) ist erledigt (offen: E2E für Ziele und OAuth, TASK-44); Schritt 9 (lokale Ausgabe, TASK-32) ist zum Teil umgesetzt: 9a (nur `andy`), 9b (Mandanten lokal verwalten), die Hülle aus 9c (Hauptschlüssel im
+Schlüsselbund), 9d (OAuth über Loopback mit PKCE) und 9e (lokale E2E); offen ist der Umschalter im Frontend zum Anlegen, Umbenennen und Löschen
+(braucht die OpenAPI der lokalen Endpunkte, TASK-45); jeder weitere Schritt nur mit ausdrücklichem
 Auftrag.
 
 Version 0 (Bestand):

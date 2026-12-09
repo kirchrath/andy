@@ -4,7 +4,7 @@ title: 'V1 Schritt 9: Lokale Ausgabe'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:24Z'
-updated_date: '2026-12-09T09:00:13Z'
+updated_date: '2026-12-09T14:07:26Z'
 labels:
   - v1
 dependencies:
@@ -26,4 +26,6 @@ Quelle: V1.md (Reihenfolge der Umsetzung)
 
 <!-- SECTION:NOTES:BEGIN -->
 Zuschnitt (festgelegt): 9a andy-local startet nur andy (Gateway /api/andy, Hauptschlüssel per Umgebung); 9b lokale Mandantenverwaltung im Backend (Startmandant Persönlich, anlegen/umbenennen/löschen); 9c Frontend-Wechsler mit Verwalten und Hülle (Schlüsselbund → Hauptschlüssel, Geheimnisse, Health); 9d OAuth über Loopback; 9e lokale E2E, build-desktop.sh, Docs.
+
+Stand: 9a, 9b, 9d, 9e und die Hülle aus 9c erledigt (lokale E2E in e2e/tests-local, 8 Tests). Offen: Umschalter im Frontend mit Anlegen/Umbenennen/Löschen (wartet auf TASK-45, OpenAPI der lokalen Endpunkte); build-desktop.sh läuft unverändert, Installer ist Stufe 5 (LOCAL.md).
 <!-- SECTION:NOTES:END -->

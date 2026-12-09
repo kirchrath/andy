@@ -35,6 +35,12 @@ class LocalSecurityTest {
     }
 
     @Test
+    void givenNoToken_whenTheContainerDispatchesAnError_thenTheStatusOfTheErrorIsNotTurnedIntoUnauthorized() throws Exception {
+        mvc.perform(get("/error").with(loopback())).andExpect(result ->
+                org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus()).isNotEqualTo(401));
+    }
+
+    @Test
     void givenAWrongToken_whenCallingAnApi_thenUnauthorized() throws Exception {
         mvc.perform(get("/things").with(loopback()).header("Authorization", "Bearer nope"))
                 .andExpect(status().isUnauthorized());

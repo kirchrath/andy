@@ -42,6 +42,7 @@ class TenantServerEditionTest {
                         de.kirchrath.andy.tenant.inbound.LocalStartTenant.class)
                 .withBean(de.kirchrath.andy.tenant.services.TenantApplicationService.class,
                         () -> org.mockito.Mockito.mock(de.kirchrath.andy.tenant.services.TenantApplicationService.class))
+                .withBean(de.kirchrath.andy.platform.api.TenantContext.class, () -> new de.kirchrath.andy.platform.api.TenantContext("andy"))
                 .withPropertyValues("andy.mode=local")
                 .run(context -> {
                     assertThat(context).hasNotFailed();

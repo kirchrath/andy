@@ -1,10 +1,11 @@
+import { randomBytes } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { defineConfig, devices } from '@playwright/test';
 
-// The local edition: one program (andy-local) with embedded PostgreSQL, started here without Docker. It needs the services
+// The local edition: one program (andy-local with the service andy) with embedded PostgreSQL, started here without Docker. It needs the services
 // built (./mvnw -pl andy-local -am package -DskipTests) and the user interface built for it
 // (cd frontend && npm run build -- --mode localedition).
 const PORT = 7090;
@@ -41,6 +42,8 @@ export default defineConfig({
       .map((part) => `"${part}"`)
       .join(' '),
     url: LOCAL_URL,
+    // The master key that the desktop shell keeps in the key chain; a new one for every run, with a new data directory.
+    env: { ANDY_MASTER_KEY: randomBytes(32).toString('base64') },
     timeout: 240_000,
     reuseExistingServer: false,
   },

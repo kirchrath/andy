@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import de.kirchrath.andy.platform.api.LocalEdition;
+import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.tenant.dto.TenantListItemDto;
 import de.kirchrath.andy.tenant.dto.TenantNameDto;
 import de.kirchrath.andy.tenant.dto.TenantRoleDto;
@@ -32,9 +33,11 @@ import jakarta.validation.Valid;
 public class LocalTenantController {
 
     private final TenantApplicationService tenantApplicationService;
+    private final TenantContext context;
 
-    public LocalTenantController(TenantApplicationService tenantApplicationService) {
+    public LocalTenantController(TenantApplicationService tenantApplicationService, TenantContext context) {
         this.tenantApplicationService = tenantApplicationService;
+        this.context = context;
     }
 
     @PostMapping("/tenants")
@@ -48,7 +51,7 @@ public class LocalTenantController {
             })
     public TenantListItemDto createTenant(@Valid @RequestBody TenantNameDto request) {
         var id = UUID.randomUUID();
-        tenantApplicationService.createLocal(id, request.name());
+        context.runGlobal(() -> tenantApplicationService.createLocal(id, request.name()));
         return new TenantListItemDto(id, request.name(), TenantRoleDto.OWNER);
     }
 
@@ -62,7 +65,7 @@ public class LocalTenantController {
                 @ApiResponse(responseCode = "404", content = @Content)
             })
     public TenantListItemDto renameTenant(@PathVariable UUID id, @Valid @RequestBody TenantNameDto request) {
-        tenantApplicationService.rename(id, request.name());
+        context.runGlobal(() -> tenantApplicationService.rename(id, request.name()));
         return new TenantListItemDto(id, request.name(), TenantRoleDto.OWNER);
     }
 
@@ -77,6 +80,6 @@ public class LocalTenantController {
                 @ApiResponse(responseCode = "409", content = @Content)
             })
     public void deleteTenant(@PathVariable UUID id) {
-        tenantApplicationService.deleteUnlessLast(id);
+        context.runGlobal(() -> tenantApplicationService.deleteUnlessLast(id));
     }
 }
