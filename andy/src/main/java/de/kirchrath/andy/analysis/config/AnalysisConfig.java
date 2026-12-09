@@ -6,7 +6,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @Configuration
 @EnableScheduling
-@EnableConfigurationProperties({AiTestProperties.class, AnalysisPushProperties.class, AnalysisProperties.class,
+@EnableConfigurationProperties({AiTestProperties.class, AnalysisPushProperties.class, AnalysisProperties.class, AnalysisPageProperties.class,
         AnalysisTopicProperties.class})
 public class AnalysisConfig {
 }

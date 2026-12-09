@@ -39,10 +39,11 @@ class AnalysisJobHandlerTest {
 
     private final InputAnalysisApplicationService applicationService = mock(InputAnalysisApplicationService.class);
     private final ElementExtractor extractor = mock(ElementExtractor.class);
+    private final de.kirchrath.andy.analysis.outbound.PageReader pageReader = mock(de.kirchrath.andy.analysis.outbound.PageReader.class);
     private final AnalysisElementPublisher publisher = mock(AnalysisElementPublisher.class);
     private final TimeProvider timeProvider = mock(TimeProvider.class);
     private final AnalysisJobHandler handler =
-            new AnalysisJobHandler(applicationService, extractor, publisher, timeProvider);
+            new AnalysisJobHandler(applicationService, extractor, publisher, timeProvider, pageReader);
 
     private final UUID id = UUID.randomUUID();
     private static final java.util.UUID PROJECT = java.util.UUID.randomUUID();
@@ -261,5 +262,40 @@ class AnalysisJobHandlerTest {
         // then
         verify(extractor, never()).decideProject(any());
         verify(publisher, never()).publishProject(any(), any());
+    }
+
+    @Test
+    void thatAnInputThatIsOneLinkShouldBeAnalyzedWithTheTextOfItsPage() {
+        // given
+        var link = new AnalysisRequestDto(id, "https://example.org/a", AiProviderTypeDto.OPENAI, null, "gpt", "key",
+                java.util.EnumSet.of(ElementTypeDto.NOTE), List.of(), PROJECT, List.of(), null, "user");
+        when(timeProvider.now()).thenReturn(NOW);
+        when(applicationService.begin(id)).thenReturn(link);
+        when(pageReader.read(java.net.URI.create("https://example.org/a"))).thenReturn("Roof\n\nRenovation");
+        var analyzed = org.mockito.ArgumentCaptor.forClass(AnalysisRequestDto.class);
+        when(extractor.extractNotes(analyzed.capture(), eq(NOW))).thenReturn(List.of());
+
+        // when
+        handler.handle(new AnalysisJobDto(id));
+
+        // then
+        org.assertj.core.api.Assertions.assertThat(analyzed.getValue().text()).isEqualTo("https://example.org/a\n\nRoof\n\nRenovation");
+        verify(applicationService).complete(id);
+    }
+
+    @Test
+    void thatAPageThatCannotBeReadShouldResultIntoAFailedAnalysis() {
+        // given
+        var link = new AnalysisRequestDto(id, "https://example.org/a", AiProviderTypeDto.OPENAI, null, "gpt", "key",
+                java.util.EnumSet.of(ElementTypeDto.NOTE), List.of(), PROJECT, List.of(), null, "user");
+        when(applicationService.begin(id)).thenReturn(link);
+        when(pageReader.read(any())).thenThrow(new de.kirchrath.andy.analysis.exception.PageUnavailableException("The page answered with status 404"));
+
+        // when
+        handler.handle(new AnalysisJobDto(id));
+
+        // then
+        verify(applicationService).fail(id, "The page answered with status 404");
+        verify(extractor, never()).extractNotes(any(), any());
     }
 }

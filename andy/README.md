@@ -290,6 +290,13 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
   nur diese; ein Mandant ohne aktiven Typ wird vom Planer übersprungen, ein Job, dessen Typen inzwischen alle aus sind, geht ohne
   fehlgeschlagenen Versuch zurück auf `RECEIVED`.
 
+- **Link als Eingabe:** Besteht eine Eingabe nur aus einem http(s)-Link, liest der Worker (`AnalysisJobHandler`, außerhalb jeder
+  Transaktion) die Seite (`PageReader`) und analysiert „Link + Titel + Text“; die gespeicherte Eingabe bleibt der Link. Jede Adresse
+  (auch nach einer Weiterleitung, höchstens `app.analysis-page.max-redirects`) prüft die `HostPolicy` (Server: nur öffentliche
+  Hosts, nur https; keine Zugangsdaten in der Adresse). Nur HTML und Text, höchstens `app.analysis-page.max-bytes` (200 000)
+  werden gelesen, `app.analysis-page.timeout` (20 s) je Anfrage. Kann die Seite nicht gelesen werden, ist das ein Analysefehler
+  (Grund am Input, später neuer Versuch).
+
 ## Modul `source`
 
 Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per CalDAV). Entscheidungen in [V1.md](../V1.md) („Quellen in andy“).

@@ -8,6 +8,7 @@ import de.kirchrath.andy.analysis.dto.AnalysisJobDto;
 import de.kirchrath.andy.analysis.dto.ElementTypeDto;
 import de.kirchrath.andy.analysis.outbound.AnalysisElementPublisher;
 import de.kirchrath.andy.analysis.outbound.ElementExtractor;
+import de.kirchrath.andy.analysis.outbound.PageReader;
 import de.kirchrath.andy.analysis.services.InputAnalysisApplicationService;
 import de.kirchrath.andy.platform.api.EventHandler;
 import de.kirchrath.andy.platform.api.TimeProvider;
@@ -25,9 +26,11 @@ public class AnalysisJobHandler {
     private final ElementExtractor extractor;
     private final AnalysisElementPublisher publisher;
     private final TimeProvider timeProvider;
+    private final PageReader pageReader;
 
     public AnalysisJobHandler(InputAnalysisApplicationService applicationService, ElementExtractor extractor,
-            AnalysisElementPublisher publisher, TimeProvider timeProvider) {
+            AnalysisElementPublisher publisher, TimeProvider timeProvider, PageReader pageReader) {
+        this.pageReader = pageReader;
         this.applicationService = applicationService;
         this.extractor = extractor;
         this.publisher = publisher;
@@ -39,11 +42,12 @@ public class AnalysisJobHandler {
             retryTopic = "${app.kafka.topics.analysis-job-retry}",
             properties = "spring.json.value.default.type=${app.kafka.value-types.analysis-job}")
     public void handle(AnalysisJobDto job) {
-        var request = applicationService.begin(job.id());
-        if (request == null) {
+        var begun = applicationService.begin(job.id());
+        if (begun == null) {
             return;
         }
         try {
+            var request = withPage(begun);
             var now = timeProvider.now();
             var projectId = projectOf(job, request);
             if (request.types().contains(ElementTypeDto.TASK)) {
@@ -81,6 +85,17 @@ public class AnalysisJobHandler {
             return;
         }
         applicationService.complete(job.id());
+    }
+
+    /** An input that is nothing but a link is analyzed with the text of its page, which is read here, outside of any transaction. */
+    private AnalysisRequestDto withPage(AnalysisRequestDto request) {
+        var link = PageReader.linkOf(request.text());
+        if (link.isEmpty()) {
+            return request;
+        }
+        var text = link.get() + "\n\n" + pageReader.read(link.get());
+        return new AnalysisRequestDto(request.inputId(), text, request.type(), request.baseUrl(), request.model(), request.apiKey(),
+                request.types(), request.knownTags(), request.projectId(), request.projects(), request.origin(), request.triggeredBy());
     }
 
     /** The project the member chose; otherwise the one the AI picks among the existing ones or proposes anew. */
