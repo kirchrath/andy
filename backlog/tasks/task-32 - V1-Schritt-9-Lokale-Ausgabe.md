@@ -1,10 +1,10 @@
 ---
 id: TASK-32
 title: 'V1 Schritt 9: Lokale Ausgabe'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-06T14:49:24Z'
-updated_date: '2026-12-09T14:46:31Z'
+updated_date: '2026-12-09T19:14:54Z'
 labels:
   - v1
 dependencies:
@@ -30,4 +30,6 @@ Zuschnitt (festgelegt): 9a andy-local startet nur andy (Gateway /api/andy, Haupt
 Stand: 9a, 9b, 9d, 9e und die Hülle aus 9c erledigt (lokale E2E in e2e/tests-local, 8 Tests). Offen: Umschalter im Frontend mit Anlegen/Umbenennen/Löschen (wartet auf TASK-45, OpenAPI der lokalen Endpunkte); build-desktop.sh läuft unverändert, Installer ist Stufe 5 (LOCAL.md).
 
 Mandantenverwaltung im Frontend umgesetzt (Einstellungen → Mandanten, TenantStore mit AndyLocalClient, openapi-local.yaml); 9c vollständig.
+
+Abgeschlossen; Installer (Stufe 5) als eigene Aufgabe im Backlog, V0-Reste in andy-local ebenfalls.
 <!-- SECTION:NOTES:END -->
