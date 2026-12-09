@@ -20,7 +20,9 @@ import de.kirchrath.andy.document.dto.DocumentOwnerTypeDto;
 import de.kirchrath.andy.document.exception.DocumentNotFoundException;
 import de.kirchrath.andy.document.exception.DocumentTooLargeException;
 import de.kirchrath.andy.document.exception.InvalidDocumentException;
+import de.kirchrath.andy.document.data.entity.DocumentOwnerType;
 import de.kirchrath.andy.platform.api.TenantContext;
+import de.kirchrath.andy.platform.api.TimeProvider;
 import de.kirchrath.andy.platform.api.TenantLimits;
 
 /** The files of the tenant of the context, stored in the database. */
@@ -37,10 +39,11 @@ public class DocumentDomainService {
     private final DocumentProperties properties;
     private final TenantLimits limits;
     private final TenantContext tenantContext;
+    private final TimeProvider timeProvider;
 
     public DocumentDomainService(DocumentRepository repository, DocumentContentRepository contentRepository,
             DocumentConverter converter, DocumentMapper mapper, DocumentProperties properties, TenantLimits limits,
-            TenantContext tenantContext) {
+            TenantContext tenantContext, TimeProvider timeProvider) {
         this.repository = repository;
         this.contentRepository = contentRepository;
         this.converter = converter;
@@ -48,6 +51,7 @@ public class DocumentDomainService {
         this.properties = properties;
         this.limits = limits;
         this.tenantContext = tenantContext;
+        this.timeProvider = timeProvider;
     }
 
     public DocumentDto addDocument(DocumentOwnerTypeDto ownerType, UUID ownerId, String fileName, String contentType,
@@ -64,7 +68,34 @@ public class DocumentDomainService {
         return converter.toDto(saved);
     }
 
+    /** Keeps a PDF of an email for the input; an empty or too large file and one that is already kept are ignored. */
+    public void addInputAttachment(UUID inputId, String fileName, byte[] content) {
+        if (content.length == 0 || content.length > limit()
+                || repository.existsByOwnerTypeAndOwnerIdAndFileNameAndSize(DocumentOwnerType.INPUT, inputId, fileName, content.length)) {
+            return;
+        }
+        var saved = repository.save(converter.toNewInputDocument(inputId, fileName, content.length));
+        contentRepository.save(new DocumentContent(saved.id(), content, null));
+    }
+
+    /** The files of the input belong to the invoice or contract that came out of it. */
+    public void adoptInputAttachments(UUID inputId, DocumentOwnerTypeDto ownerType, UUID ownerId) {
+        var owner = mapper.toEntity(ownerType);
+        repository.findByOwnerTypeAndOwnerId(DocumentOwnerType.INPUT, inputId, OLDEST_FIRST)
+                .forEach(document -> repository.save(document.toBuilder().ownerType(owner).ownerId(ownerId).build()));
+    }
+
+    /** Removes the files of emails that waited longer than the retention for an invoice or contract. */
+    public void removeExpiredInputAttachments() {
+        repository.deleteByOwnerTypeAndCreatedDateBefore(DocumentOwnerType.INPUT,
+                timeProvider.now().minus(properties.stagingRetention()));
+    }
+
     /** What the operator set for the tenant, otherwise the default of the service. */
+    public long maxSize() {
+        return limit();
+    }
+
     private long limit() {
         return limits.maxFileSizeBytes(tenantContext.current().orElseThrow()).orElse(properties.maxSize().toBytes());
     }

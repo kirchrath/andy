@@ -12,6 +12,9 @@ app:
   source:
     # The tests read the sources themselves.
     poller: false
+  document:
+    # The tests remove the expired files themselves.
+    cleaner: false
   contract:
     # The tests refresh the tasks themselves.
     refresher: false

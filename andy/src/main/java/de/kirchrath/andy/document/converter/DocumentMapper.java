@@ -3,6 +3,7 @@ package de.kirchrath.andy.document.converter;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
+import org.mapstruct.ValueMapping;
 
 import de.kirchrath.andy.document.data.entity.Document;
 import de.kirchrath.andy.document.data.entity.DocumentOwnerType;
@@ -19,4 +20,8 @@ public interface DocumentMapper {
     AuditDto toAuditDto(Document document);
 
     DocumentOwnerType toEntity(DocumentOwnerTypeDto type);
+
+    /** Files that wait for the analysis are not offered. */
+    @ValueMapping(source = "INPUT", target = MappingConstants.THROW_EXCEPTION)
+    DocumentOwnerTypeDto toDto(DocumentOwnerType type);
 }

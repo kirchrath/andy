@@ -102,6 +102,10 @@ app:
   document:
     # The largest file a tenant may store (Standard of V1.md; per tenant by the operator later).
     max-size: 10MB
+    # The PDF files of emails wait this long for an invoice or contract, then they are removed (every clean-interval).
+    staging-retention: 14d
+    cleaner: true
+    clean-interval: 6h
   crypto:
     # Base64 of 32 bytes; wraps the data keys of the tenants. Server: Docker secret, local: set by the shell from the key
     # chain. Without it andy does not start.
@@ -228,6 +232,8 @@ app:
       analysis-contract-retry: andy_contract_analysis_retry
       analysis-invoice: andy_analysis_invoice
       analysis-invoice-retry: andy_invoice_analysis_retry
+      analysis-invoice-document-retry: andy_document_analysis_invoice_retry
+      analysis-contract-document-retry: andy_document_analysis_contract_retry
       analysis-appointment: andy_analysis_appointment
       analysis-appointment-retry: andy_appointment_analysis_retry
       analysis-task: andy_analysis_task

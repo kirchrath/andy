@@ -38,4 +38,20 @@ public class DocumentApplicationService {
     public void deleteDocumentsOf(DocumentOwnerTypeDto ownerType, UUID ownerId) {
         domainService.deleteDocumentsOf(ownerType, ownerId);
     }
+
+    public long maxSize() {
+        return domainService.maxSize();
+    }
+
+    public void addInputAttachment(UUID inputId, String fileName, byte[] content) {
+        domainService.addInputAttachment(inputId, fileName, content);
+    }
+
+    public void adoptInputAttachments(UUID inputId, DocumentOwnerTypeDto ownerType, UUID ownerId) {
+        domainService.adoptInputAttachments(inputId, ownerType, ownerId);
+    }
+
+    public void removeExpiredInputAttachments() {
+        domainService.removeExpiredInputAttachments();
+    }
 }

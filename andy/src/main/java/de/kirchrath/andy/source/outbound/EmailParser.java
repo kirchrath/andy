@@ -3,10 +3,14 @@ package de.kirchrath.andy.source.outbound;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.api.InputAttachments;
 import de.kirchrath.andy.platform.api.TimeProvider;
 import de.kirchrath.andy.source.config.SourceProperties;
 import jakarta.mail.Address;
@@ -18,25 +22,29 @@ import jakarta.mail.internet.MimeMessage;
 
 /**
  * Reads the parts of an email the analysis uses: sender, recipients, subject, time, the names of the attachments and the
- * text (plain text preferred). The attachments themselves are not read.
+ * text (plain text preferred). Of the attachments only PDF files that fit into the limit of the tenant are read.
  */
 @Component
 public class EmailParser {
 
+    private static final Logger LOG = LoggerFactory.getLogger(EmailParser.class);
     private static final String SEPARATOR = ", ";
 
     private final HtmlTextConverter htmlTextConverter;
     private final TimeProvider timeProvider;
     private final SourceProperties properties;
+    private final InputAttachments inputAttachments;
 
-    public EmailParser(HtmlTextConverter htmlTextConverter, TimeProvider timeProvider, SourceProperties properties) {
+    public EmailParser(HtmlTextConverter htmlTextConverter, TimeProvider timeProvider, SourceProperties properties,
+            InputAttachments inputAttachments) {
         this.htmlTextConverter = htmlTextConverter;
         this.timeProvider = timeProvider;
         this.properties = properties;
+        this.inputAttachments = inputAttachments;
     }
 
     public FetchedMail parse(long uid, MimeMessage message) throws MessagingException, IOException {
-        var content = new Content();
+        var content = new Content(inputAttachments.maxSize());
         collect(message, content);
         var from = first(message.getFrom());
         var subject = message.getSubject();
@@ -57,7 +65,8 @@ public class EmailParser {
         lines.add("");
         var text = content.text();
         lines.add(text.length() > properties.maxTextLength() ? text.substring(0, properties.maxTextLength()) : text);
-        return new FetchedMail(uid, from, subject, lines.stream().collect(Collectors.joining("\n")));
+        return new FetchedMail(uid, from, subject, lines.stream().collect(Collectors.joining("\n")),
+                List.copyOf(content.files));
     }
 
     private void collect(Part part, Content content) throws MessagingException, IOException {
@@ -68,6 +77,7 @@ public class EmailParser {
             }
         } else if (Part.ATTACHMENT.equalsIgnoreCase(part.getDisposition()) || part.getFileName() != null) {
             content.attachments.add(part.getFileName() == null ? part.getContentType() : part.getFileName());
+            content.addFile(part);
         } else if (part.isMimeType("text/plain") && content.plain == null) {
             content.plain = (String) part.getContent();
         } else if (part.isMimeType("text/html") && content.html == null) {
@@ -99,8 +109,32 @@ public class EmailParser {
     private final class Content {
 
         private final List<String> attachments = new ArrayList<>();
+        private final List<FetchedAttachment> files = new ArrayList<>();
+        private final long maxFileSize;
         private String plain;
         private String html;
+
+        private Content(long maxFileSize) {
+            this.maxFileSize = maxFileSize;
+        }
+
+        /** A PDF file that fits; the size of a part is -1 if the server does not tell it, then the content decides. */
+        private void addFile(Part part) throws MessagingException {
+            var name = part.getFileName();
+            var pdf = part.isMimeType("application/pdf") || name != null && name.toLowerCase(Locale.ROOT).endsWith(".pdf");
+            if (!pdf || part.getSize() > maxFileSize) {
+                return;
+            }
+            try (var input = part.getInputStream()) {
+                var bytes = input.readNBytes((int) Math.min(maxFileSize, Integer.MAX_VALUE - 1) + 1);
+                if (bytes.length > 0 && bytes.length <= maxFileSize) {
+                    files.add(new FetchedAttachment(name == null ? "attachment.pdf" : name, bytes));
+                }
+            } catch (IOException e) {
+                // A file that cannot be read is left out; the email is still read.
+                LOG.warn("An attachment of an email could not be read", e);
+            }
+        }
 
         private String text() {
             if (plain != null) {

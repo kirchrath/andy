@@ -6,9 +6,11 @@ import java.time.Duration;
 import java.util.Date;
 import java.util.Map;
 import java.util.Properties;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import de.kirchrath.andy.platform.api.InputAttachments;
 import de.kirchrath.andy.platform.api.TimeProvider;
 import de.kirchrath.andy.source.config.SourceProperties;
 import jakarta.mail.Message;
@@ -20,8 +22,17 @@ import jakarta.mail.internet.MimeMultipart;
 
 class EmailParserTest {
 
+    /** Keeps nothing; only tells the largest file. */
+    private record Attachments(long maxSize) implements InputAttachments {
+
+        @Override
+        public void add(UUID inputId, String fileName, byte[] content) {
+        }
+    }
+
     private final EmailParser parser = new EmailParser(new HtmlTextConverter(), new TimeProvider(),
-            new SourceProperties(true, 5, 50, 20, Duration.ofSeconds(1), Duration.ofMinutes(1), Duration.ofHours(1), Map.of()));
+            new SourceProperties(true, 5, 50, 20, Duration.ofSeconds(1), Duration.ofMinutes(1), Duration.ofHours(1), Map.of()),
+            new Attachments(10));
     private final Session session = Session.getInstance(new Properties());
 
     @Test
@@ -85,7 +96,7 @@ class EmailParserTest {
         message.setContent(content);
         message.saveChanges();
         var parserWithRoom = new EmailParser(new HtmlTextConverter(), new TimeProvider(),
-                new SourceProperties(true, 5, 50, 1000, Duration.ofSeconds(1), Duration.ofMinutes(1), Duration.ofHours(1), Map.of()));
+                new SourceProperties(true, 5, 50, 1000, Duration.ofSeconds(1), Duration.ofMinutes(1), Duration.ofHours(1), Map.of()), new Attachments(10));
 
         // when
         var mail = parserWithRoom.parse(2, message);
@@ -93,6 +104,7 @@ class EmailParserTest {
         // then
         assertThat(mail.text()).contains("Attachments: invoice.pdf, image/png").endsWith("\n\nHello world\nSecond")
                 .doesNotContain("Ignored");
+        assertThat(mail.attachments()).as("a file that cannot be read is left out").isEmpty();
     }
 
     @Test
@@ -134,5 +146,60 @@ class EmailParserTest {
 
         // when / then
         assertThat(parser.parse(4, message).text()).endsWith("\n");
+    }
+
+    private MimeBodyPart file(String name, String type, byte[] bytes) throws Exception {
+        var part = new MimeBodyPart();
+        part.setDataHandler(new jakarta.activation.DataHandler(new jakarta.mail.util.ByteArrayDataSource(bytes, type)));
+        if (name != null) {
+            part.setFileName(name);
+        }
+        part.setDisposition("attachment");
+        return part;
+    }
+
+    @Test
+    void thatOnlyPdfFilesThatFitShouldBeReadAsAttachments() throws Exception {
+        // given
+        var message = new MimeMessage(session);
+        var content = new MimeMultipart();
+        var text = new MimeBodyPart();
+        text.setText("Hello");
+        content.addBodyPart(text);
+        content.addBodyPart(file("invoice.pdf", "application/pdf", new byte[] {1, 2}));
+        content.addBodyPart(file("Scan.PDF", "application/octet-stream", new byte[] {3}));
+        content.addBodyPart(file(null, "application/pdf", new byte[] {4}));
+        content.addBodyPart(file("logo.png", "image/png", new byte[] {5}));
+        content.addBodyPart(file("big.pdf", "application/pdf", new byte[11]));
+        content.addBodyPart(file("empty.pdf", "application/pdf", new byte[0]));
+        message.setContent(content);
+        message.saveChanges();
+
+        // when
+        var mail = parser.parse(3, message);
+
+        // then
+        assertThat(mail.attachments()).extracting(FetchedAttachment::fileName).containsExactly("invoice.pdf", "Scan.PDF", "attachment.pdf");
+        assertThat(mail.attachments().getFirst().content()).containsExactly(1, 2);
+    }
+
+    @Test
+    void thatTheSizeOfAReceivedFileShouldDecideWithoutReadingIt() throws Exception {
+        // given
+        var message = new MimeMessage(session);
+        var content = new MimeMultipart();
+        content.addBodyPart(file("big.pdf", "application/pdf", new byte[11]));
+        content.addBodyPart(file("small.pdf", "application/pdf", new byte[] {1}));
+        message.setContent(content);
+        message.saveChanges();
+        var bytes = new java.io.ByteArrayOutputStream();
+        message.writeTo(bytes);
+        var received = new MimeMessage(session, new java.io.ByteArrayInputStream(bytes.toByteArray()));
+
+        // when
+        var mail = parser.parse(4, received);
+
+        // then
+        assertThat(mail.attachments()).extracting(FetchedAttachment::fileName).containsExactly("small.pdf");
     }
 }

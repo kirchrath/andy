@@ -117,6 +117,9 @@ class SourceMailIntegrationTest {
     private SourcePollApplicationService pollService;
 
     @Autowired
+    private de.kirchrath.andy.document.data.repository.DocumentRepository documentRepository;
+
+    @Autowired
     private de.kirchrath.andy.source.outbound.ImapMailClient imapClient;
 
     @MockitoBean
@@ -179,6 +182,39 @@ class SourceMailIntegrationTest {
         // then
         verify(eventPublisher, never()).publish(any(), any(), any());
         assertThat(cursor(source).lastUid()).isEqualTo(3);
+    }
+
+    @Test
+    void thatThePdfFilesOfAnEmailShouldBeKeptForItsInputAndOtherFilesNot() throws Exception {
+        // given
+        source(LocalDate.now().minusDays(1), "INBOX", address);
+        var message = new MimeMessage(Session.getInstance(smtp()));
+        message.setFrom(new InternetAddress("sender@andy.test", "Sender"));
+        message.setRecipient(Message.RecipientType.TO, new InternetAddress(address));
+        message.setSubject("Invoice");
+        var body = new jakarta.mail.internet.MimeMultipart();
+        var text = new jakarta.mail.internet.MimeBodyPart();
+        text.setText("Attached");
+        body.addBodyPart(text);
+        var pdf = new jakarta.mail.internet.MimeBodyPart();
+        pdf.setDataHandler(new jakarta.activation.DataHandler(new jakarta.mail.util.ByteArrayDataSource(new byte[] {1, 2, 3}, "application/pdf")));
+        pdf.setFileName("invoice.pdf");
+        body.addBodyPart(pdf);
+        var image = new jakarta.mail.internet.MimeBodyPart();
+        image.setDataHandler(new jakarta.activation.DataHandler(new jakarta.mail.util.ByteArrayDataSource(new byte[] {9}, "image/png")));
+        image.setFileName("logo.png");
+        body.addBodyPart(image);
+        message.setContent(body);
+        Transport.send(message);
+
+        // when
+        poll();
+
+        // then
+        var inputId = events().getFirst().id();
+        var files = context.callInTenant(tenantId, () -> documentRepository.findAll());
+        assertThat(files).extracting("fileName", "ownerId", "size").containsExactly(
+                org.assertj.core.api.Assertions.tuple("invoice.pdf", inputId, 3L));
     }
 
     @Test
@@ -409,11 +445,15 @@ class SourceMailIntegrationTest {
         return captor.getAllValues().stream().map(SourceInputEventDto.class::cast).toList();
     }
 
-    private void send(String subject, String text) throws Exception {
+    private Properties smtp() {
         var properties = new Properties();
         properties.put("mail.smtp.host", greenMailContainer.getHost());
         properties.put("mail.smtp.port", String.valueOf(greenMailContainer.getMappedPort(SMTP_PORT)));
-        var message = new MimeMessage(Session.getInstance(properties));
+        return properties;
+    }
+
+    private void send(String subject, String text) throws Exception {
+        var message = new MimeMessage(Session.getInstance(smtp()));
         message.setFrom(new InternetAddress("sender@andy.test", "Sender"));
         message.setRecipient(Message.RecipientType.TO, new InternetAddress(address));
         message.setSubject(subject);

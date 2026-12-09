@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.document.data.entity.Document;
+import de.kirchrath.andy.document.data.entity.DocumentOwnerType;
 import de.kirchrath.andy.document.dto.DocumentDto;
 import de.kirchrath.andy.document.dto.DocumentOwnerTypeDto;
 
@@ -25,6 +26,12 @@ public class DocumentConverter {
     public Document toNewDocument(DocumentOwnerTypeDto ownerType, UUID ownerId, String fileName, String contentType, long size) {
         return Document.builder().id(UUID.randomUUID()).ownerType(mapper.toEntity(ownerType)).ownerId(ownerId)
                 .fileName(nameOf(fileName)).contentType(typeOf(contentType)).size(size).build();
+    }
+
+    /** A PDF of an email that waits for the analysis of the input. */
+    public Document toNewInputDocument(UUID inputId, String fileName, long size) {
+        return Document.builder().id(UUID.randomUUID()).ownerType(DocumentOwnerType.INPUT).ownerId(inputId)
+                .fileName(nameOf(fileName)).contentType("application/pdf").size(size).build();
     }
 
     public DocumentDto toDto(Document document) {

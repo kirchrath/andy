@@ -312,8 +312,9 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   beim nächsten. Je Mail ein Event `SourceInputEventDto` auf `andy_source_input` (ID aus Quelle, UIDVALIDITY und UID; Retry
   `andy_analysis_source_retry`); die Position rückt erst nach dem Veröffentlichen vor (doppelte Mails ignoriert die Analyse). Eine
   fehlschlagende Quelle hält die anderen nicht auf (Warnung im Log). **Mailtext:** Zeilen `From`, `To`, `Subject`, `Received`,
-  `Attachments` (nur Namen), Leerzeile, Text (Klartext bevorzugt, sonst HTML per jsoup, höchstens `max-text-length`). Anhänge werden noch
-  nicht heruntergeladen (TASK-42).
+  `Attachments` (nur Namen), Leerzeile, Text (Klartext bevorzugt, sonst HTML per jsoup, höchstens `max-text-length`). **PDF-Anhänge (TASK-42):** `EmailParser` liest PDF-Anhänge
+  (Typ `application/pdf` oder Name `.pdf`, höchstens die Dateigrenze des Mandanten, nicht lesbare werden ausgelassen); `SourceInputPublisher` legt sie über
+  `InputAttachments` (Plattform-Schnittstelle, Umsetzung im Modul `document`) mit der Eingabe-ID als Eigentümer ab, das Event trägt keine Dateien. Siehe Modul `document`.
 - **Herkunft (4a2):** `analysis` legt aus dem Event eine Eingabe an (`SourceInputEventHandler`; Spalten `source_id`, `external_id`, `origin_from`,
   `origin_subject`; eindeutig je Quelle und `external_id`). Die Analyse trägt `origin` (`ElementOriginDto`: `sourceId`, `from`, `subject`) in die
   Events der Elemente; Aufgabe, Termin und Notiz speichern `source = MAIL` (sonst `MANUAL`) und `origin_source_id`, `origin_from`, `origin_subject`
@@ -390,7 +391,10 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   gesendet). **Zurückgestellt:** Microsoft To Do (5c).
 - **Dokumente (Baustein für Verträge und Rechnungen):** Modul `document`, `/t/{tenantId}/documents`: `GET ?ownerType=&ownerId=` (Liste), `POST` (multipart: `file`, `ownerType` `CONTRACT`/`INVOICE`, `ownerId`; `201`),
   `GET /{id}/content` (Download als `attachment`, `nosniff`), `DELETE /{id}`. Der Inhalt liegt in PostgreSQL (`document_content`, `bytea`, getrennt von den Metadaten). Leere Dateien → `400`, größer als die Grenze → `413`. Die Grenze setzt der Betreiber je Mandant in `andy-admin` (`max_file_size_bytes` im Register); ohne Wert (z. B. lokale Ausgabe) gilt `app.document.max-size` (Standard 10 MB). Darüber hinaus begrenzt `spring.servlet.multipart.max-file-size` (100 MB) jeden Upload.
-  **Offen:** Die Größe je Mandant stellt später der Betreiber ein (TASK-29).
+  **Anhänge von E-Mails (TASK-42):** Eigentümer `INPUT` (nur intern, nicht in der REST-Schnittstelle) hält die PDFs, bis die Analyse zeigt, wohin sie gehören:
+  `AnalysisInvoiceDocumentEventHandler`/`AnalysisContractDocumentEventHandler` (Topics `andy_analysis_invoice`/`andy_analysis_contract`) hängen die Dateien der Eingabe
+  (`inputId`) an die neue Rechnung bzw. den neuen Vertrag um (sie erscheinen in deren Dokumentliste); `DocumentScheduler` (`app.document.cleaner`, `clean-interval`) entfernt
+  Dateien, die länger als `app.document.staging-retention` (14 Tage) auf kein Element warten. Dieselbe Datei (Name und Größe) wird je Eingabe nur einmal abgelegt.
 - **Verträge (6b):** Modul `contract`, `/t/{tenantId}/contracts`: `GET` (laufende Verträge nach nächstem Kündigungstermin, dann ohne Termin, dann gekündigte), `GET /{id}`, `POST`,
   `PUT /{id}` (Body `{content, version}`, `409` bei Konflikt; zählt als Bearbeitung, `edited`), `POST /{id}/terminate` (`{endDate}`), `POST /{id}/reactivate`, `DELETE /{id}`;
   jedes Mitglied darf ändern. Felder: Anbieter, Bezeichnung, Vertragsnummer, Beginn, Laufzeit (Monate), Kündigungsfrist (Menge + Einheit `DAYS`/`WEEKS`/`MONTHS`), Kosten (Betrag,
@@ -447,7 +451,7 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   und aus `VTODO` Aufgaben: Serien (`RRULE`, `RDATE`, `EXDATE`) werden ab `since` bis **12 Monate ab dem Abruf** in einzelne Termine
   aufgelöst (Neu-Auflösung ohne Änderung: TASK-43), geänderte Instanzen (`RECURRENCE-ID`) ersetzen die Instanz, abgesagte Einträge fehlen.
   Zeiten ohne Zone gelten in der Zone des Servers; ganztägige Termine enden am letzten Tag. Priorität: `PRIORITY` 1–4 `HIGH`, 5 oder fehlend
-  `NORMAL`, ab 6 `LOW`. Erledigte Aufgaben vor `since` fehlen. Anhänge werden nicht geladen (TASK-42). Ein nicht lesbarer Eintrag wird
+  `NORMAL`, ab 6 `LOW`. Erledigte Aufgaben vor `since` fehlen. Ein nicht lesbarer Eintrag wird
   übersprungen (Warnung im Log). **Revisionen:** `source_element` (href, Art, `revision`, `deleted`) zählt je Termin bzw. Aufgabe (Element-ID
   deterministisch aus Quelle und Schlüssel) mit; jede Veröffentlichung trägt die nächste Revision. Verschwindet eine Instanz aus dem Eintrag
   oder wird der Eintrag gelöscht, geht ein Event mit `deleted = true` hinaus. Die Events `SourceAppointmentEventDto`/`SourceTaskEventDto`
