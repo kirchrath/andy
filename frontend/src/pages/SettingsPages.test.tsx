@@ -9,16 +9,15 @@ function failure(status: number) {
 }
 
 describe('AiSettingPage', () => {
-  it('that opening the settings should result into the AI setting with tabs and a stored key hint', async () => {
+  it('that opening the AI setting should result into the AI setting with tabs and a stored key hint', async () => {
     // given
     const fakes = fakeRootStore();
 
     // when
-    const { router } = await renderApp('/settings', { rootStore: fakes.rootStore });
+    await renderApp('/settings/ai', { rootStore: fakes.rootStore });
 
     // then
     expect(await screen.findByLabelText('Modell')).toHaveValue('llama3');
-    expect(router.state.location.pathname).toBe('/settings/ai');
     expect(screen.getByLabelText('Anbieter')).toHaveValue('OLLAMA');
     expect(screen.getByLabelText('Basis-URL')).toHaveValue('https://ollama.example.org');
     expect(screen.getByLabelText('API-Key')).toHaveValue('');

@@ -600,7 +600,8 @@
     "ownerOnly": "Diese Einstellungen sind nur für Owner des Mandanten zugänglich.",
     "loadError": "Die Einstellungen konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
-    "loading": "Lädt"
+    "loading": "Lädt",
+    "sources": "Quellen"
   },
   "aiSetting": {
     "intro": "Die KI analysiert deine Eingaben. Ohne Einstellung wird nichts analysiert.",
@@ -639,6 +640,53 @@
       "SHOPPING": "Einkauf",
       "CONTRACT": "Verträge",
       "INVOICE": "Rechnungen"
+    }
+  },
+  "sources": {
+    "intro": "Andy liest deine E-Mails, Kalender und Markdown-Dateien und macht daraus Elemente. Quellen gehören dir allein.",
+    "new": "Neue Quelle",
+    "empty": "Noch keine Quellen.",
+    "back": "Quellen",
+    "type": {
+      "MAIL_IMAP": "E-Mail (IMAP)",
+      "MAIL_GMAIL": "E-Mail (Gmail)",
+      "MAIL_MICROSOFT": "E-Mail (Microsoft 365)",
+      "CALENDAR_CALDAV": "Kalender (CalDAV)",
+      "CALENDAR_GOOGLE": "Kalender und Aufgaben (Google)",
+      "CALENDAR_MICROSOFT": "Kalender und Aufgaben (Microsoft 365)",
+      "MARKDOWN_GIT": "Markdown (Git)"
+    },
+    "connected": "verbunden",
+    "notConnected": "nicht verbunden",
+    "connect": "Verbinden",
+    "reconnect": "Neu verbinden",
+    "test": "Testen",
+    "testOk": "Verbindung ok. {{message}}",
+    "testFailed": "Verbindung fehlgeschlagen. {{message}}",
+    "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal.",
+    "formLabel": "Quelle bearbeiten",
+    "typeLabel": "Art",
+    "nameLabel": "Name",
+    "nameMissing": "Bitte gib einen Namen ein.",
+    "hostLabel": "Server",
+    "portLabel": "Port (Standard 993)",
+    "mailboxLabel": "Postfach (Standard INBOX)",
+    "urlLabel": "Adresse (https)",
+    "usernameLabel": "Benutzername",
+    "accountLabel": "Konto (E-Mail-Adresse)",
+    "usernameMissing": "Bitte gib ein, womit du dich anmeldest.",
+    "passwordLabel": "Passwort oder Token",
+    "passwordKept": "Ein Passwort ist gespeichert. Leer lassen, um es zu behalten.",
+    "sinceLabel": "Lesen ab",
+    "sinceMissing": "Bitte wähle einen Tag.",
+    "consentHelp": "Nach dem Speichern erlaubst du Andy den Zugriff beim Anbieter (Schaltfläche Verbinden).",
+    "save": "Speichern",
+    "notFound": "Quelle nicht gefunden",
+    "notFoundText": "Diese Quelle gibt es nicht (mehr).",
+    "error": {
+      "invalid": "Andy konnte die Quelle nicht annehmen. Prüfe die Angaben (Adressen nur https und öffentlich erreichbar).",
+      "conflict": "Die Quelle wurde inzwischen geändert. Lade die Seite neu.",
+      "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal."
     }
   }
 }

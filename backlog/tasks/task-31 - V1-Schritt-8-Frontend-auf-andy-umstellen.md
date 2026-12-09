@@ -4,7 +4,7 @@ title: 'V1 Schritt 8: Frontend auf andy umstellen'
 status: In Progress
 assignee: []
 created_date: '2026-12-06T14:49:23Z'
-updated_date: '2026-12-09T06:23:29Z'
+updated_date: '2026-12-09T06:30:52Z'
 labels:
   - v1
 dependencies:
@@ -36,4 +36,6 @@ Teil 2 umgesetzt: Aufgaben, Notizen, Termine, Projekte, Schnelleingabe (nur Text
 Teil 3 umgesetzt: Einkauf (eine Liste, Abhaken per Klick, Text/Menge inline, Abgehakte entfernen, Live-Push), Finanzen (Reiter Verträge/Rechnungen, Details mit Kündigen/Reaktivieren bzw. Bezahlt/Stornieren/Wieder öffnen, Löschen mit Bestätigung, Rechnungen eines Vertrags), Karte Dokumente (Liste, Download, Löschen, Upload) auf beiden Detailseiten, Graph-Knoten Vertrag/Rechnung mit Link. Platzhalterseiten und das Kennzeichen 'bald' entfernt. Offen: Teil 4 (Quellen, Ziele, Einstellungen, Benachrichtigungen), Teil 5 (E2E).
 
 Teil 4a umgesetzt: Einstellungen (/settings) mit KI (Anbieter, URL, Modell, Key, Verbindungstest) und Element-Typen, nur Owner. Offen: 4b Quellen, 4c Benachrichtigungen.
+
+Teil 4b umgesetzt: Quellen unter /settings/sources (alle sieben Typen, Test, Verbinden per Zustimmung). Ziele (5a/5b/5d) und Benachrichtigungen folgen als 4c und 4d.
 <!-- SECTION:NOTES:END -->

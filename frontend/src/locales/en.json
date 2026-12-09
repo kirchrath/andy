@@ -600,7 +600,8 @@
     "ownerOnly": "These settings are only available to owners of the tenant.",
     "loadError": "The settings could not be loaded.",
     "retry": "Try again",
-    "loading": "Loading"
+    "loading": "Loading",
+    "sources": "Sources"
   },
   "aiSetting": {
     "intro": "The AI analyses your inputs. Nothing is analysed without a setting.",
@@ -639,6 +640,53 @@
       "SHOPPING": "Shopping",
       "CONTRACT": "Contracts",
       "INVOICE": "Invoices"
+    }
+  },
+  "sources": {
+    "intro": "Andy reads your mail, calendars and Markdown files and turns them into elements. Sources belong to you alone.",
+    "new": "New source",
+    "empty": "No sources yet.",
+    "back": "Sources",
+    "type": {
+      "MAIL_IMAP": "Mail (IMAP)",
+      "MAIL_GMAIL": "Mail (Gmail)",
+      "MAIL_MICROSOFT": "Mail (Microsoft 365)",
+      "CALENDAR_CALDAV": "Calendar (CalDAV)",
+      "CALENDAR_GOOGLE": "Calendar and tasks (Google)",
+      "CALENDAR_MICROSOFT": "Calendar and tasks (Microsoft 365)",
+      "MARKDOWN_GIT": "Markdown (Git)"
+    },
+    "connected": "connected",
+    "notConnected": "not connected",
+    "connect": "Connect",
+    "reconnect": "Reconnect",
+    "test": "Test",
+    "testOk": "Connection ok. {{message}}",
+    "testFailed": "Connection failed. {{message}}",
+    "failed": "That did not work. Try again in a moment.",
+    "formLabel": "Edit source",
+    "typeLabel": "Type",
+    "nameLabel": "Name",
+    "nameMissing": "Please enter a name.",
+    "hostLabel": "Server",
+    "portLabel": "Port (default 993)",
+    "mailboxLabel": "Mailbox (default INBOX)",
+    "urlLabel": "Address (https)",
+    "usernameLabel": "Username",
+    "accountLabel": "Account (email address)",
+    "usernameMissing": "Please enter what you log in with.",
+    "passwordLabel": "Password or token",
+    "passwordKept": "A password is stored. Leave empty to keep it.",
+    "sinceLabel": "Read from",
+    "sinceMissing": "Please choose a day.",
+    "consentHelp": "After saving you allow Andy access at the provider (button Connect).",
+    "save": "Save",
+    "notFound": "Source not found",
+    "notFoundText": "This source does not exist (anymore).",
+    "error": {
+      "invalid": "Andy could not accept the source. Check the entries (addresses only https and publicly reachable).",
+      "conflict": "The source has been changed in the meantime. Reload the page.",
+      "failed": "That did not work. Try again in a moment."
     }
   }
 }

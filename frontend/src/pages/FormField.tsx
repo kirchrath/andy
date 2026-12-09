@@ -9,11 +9,23 @@ interface FormFieldProps {
   maxLength?: number;
   step?: string;
   min?: number;
+  disabled?: boolean;
   error?: string | undefined;
 }
 
 /** A labelled input of a form; with `error` the field is marked and the text shown. */
-export function FormField({ id, label, value, onChange, type = 'text', maxLength, step, min, error }: FormFieldProps) {
+export function FormField({
+  id,
+  label,
+  value,
+  onChange,
+  type = 'text',
+  maxLength,
+  step,
+  min,
+  disabled,
+  error,
+}: FormFieldProps) {
   return (
     <div className="field">
       <label className="label" htmlFor={id}>
@@ -28,6 +40,7 @@ export function FormField({ id, label, value, onChange, type = 'text', maxLength
           maxLength={maxLength}
           step={step}
           min={min}
+          disabled={disabled}
           aria-invalid={error !== undefined}
           aria-describedby={error === undefined ? undefined : `${id}-help`}
           onChange={(event) => {

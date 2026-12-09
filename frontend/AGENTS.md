@@ -98,7 +98,10 @@ die visuelle Planung in [docs/README.md](docs/README.md).
   Details unter `/<bereich>/:id`) und stehen in
   `src/navigation.ts`. Finanzen: ein Bereich mit den Reitern Verträge und Rechnungen (`/finance` leitet auf `/finance/contracts`;
   Details `/finance/contracts/:id` und `/finance/invoices/:id`, neu unter `…/new`; `…/invoices/new?contract=<id>` wählt den Vertrag vor).
-- **Einstellungen** (`/settings`, Reiter KI und Element-Typen; Quellen folgen): nur für Owner, das Frontend fragt die Rolle nicht ab, sondern
+- **Quellen** (`/settings/sources`, je Mitglied): ein Formular für alle Typen, die Felder bestimmt `sourceFields(type)`; Typ und Starttag sind nach dem Anlegen fest,
+  das Passwort wird nie geladen (leer lassen behält es). Quellen mit Zustimmung (Gmail, Microsoft, Google-Kalender) werden mit „Verbinden“ angelegt
+  (`POST …/connect` liefert die Adresse des Anbieters, `redirectTo` in `services/location.ts` öffnet sie).
+- **Einstellungen** (`/settings`, Reiter Quellen, KI und Element-Typen): KI und Element-Typen nur für Owner, das Frontend fragt die Rolle nicht ab, sondern
   zeigt bei `403` den Hinweis (`AiSettingStore`, `ElementTypeStore`). Der API-Key der KI wird nie geladen: leer lassen behält ihn.
 - **Listen, die als Ganzes geladen werden** (Verträge, Rechnungen): `LiveListStore` lädt bei jedem Push-Signal neu; gefiltert
   wird im Browser (Status der Rechnungen, Rechnungen eines Vertrags). **Dokumente** (`DocumentStore`, `DocumentCard`) gehören zu

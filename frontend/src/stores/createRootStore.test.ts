@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { SourceStore } from './SourceStore';
 import { AiSettingStore } from './AiSettingStore';
 import { ElementTypeStore } from './ElementTypeStore';
 import { ContractStore } from './ContractStore';
@@ -57,6 +58,7 @@ describe('createRootStore', () => {
     expect(rootStore.invoiceStore).toBeInstanceOf(InvoiceStore);
     expect(rootStore.aiSettingStore).toBeInstanceOf(AiSettingStore);
     expect(rootStore.elementTypeStore).toBeInstanceOf(ElementTypeStore);
+    expect(rootStore.sourceStore).toBeInstanceOf(SourceStore);
     expect(rootStore.documentStore).toBeInstanceOf(DocumentStore);
     expect(rootStore.graphStore).toBeInstanceOf(GraphStore);
   });

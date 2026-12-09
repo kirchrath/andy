@@ -80,3 +80,10 @@ export type AiProviderTypeDto = Schemas['AiProviderTypeDto'];
 export type AiTestResultDto = Schemas['AiTestResultDto'];
 export type ElementTypeDto = Schemas['ElementTypeDto'];
 export type ElementTypeSettingDto = Schemas['ElementTypeSettingDto'];
+
+export type SourceDto = Schemas['SourceDto'];
+export type SourceCreateDto = Schemas['SourceCreateDto'];
+export type SourceUpdateDto = Schemas['SourceUpdateDto'];
+export type SourceTypeDto = Schemas['SourceTypeDto'];
+export type SourceTestResultDto = Schemas['SourceTestResultDto'];
+export type SourceListDto = Schemas['SourceListDto'];

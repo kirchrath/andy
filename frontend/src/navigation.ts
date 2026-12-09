@@ -37,6 +37,9 @@ export const NEW_PROJECT_PATH = `${PATHS.projects}/new`;
 export const TASK_PATH = `${PATHS.tasks}/:${ID_PARAMETER}`;
 export const NOTE_PATH = `${PATHS.notes}/:${ID_PARAMETER}`;
 export const APPOINTMENT_PATH = `${PATHS.calendar}/:${ID_PARAMETER}`;
+export const SOURCES_PATH = `${PATHS.settings}/sources`;
+export const NEW_SOURCE_PATH = `${SOURCES_PATH}/new`;
+export const SOURCE_PATH = `${SOURCES_PATH}/:${ID_PARAMETER}`;
 export const AI_SETTINGS_PATH = `${PATHS.settings}/ai`;
 export const ELEMENT_TYPES_PATH = `${PATHS.settings}/element-types`;
 export const CONTRACTS_PATH = `${PATHS.finance}/contracts`;
@@ -78,6 +81,10 @@ export const AREAS: readonly AreaDefinition[] = [
   { area: 'graph', icon: Network },
   { area: 'settings', icon: Settings },
 ];
+
+export function sourcePath(id: string): string {
+  return detailPath(SOURCES_PATH, id);
+}
 
 export function contractPath(id: string): string {
   return detailPath(CONTRACTS_PATH, id);

@@ -3,6 +3,9 @@ import { vi } from 'vitest';
 import type {
   AiSettingDto,
   AiTestResultDto,
+  SourceDto,
+  SourceListDto,
+  SourceTestResultDto,
   ElementTypeSettingDto,
   AndyClient,
   AndyTenantClient,
@@ -260,6 +263,34 @@ export function fakeAndySettingsClient(
   return { GET, PUT, POST, client: { GET, PUT, POST } as unknown as AndyTenantClient };
 }
 
+export const SOURCE: SourceDto = {
+  id: 'source-1',
+  type: 'MAIL_IMAP',
+  name: 'Private mail',
+  host: 'imap.example.org',
+  port: 993,
+  username: 'anna',
+  passwordSet: true,
+  mailbox: 'INBOX',
+  since: '2026-01-01',
+  audit: SHOPPING_ITEM.audit,
+};
+
+/** Answers the list of the sources and accepts changes, tests and the connection to a provider. */
+export function fakeAndySourceClient(list: SourceListDto = { items: [SOURCE] }) {
+  const GET = vi.fn(() => respond<SourceListDto>(list));
+  const POST = vi.fn((path: string) =>
+    path === '/sources/{id}/test'
+      ? respond<SourceTestResultDto>({ success: true, message: 'Connected' })
+      : path === '/sources/{id}/connect'
+        ? respond<{ url: string }>({ url: 'https://accounts.example.org/consent' })
+        : respond<{ id: string }>({ id: 'source-2' }, 201),
+  );
+  const PUT = vi.fn(() => respond<SourceDto>(SOURCE));
+  const DELETE = vi.fn(() => respond<undefined>(undefined, 204));
+  return { GET, POST, PUT, DELETE, client: { GET, POST, PUT, DELETE } as unknown as AndyTenantClient };
+}
+
 export const CONTRACT: ContractDto = {
   id: 'contract-1',
   data: {
@@ -404,6 +435,7 @@ interface FakeRootStoreOptions {
   invoice?: InvoiceDto | null;
   documentList?: DocumentListDto;
   ai?: AiSettingDto | null;
+  sourceList?: SourceListDto;
   elementTypes?: ElementTypeSettingDto[];
   /** The tags in use, as the service lists them for the filter and the suggestions. */
   taskTags?: string[];
@@ -458,6 +490,7 @@ export function fakeRootStore(
     documentList,
     ai,
     elementTypes,
+    sourceList,
     taskTags,
     noteTags,
     appointmentTags,
@@ -485,6 +518,7 @@ export function fakeRootStore(
   const invoicePush = fakePushConnector();
   const andyDocument = fakeAndyDocumentClient(documentList);
   const andySettings = fakeAndySettingsClient(ai, elementTypes);
+  const andySource = fakeAndySourceClient(sourceList);
   const notifier = fakeNotifier(notifierPermission, notifierAnswer);
   const client = combineClients({
     '/inputs': andyInput,
@@ -498,6 +532,7 @@ export function fakeRootStore(
     '/invoices': andyInvoice,
     '/documents': andyDocument,
     '/settings': andySettings,
+    '/sources': andySource,
   });
   return {
     rootStore: new RootStore({
@@ -535,6 +570,7 @@ export function fakeRootStore(
     invoicePush,
     andyDocument,
     andySettings,
+    andySource,
     notifier,
   };
 }
