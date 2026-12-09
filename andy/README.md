@@ -241,6 +241,9 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
   Link-Local-, Multicast- oder Unique-Local-Adressen zeigen (sonst `400`), damit ein Mandant keine Dienste des Servers erreicht
   (SSRF); ohne Adresse nur für Anthropic und OpenAI, Ollama braucht eine öffentliche Adresse. Lokal ist jede Adresse erlaubt.
   Die Prüfung gilt beim Speichern und beim Test.
+- **Testschalter `app.allow-private-hosts`** (Standard aus, **nur** für die E2E-Umgebung, `e2e/docker-compose.yml`): mit `true` ersetzen
+  `PermissiveBaseUrlPolicy` und `PermissiveHostPolicy` die Adressprüfungen der Server-Ausgabe (KI, Quellen, Ziele), damit KI-Stub
+  und Test-Mailserver im privaten Netz erreichbar sind. Nie in Produktion setzen.
 - **Spring AI 2.1.0** wie in `andy-core` (Ollama, Anthropic, OpenAI); die Modelle baut `ChatModelFactory` je Aufruf aus der
   Einstellung des Mandanten, die Auto-Konfiguration ist mit `spring.ai.model.*: none` abgeschaltet.
 
