@@ -23,4 +23,6 @@ public interface AppointmentRepository
     List<Appointment> findByStartLessThanAndEffectiveEndGreaterThan(OffsetDateTime to, OffsetDateTime from, Sort sort);
 
     List<Appointment> findByProjectIdAndEditedFalse(UUID projectId);
+
+    boolean existsByTitleIgnoreCaseAndStart(String title, OffsetDateTime start);
 }

@@ -48,6 +48,9 @@ class AnalysisAppointmentEventHandlerIntegrationTest {
     private AppointmentRepository appointmentRepository;
 
     @Autowired
+    private de.kirchrath.andy.appointment.services.AppointmentDomainService domainService;
+
+    @Autowired
     private de.kirchrath.andy.appointment.services.AppointmentTags appointmentTags;
 
     @Autowired
@@ -107,6 +110,28 @@ class AnalysisAppointmentEventHandlerIntegrationTest {
         assertThat(fromMail.originSubject()).isEqualTo("Hi");
         assertThat(appointment.source()).isEqualTo(AppointmentSource.MANUAL);
         assertThat(appointment.originSourceId()).isNull();
+        assertThat(count()).isEqualTo(2);
+    }
+
+    @Test
+    void thatAnAppointmentWithTheTitleAndTheStartOfAnExistingOneShouldNotBeCreatedAgain() {
+        // given
+        var start = java.time.OffsetDateTime.parse("2026-12-08T10:00:00Z");
+        var first = new de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto(UUID.randomUUID(), UUID.randomUUID(), "user-sub",
+                "Birthday of Anna", start, null, false, null, null, java.util.List.of(), null, null);
+        var again = new de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto(UUID.randomUUID(), UUID.randomUUID(), "user-sub",
+                "BIRTHDAY OF ANNA", start, null, false, null, null, java.util.List.of(), null, null);
+        var later = new de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto(UUID.randomUUID(), UUID.randomUUID(), "user-sub",
+                "Birthday of Anna", start.plusYears(1), null, false, null, null, java.util.List.of(), null, null);
+
+        // when
+        context.runInTenant(tenantId, () -> {
+            domainService.createFromAnalysis(first);
+            domainService.createFromAnalysis(again);
+            domainService.createFromAnalysis(later);
+        });
+
+        // then
         assertThat(count()).isEqualTo(2);
     }
 

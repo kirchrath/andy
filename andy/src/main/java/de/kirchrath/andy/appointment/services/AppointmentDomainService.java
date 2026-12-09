@@ -64,9 +64,13 @@ public class AppointmentDomainService {
         this.eventPublisher = eventPublisher;
     }
 
-    /** Creates the appointment the analysis found; an event delivered again (same appointment id) changes nothing. */
+    /**
+     * Creates the appointment the analysis found; an event delivered again (same appointment id) changes nothing, and neither does
+     * an appointment with the title and the start of an existing one (the same appointment found in another input).
+     */
     public void createFromAnalysis(AnalysisAppointmentEventDto event) {
-        if (appointmentRepository.existsById(event.id())) {
+        if (appointmentRepository.existsById(event.id())
+                || appointmentRepository.existsByTitleIgnoreCaseAndStart(event.title(), event.start())) {
             return;
         }
         save(appointmentConverter.toNewAppointment(event), event.tags());
