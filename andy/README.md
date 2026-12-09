@@ -1,7 +1,7 @@
 # andy
 
-Service von **Version 1** (siehe [V1.md](../V1.md)): ein modularer Monolith mit Mandanten, der die Services von Version 0
-ablöst. **Im Aufbau** (Schritt 1, TASK-24); Version 0 läuft unverändert weiter.
+Service von **Version 1** (siehe [V1.md](../V1.md)): ein modularer Monolith mit Mandanten, der die früheren Services (Version 0) ersetzt
+hat; Stand und Reihenfolge in [ROADMAP.md](../ROADMAP.md).
 
 ## Aufbau
 
@@ -17,8 +17,7 @@ ablöst. **Im Aufbau** (Schritt 1, TASK-24); Version 0 läuft unverändert weite
 
 ## Modul `platform`
 
-Aus `andy-platform` kopiert (ohne Secrets; `andy-platform` bleibt für Version 0 unverändert), Beschreibung siehe
-[andy-platform/README.md](../andy-platform/README.md):
+Gemeinsame Bausteine der Module und der beiden Ausgaben (Server, lokal):
 
 - `platform.api`: was alle Module nutzen: `EventPublisher`, `@EventHandler`, `ElementTypes` (ist der Elementtyp eingeschaltet), `TimeProvider`, `UuidProvider`,
   `EntityWithId` sowie `TenantContext`, `TenantRole`, `TenantMemberships`, `ActiveTenants`, `NoTenantContextException`,
@@ -254,7 +253,7 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
 - **Testschalter `app.allow-private-hosts`** (Standard aus, **nur** für die E2E-Umgebung, `e2e/docker-compose.yml`): mit `true` ersetzen
   `PermissiveBaseUrlPolicy` und `PermissiveHostPolicy` die Adressprüfungen der Server-Ausgabe (KI, Quellen, Ziele), damit KI-Stub
   und Test-Mailserver im privaten Netz erreichbar sind. Nie in Produktion setzen.
-- **Spring AI 2.1.0** wie in `andy-core` (Ollama, Anthropic, OpenAI); die Modelle baut `ChatModelFactory` je Aufruf aus der
+- **Spring AI 2.1.0** (Ollama, Anthropic, OpenAI); die Modelle baut `ChatModelFactory` je Aufruf aus der
   Einstellung des Mandanten, die Auto-Konfiguration ist mit `spring.ai.model.*: none` abgeschaltet.
 
 - **Eingaben (3b3 i):** Tabelle `input` (Text bis 10 000 Zeichen, Status `RECEIVED`/`QUEUED`/`ANALYZED`/`FAILED`, `attempts`,

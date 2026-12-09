@@ -1,5 +1,7 @@
 # Lokale Ausgabe (Andy als Paket, das der Anwender startet)
 
+> **Hinweis:** Die in diesem Dokument genannten Services der Version 0 (`andy-core`, `andy-task`, `andy-platform` usw.) sind entfernt; ihre Aufgaben übernimmt der Service `andy` ([andy/README.md](andy/README.md)). Namen und Pfade hier sind historisch.
+
 > **Entwurf, nicht abgeschlossen.** Diese Datei hält Ideen und Entscheidungen fest, damit sie nicht verloren gehen.
 > Sie wird **nur bei Fragen zur lokalen Ausgabe, zum Desktop-Paket oder zu Andy ohne Server** gelesen; im Alltag gilt der Betrieb
 > aus [AGENTS.md](AGENTS.md) und [swarm/AGENTS.md](swarm/AGENTS.md). Nichts hiervon ist ohne ausdrücklichen Auftrag

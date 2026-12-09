@@ -1,5 +1,7 @@
 # Fragen an Andy (Entwurf, noch nicht umgesetzt)
 
+> **Hinweis:** Die in diesem Dokument genannten Services der Version 0 (`andy-core`, `andy-task`, `andy-platform` usw.) sind entfernt; ihre Aufgaben übernimmt der Service `andy` ([andy/README.md](andy/README.md)). Namen und Pfade hier sind historisch.
+
 > **Entwurf, ein zukünftiges TODO.** Diese Datei hält Plan und Entscheidungen fest, damit sie nicht verloren gehen. Sie wird **nur bei
 > Fragen zu diesem Thema** gelesen. Nichts hiervon ist ohne ausdrücklichen Auftrag umzusetzen.
 

@@ -79,7 +79,7 @@ in diesen Sub-Packages:
   - Umgesetzt über die **nicht blockierenden Retry-Topics** von Spring Kafka (`RetryTopicConfiguration` aus
     `app.kafka.retry.retries` und `app.kafka.retry.delay`, feste Wartezeit, **ein** Retry-Topic). Die Topic-Namen
     kommen per eigener `RetryTopicNamesProviderFactory` aus `app.kafka.topics` statt aus Springs Suffixen
-    (Vorlage: `andy-task`, `config/KafkaConfig`).
+    (Vorlage: `andy-admin`, `config/KafkaConfig`).
   - Nicht lesbare Events (`ErrorHandlingDeserializer`) gehen **ohne Wiederholung direkt** ins DLT.
 - **Scheduler:** Fehler spiegeln sich im **Status der verarbeiteten Entität** wider (z. B. `attempts`, `FAILED`).
 - **REST:** Ist der Client für den Fehler verantwortlich, antwortet der Service mit einem passenden
@@ -157,14 +157,14 @@ record TaskDataDto(String title, String description) {}
 
 - Die API wird per **OpenAPI** veröffentlicht.
 - Ein **spezieller Test** erzeugt die Spezifikation und schreibt sie nach **`<backend>/openapi.yaml`**
-  (z. B. `andy-core/openapi.yaml`). Die Datei ist eingecheckt; aus ihr wird der Frontend-Wrapper generiert.
+  (z. B. `andy/openapi.yaml`). Die Datei ist eingecheckt; aus ihr wird der Frontend-Wrapper generiert.
   - Der Test heißt **`GenerateOpenApiTest`** und liegt in einem **eigenen Quellverzeichnis `src/openapi/java`**
     (neben `src/main` und `src/test`).
   - Er läuft **nur mit dem Maven-Profil `openapi`** (`./mvnw -pl <service> -am verify -Popenapi`); normale Testläufe verändern
     `openapi.yaml` nicht. Das Profil bindet `src/openapi/java` per `build-helper-maven-plugin` als Testquelle ein.
-  - Titel, Version und Server stehen per `@OpenAPIDefinition` an `Application.java`: Titel z. B. `Andy Core API`,
+  - Titel, Version und Server stehen per `@OpenAPIDefinition` an `Application.java`: Titel z. B. `Andy API`,
     Version = Projekt-Version (`spring.application.version: @project.version@` in `application.yml`),
-    Server = Pfad-Präfix in Produktion (z. B. `/api/andy-core`).
+    Server = Pfad-Präfix in Produktion (z. B. `/api/andy`).
   - Ohne Token erreichbar sind `/v3/api-docs/**`, `/v3/api-docs.yaml`, die Swagger-UI (`/swagger-ui.html`,
     `/swagger-ui/**`) und `/actuator/health`.
 
@@ -191,7 +191,7 @@ record TaskDataDto(String title, String description) {}
   Integrationstests stören könnten, starten mit `initialDelay` (z. B. `MailScheduler`). Zeitpunkte aus JSON-Events
   kommen in UTC an; für relative Angaben vorher per `TimeProvider.atServerOffset` in die Server-Zeitzone bringen.
 - **Umgebungsvariablen aus der Shell** (z. B. ein früher exportiertes `SPRING_AI_MODEL_CHAT`) gelten auch in Tests
-  und überschreiben die `application.yml`. Tests von `andy-core` setzen daher `spring.ai.model.chat=none` in den
+  und überschreiben die `application.yml`. Tests von `andy` setzen daher `spring.ai.model.chat=none` in den
   `@SpringBootTest`-Properties (ein `DynamicPropertyRegistrar` greift für Auto-Konfigurationen zu spät). Die
   KI-Anbieter liefert in Tests `ChatModelTestConfig` (ein gemocktes `ChatModel` für alle Bereiche).
 - **Zeitzone:** Tests dürfen nicht von der Zeitzone des Rechners abhängen (der Laptop läuft auf Europe/Berlin, CI und

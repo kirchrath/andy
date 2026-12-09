@@ -10,7 +10,7 @@ const BODY_LENGTH = 120;
 
 /**
  * Shows a notification of the operating system for every new task, as long as Andy is open in a
- * browser. It listens to the push signals of andy-task on every page; whether it shows anything is up to the common
+ * browser. It listens to the push signals of andy on every page; whether it shows anything is up to the common
  * notification switch.
  */
 export class TaskNotificationStore {

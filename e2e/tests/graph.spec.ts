@@ -16,7 +16,7 @@ test('that a task with tags should result into a graph with its tag and day and 
   await submitInput(page, `Plan the trip ${marker}`);
 
   // then
-  // The stub sends the tags "E2E-KI" and "errands"; andy-graph builds the graph from the event of andy-task.
+  // The stub sends the tags "E2E-KI" and "errands"; andy builds the graph.
   await expect
     .poll(async () => (await readGraph(page)).nodes.some((node) => node.label.includes(marker)), { timeout: 60_000 })
     .toBe(true);

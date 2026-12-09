@@ -12,7 +12,7 @@ interface Range {
 
 /**
  * The tasks that are due in the shown part of the calendar (Termine), open and done ones. The calendar tells which
- * range it shows; the store follows the shown life areas and the live updates of andy-task.
+ * range it shows; the store follows the shown life areas and the live updates of andy.
  * State lives in private `_` fields; every change goes through a setter, which MobX turns into an action.
  */
 export class DueTaskStore {

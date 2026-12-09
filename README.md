@@ -10,7 +10,7 @@ Die Infrastruktur-Services (Traefik, step-ca, PostgreSQL, Keycloak) stehen in
 `andy` (Version 1, ein Service mit allen Fachbereichen) in [`swarm/andy.yml`](swarm/andy.yml), das Frontend in
 [`swarm/frontend.yml`](swarm/frontend.yml), die Verwaltung des Betreibers in [`swarm/andy-admin.yml`](swarm/andy-admin.yml)
 und [`swarm/admin-frontend.yml`](swarm/admin-frontend.yml). Alle werden im selben Stack `andy` deployt. Die Services
-der Version 0 (`andy-core`, `andy-task` usw.) laufen nicht mehr im Stack.
+der Version 0 sind entfernt.
 
 | Service | Image | Ports (veröffentlicht) |
 |---|---|---|
@@ -312,7 +312,7 @@ entfernt sie. Vorher die neuen Secrets `kafka_andy_password`, `keycloak_andy_cli
 - **Kafka-Admin-Passwort:** Wird nur beim allerersten Start (leeres Volume `kafka-data`) übernommen. Spätere
   Änderungen am Secret `kafka_admin_password` wirken nicht automatisch.
 - **Pflichtvariablen in Stack-Dateien:** Die Meldung in `${VAR:?Meldung}` darf keinen Bindestrich enthalten. Docker
-  liest ihn sonst als Standardwert-Operator und setzt z. B. `andy-core:core image version` statt der Version ein.
+  liest ihn sonst als Standardwert-Operator und setzt z. B. `andy:core image version` statt der Version ein.
   Prüfen lässt sich das mit `docker stack config -c … ` (zeigt die eingesetzten Werte).
 - **Realm-Import:** Keycloak importiert `andy-realm.json` nur, wenn der Realm `andy` noch nicht existiert. Spätere
   Änderungen an der Datei wirken nicht auf eine bestehende Installation; sie müssen zusätzlich in der Admin-Konsole
@@ -348,8 +348,8 @@ Fingerprint prüfen und mit der Ausgabe von step-ca beim Initialisieren vergleic
 openssl x509 -in andy-root-ca.crt -noout -subject -enddate -fingerprint -sha256
 ```
 
-Anschließend auf allen Geräten installieren. Für die lokale Entwicklung von `andy-core` wird die Datei außerdem als
-Kafka-Truststore genutzt (siehe [andy-core/README.md](andy-core/README.md)).
+Anschließend auf allen Geräten installieren. Für die lokale Entwicklung von `andy` wird die Datei außerdem als
+Kafka-Truststore genutzt (siehe [andy/README.md](andy/README.md)).
 
 - **Neue CA:** Wird step-ca neu initialisiert, ändert sich das Root-Zertifikat. Dann das Kafka-Zertifikat neu
   erzeugen (Wartung), alle Services neu starten und das neue Root-Zertifikat auf allen Geräten installieren.

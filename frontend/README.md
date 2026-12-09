@@ -22,7 +22,7 @@ npm run test        # Tests (Vitest)
 npm run coverage    # Tests mit Abdeckung, bricht unter 100 % ab
 npm run lint        # ESLint und Prettier-Prüfung
 npm run format      # Formatierung mit Prettier anwenden
-npm run generate:api  # API-Wrapper aus ../andy-core/openapi.yaml neu erzeugen
+npm run generate:api  # API-Wrapper aus ../andy/openapi.yaml neu erzeugen
 ```
 
 ## Docker-Image
@@ -56,7 +56,7 @@ das Konto). Die Adressen stehen in `.env.development` (lokal) und `.env.producti
 | `src/App.tsx`                 | Router und Stores, erst nach der Anmeldung erzeugt                                                                                                |
 | `src/routes.tsx`              | Routen (React Router)                                                                                                                             |
 | `src/i18n.ts`, `src/locales/` | Übersetzungen (Deutsch Standard, Englisch); die gewählte Sprache wird im Browser gemerkt                                                          |
-| `src/api/andy-core/`          | Wrapper für `andy-core`: generiertes `schema.d.ts`, Client mit Token-Middleware, STOMP-Push-Verbindung, Typ-Aliase                                |
+| `src/api/andy/`               | Wrapper für `andy`: generiertes `schema.d.ts`, Client mit Token-Middleware, STOMP-Push-Verbindung, Typ-Aliase                                     |
 | `src/stores/`                 | MobX-Stores: `RootStore` und `createRootStore`, `InboundEventStore` (Schnelleingabe, Liste, Live-Aktualisierung), `StoresProvider`, `useStores()` |
 | `src/services/storage.ts`     | Einstellungen im `localStorage` (Sprache, eingeklappte Navigation)                                                                                |
 | `src/styles/main.scss`        | Bulma: Hintergrund `#f3f4f6`, Primärfarbe `#4a5260`, Highlight Petrol `#1f7a8c` (`$link`), Schriften Inter und Space Grotesk, Layout              |
