@@ -1,9 +1,10 @@
 ---
 id: TASK-19
-title: 'Idee: Wissensdatenbank für die KI'
+title: Fragen an Andy (Wissensdatenbank für die KI)
 status: To Do
 assignee: []
 created_date: '2026-12-06T14:26:29Z'
+updated_date: '2026-12-09T19:44:14Z'
 labels:
   - v0
   - idee
@@ -18,3 +19,9 @@ Alles, was im System ist, wird einer Wissensdatenbank für eine KI bereitgestell
 
 Quelle: ROADMAP.md (Idee 13a)
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Entscheidungen: Modul ask in andy, Lesemodell aus Events wie graph, Werkzeug-Aufrufe, Chat mit Verlauf und SSE. Plan in ASK.md (V1); Umsetzung nur mit ausdrücklichem Auftrag.
+<!-- SECTION:NOTES:END -->
