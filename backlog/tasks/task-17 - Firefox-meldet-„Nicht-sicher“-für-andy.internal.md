@@ -1,9 +1,10 @@
 ---
 id: TASK-17
 title: Firefox meldet „Nicht sicher“ für andy.internal
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-06T14:26:28Z'
+updated_date: '2026-12-09T19:23:04Z'
 labels:
   - v0
   - klärung
@@ -18,3 +19,9 @@ Firefox meldet „Nicht sicher“ für `https://andy.internal`, obwohl das Root-
 
 Quelle: ROADMAP.md
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Geschlossen auf Entscheidung des Benutzers; nicht nachgestellt, Ursache blieb ungeklärt. Bei Wiederauftreten neue Aufgabe mit Firefox-Fehlercode anlegen.
+<!-- SECTION:NOTES:END -->
