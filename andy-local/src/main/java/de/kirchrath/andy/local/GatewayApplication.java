@@ -44,7 +44,7 @@ public class GatewayApplication implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(new WebSocketProxy(ports), "/api/andy-*/ws")
+        registry.addHandler(new WebSocketProxy(ports), "/api/andy/ws", "/api/andy-*/ws")
                 .addInterceptors(new org.springframework.web.socket.server.HandshakeInterceptor() {
                     @Override
                     public boolean beforeHandshake(

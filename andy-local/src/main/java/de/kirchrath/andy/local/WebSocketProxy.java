@@ -35,9 +35,9 @@ final class WebSocketProxy extends AbstractWebSocketHandler implements org.sprin
     @Override
     public void afterConnectionEstablished(WebSocketSession session) throws Exception {
         var path = session.getUri().getPath();
-        // The gateway registers this handler only for /api/andy-<service>/ws.
+        // The gateway registers this handler only for /api/andy/ws and /api/andy-<service>/ws.
         var parts = path.split("/", 4);
-        var port = ports.of(parts[2].substring("andy-".length()));
+        var port = ports.of(ServicePorts.service(parts[2]));
         if (port == null) {
             session.close(CloseStatus.NOT_ACCEPTABLE);
             return;

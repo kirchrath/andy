@@ -98,19 +98,49 @@ class LocalApplicationTest {
     @Test
     void thatWithoutOnlyAllServicesShouldStartInTheirOrder() {
         // when / then
-        assertThat(LocalApplication.services(java.util.Map.of())).startsWith("core", "task").hasSize(9);
+        assertThat(LocalApplication.services(java.util.Map.of())).containsExactly("andy");
         assertThat(LocalApplication.services(java.util.Map.of("only", "task,graph"))).containsExactly("task", "graph");
     }
 
     @Test
-    void thatTheArgumentsShouldPutTheServiceIntoItsOwnSchemaOfTheDatabase() {
+    void thatTheArgumentsShouldPutAServiceIntoItsOwnSchemaOfTheDatabase() {
         // when
-        var withQuery = LocalApplication.arguments("core", 1, "t", "jdbc:postgresql://x/y?a=b", "pw");
-        var withoutQuery = LocalApplication.arguments("task", 1, "t", "jdbc:postgresql://x/y", "pw");
+        var withQuery = LocalApplication.arguments("core", 1, "t", "jdbc:postgresql://x/y?a=b", "pw", "k");
+        var withoutQuery = LocalApplication.arguments("task", 1, "t", "jdbc:postgresql://x/y", "pw", "k");
 
         // then
         assertThat(withQuery).contains("--spring.datasource.url=jdbc:postgresql://x/y?a=b&currentSchema=andy_core");
         assertThat(withQuery).contains("--spring.datasource.username=postgres", "--spring.datasource.password=pw");
         assertThat(withoutQuery).contains("--spring.datasource.url=jdbc:postgresql://x/y?currentSchema=andy_task");
+        assertThat(withoutQuery).noneMatch(argument -> argument.startsWith("--app.crypto"));
+    }
+
+    @Test
+    void thatAndyShouldGetNoSchemaButTheMasterKey() {
+        // when
+        var arguments = LocalApplication.arguments("andy", 1, "t", "jdbc:postgresql://x/y", "pw", "the-key");
+
+        // then
+        assertThat(arguments).contains("--spring.datasource.url=jdbc:postgresql://x/y", "--app.crypto.master-key=the-key");
+    }
+
+    @Test
+    void thatTheJarOfAndyShouldBeNamedWithoutASuffix() {
+        // when / then
+        assertThat(LocalApplication.jarName("andy")).isEqualTo("andy.jar");
+        assertThat(LocalApplication.jarName("task")).isEqualTo("andy-task.jar");
+    }
+
+    @Test
+    void thatTheMasterKeyShouldComeFromTheOptionOrTheEnvironmentAndNeverBeMissing() {
+        // when / then
+        var andy = java.util.List.of("andy");
+        assertThat(LocalApplication.masterKey(java.util.Map.of("master-key", "a"), "b", andy)).isEqualTo("a");
+        assertThat(LocalApplication.masterKey(java.util.Map.of(), "b", andy)).isEqualTo("b");
+        assertThat(LocalApplication.masterKey(java.util.Map.of(), null, java.util.List.of("fixture"))).isNull();
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> LocalApplication.masterKey(java.util.Map.of(), null, andy))
+                .isInstanceOf(IllegalArgumentException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> LocalApplication.masterKey(java.util.Map.of(), " ", andy))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

@@ -37,7 +37,8 @@ public final class FixtureService {
                     String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")),
                     String.valueOf(exchange.getRequestHeaders().getFirst("Origin")),
                     body,
-                    String.join(" ", args));
+                    String.join(" ", args),
+                    "root=" + (FixtureService.class.getClassLoader().getResource("META-INF/spring/fixture.imports") != null));
             var bytes = text.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("X-Fixture", "yes");
             exchange.sendResponseHeaders(201, bytes.length);

@@ -116,4 +116,18 @@ class GatewayFilterTest {
         assertThat(unknown.getStatus()).isEqualTo(404);
         assertThat(withoutPath.getStatus()).isEqualTo(404);
     }
+
+    @Test
+    void thatThePathOfAndyShouldBeForwardedAndAnotherPathBelowApiShouldResultIntoTheIndex() throws Exception {
+        // given
+        var filter = new GatewayFilter(proxy, frontend.toString());
+
+        // when
+        var andy = call(filter, "/api/andy/t/x/tasks", "localhost", null, new MockFilterChain());
+        var other = call(filter, "/api/other", "localhost", null, new MockFilterChain());
+
+        // then
+        assertThat(andy.getStatus()).isEqualTo(404);
+        assertThat(other.getContentAsString()).isEqualTo("<html>index</html>");
+    }
 }

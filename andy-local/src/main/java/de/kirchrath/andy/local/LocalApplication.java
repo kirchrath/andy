@@ -20,13 +20,15 @@ import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
  * class loader and on a port of the own computer.
  *
  * <p>Arguments: {@code --data=<directory>} (default {@code ./andy-data}), {@code --services=<directory>} (default
- * {@code ./services}), {@code --token=<token>} (default a random one, printed to the log), {@code --only=a,b} (only these services).
+ * {@code ./services}), {@code --token=<token>} (default a random one, printed to the log), {@code --only=a,b} (only these services), {@code --master-key=<Base64>} (default the variable {@code ANDY_MASTER_KEY}).
  */
 public final class LocalApplication {
 
     /** The services in the order they start. */
-    static final List<String> SERVICES =
-            List.of("core", "task", "alert", "note", "appointment", "project", "mail", "kafka", "graph");
+    static final List<String> SERVICES = List.of("andy");
+
+    /** The service that keeps its own schemas (one per tenant) in the database instead of one schema for the whole service. */
+    private static final String SERVICE_WITH_OWN_SCHEMAS = "andy";
 
     private LocalApplication() {
     }
@@ -37,6 +39,7 @@ public final class LocalApplication {
         var services = Path.of(options.getOrDefault("services", "services"));
         var token = options.getOrDefault("token", randomToken());
         var only = services(options);
+        var masterKey = masterKey(options, System.getenv("ANDY_MASTER_KEY"), only);
 
         Files.createDirectories(data);
         var postgresDirectory = data.resolve("postgres");
@@ -56,9 +59,9 @@ public final class LocalApplication {
         for (var service : only) {
             var port = freePort();
             started.put(service, port);
-            var arguments = arguments(service, port, token, postgres.getJdbcUrl(DatabasePassword.user(), "postgres"), password);
-            System.out.println("Andy local: starting andy-" + service + " on port " + port);
-            ServiceLauncher.start(new File(services.toFile(), "andy-" + service + ".jar"), arguments.toArray(String[]::new));
+            var arguments = arguments(service, port, token, postgres.getJdbcUrl(DatabasePassword.user(), "postgres"), password, masterKey);
+            System.out.println("Andy local: starting service " + service + " on port " + port);
+            ServiceLauncher.start(new File(services.toFile(), jarName(service)), arguments.toArray(String[]::new));
         }
 
         var gateway = GatewayApplication.start(
@@ -74,7 +77,25 @@ public final class LocalApplication {
         return options.containsKey("only") ? List.of(options.get("only").split(",")) : SERVICES;
     }
 
-    static List<String> arguments(String service, int port, String token, String jdbcUrl, String databasePassword) {
+    /** The file of a service in the services directory: {@code andy.jar} for the service andy, {@code andy-<name>.jar} for the others. */
+    static String jarName(String service) {
+        return service.equals(SERVICE_WITH_OWN_SCHEMAS) ? "andy.jar" : "andy-" + service + ".jar";
+    }
+
+    /** The master key that wraps the data keys of the tenants: {@code --master-key=<Base64 of 32 bytes>}, else the environment variable; only the service andy needs it. */
+    static String masterKey(Map<String, String> options, String fromEnvironment, List<String> services) {
+        if (!services.contains(SERVICE_WITH_OWN_SCHEMAS)) {
+            return null;
+        }
+        var key = options.getOrDefault("master-key", fromEnvironment);
+        if (key == null || key.isBlank()) {
+            throw new IllegalArgumentException("The master key is missing: set --master-key=<Base64 of 32 bytes> or ANDY_MASTER_KEY");
+        }
+        return key;
+    }
+
+    static List<String> arguments(
+            String service, int port, String token, String jdbcUrl, String databasePassword, String masterKey) {
         var arguments = new ArrayList<String>();
         arguments.add("--server.port=" + port);
         arguments.add("--server.address=127.0.0.1");
@@ -82,7 +103,12 @@ public final class LocalApplication {
         arguments.add("--andy.security.local-token=" + token);
         // Spring Boot would start Kafka listeners for the event handlers and wait for a broker; the event bus runs in the process.
         arguments.add("--spring.autoconfigure.exclude=org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration");
-        arguments.add("--spring.datasource.url=" + jdbcUrl + (jdbcUrl.contains("?") ? "&" : "?") + "currentSchema=andy_" + service);
+        if (service.equals(SERVICE_WITH_OWN_SCHEMAS)) {
+            arguments.add("--spring.datasource.url=" + jdbcUrl);
+            arguments.add("--app.crypto.master-key=" + masterKey);
+        } else {
+            arguments.add("--spring.datasource.url=" + jdbcUrl + (jdbcUrl.contains("?") ? "&" : "?") + "currentSchema=andy_" + service);
+        }
         arguments.add("--spring.datasource.username=" + DatabasePassword.user());
         arguments.add("--spring.datasource.password=" + databasePassword);
         return arguments;

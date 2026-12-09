@@ -32,6 +32,19 @@ class ServiceLauncherTest {
     }
 
     @Test
+    void thatAServiceShouldSeeTheFilesBelowMetaInfAtTheRootOfItsJar() throws Exception {
+        // given
+        var jar = FixtureJar.create(directory.resolve("root.jar"), false);
+        var port = LocalApplication.freePort();
+
+        // when
+        ServiceLauncher.start(jar.toFile(), "--server.port=" + port);
+
+        // then
+        assertThat(get(port)).endsWith("|root=true");
+    }
+
+    @Test
     void thatAServiceWithoutTomcatShouldStartToo() throws Exception {
         // given
         var jar = FixtureJar.create(directory.resolve("without.jar"), false);

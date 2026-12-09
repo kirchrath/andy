@@ -43,106 +43,10 @@
             <version>${embedded-postgres.version}</version>
         </dependency>
 
-        <!-- Only to build the services before this module; their jars are copied to services/, not put on the class path. -->
+        <!-- Only to build the service before this module; its jar is copied to services/, not put on the class path. -->
         <dependency>
             <groupId>de.kirchrath.andy</groupId>
-            <artifactId>andy-core</artifactId>
-            <version>${project.version}</version>
-            <scope>provided</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>*</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>de.kirchrath.andy</groupId>
-            <artifactId>andy-task</artifactId>
-            <version>${project.version}</version>
-            <scope>provided</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>*</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>de.kirchrath.andy</groupId>
-            <artifactId>andy-alert</artifactId>
-            <version>${project.version}</version>
-            <scope>provided</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>*</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>de.kirchrath.andy</groupId>
-            <artifactId>andy-note</artifactId>
-            <version>${project.version}</version>
-            <scope>provided</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>*</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>de.kirchrath.andy</groupId>
-            <artifactId>andy-appointment</artifactId>
-            <version>${project.version}</version>
-            <scope>provided</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>*</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>de.kirchrath.andy</groupId>
-            <artifactId>andy-project</artifactId>
-            <version>${project.version}</version>
-            <scope>provided</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>*</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>de.kirchrath.andy</groupId>
-            <artifactId>andy-mail</artifactId>
-            <version>${project.version}</version>
-            <scope>provided</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>*</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>de.kirchrath.andy</groupId>
-            <artifactId>andy-kafka</artifactId>
-            <version>${project.version}</version>
-            <scope>provided</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>*</groupId>
-                    <artifactId>*</artifactId>
-                </exclusion>
-            </exclusions>
-        </dependency>
-        <dependency>
-            <groupId>de.kirchrath.andy</groupId>
-            <artifactId>andy-graph</artifactId>
+            <artifactId>andy</artifactId>
             <version>${project.version}</version>
             <scope>provided</scope>
             <exclusions>
@@ -172,6 +76,13 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
                     <mainClass>de.kirchrath.andy.local.LocalApplication</mainClass>
+                    <excludes>
+                        <!-- Provided only to be built first and copied to services/; inside this jar it would confuse the gateway. -->
+                        <exclude>
+                            <groupId>de.kirchrath.andy</groupId>
+                            <artifactId>andy</artifactId>
+                        </exclude>
+                    </excludes>
                 </configuration>
             </plugin>
             <plugin>
@@ -199,15 +110,7 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <classpathDependencyExcludes>
-                        <classpathDependencyExclude>de.kirchrath.andy:andy-core</classpathDependencyExclude>
-                        <classpathDependencyExclude>de.kirchrath.andy:andy-task</classpathDependencyExclude>
-                        <classpathDependencyExclude>de.kirchrath.andy:andy-alert</classpathDependencyExclude>
-                        <classpathDependencyExclude>de.kirchrath.andy:andy-note</classpathDependencyExclude>
-                        <classpathDependencyExclude>de.kirchrath.andy:andy-appointment</classpathDependencyExclude>
-                        <classpathDependencyExclude>de.kirchrath.andy:andy-project</classpathDependencyExclude>
-                        <classpathDependencyExclude>de.kirchrath.andy:andy-mail</classpathDependencyExclude>
-                        <classpathDependencyExclude>de.kirchrath.andy:andy-kafka</classpathDependencyExclude>
-                        <classpathDependencyExclude>de.kirchrath.andy:andy-graph</classpathDependencyExclude>
+                        <classpathDependencyExclude>de.kirchrath.andy:andy</classpathDependencyExclude>
                     </classpathDependencyExcludes>
                 </configuration>
             </plugin>
