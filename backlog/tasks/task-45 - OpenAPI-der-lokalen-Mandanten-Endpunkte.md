@@ -1,9 +1,10 @@
 ---
 id: TASK-45
 title: OpenAPI der lokalen Mandanten-Endpunkte
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-09T13:34:18Z'
+updated_date: '2026-12-09T14:46:31Z'
 labels:
   - v1
   - klärung

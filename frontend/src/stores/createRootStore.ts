@@ -1,5 +1,7 @@
+import { isLocalMode } from '../auth';
 import {
   createAndyClient,
+  createAndyLocalClient,
   createAndyPushConnector,
   createAndyTenantClient,
   PUSH_PATHS,
@@ -12,7 +14,10 @@ import { translate } from './translate';
 
 /** The store of the tenants, which the app needs before it knows its tenant. */
 export function createTenantStore(tokenSource: TokenSource, env: ImportMetaEnv = import.meta.env): TenantStore {
-  return new TenantStore(createAndyClient(env.VITE_ANDY_URL, tokenSource));
+  return new TenantStore(
+    createAndyClient(env.VITE_ANDY_URL, tokenSource),
+    isLocalMode(env) ? createAndyLocalClient(env.VITE_ANDY_URL, tokenSource) : undefined,
+  );
 }
 
 export function createRootStore(

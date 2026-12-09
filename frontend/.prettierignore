@@ -3,4 +3,5 @@ coverage/
 docs/
 package-lock.json
 src/api/**/schema.d.ts
+src/api/**/localSchema.d.ts
 nginx/

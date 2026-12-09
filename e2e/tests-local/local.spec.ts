@@ -150,3 +150,43 @@ test('that the settings should offer the tabs for the AI, element types, sources
     await expect(tabs.getByRole('link', { name })).toBeVisible();
   }
 });
+
+test('that the tenants should be created, renamed and deleted in the settings of the local edition', async ({
+  page,
+}) => {
+  // given
+  await page.goto(`/#token=${TOKEN}`);
+  await page.getByRole('link', { name: 'Einstellungen', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Bereiche der Einstellungen' })
+    .getByRole('link', { name: 'Mandanten' })
+    .click();
+
+  // when: a new tenant
+  await page.getByRole('textbox', { name: 'Neuer Mandant' }).fill('Garten');
+  await page.getByRole('button', { name: 'Anlegen' }).click();
+
+  // then: the list is sorted by name
+  const tenants = page.getByRole('listitem').filter({ has: page.getByRole('textbox', { name: 'Name' }) });
+  // Garten and Gemüsegarten both sort before Persönlich.
+  const garden = tenants.first();
+  await expect(tenants).toHaveCount(2);
+  await expect(garden.getByRole('textbox', { name: 'Name' })).toHaveValue('Garten');
+
+  // when: renamed
+  await garden.getByRole('textbox', { name: 'Name' }).fill('Gemüsegarten');
+  await garden.getByRole('button', { name: 'Umbenennen' }).click();
+
+  // then
+  await expect(garden.getByRole('textbox', { name: 'Name' })).toHaveValue('Gemüsegarten');
+  await expect(page.getByRole('combobox', { name: 'Mandant' })).toContainText('Gemüsegarten');
+
+  // when: deleted
+  await garden.getByRole('button', { name: 'Löschen' }).click();
+  await page.getByRole('button', { name: 'Ja, löschen' }).click();
+
+  // then: only the start tenant is left, and it cannot be deleted
+  await expect(tenants).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Löschen' })).toHaveCount(0);
+  await expect(page.getByText('Der letzte Mandant kann nicht gelöscht werden.')).toBeVisible();
+});

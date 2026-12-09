@@ -602,7 +602,8 @@
     "retry": "Erneut versuchen",
     "loading": "Lädt",
     "sources": "Quellen",
-    "targets": "Ziele"
+    "targets": "Ziele",
+    "tenants": "Mandanten"
   },
   "aiSetting": {
     "intro": "Die KI analysiert deine Eingaben. Ohne Einstellung wird nichts analysiert.",
@@ -732,5 +733,20 @@
       "conflict": "Das Ziel wurde inzwischen geändert oder es gibt schon eines dieser Art. Lade die Seite neu.",
       "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal."
     }
+  },
+  "tenants": {
+    "intro": "Mandanten trennen deine Daten, z. B. privat und beruflich. Du bist Owner aller Mandanten.",
+    "listLabel": "Mandanten",
+    "nameLabel": "Name",
+    "rename": "Umbenennen",
+    "current": "Geöffnet",
+    "open": "Öffnen",
+    "newLabel": "Neuer Mandant",
+    "create": "Anlegen",
+    "nameMissing": "Bitte gib einen Namen ein.",
+    "lastHint": "Der letzte Mandant kann nicht gelöscht werden.",
+    "deleteHint": "Beim Löschen gehen alle Daten des Mandanten sofort und endgültig verloren.",
+    "errorFailed": "Die Änderung konnte nicht gespeichert werden.",
+    "errorLast": "Der letzte Mandant wird nicht gelöscht."
   }
 }

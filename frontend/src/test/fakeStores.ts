@@ -1,6 +1,7 @@
 import { vi } from 'vitest';
 
 import type {
+  AndyLocalClient,
   AiSettingDto,
   AiTestResultDto,
   NotificationDto,
@@ -73,6 +74,14 @@ export const TENANTS: TenantListItemDto[] = [
 export function fakeAndyClient(tenants: TenantListItemDto[] | null = TENANTS) {
   const GET = vi.fn(() => respond(tenants ?? undefined, tenants === null ? 500 : 200));
   return { GET, client: { GET } as unknown as AndyClient };
+}
+
+/** Answers the management of the tenants of the local edition (everything works, the list is not changed). */
+export function fakeAndyLocalClient() {
+  const POST = vi.fn(() => respond(undefined, 201));
+  const PUT = vi.fn(() => respond(undefined));
+  const DELETE = vi.fn(() => respond(undefined, 204));
+  return { POST, PUT, DELETE, client: { POST, PUT, DELETE } as unknown as AndyLocalClient };
 }
 
 export const NOTE: NoteDto = {
@@ -491,6 +500,8 @@ interface FakeRootStoreOptions {
   /** What the browser says about notifications at the start, and what the user answers when asked. */
   notifierPermission?: NotifierPermission;
   notifierAnswer?: NotifierPermission;
+  /** The local edition: the store of the tenants manages them through the fake local client (`andyLocal`). */
+  localTenants?: boolean;
 }
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -545,9 +556,11 @@ export function fakeRootStore(
     appointmentTags,
     notifierPermission,
     notifierAnswer,
+    localTenants = false,
   }: FakeRootStoreOptions = {},
 ) {
   const andy = fakeAndyClient();
+  const andyLocal = fakeAndyLocalClient();
   const andyInput = fakeAndyInputClient(list);
   const inputPush = fakePushConnector();
   const andyTask = fakeAndyTaskClient(taskList, task, dueTaskList, taskTags);
@@ -590,7 +603,7 @@ export function fakeRootStore(
   });
   return {
     rootStore: new RootStore({
-      tenantStore: new TenantStore(andy.client),
+      tenantStore: new TenantStore(andy.client, localTenants ? andyLocal.client : undefined),
       tenantId: 'tenant-1',
       andyClient: client,
       connectTaskPush: taskPush.connect,
@@ -606,6 +619,7 @@ export function fakeRootStore(
       translate,
     }),
     andy,
+    andyLocal,
     andyInput,
     inputPush,
     andyTask,

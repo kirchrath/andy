@@ -1,0 +1,4159 @@
+openapi: 3.1.0
+info:
+  title: Andy API
+  version: 0.0.1-SNAPSHOT
+servers:
+- url: /api/andy
+paths:
+  /tenants/{id}:
+    put:
+      tags:
+      - Tenants
+      operationId: renameTenant
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantNameDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TenantListItemDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    delete:
+      tags:
+      - Tenants
+      operationId: deleteTenant
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/tasks/{id}:
+    get:
+      tags:
+      - Tasks
+      operationId: getTask
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Tasks
+      operationId: updateTask
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/targets/{id}:
+    get:
+      tags:
+      - Targets
+      operationId: getTarget
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TargetDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Targets
+      operationId: updateTarget
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TargetUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TargetDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+    delete:
+      tags:
+      - Targets
+      operationId: deleteTarget
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/sources/{id}:
+    get:
+      tags:
+      - Sources
+      operationId: getSource
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Sources
+      operationId: updateSource
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+    delete:
+      tags:
+      - Sources
+      operationId: deleteSource
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/shopping-items/{id}:
+    put:
+      tags:
+      - Shopping
+      operationId: updateShoppingItem
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShoppingItemUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+    delete:
+      tags:
+      - Shopping
+      operationId: deleteShoppingItem
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/settings/element-types/{type}:
+    put:
+      tags:
+      - Element types
+      operationId: setElementType
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: type
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/ElementTypeDto"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ElementTypeUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ElementTypeSettingDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+  /t/{tenantId}/settings/ai:
+    get:
+      tags:
+      - AI setting
+      operationId: getAiSetting
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiSettingDto"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - AI setting
+      operationId: saveAiSetting
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiSettingUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiSettingDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+  /t/{tenantId}/projects/{id}:
+    get:
+      tags:
+      - Projects
+      operationId: getProject
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Projects
+      operationId: updateProject
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/notes/{id}:
+    get:
+      tags:
+      - Notes
+      operationId: getNote
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Notes
+      operationId: updateNote
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoteUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/invoices/{id}:
+    get:
+      tags:
+      - Invoices
+      operationId: getInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Invoices
+      operationId: updateInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+    delete:
+      tags:
+      - Invoices
+      operationId: deleteInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/contracts/{id}:
+    get:
+      tags:
+      - Contracts
+      operationId: getContract
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Contracts
+      operationId: updateContract
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+    delete:
+      tags:
+      - Contracts
+      operationId: deleteContract
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/appointments/{id}:
+    get:
+      tags:
+      - Appointments
+      operationId: getAppointment
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Appointments
+      operationId: updateAppointment
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /tenants:
+    get:
+      tags:
+      - Tenants
+      operationId: listTenants
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TenantListItemDto"
+        "401":
+          description: Unauthorized
+    post:
+      tags:
+      - Tenants
+      operationId: createTenant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantNameDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TenantListItemDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+  /t/{tenantId}/tasks/{id}/reopen:
+    post:
+      tags:
+      - Tasks
+      operationId: reopenTask
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/tasks/{id}/complete:
+    post:
+      tags:
+      - Tasks
+      operationId: completeTask
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/targets:
+    get:
+      tags:
+      - Targets
+      operationId: listTargets
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TargetListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Targets
+      operationId: createTarget
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TargetCreateDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceReferenceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/targets/{id}/test:
+    post:
+      tags:
+      - Targets
+      operationId: testTarget
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TargetTestResultDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/targets/{id}/connect:
+    post:
+      tags:
+      - Targets
+      operationId: connectTarget
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TargetConnectDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/sources:
+    get:
+      tags:
+      - Sources
+      operationId: listSources
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Sources
+      operationId: createSource
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SourceCreateDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceReferenceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/sources/{id}/test:
+    post:
+      tags:
+      - Sources
+      operationId: testSource
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceTestResultDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/sources/{id}/connect:
+    post:
+      tags:
+      - Sources
+      operationId: connectSource
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SourceConnectDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/shopping-items:
+    get:
+      tags:
+      - Shopping
+      operationId: listShoppingItems
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Shopping
+      operationId: addShoppingItem
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShoppingItemCreateDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/shopping-items/{id}/uncheck:
+    post:
+      tags:
+      - Shopping
+      operationId: uncheckShoppingItem
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/shopping-items/{id}/check:
+    post:
+      tags:
+      - Shopping
+      operationId: checkShoppingItem
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShoppingItemDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/settings/ai/test:
+    post:
+      tags:
+      - AI setting
+      operationId: testAiSetting
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiTestResultDto"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+  /t/{tenantId}/projects:
+    get:
+      tags:
+      - Projects
+      operationId: listProjects
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/ProjectStatusDto"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Projects
+      operationId: createProject
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectCreateDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceReferenceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/projects/{id}/reject:
+    post:
+      tags:
+      - Projects
+      operationId: rejectProject
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/projects/{id}/reactivate:
+    post:
+      tags:
+      - Projects
+      operationId: reactivateProject
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/projects/{id}/confirm:
+    post:
+      tags:
+      - Projects
+      operationId: confirmProject
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/projects/{id}/archive:
+    post:
+      tags:
+      - Projects
+      operationId: archiveProject
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/notes/{id}/restore:
+    post:
+      tags:
+      - Notes
+      operationId: restoreNote
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/notes/{id}/archive:
+    post:
+      tags:
+      - Notes
+      operationId: archiveNote
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/invoices:
+    get:
+      tags:
+      - Invoices
+      operationId: listInvoices
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/InvoiceStatusDto"
+      - name: contractId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Invoices
+      operationId: createInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoiceContentDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/invoices/{id}/reopen:
+    post:
+      tags:
+      - Invoices
+      operationId: reopenInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/invoices/{id}/pay:
+    post:
+      tags:
+      - Invoices
+      operationId: payInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/invoices/{id}/cancel:
+    post:
+      tags:
+      - Invoices
+      operationId: cancelInvoice
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvoiceDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/inputs:
+    get:
+      tags:
+      - Inputs
+      operationId: listInputs
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InputListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Inputs
+      operationId: createInput
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InputCreateDto"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceReferenceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/inputs/{id}/retry:
+    post:
+      tags:
+      - Inputs
+      operationId: retryInput
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "202":
+          description: Accepted
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/graph/rebuild:
+    post:
+      tags:
+      - Graph
+      operationId: rebuildGraph
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/documents:
+    get:
+      tags:
+      - Documents
+      operationId: listDocuments
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: ownerType
+        in: query
+        required: true
+        schema:
+          $ref: "#/components/schemas/DocumentOwnerTypeDto"
+      - name: ownerId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Documents
+      operationId: addDocument
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: ownerType
+        in: query
+        required: true
+        schema:
+          $ref: "#/components/schemas/DocumentOwnerTypeDto"
+      - name: ownerId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "413":
+          description: Content Too Large
+  /t/{tenantId}/contracts:
+    get:
+      tags:
+      - Contracts
+      operationId: listContracts
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+    post:
+      tags:
+      - Contracts
+      operationId: createContract
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractContentDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/contracts/{id}/terminate:
+    post:
+      tags:
+      - Contracts
+      operationId: terminateContract
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContractTerminateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/contracts/{id}/reactivate:
+    post:
+      tags:
+      - Contracts
+      operationId: reactivateContract
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /t/{tenantId}/appointments/{id}/restore:
+    post:
+      tags:
+      - Appointments
+      operationId: restoreAppointment
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/appointments/{id}/cancel:
+    post:
+      tags:
+      - Appointments
+      operationId: cancelAppointment
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/tasks:
+    get:
+      tags:
+      - Tasks
+      operationId: listTasks
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/TaskStatusDto"
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/tasks/tags:
+    get:
+      tags:
+      - Tasks
+      operationId: listTaskTags
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/tasks/due:
+    get:
+      tags:
+      - Tasks
+      operationId: listTasksDueInRange
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/settings/element-types:
+    get:
+      tags:
+      - Element types
+      operationId: listElementTypes
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ElementTypeSettingListDto"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+  /t/{tenantId}/notifications:
+    get:
+      tags:
+      - Notifications
+      operationId: listNotifications
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationListDto"
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/notes:
+    get:
+      tags:
+      - Notes
+      operationId: listNotes
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/NoteStatusDto"
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoteListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/notes/tags:
+    get:
+      tags:
+      - Notes
+      operationId: listNoteTags
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/graph:
+    get:
+      tags:
+      - Graph
+      operationId: getGraph
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            $ref: "#/components/schemas/NodeKindDto"
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: all
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 1000
+          maximum: 100000
+          minimum: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+  /t/{tenantId}/documents/{id}/content:
+    get:
+      tags:
+      - Documents
+      operationId: downloadDocument
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/appointments:
+    get:
+      tags:
+      - Appointments
+      operationId: listAppointments
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: period
+        in: query
+        required: false
+        schema:
+          $ref: "#/components/schemas/AppointmentPeriodDto"
+          default: UPCOMING
+      - name: tag
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: project
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/appointments/tags:
+    get:
+      tags:
+      - Appointments
+      operationId: listAppointmentTags
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/appointments/range:
+    get:
+      tags:
+      - Appointments
+      operationId: listAppointmentsInRange
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentListDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /oauth/callback:
+    get:
+      tags:
+      - OAuth
+      operationId: completeOAuthConnection
+      parameters:
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+        "400":
+          description: Bad Request
+          content:
+            text/plain:
+              schema:
+                type: string
+  /t/{tenantId}/shopping-items/checked:
+    delete:
+      tags:
+      - Shopping
+      operationId: removeCheckedShoppingItems
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+  /t/{tenantId}/documents/{id}:
+    delete:
+      tags:
+      - Documents
+      operationId: deleteDocument
+      parameters:
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+        "404":
+          description: Not Found
+components:
+  schemas:
+    TenantNameDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - name
+    TenantListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          $ref: "#/components/schemas/TenantRoleDto"
+      required:
+      - id
+      - name
+      - role
+    TenantRoleDto:
+      type: string
+      enum:
+      - OWNER
+      - MEMBER
+    TaskPriorityDto:
+      type: string
+      enum:
+      - LOW
+      - NORMAL
+      - HIGH
+      - CRITICAL
+    TaskUpdateDto:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 500
+          minLength: 0
+        description:
+          type: string
+          maxLength: 10000
+          minLength: 0
+        dueDate:
+          type: string
+          format: date-time
+        priority:
+          $ref: "#/components/schemas/TaskPriorityDto"
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+          minItems: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - priority
+      - title
+      - version
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        lastModifiedBy:
+          type: string
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdBy
+      - createdDate
+      - lastModifiedBy
+      - lastModifiedDate
+      - version
+    ElementOriginDto:
+      type: object
+      properties:
+        sourceId:
+          type: string
+          format: uuid
+        from:
+          type: string
+        subject:
+          type: string
+    TaskDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        dueDate:
+          type: string
+          format: date-time
+        priority:
+          $ref: "#/components/schemas/TaskPriorityDto"
+        status:
+          $ref: "#/components/schemas/TaskStatusDto"
+        completedDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/TaskSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        triggeredBy:
+          type: string
+        edited:
+          type: boolean
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - edited
+      - priority
+      - source
+      - status
+      - tags
+      - title
+    TaskDto:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/TaskDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+    TaskSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
+      - CALENDAR
+      - CONTRACT
+      - INVOICE
+    TaskStatusDto:
+      type: string
+      enum:
+      - OPEN
+      - DONE
+    TargetUpdateDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        url:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        username:
+          type: string
+          maxLength: 255
+          minLength: 0
+        password:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        paused:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - name
+      - paused
+      - version
+    TargetDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/TargetTypeDto"
+        kind:
+          $ref: "#/components/schemas/TargetKindDto"
+        name:
+          type: string
+        url:
+          type: string
+        username:
+          type: string
+        passwordSet:
+          type: boolean
+        paused:
+          type: boolean
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - id
+      - kind
+      - name
+      - passwordSet
+      - paused
+      - type
+    TargetKindDto:
+      type: string
+      enum:
+      - APPOINTMENT
+      - TASK
+      - NOTE
+    TargetTypeDto:
+      type: string
+      enum:
+      - CALDAV
+      - GOOGLE_CALENDAR
+      - GOOGLE_TASKS
+      - MARKDOWN_GIT
+    SourceUpdateDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        host:
+          type: string
+          maxLength: 255
+          minLength: 0
+        url:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        port:
+          type: integer
+          format: int32
+          maximum: 65535
+          minimum: 1
+        username:
+          type: string
+          maxLength: 255
+          minLength: 0
+        password:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        mailbox:
+          type: string
+          maxLength: 255
+          minLength: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - name
+      - username
+      - version
+    SourceDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: "#/components/schemas/SourceTypeDto"
+        name:
+          type: string
+        url:
+          type: string
+        host:
+          type: string
+        port:
+          type: integer
+          format: int32
+        username:
+          type: string
+        passwordSet:
+          type: boolean
+        mailbox:
+          type: string
+        since:
+          type: string
+          format: date
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - id
+      - name
+      - passwordSet
+      - since
+      - type
+      - username
+    SourceTypeDto:
+      type: string
+      enum:
+      - MAIL_IMAP
+      - MAIL_GMAIL
+      - MAIL_MICROSOFT
+      - CALENDAR_CALDAV
+      - CALENDAR_GOOGLE
+      - CALENDAR_MICROSOFT
+      - MARKDOWN_GIT
+    ShoppingItemUpdateDto:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 200
+          minLength: 0
+        quantity:
+          type: integer
+          format: int32
+          maximum: 999
+          minimum: 1
+        version:
+          type: integer
+          format: int64
+      required:
+      - quantity
+      - text
+      - version
+    ShoppingItemDataDto:
+      type: object
+      properties:
+        text:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        checked:
+          type: boolean
+        checkedDate:
+          type: string
+          format: date-time
+        deleted:
+          type: boolean
+      required:
+      - checked
+      - deleted
+      - quantity
+      - text
+    ShoppingItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        data:
+          $ref: "#/components/schemas/ShoppingItemDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+      - id
+    ElementTypeDto:
+      type: string
+      enum:
+      - TASK
+      - APPOINTMENT
+      - NOTE
+      - SHOPPING
+      - CONTRACT
+      - INVOICE
+    ElementTypeUpdateDto:
+      type: object
+      properties:
+        active:
+          type: boolean
+      required:
+      - active
+    ElementTypeSettingDto:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/ElementTypeDto"
+        active:
+          type: boolean
+      required:
+      - active
+      - type
+    AiProviderTypeDto:
+      type: string
+      enum:
+      - OLLAMA
+      - ANTHROPIC
+      - OPENAI
+    AiSettingUpdateDto:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/AiProviderTypeDto"
+        baseUrl:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        model:
+          type: string
+          maxLength: 200
+          minLength: 0
+        apiKey:
+          type: string
+          maxLength: 1000
+          minLength: 0
+      required:
+      - model
+      - type
+    AiSettingDto:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/AiProviderTypeDto"
+        baseUrl:
+          type: string
+        model:
+          type: string
+        apiKeySet:
+          type: boolean
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - apiKeySet
+      - audit
+      - model
+      - type
+    ProjectUpdateDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        description:
+          type: string
+          maxLength: 10000
+          minLength: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - name
+      - version
+    ProjectDataDto:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/ProjectStatusDto"
+      required:
+      - name
+      - status
+    ProjectDto:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ProjectDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+    ProjectStatusDto:
+      type: string
+      enum:
+      - PROPOSED
+      - ACTIVE
+      - ARCHIVED
+      - REJECTED
+    NoteUpdateDto:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 500
+          minLength: 0
+        summary:
+          type: string
+          maxLength: 10000
+          minLength: 0
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+          minItems: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - summary
+      - title
+      - version
+    NoteDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+        summary:
+          type: string
+        status:
+          $ref: "#/components/schemas/NoteStatusDto"
+        archivedDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/NoteSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        triggeredBy:
+          type: string
+        edited:
+          type: boolean
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - edited
+      - source
+      - status
+      - summary
+      - tags
+      - title
+    NoteDto:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/NoteDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+    NoteSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
+    NoteStatusDto:
+      type: string
+      enum:
+      - ACTIVE
+      - ARCHIVED
+    InvoiceContentDto:
+      type: object
+      properties:
+        sender:
+          type: string
+          maxLength: 200
+          minLength: 0
+        invoiceNumber:
+          type: string
+          maxLength: 100
+          minLength: 0
+        amount:
+          type: number
+          maximum: 999999999999.99
+          minimum: 0
+        currency:
+          type: string
+          pattern: "[A-Z]{3}"
+        invoiceDate:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+        contractId:
+          type: string
+          format: uuid
+      required:
+      - sender
+    InvoiceUpdateDto:
+      type: object
+      properties:
+        content:
+          $ref: "#/components/schemas/InvoiceContentDto"
+        version:
+          type: integer
+          format: int64
+      required:
+      - content
+      - version
+    InvoiceDataDto:
+      type: object
+      properties:
+        sender:
+          type: string
+        invoiceNumber:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        invoiceDate:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+        contractId:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/InvoiceStatusDto"
+        paidDate:
+          type: string
+          format: date
+        edited:
+          type: boolean
+        deleted:
+          type: boolean
+      required:
+      - deleted
+      - edited
+      - sender
+      - status
+    InvoiceDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        data:
+          $ref: "#/components/schemas/InvoiceDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+      - id
+    InvoiceStatusDto:
+      type: string
+      enum:
+      - OPEN
+      - PAID
+      - CANCELLED
+    ContractContentDto:
+      type: object
+      properties:
+        provider:
+          type: string
+          maxLength: 200
+          minLength: 0
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        contractNumber:
+          type: string
+          maxLength: 100
+          minLength: 0
+        startDate:
+          type: string
+          format: date
+        durationMonths:
+          type: integer
+          format: int32
+          maximum: 600
+          minimum: 1
+        noticeAmount:
+          type: integer
+          format: int32
+          maximum: 999
+          minimum: 0
+        noticeUnit:
+          $ref: "#/components/schemas/NoticeUnitDto"
+        costAmount:
+          type: number
+          maximum: 999999999999.99
+          minimum: 0
+        costCurrency:
+          type: string
+          pattern: "[A-Z]{3}"
+        costInterval:
+          $ref: "#/components/schemas/ContractIntervalDto"
+        cancellationDate:
+          type: string
+          format: date
+        leadWeeks:
+          type: integer
+          format: int32
+          maximum: 52
+          minimum: 0
+      required:
+      - title
+    ContractIntervalDto:
+      type: string
+      enum:
+      - ONCE
+      - MONTHLY
+      - QUARTERLY
+      - YEARLY
+    ContractUpdateDto:
+      type: object
+      properties:
+        content:
+          $ref: "#/components/schemas/ContractContentDto"
+        version:
+          type: integer
+          format: int64
+      required:
+      - content
+      - version
+    NoticeUnitDto:
+      type: string
+      enum:
+      - DAYS
+      - WEEKS
+      - MONTHS
+    ContractDataDto:
+      type: object
+      properties:
+        provider:
+          type: string
+        title:
+          type: string
+        contractNumber:
+          type: string
+        startDate:
+          type: string
+          format: date
+        durationMonths:
+          type: integer
+          format: int32
+        noticeAmount:
+          type: integer
+          format: int32
+        noticeUnit:
+          $ref: "#/components/schemas/NoticeUnitDto"
+        costAmount:
+          type: number
+        costCurrency:
+          type: string
+        costInterval:
+          $ref: "#/components/schemas/ContractIntervalDto"
+        nextCancellationDate:
+          type: string
+          format: date
+        cancellationDateSetByMember:
+          type: boolean
+        leadWeeks:
+          type: integer
+          format: int32
+        status:
+          $ref: "#/components/schemas/ContractStatusDto"
+        endDate:
+          type: string
+          format: date
+        edited:
+          type: boolean
+        deleted:
+          type: boolean
+      required:
+      - cancellationDateSetByMember
+      - deleted
+      - edited
+      - leadWeeks
+      - status
+      - title
+    ContractDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        data:
+          $ref: "#/components/schemas/ContractDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+      - id
+    ContractStatusDto:
+      type: string
+      enum:
+      - ACTIVE
+      - TERMINATED
+      - ENDED
+    AppointmentUpdateDto:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 500
+          minLength: 0
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        allDay:
+          type: boolean
+        location:
+          type: string
+          maxLength: 500
+          minLength: 0
+        description:
+          type: string
+          maxLength: 10000
+          minLength: 0
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+          minItems: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - allDay
+      - start
+      - title
+      - version
+    AppointmentDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        allDay:
+          type: boolean
+        location:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/AppointmentStatusDto"
+        cancelledDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/AppointmentSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        triggeredBy:
+          type: string
+        edited:
+          type: boolean
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - allDay
+      - edited
+      - source
+      - start
+      - status
+      - tags
+      - title
+    AppointmentDto:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AppointmentDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+    AppointmentSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
+      - CALENDAR
+    AppointmentStatusDto:
+      type: string
+      enum:
+      - SCHEDULED
+      - CANCELLED
+    TargetCreateDto:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/TargetTypeDto"
+        kind:
+          $ref: "#/components/schemas/TargetKindDto"
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        url:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        username:
+          type: string
+          maxLength: 255
+          minLength: 0
+        password:
+          type: string
+          maxLength: 1000
+          minLength: 0
+      required:
+      - kind
+      - name
+    ResourceReferenceDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+    TargetTestResultDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+      - success
+    TargetConnectDto:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+      - url
+    SourceCreateDto:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/SourceTypeDto"
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        host:
+          type: string
+          maxLength: 255
+          minLength: 0
+        url:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        port:
+          type: integer
+          format: int32
+          maximum: 65535
+          minimum: 1
+        username:
+          type: string
+          maxLength: 255
+          minLength: 0
+        password:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        mailbox:
+          type: string
+          maxLength: 255
+          minLength: 0
+        since:
+          type: string
+          format: date
+      required:
+      - name
+      - since
+      - type
+      - username
+    SourceTestResultDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+      - success
+    SourceConnectDto:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+      - url
+    ShoppingItemCreateDto:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 200
+          minLength: 0
+        quantity:
+          type: integer
+          format: int32
+          maximum: 999
+          minimum: 1
+      required:
+      - text
+    AiTestResultDto:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        message:
+          type: string
+      required:
+      - message
+      - ok
+    ProjectCreateDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        description:
+          type: string
+          maxLength: 10000
+          minLength: 0
+      required:
+      - name
+    InputCreateDto:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 10000
+          minLength: 0
+        projectId:
+          type: string
+          format: uuid
+      required:
+      - text
+    DocumentOwnerTypeDto:
+      type: string
+      enum:
+      - CONTRACT
+      - INVOICE
+    DocumentDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        ownerType:
+          $ref: "#/components/schemas/DocumentOwnerTypeDto"
+        ownerId:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        contentType:
+          type: string
+        size:
+          type: integer
+          format: int64
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - contentType
+      - fileName
+      - id
+      - ownerId
+      - ownerType
+      - size
+    ContractTerminateDto:
+      type: object
+      properties:
+        endDate:
+          type: string
+          format: date
+      required:
+      - endDate
+    TaskListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskListItemDto"
+        totalPages:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int64
+      required:
+      - items
+      - totalCount
+      - totalPages
+    TaskListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        dueDate:
+          type: string
+          format: date-time
+        priority:
+          $ref: "#/components/schemas/TaskPriorityDto"
+        status:
+          $ref: "#/components/schemas/TaskStatusDto"
+        edited:
+          type: boolean
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - edited
+      - id
+      - priority
+      - status
+      - tags
+      - title
+    TargetListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TargetDto"
+      required:
+      - items
+    SourceListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SourceDto"
+      required:
+      - items
+    ShoppingItemListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShoppingItemDto"
+      required:
+      - items
+    ElementTypeSettingListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ElementTypeSettingDto"
+      required:
+      - items
+    ProjectListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectListItemDto"
+        totalPages:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int64
+      required:
+      - items
+      - totalCount
+      - totalPages
+    ProjectListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/ProjectStatusDto"
+      required:
+      - id
+      - name
+      - status
+    NotificationDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/NotificationKindDto"
+        subjectId:
+          type: string
+          format: uuid
+        text:
+          type: string
+        createdDate:
+          type: string
+          format: date-time
+      required:
+      - createdDate
+      - id
+      - kind
+      - subjectId
+      - text
+    NotificationKindDto:
+      type: string
+      enum:
+      - SOURCE_RECONNECT
+      - TARGET_RECONNECT
+    NotificationListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationDto"
+      required:
+      - items
+    NoteListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NoteListItemDto"
+        totalPages:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int64
+      required:
+      - items
+      - totalCount
+      - totalPages
+    NoteListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        summary:
+          type: string
+        status:
+          $ref: "#/components/schemas/NoteStatusDto"
+        edited:
+          type: boolean
+        createdDate:
+          type: string
+          format: date-time
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - createdDate
+      - edited
+      - id
+      - status
+      - summary
+      - tags
+      - title
+    InvoiceListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvoiceDto"
+      required:
+      - items
+    InputListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/InputListItemDto"
+        totalPages:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int64
+      required:
+      - items
+      - totalCount
+      - totalPages
+    InputListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        text:
+          type: string
+        status:
+          $ref: "#/components/schemas/InputStatusDto"
+        createdDate:
+          type: string
+          format: date-time
+        failure:
+          type: string
+        createdBy:
+          type: string
+      required:
+      - createdBy
+      - createdDate
+      - id
+      - status
+      - text
+    InputStatusDto:
+      type: string
+      enum:
+      - RECEIVED
+      - QUEUED
+      - ANALYZED
+      - FAILED
+    NodeKindDto:
+      type: string
+      enum:
+      - TASK
+      - NOTE
+      - APPOINTMENT
+      - CONTRACT
+      - INVOICE
+      - PROJECT
+      - TAG
+      - DAY
+    EdgeKindDto:
+      type: string
+      enum:
+      - IN_PROJECT
+      - HAS_TAG
+      - ON_DAY
+      - OF_CONTRACT
+    GraphDto:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphNodeDto"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/GraphEdgeDto"
+        truncated:
+          type: boolean
+        matchingElements:
+          type: integer
+          format: int64
+        shownElements:
+          type: integer
+          format: int64
+      required:
+      - edges
+      - matchingElements
+      - nodes
+      - shownElements
+      - truncated
+    GraphEdgeDto:
+      type: object
+      properties:
+        source:
+          type: string
+          format: uuid
+        target:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/EdgeKindDto"
+      required:
+      - kind
+      - source
+      - target
+    GraphNodeDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          $ref: "#/components/schemas/NodeKindDto"
+        label:
+          type: string
+        status:
+          type: string
+        active:
+          type: boolean
+        date:
+          type: string
+          format: date
+      required:
+      - active
+      - id
+      - kind
+      - label
+    DocumentListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentDto"
+      required:
+      - items
+    ContractListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContractDto"
+      required:
+      - items
+    AppointmentPeriodDto:
+      type: string
+      enum:
+      - UPCOMING
+      - PAST
+      - ALL
+    AppointmentListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AppointmentListItemDto"
+        totalPages:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int64
+      required:
+      - items
+      - totalCount
+      - totalPages
+    AppointmentListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        allDay:
+          type: boolean
+        location:
+          type: string
+        status:
+          $ref: "#/components/schemas/AppointmentStatusDto"
+        edited:
+          type: boolean
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - allDay
+      - edited
+      - id
+      - start
+      - status
+      - tags
+      - title

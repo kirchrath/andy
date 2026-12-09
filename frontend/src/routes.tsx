@@ -23,6 +23,7 @@ import {
   TARGET_PATH,
   TARGETS_PATH,
   TASK_PATH,
+  TENANTS_PATH,
 } from './navigation';
 import {
   AiSettingPage,
@@ -52,6 +53,7 @@ import {
   ShoppingPage,
   TaskDetailPage,
   TaskListPage,
+  TenantsPage,
 } from './pages';
 
 export const routes: RouteObject[] = [
@@ -80,6 +82,7 @@ export const routes: RouteObject[] = [
       { path: TARGET_PATH, element: <TargetEditPage /> },
       { path: AI_SETTINGS_PATH, element: <AiSettingPage /> },
       { path: ELEMENT_TYPES_PATH, element: <ElementTypesPage /> },
+      { path: TENANTS_PATH, element: <TenantsPage /> },
       { path: PATHS.finance, element: <Navigate to={CONTRACTS_PATH} replace /> },
       { path: CONTRACTS_PATH, element: <ContractListPage /> },
       { path: NEW_CONTRACT_PATH, element: <ContractNewPage /> },

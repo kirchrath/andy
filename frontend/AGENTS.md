@@ -54,6 +54,9 @@ die visuelle Planung in [docs/README.md](docs/README.md).
     je Verbindung). `src/api/<backend>/` enthält das generierte `schema.d.ts`, dünne Fabriken
     (`createAndyClient`, `createAndyTenantClient`, `createAndyPushConnector` mit `PUSH_PATHS`) und Typ-Aliase.
     Das `schema.d.ts` wird nicht über `index.ts` exportiert (die Namen `paths`/`components` kollidieren sonst).
+    Für Endpunkte, die nur die lokale Ausgabe hat (Verwaltung der Mandanten), gibt es zusätzlich `localSchema.d.ts` (aus `andy/openapi-local.yaml`,
+    `npm run generate:api:andy-local`) und `AndyLocalClient`; den bekommt nur der `TenantStore` im Modus `local`, die Seite „Mandanten“ der Einstellungen
+    erscheint nur dort.
     Push-DTOs nimmt der springdoc-`OpenApiCustomizer` des Backends (`config/OpenApiConfig`) als Schemas in die
     OpenAPI-Definition auf, damit auch ihre Typen generiert werden.
   - Basis-URL in `.env.development`/`.env.production`/`.env.e2e` (`VITE_ANDY_URL`).

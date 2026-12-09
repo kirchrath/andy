@@ -25,6 +25,24 @@ import { ShoppingStore } from './ShoppingStore';
 import { TaskListStore } from './TaskListStore';
 import { TaskStore } from './TaskStore';
 
+describe('createTenantStore', () => {
+  it('that the local edition should result into a store that manages the tenants and the server into one that does not', () => {
+    // given
+    const tokenSource = { getUser: () => Promise.resolve(null) };
+
+    // when
+    const local = createTenantStore(tokenSource, {
+      VITE_ANDY_URL: '/api/andy',
+      VITE_AUTH_MODE: 'local',
+    } as ImportMetaEnv);
+    const server = createTenantStore(tokenSource, { VITE_ANDY_URL: '/api/andy' } as ImportMetaEnv);
+
+    // then
+    expect(local.manageable).toBe(true);
+    expect(server.manageable).toBe(false);
+  });
+});
+
 describe('createRootStore', () => {
   it('that creating the root store should result into all stores', () => {
     // given

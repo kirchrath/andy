@@ -122,6 +122,9 @@ Register der Mandanten und ihre Schemas.
   `DELETION_REQUESTED` sperren, `DELETING` löscht (ein unbekannter Mandant meldet sofort `DELETED`), `FAILED` und `DELETED`
   ändern nur die Daten. Name, Größengrenze (`max_file_size_bytes`) und Version des Events (`admin_version`) stehen im
   Register; ein Event, das nicht neuer ist, wird verworfen.
+- **`openapi-local.yaml`:** Die lokale Ausgabe hat Endpunkte, die der Server nicht hat (Verwaltung der Mandanten). `GenerateLocalOpenApiTest`
+  (Profil `openapi`) startet `andy` mit `andy.mode=local` und schreibt die vollständige Spec der lokalen Ausgabe; das Frontend erzeugt daraus
+  `localSchema.d.ts` (`npm run generate:api:andy-local`) und nutzt es nur für die Mandantenverwaltung (`AndyLocalClient`).
 - **Offene Pfade und Fehlerstatus:** `OPEN_PATHS` (ohne Token und Mandant) enthält auch `/error`, damit der Status eines Fehlers (z. B. `404` für einen
   unbekannten Mandanten) nicht als `401` ankommt; `/tenants/*` braucht lokal keinen Mandanten im Pfad (`TenantFilter`).
 - **Mandanten der lokalen Ausgabe** (`LocalTenantController`, nur `andy.mode=local`): **`POST /tenants`** `{name}` → `201`
@@ -510,6 +513,6 @@ Server-Ausgabe** (`@ServerEdition` aus `platform.api`); lokal gibt es die Endpun
 
 ```bash
 ./mvnw -pl andy -am verify                  # Tests, Abdeckung von 100 % prüfen
-./mvnw -pl andy -am verify -Popenapi        # zusätzlich openapi.yaml, kafka-api.yaml und deren Kopien schreiben
+./mvnw -pl andy -am verify -Popenapi        # zusätzlich openapi.yaml, openapi-local.yaml, kafka-api.yaml und deren Kopien schreiben
 ./mvnw -pl andy -am package jib:dockerBuild # Image lokal bauen
 ```
