@@ -13,6 +13,7 @@ import { AppShell, LanguageSwitch, Logo, UserMenu } from '../ui';
 import { LifeAreaSwitch } from './LifeAreaSwitch';
 import { LifeAreaVisibility } from './LifeAreaVisibility';
 import { NotificationSettings } from './NotificationSettings';
+import { TenantSwitch } from './TenantSwitch';
 
 const ICON_SIZE = 20;
 const COLLAPSED = 'true';
@@ -80,6 +81,7 @@ export function AppLayout() {
       brand={brand}
       headerEnd={
         <>
+          <TenantSwitch />
           <LifeAreaSwitch />
           <LanguageSwitch
             label={t('language.label')}

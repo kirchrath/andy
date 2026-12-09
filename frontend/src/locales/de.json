@@ -28,6 +28,15 @@
     "de": "Deutsch",
     "en": "Englisch"
   },
+  "tenant": {
+    "switchLabel": "Mandant",
+    "loading": "Mandanten werden geladen …",
+    "errorTitle": "Mandanten konnten nicht geladen werden",
+    "errorText": "Andy konnte deine Mandanten nicht abrufen. Prüfe die Verbindung und versuche es erneut.",
+    "retry": "Erneut versuchen",
+    "noneTitle": "Du bist in keinem Mandanten Mitglied",
+    "noneText": "Bitte den Betreiber von Andy, dich zu einem Mandanten hinzuzufügen."
+  },
   "user": {
     "menu": "Benutzermenü"
   },

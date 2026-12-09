@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createRootStore } from './createRootStore';
+import { createRootStore, createTenantStore } from './createRootStore';
+import { TenantStore } from './TenantStore';
 import { AlertListStore } from './AlertListStore';
 import { AlertStore } from './AlertStore';
 import { AppointmentListStore } from './AppointmentListStore';
@@ -20,9 +21,10 @@ describe('createRootStore', () => {
   it('that creating the root store should result into all stores', () => {
     // given
     const tokenSource = { getUser: () => Promise.resolve(null) };
+    const tenantStore = createTenantStore(tokenSource, { VITE_ANDY_URL: 'http://localhost:7091' } as ImportMetaEnv);
 
     // when
-    const rootStore = createRootStore(tokenSource, {
+    const rootStore = createRootStore(tokenSource, tenantStore, 'tenant-1', {
       VITE_ANDY_CORE_URL: 'http://localhost:7081',
       VITE_ANDY_TASK_URL: 'http://localhost:7082',
       VITE_ANDY_ALERT_URL: 'http://localhost:7083',
@@ -35,6 +37,9 @@ describe('createRootStore', () => {
     } as ImportMetaEnv);
 
     // then
+    expect(tenantStore).toBeInstanceOf(TenantStore);
+    expect(rootStore.tenantStore).toBe(tenantStore);
+    expect(rootStore.tenantId).toBe('tenant-1');
     expect(rootStore.inboundEventStore).toBeInstanceOf(InboundEventStore);
     expect(rootStore.taskListStore).toBeInstanceOf(TaskListStore);
     expect(rootStore.taskStore).toBeInstanceOf(TaskStore);
@@ -56,7 +61,7 @@ describe('createRootStore', () => {
     const tokenSource = { getUser: () => Promise.resolve(null) };
 
     // when
-    const rootStore = createRootStore(tokenSource);
+    const rootStore = createRootStore(tokenSource, createTenantStore(tokenSource), 'tenant-1');
 
     // then
     expect(rootStore.inboundEventStore).toBeInstanceOf(InboundEventStore);

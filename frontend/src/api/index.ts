@@ -1,3 +1,4 @@
+export * from './andy';
 export * from './andy-alert';
 export * from './andy-appointment';
 export * from './andy-core';

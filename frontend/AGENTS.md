@@ -3,27 +3,27 @@
 Regeln für das React-Frontend. Allgemeine Arbeitsregeln und die Architektur stehen in [../AGENTS.md](../AGENTS.md),
 die visuelle Planung in [docs/README.md](docs/README.md).
 
-| Thema | Entscheidung |
-|---|---|
-| Framework | **React** |
-| Routing | **React Router** |
-| Sprache | **TypeScript**, `strict` plus Zusatzprüfungen (u. a. `noUncheckedIndexedAccess`) |
-| Build-Tool | **Vite** |
-| Paketmanager | **npm** |
-| Node.js | aktuelle **LTS (Node 24)**, festgehalten in `.nvmrc` und `engines` |
-| CSS | **Bulma 1.x** über **Sass** (Anpassung über Sass-Variablen) |
-| UI-Komponenten | **keine UI-Bibliothek** – eigene Komponenten in `src/ui` |
-| API-Zugriff | generierter Wrapper in `src/api/<backend>/` (**openapi-typescript** + **openapi-fetch**) |
-| State | **MobX** mit **mobx-react-lite**; Stores unter `src/stores/`, ein `RootStore` per React-Context (`StoresProvider`, `useStores()`) |
-| i18n | **react-i18next**; Sprachen **Deutsch (Standard/Fallback)** und **Englisch** |
-| Tests | **Vitest** + **Testing Library**; E2E mit **Playwright** |
-| Testabdeckung | **100 %** (Statements, Branches, Functions, Lines), per Vitest-Coverage (v8) erzwungen; ausgenommen `main.tsx`, Typdefinitionen und der generierte API-Wrapper |
-| Codequalität | **ESLint** (typescript-eslint `strictTypeChecked`, React-Hooks) und **Prettier** (`npm run lint`) |
-| Icons | **lucide-react**; Logo als eigene Komponente |
-| Schriften | **Inter** und **Space Grotesk** (Überschriften), lokal über `@fontsource-variable` |
-| Design | Ruhige, graue Oberfläche: Hintergrund **`#f3f4f6`** (Bulma `--bulma-background`), Primärfarbe **`#4a5260`** (Bulma `$primary`); kräftige Farbe nur für Highlights: Petrol **`#1f7a8c`** (Bulma `$link`), für Überfälliges und kritische Warnungen Orange **`#d9822b`** (`$andy-overdue`); dunkler Modus automatisch nach Geräteeinstellung |
-| Install-Skripte | npm 11 führt Install-Skripte von Abhängigkeiten nur nach Freigabe aus (`allowScripts` in `package.json`). Jedes neue Skript **prüfen** und bewusst freigeben (`true`) oder ablehnen (`false`); abgelehnt sind `@parcel/watcher` und `fsevents` (bringen fertige Binaries mit, die Skripte würden nur nativ kompilieren) |
-| Versionen | in `package.json` **exakt gepinnt** (`.npmrc`: `save-exact`), `package-lock.json` eingecheckt; TypeScript **5.9.x** (neuere Versionen werden von typescript-eslint und openapi-typescript noch nicht unterstützt) |
+| Thema           | Entscheidung                                                                                                                                                                                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Framework       | **React**                                                                                                                                                                                                                                                                                                                                  |
+| Routing         | **React Router**                                                                                                                                                                                                                                                                                                                           |
+| Sprache         | **TypeScript**, `strict` plus Zusatzprüfungen (u. a. `noUncheckedIndexedAccess`)                                                                                                                                                                                                                                                           |
+| Build-Tool      | **Vite**                                                                                                                                                                                                                                                                                                                                   |
+| Paketmanager    | **npm**                                                                                                                                                                                                                                                                                                                                    |
+| Node.js         | aktuelle **LTS (Node 24)**, festgehalten in `.nvmrc` und `engines`                                                                                                                                                                                                                                                                         |
+| CSS             | **Bulma 1.x** über **Sass** (Anpassung über Sass-Variablen)                                                                                                                                                                                                                                                                                |
+| UI-Komponenten  | **keine UI-Bibliothek** – eigene Komponenten in `src/ui`                                                                                                                                                                                                                                                                                   |
+| API-Zugriff     | generierter Wrapper in `src/api/<backend>/` (**openapi-typescript** + **openapi-fetch**)                                                                                                                                                                                                                                                   |
+| State           | **MobX** mit **mobx-react-lite**; Stores unter `src/stores/`, ein `RootStore` per React-Context (`StoresProvider`, `useStores()`)                                                                                                                                                                                                          |
+| i18n            | **react-i18next**; Sprachen **Deutsch (Standard/Fallback)** und **Englisch**                                                                                                                                                                                                                                                               |
+| Tests           | **Vitest** + **Testing Library**; E2E mit **Playwright**                                                                                                                                                                                                                                                                                   |
+| Testabdeckung   | **100 %** (Statements, Branches, Functions, Lines), per Vitest-Coverage (v8) erzwungen; ausgenommen `main.tsx`, Typdefinitionen und der generierte API-Wrapper                                                                                                                                                                             |
+| Codequalität    | **ESLint** (typescript-eslint `strictTypeChecked`, React-Hooks) und **Prettier** (`npm run lint`)                                                                                                                                                                                                                                          |
+| Icons           | **lucide-react**; Logo als eigene Komponente                                                                                                                                                                                                                                                                                               |
+| Schriften       | **Inter** und **Space Grotesk** (Überschriften), lokal über `@fontsource-variable`                                                                                                                                                                                                                                                         |
+| Design          | Ruhige, graue Oberfläche: Hintergrund **`#f3f4f6`** (Bulma `--bulma-background`), Primärfarbe **`#4a5260`** (Bulma `$primary`); kräftige Farbe nur für Highlights: Petrol **`#1f7a8c`** (Bulma `$link`), für Überfälliges und kritische Warnungen Orange **`#d9822b`** (`$andy-overdue`); dunkler Modus automatisch nach Geräteeinstellung |
+| Install-Skripte | npm 11 führt Install-Skripte von Abhängigkeiten nur nach Freigabe aus (`allowScripts` in `package.json`). Jedes neue Skript **prüfen** und bewusst freigeben (`true`) oder ablehnen (`false`); abgelehnt sind `@parcel/watcher` und `fsevents` (bringen fertige Binaries mit, die Skripte würden nur nativ kompilieren)                    |
+| Versionen       | in `package.json` **exakt gepinnt** (`.npmrc`: `save-exact`), `package-lock.json` eingecheckt; TypeScript **5.9.x** (neuere Versionen werden von typescript-eslint und openapi-typescript noch nicht unterstützt)                                                                                                                          |
 
 - **Keine UI-Komponentenbibliothek** (kein MUI, Ant Design, Chakra, shadcn o. ä.).
   Wiederverwendbare Komponenten werden im Projekt erstellt und unter **`src/ui`** abgelegt.
@@ -88,10 +88,16 @@ die visuelle Planung in [docs/README.md](docs/README.md).
     bewusste Ausnahme von der Regel „keine `.env`-Dateien committen“; Secrets gehören nie hinein.
   - Router und Stores entstehen erst nach der Anmeldung (`App`), damit der Router die wiederhergestellte Adresse liest.
   - In Tests ersetzt `fakeAuth()` (`src/test`) den `AuthContext`; `react-oidc-context` wird nicht gemockt.
+- **Mandanten (Version 1):** Jede Seite liegt unter **`/t/<uuid>/…`**; der Router läuft mit `basename: /t/<uuid>`, die Routen in
+  `navigation.ts` bleiben also mandantenfrei. `TenantGate` (`src/tenants/`) lädt nach der Anmeldung `GET /tenants` (`TenantStore`),
+  startet die App für den Mandanten der Adresse und leitet sonst auf den zuletzt genutzten (`localStorage`, `STORAGE_KEYS.lastTenant`),
+  sonst den ersten Mandanten weiter (ein Pfad ohne Mandant bleibt dabei erhalten). Der Wechsler im Header (`TenantSwitch`) lädt die
+  Seite für den anderen Mandanten neu: **jeder Tab hat seinen Mandanten**, alle Stores entstehen neu. Die Basis-URL von `andy` ist
+  `VITE_ANDY_URL`; Pfade im generierten Wrapper `src/api/andy/` beginnen mit `/t/{tenantId}` (Parameter `tenantId` an jedem Aufruf, den
+  `RootStore.tenantId` liefert); Push: `tenantTopic`/`userTopic` aus `src/api/andy/push.ts`.
 - **Routen** sind englisch (`/`, `/projects`, `/tasks`, `/notes`, `/calendar`, `/shopping`, `/finance`, `/monitoring`, `/alerts`;
   Details unter `/<bereich>/:id`) und stehen in
   `src/navigation.ts`.
 - **Sprache:** Start auf Deutsch; die Wahl im DE/EN-Umschalter wird im `localStorage` gemerkt.
 - **Tests** folgen denselben Konventionen wie im Backend: Namen `that … should result into …`, Abschnitte
   `// given`, `// when`, `// then`.
-

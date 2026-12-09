@@ -28,6 +28,15 @@
     "de": "German",
     "en": "English"
   },
+  "tenant": {
+    "switchLabel": "Tenant",
+    "loading": "Loading tenants …",
+    "errorTitle": "Tenants could not be loaded",
+    "errorText": "Andy could not fetch your tenants. Check the connection and try again.",
+    "retry": "Try again",
+    "noneTitle": "You are not a member of any tenant",
+    "noneText": "Ask the operator of Andy to add you to a tenant."
+  },
   "user": {
     "menu": "User menu"
   },

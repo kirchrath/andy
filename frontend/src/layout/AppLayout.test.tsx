@@ -3,11 +3,35 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { readPreference, STORAGE_KEYS, writePreference } from '../services';
-import { fakeAuth, fakeUser, renderApp } from '../test';
+import { fakeAuth, fakeRootStore, fakeUser, renderApp } from '../test';
 
 describe('AppLayout', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('that a user with several tenants should be able to switch to another tenant', async () => {
+    // given
+    const assign = vi.fn();
+    vi.stubGlobal('location', { assign });
+    const { rootStore } = fakeRootStore();
+    await rootStore.tenantStore.load();
+    await renderApp('/', { rootStore });
+
+    // when
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Mandant' }), 'Work');
+
+    // then
+    expect(assign).toHaveBeenCalledWith('/t/tenant-2/');
+  });
+
+  it('that a user with only one tenant should have no tenant switch', async () => {
+    // when
+    await renderApp('/');
+
+    // then
+    expect(screen.queryByRole('combobox', { name: 'Mandant' })).not.toBeInTheDocument();
   });
 
   it('that the settings should be in the navigation of the local edition only', async () => {

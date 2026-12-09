@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly VITE_AUTH_MODE?: string;
   readonly VITE_OIDC_AUTHORITY: string;
   readonly VITE_OIDC_CLIENT_ID: string;
+  /** The service `andy` (version 1): the tenants and, below `/t/{tenantId}`, everything of a tenant. */
+  readonly VITE_ANDY_URL: string;
   readonly VITE_ANDY_CORE_URL: string;
   readonly VITE_ANDY_TASK_URL: string;
   readonly VITE_ANDY_ALERT_URL: string;

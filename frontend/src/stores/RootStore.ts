@@ -16,6 +16,7 @@ import type {
   AndyTaskPushConnector,
 } from '../api';
 import type { Notifier, ShellBridge } from '../services';
+import type { TenantStore } from './TenantStore';
 import { AlertListStore } from './AlertListStore';
 import { AlertNotificationStore } from './AlertNotificationStore';
 import { AppointmentReminderStore } from './AppointmentReminderStore';
@@ -44,6 +45,10 @@ import type { Translate } from './translate';
 import { TaskStore } from './TaskStore';
 
 export interface RootStoreDependencies {
+  /** The tenants of the user, loaded before the app starts. */
+  tenantStore: TenantStore;
+  /** The tenant this app runs for; it is part of every address. */
+  tenantId: string;
   andyCoreClient: AndyCoreClient;
   connectAndyCorePush: AndyCorePushConnector;
   andyTaskClient: AndyTaskClient;
@@ -70,6 +75,8 @@ export interface RootStoreDependencies {
  * created here.
  */
 export class RootStore {
+  readonly tenantStore: TenantStore;
+  readonly tenantId: string;
   readonly lifeAreaStore: LifeAreaStore;
   readonly inboundEventStore: InboundEventStore;
   readonly taskListStore: TaskListStore;
@@ -97,6 +104,8 @@ export class RootStore {
   readonly tagSuggestionStore: TagSuggestionStore;
 
   constructor({
+    tenantStore,
+    tenantId,
     andyCoreClient,
     connectAndyCorePush,
     andyTaskClient,
@@ -116,6 +125,8 @@ export class RootStore {
     notifier,
     translate,
   }: RootStoreDependencies) {
+    this.tenantStore = tenantStore;
+    this.tenantId = tenantId;
     this.lifeAreaStore = new LifeAreaStore();
     this.inboundEventStore = new InboundEventStore(andyCoreClient, connectAndyCorePush, this.lifeAreaStore);
     this.taskListStore = new TaskListStore(andyTaskClient, connectAndyTaskPush, this.lifeAreaStore);

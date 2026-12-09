@@ -1,6 +1,8 @@
 import { vi } from 'vitest';
 
 import type {
+  AndyClient,
+  TenantListItemDto,
   AiSettingListDto,
   AiTestResultDto,
   AlertDto,
@@ -34,7 +36,7 @@ import type {
   TaskListDto,
 } from '../api';
 import type { Notifier, NotifierPermission } from '../services';
-import { RootStore, translate } from '../stores';
+import { RootStore, TenantStore, translate } from '../stores';
 
 const EMPTY_LIST: InboundEventListDto = { items: [], totalPages: 0, totalCount: 0 };
 const EMPTY_PAGE = { items: [], totalPages: 0, totalCount: 0 };
@@ -54,6 +56,17 @@ export const TASK: TaskDto = {
   },
   audit: { createdDate: '2026-11-24T08:12:00Z', lastModifiedDate: '2026-11-26T13:03:00Z', version: 3 },
 };
+
+export const TENANTS: TenantListItemDto[] = [
+  { id: 'tenant-1', name: 'Family', role: 'OWNER' },
+  { id: 'tenant-2', name: 'Work', role: 'MEMBER' },
+];
+
+/** Answers the list of the tenants; `null` answers with an error. */
+export function fakeAndyClient(tenants: TenantListItemDto[] | null = TENANTS) {
+  const GET = vi.fn(() => respond(tenants ?? undefined, tenants === null ? 500 : 200));
+  return { GET, client: { GET } as unknown as AndyClient };
+}
 
 export const ALERT: AlertDto = {
   data: {
@@ -345,6 +358,7 @@ export function fakeRootStore(
     notifierAnswer,
   }: FakeRootStoreOptions = {},
 ) {
+  const andy = fakeAndyClient();
   const andyCore = fakeAndyCoreClient(list, aiSettings);
   const push = fakePushConnector();
   const andyTask = fakeAndyTaskClient(taskList, task, dueTaskList, taskTags);
@@ -363,6 +377,8 @@ export function fakeRootStore(
   const notifier = fakeNotifier(notifierPermission, notifierAnswer);
   return {
     rootStore: new RootStore({
+      tenantStore: new TenantStore(andy.client),
+      tenantId: 'tenant-1',
       andyCoreClient: andyCore.client,
       connectAndyCorePush: push.connect,
       andyTaskClient: andyTask.client,
@@ -381,6 +397,7 @@ export function fakeRootStore(
       notifier: notifier.notifier,
       translate,
     }),
+    andy,
     andyCore,
     push,
     andyTask,

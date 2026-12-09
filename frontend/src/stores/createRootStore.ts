@@ -1,4 +1,5 @@
 import {
+  createAndyClient,
   createAndyAlertClient,
   createAndyAlertPushConnector,
   createAndyAppointmentClient,
@@ -18,10 +19,23 @@ import {
 } from '../api';
 import { browserNotifier, shellBridge } from '../services';
 import { RootStore } from './RootStore';
+import { TenantStore } from './TenantStore';
 import { translate } from './translate';
 
-export function createRootStore(tokenSource: TokenSource, env: ImportMetaEnv = import.meta.env): RootStore {
+/** The store of the tenants, which the app needs before it knows its tenant. */
+export function createTenantStore(tokenSource: TokenSource, env: ImportMetaEnv = import.meta.env): TenantStore {
+  return new TenantStore(createAndyClient(env.VITE_ANDY_URL, tokenSource));
+}
+
+export function createRootStore(
+  tokenSource: TokenSource,
+  tenantStore: TenantStore,
+  tenantId: string,
+  env: ImportMetaEnv = import.meta.env,
+): RootStore {
   return new RootStore({
+    tenantStore,
+    tenantId,
     andyCoreClient: createAndyCoreClient(env.VITE_ANDY_CORE_URL, tokenSource),
     connectAndyCorePush: createAndyCorePushConnector(env.VITE_ANDY_CORE_URL, tokenSource),
     andyTaskClient: createAndyTaskClient(env.VITE_ANDY_TASK_URL, tokenSource),
