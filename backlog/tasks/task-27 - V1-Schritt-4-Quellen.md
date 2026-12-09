@@ -1,10 +1,10 @@
 ---
 id: TASK-27
 title: 'V1 Schritt 4: Quellen'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-06T14:49:21Z'
-updated_date: '2026-12-08T15:49:59Z'
+updated_date: '2026-12-09T19:22:12Z'
 labels:
   - v1
 dependencies:
@@ -38,4 +38,6 @@ Quelle: V1.md (Reihenfolge der Umsetzung)
 4d umgesetzt: OAuth-Mail Gmail/Microsoft (Authorization Code, signierter State, Refresh-Token verschlüsselt, XOAUTH2). Offen: Google/Microsoft-365-Kalender, Markdown-Quelle.
 
 4e umgesetzt: Google-/Microsoft-365-Kalender (Termine und Aufgaben, Hauptkalender, Zeitfenster plus Inhalts-Hash je Eintrag). 4f umgesetzt: Markdown-Quelle (Git per JGit, Inhalts-Hash, Eingabe an die KI); offen: Branch/Unterordner wählbar.
+
+Abgeschlossen; Reste als eigene Aufgaben (Markdown lokal, /user/queue, Microsoft 365).
 <!-- SECTION:NOTES:END -->
