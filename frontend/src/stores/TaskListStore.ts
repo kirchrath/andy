@@ -4,7 +4,7 @@ import type { AndyTenantClient, AndyPushConnector, PushConnection, TaskListItemD
 import type { ConnectionState } from './InputStore';
 
 export const TASK_PAGE_SIZE = 20;
-/** Largest page andy-task returns; a refresh of more visible entries is limited to it. */
+/** Largest page the task list returns; a refresh of more visible entries is limited to it. */
 export const TASK_MAX_PAGE_SIZE = 100;
 const LIST_PATH = '/tasks';
 const COMPLETE_PATH = '/tasks/{id}/complete';
