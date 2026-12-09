@@ -14,19 +14,20 @@ vorhandenen Daten des Mandanten beantwortet.
 | Thema | Entscheidung |
 |---|---|
 | **Ort** | Neues Modul **`ask`** im Service `andy` (Paket `de.kirchrath.andy.ask`), Daten je Mandant im Mandantenschema. |
-| **Datenzugriff** | **Lesemodell aus den Events wie im Modul `graph`:** `ask` speichert je Element Typ, Titel, Text, Status, Zeiten, Tags und Projekt, gespeist aus den vorhandenen Element-Events, dazu Volltextindex (PostgreSQL). Keine Änderung an den anderen Modulen (sie dürfen nur über `api` und Ereignisbus aufeinander zugreifen). |
+| **Datenzugriff** | **Lesemodell aus den Events wie im Modul `graph`:** `ask` speichert je Element Typ, Titel, Text, Status, Zeiten, Tags und Projekt, gespeist aus den vorhandenen Element-Events, Suche per `ILIKE` in PostgreSQL. Keine Änderung an den anderen Modulen (sie dürfen nur über `api` und Ereignisbus aufeinander zugreifen). |
 | **KI-Zugriff** | **Werkzeug-Aufrufe** der KI (lesende Suchfunktionen), keine Einbettungen (RAG): exakt bei Zeiten und Zählen, läuft mit Ollama und Cloud-Modellen und braucht kein pgvector. Einbettungen bleiben eine mögliche Erweiterung. |
 | **KI-Anbieter** | Der Anbieter des **Mandanten** (Einstellung im Modul `analysis`, `ChatModelFactory`); Daten gehen nur an ihn. Ohne Einstellung zeigt die Oberfläche einen Hinweis. |
 | **Oberfläche** | **Chat mit gespeichertem Verlauf**: Seite „Fragen“, Rückfragen, Antwort im **Datenstrom (SSE)**, Quellen als Links zu den Detailseiten. |
-| **Quellen (erste Version)** | Die fertigen Elemente: Aufgaben, Notizen, Termine, Einkauf, Verträge, Rechnungen, Projekte. Nicht die Roh-E-Mails und nicht Eingaben, die noch nicht analysiert sind. |
+| **Quellen (erste Version)** | Die fertigen Elemente: Aufgaben, Notizen, Termine, Verträge, Rechnungen, Projekte (Einkauf folgt, sobald er Events hat). Nicht die Roh-E-Mails und nicht Eingaben, die noch nicht analysiert sind. |
 | **Nur lesen** | Andy beantwortet nur; über den Chat wird nichts angelegt oder geändert. |
 | **Wer sieht was** | Eine Unterhaltung gehört dem Mitglied, das sie führt; die Daten sind die des Mandanten (wie in den Listen). |
 
 ## Aufbau (Teilstufen, je ein Commit)
 
-1. **Lesemodell:** Tabellen `ask_item` (+ Index) im Mandantenschema; Handler für die Events von task, note, appointment, shopping, contract,
-   invoice, project; Neuaufbau für bestehende Mandanten aus den Tabellen der Module ist über deren Events nicht möglich, daher
-   beim Einführen einmalig per Administrationsaufruf oder Migration klären (offen).
+1. **Lesemodell (erledigt):** Tabelle `ask_item` im Mandantenschema (Art, Titel, Text, Status, Zeitpunkt, Projekt, Tags; Suche per `ILIKE`,
+   kein eigener Volltextindex); Handler für die Events von task, note, appointment, contract, invoice, project (Einkauf hat keine Events
+   und fehlt in der ersten Version). Beim Start baut `AskRebuildRunner` leere Bestände aus den `…EventSource`-Schnittstellen der Module
+   (`app.ask.rebuild-on-start`), wie beim Graph.
 2. **Werkzeuge und Prompt:** Suchen und Filtern (Text, Typ, Tags, Status, Zeitraum, Projekt), Einzelheiten holen, zählen, Projekte
    listen. Der Prompt nennt das heutige Datum und die Sprache der Oberfläche, verlangt Quellenmarken und „weiß ich nicht“, wo die Daten
    nichts hergeben. Ergebnisgrößen und Zahl der Werkzeugaufrufe sind begrenzt.
@@ -46,4 +47,4 @@ vorhandenen Daten des Mandanten beantwortet.
 ## Offen
 
 - Roh-E-Mails und noch nicht analysierte Eingaben als Quelle (später).
-- Füllen des Lesemodells für Elemente, die vor der Einführung entstanden sind (Teilstufe 1).
+- Einkauf im Lesemodell (braucht Events oder eine `…EventSource`).

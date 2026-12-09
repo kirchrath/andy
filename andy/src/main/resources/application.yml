@@ -99,6 +99,11 @@ app:
     time-zone: Europe/Berlin
     # Builds the graph of every tenant whose graph is empty from the data of the modules at the start.
     rebuild-on-start: true
+  ask:
+    # The zone that decides on which day a date lies.
+    time-zone: Europe/Berlin
+    # Builds the items of every tenant whose items are empty from the data of the modules at the start.
+    rebuild-on-start: true
   document:
     # The largest file a tenant may store (Standard of V1.md; per tenant by the operator later).
     max-size: 10MB
@@ -209,6 +214,12 @@ app:
       graph-contract-retry: andy_graph_contract_retry
       graph-invoice-retry: andy_graph_invoice_retry
       graph-project-retry: andy_graph_project_retry
+      ask-task-retry: andy_ask_task_retry
+      ask-note-retry: andy_ask_note_retry
+      ask-appointment-retry: andy_ask_appointment_retry
+      ask-contract-retry: andy_ask_contract_retry
+      ask-invoice-retry: andy_ask_invoice_retry
+      ask-project-retry: andy_ask_project_retry
       invoice-invoice-retry: andy_document_invoice_retry
       invoice-task: andy_invoice_task
       invoice-task-retry: andy_task_invoice_retry
