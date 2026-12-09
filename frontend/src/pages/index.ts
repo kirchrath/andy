@@ -46,3 +46,4 @@ export * from './taskDates';
 export * from './TaskDetailPage';
 export * from './TaskListPage';
 export * from './TenantsPage';
+export * from './AskPage';

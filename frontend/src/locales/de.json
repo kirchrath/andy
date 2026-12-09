@@ -17,6 +17,7 @@
     "finance": "Finanzen & Verträge",
     "projects": "Projekte",
     "graph": "Graph",
+    "ask": "Fragen",
     "settings": "Einstellungen"
   },
   "language": {
@@ -621,6 +622,35 @@
     "forbidden": "Nur Owner dürfen die OAuth-App ändern.",
     "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal."
   },
+  "ask": {
+    "title": "Fragen an Andy",
+    "lead": "Andy schlägt in deinen Aufgaben, Terminen, Notizen, Verträgen, Rechnungen und Projekten nach und antwortet mit dem, was dort steht.",
+    "conversations": "Gespräche",
+    "new": "Neues Gespräch",
+    "untitled": "Neues Gespräch",
+    "delete": "Gespräch löschen",
+    "empty": "Noch keine Gespräche.",
+    "listError": "Die Gespräche konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "start": "Stell eine Frage, zum Beispiel: „Was steht diese Woche an?“ oder „Welche Verträge kündigen sich bald?“",
+    "member": "Du",
+    "assistant": "Andy",
+    "thinking": "Andy sucht …",
+    "sources": "Quellen",
+    "questionLabel": "Deine Frage",
+    "send": "Fragen",
+    "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal.",
+    "notConfigured": "Andy hat noch keine KI. Ein Owner richtet sie in den Einstellungen ein.",
+    "toSettings": "Zu den Einstellungen",
+    "kind": {
+      "TASK": "Aufgabe",
+      "NOTE": "Notiz",
+      "APPOINTMENT": "Termin",
+      "CONTRACT": "Vertrag",
+      "INVOICE": "Rechnung",
+      "PROJECT": "Projekt"
+    }
+  },
   "aiSetting": {
     "intro": "Die KI analysiert deine Eingaben. Ohne Einstellung wird nichts analysiert.",
     "formLabel": "KI-Einstellung",
@@ -637,6 +667,10 @@
     "apiKeyLabel": "API-Key",
     "apiKeySet": "Ein Key ist gespeichert. Leer lassen, um ihn zu behalten.",
     "apiKeyNotSet": "Noch kein Key gespeichert.",
+    "askIntro": "Fragen an Andy: Die KI schlägt dabei selbst in deinen Daten nach. Hier begrenzt du, wie viel sie dabei tun darf.",
+    "askToolCallsLabel": "Nachschläge je Frage (1–20)",
+    "askResultsLabel": "Treffer je Nachschlag (1–100)",
+    "askLimitsInvalid": "Bitte gib ganze Zahlen ein: Nachschläge 1–20, Treffer 1–100.",
     "save": "Speichern",
     "test": "Verbindung testen",
     "testOk": "Die KI antwortet: {{message}}",

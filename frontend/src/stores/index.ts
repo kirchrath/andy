@@ -33,3 +33,4 @@ export * from './TaskStore';
 export * from './TenantStore';
 export * from './translate';
 export * from './useStores';
+export * from './AskStore';

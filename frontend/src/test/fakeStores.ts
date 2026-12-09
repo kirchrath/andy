@@ -3,6 +3,9 @@ import { vi } from 'vitest';
 import type {
   AndyLocalClient,
   AiSettingDto,
+  AskConversationDto,
+  AskMessageDto,
+  AskSourceDto,
   OAuthApplicationDto,
   AiTestResultDto,
   NotificationDto,
@@ -248,6 +251,8 @@ export const AI_SETTING: AiSettingDto = {
   baseUrl: 'https://ollama.example.org',
   model: 'llama3',
   apiKeySet: true,
+  askMaxToolCalls: 6,
+  askMaxResults: 20,
   audit: SHOPPING_ITEM.audit,
 };
 
@@ -330,6 +335,58 @@ export const NOTIFICATION: NotificationDto = {
   text: 'Private mail',
   createdDate: '2026-11-26T13:20:00Z',
 };
+
+export const ASK_SOURCE: AskSourceDto = { id: 'task-1', kind: 'TASK', title: 'Pay the electricity bill' };
+
+export const ASK_CONVERSATION: AskConversationDto = {
+  id: 'conversation-1',
+  title: 'What is open?',
+  createdDate: '2026-11-24T08:12:00Z',
+  lastModifiedDate: '2026-11-24T08:13:00Z',
+};
+
+export const ASK_MESSAGES: AskMessageDto[] = [
+  { id: 'message-1', role: 'MEMBER', content: 'What is open?', sources: [], createdDate: '2026-11-24T08:12:00Z' },
+  {
+    id: 'message-2',
+    role: 'ASSISTANT',
+    content: 'The electricity bill is open.',
+    sources: [ASK_SOURCE],
+    createdDate: '2026-11-24T08:13:00Z',
+  },
+];
+
+/** The body of an answer: server-sent events as the service sends them. */
+export function eventStream(...events: [string, unknown][]): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  return new ReadableStream({
+    start(controller) {
+      for (const [event, data] of events) {
+        controller.enqueue(encoder.encode(`event:${event}\ndata:${JSON.stringify(data)}\n\n`));
+      }
+      controller.close();
+    },
+  });
+}
+
+/** Answers the conversations; a question is answered with the two parts "Pack " and "boxes". */
+export function fakeAndyAskClient(
+  conversations: AskConversationDto[] = [ASK_CONVERSATION],
+  messages: AskMessageDto[] = ASK_MESSAGES,
+) {
+  const GET = vi.fn((path: string) =>
+    path === '/conversations'
+      ? respond<AskConversationDto[]>(conversations)
+      : respond({ id: ASK_CONVERSATION.id, title: ASK_CONVERSATION.title, messages }),
+  );
+  const POST = vi.fn((path: string): Promise<unknown> =>
+    path === '/conversations'
+      ? respond<AskConversationDto>({ ...ASK_CONVERSATION, id: 'conversation-new', title: '' }, 201)
+      : respond(eventStream(['token', { text: 'Pack ' }], ['token', { text: 'boxes' }], ['done', ASK_MESSAGES[1]])),
+  );
+  const DELETE = vi.fn(() => respond<undefined>(undefined, 204));
+  return { GET, POST, DELETE, client: { GET, POST, DELETE } as unknown as AndyTenantClient };
+}
 
 export function fakeAndyNotificationClient(list: NotificationListDto = { items: [] }) {
   const GET = vi.fn(() => respond<NotificationListDto>(list));
@@ -599,6 +656,7 @@ export function fakeRootStore(
   const andyNotification = fakeAndyNotificationClient(notificationList);
   const notificationPush = fakePushConnector();
   const andyDocument = fakeAndyDocumentClient(documentList);
+  const andyAsk = fakeAndyAskClient();
   const andySettings = fakeAndySettingsClient(ai, elementTypes);
   const andySource = fakeAndySourceClient(sourceList);
   const andyTarget = fakeAndyTargetClient(targetList);
@@ -618,6 +676,7 @@ export function fakeRootStore(
     '/sources': andySource,
     '/targets': andyTarget,
     '/notifications': andyNotification,
+    '/conversations': andyAsk,
   });
   return {
     rootStore: new RootStore({
@@ -657,6 +716,7 @@ export function fakeRootStore(
     invoicePush,
     andyDocument,
     andySettings,
+    andyAsk,
     andySource,
     andyTarget,
     andyNotification,

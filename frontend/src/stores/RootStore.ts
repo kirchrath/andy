@@ -14,6 +14,7 @@ import { InvoiceStore } from './InvoiceStore';
 import { LiveListStore } from './LiveListStore';
 import { NoteListStore } from './NoteListStore';
 import { AiSettingStore } from './AiSettingStore';
+import { AskStore } from './AskStore';
 import { OAuthApplicationStore } from './OAuthApplicationStore';
 import { ElementTypeStore } from './ElementTypeStore';
 import { NotificationSettingsStore } from './NotificationSettingsStore';
@@ -83,6 +84,7 @@ export class RootStore {
   readonly notificationListStore: LiveListStore<NotificationDto>;
   readonly graphStore: GraphStore;
   readonly aiSettingStore: AiSettingStore;
+  readonly askStore: AskStore;
   readonly oauthApplicationStore: OAuthApplicationStore;
   readonly sourceStore: SourceStore;
   readonly targetStore: TargetStore;
@@ -153,6 +155,7 @@ export class RootStore {
     );
     this.graphStore = new GraphStore(andyClient);
     this.aiSettingStore = new AiSettingStore(andyClient);
+    this.askStore = new AskStore(andyClient);
     this.oauthApplicationStore = new OAuthApplicationStore(andyClient);
     this.sourceStore = new SourceStore(andyClient);
     this.targetStore = new TargetStore(andyClient);

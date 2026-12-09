@@ -1,6 +1,7 @@
 import {
   Calendar,
   FolderKanban,
+  MessageCircleQuestionMark,
   Network,
   Settings,
   ShoppingCart,
@@ -11,7 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import type { NotificationKindDto } from './api';
+import type { AskKindDto, NotificationKindDto } from './api';
 
 export const PATHS = {
   quickInput: '/',
@@ -22,6 +23,7 @@ export const PATHS = {
   shopping: '/shopping',
   finance: '/finance',
   graph: '/graph',
+  ask: '/ask',
   settings: '/settings',
 } as const;
 
@@ -88,6 +90,7 @@ export const AREAS: readonly AreaDefinition[] = [
   { area: 'shopping', icon: ShoppingCart },
   { area: 'finance', icon: Wallet },
   { area: 'graph', icon: Network },
+  { area: 'ask', icon: MessageCircleQuestionMark },
   { area: 'settings', icon: Settings },
 ];
 
@@ -110,4 +113,18 @@ export function invoicePath(id: string): string {
 /** Where a message is dealt with. */
 export function notificationFixPath(kind: NotificationKindDto): string {
   return kind === 'SOURCE_RECONNECT' ? SOURCES_PATH : TARGETS_PATH;
+}
+
+const SOURCE_PATHS: Record<AskKindDto, (id: string) => string> = {
+  TASK: taskPath,
+  NOTE: notePath,
+  APPOINTMENT: appointmentPath,
+  CONTRACT: contractPath,
+  INVOICE: invoicePath,
+  PROJECT: projectPath,
+};
+
+/** The page of an item an answer rests on. */
+export function askSourcePath(kind: AskKindDto, id: string): string {
+  return SOURCE_PATHS[kind](id);
 }

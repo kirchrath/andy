@@ -102,3 +102,15 @@ export type TargetTypeDto = Schemas['TargetTypeDto'];
 export type TargetKindDto = Schemas['TargetKindDto'];
 export type TargetListDto = Schemas['TargetListDto'];
 export type TargetTestResultDto = Schemas['TargetTestResultDto'];
+
+export type AskConversationDto = Schemas['AskConversationDto'];
+export type AskConversationDetailDto = Schemas['AskConversationDetailDto'];
+export type AskMessageDto = Schemas['AskMessageDto'];
+export type AskSourceDto = Schemas['AskSourceDto'];
+export type AskKindDto = Schemas['AskKindDto'];
+export type AskRoleDto = Schemas['AskRoleDto'];
+
+/** The data of the event `token` of the answer to a question. */
+export interface AskTokenDto {
+  text: string;
+}

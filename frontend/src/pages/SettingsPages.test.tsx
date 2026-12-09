@@ -41,7 +41,7 @@ describe('AiSettingPage', () => {
 
     // then
     expect(fakes.andySettings.PUT).toHaveBeenCalledWith('/settings/ai', {
-      body: { type: 'ANTHROPIC', model: 'claude' },
+      body: { type: 'ANTHROPIC', model: 'claude', askMaxToolCalls: 6, askMaxResults: 20 },
     });
 
     // when
@@ -69,7 +69,14 @@ describe('AiSettingPage', () => {
 
     // then
     expect(fakes.andySettings.PUT).toHaveBeenCalledWith('/settings/ai', {
-      body: { type: 'OLLAMA', baseUrl: 'https://ollama.example.org', model: 'llama3', apiKey: 'secret' },
+      body: {
+        type: 'OLLAMA',
+        baseUrl: 'https://ollama.example.org',
+        model: 'llama3',
+        apiKey: 'secret',
+        askMaxToolCalls: 6,
+        askMaxResults: 20,
+      },
     });
     expect(await screen.findByRole('status')).toHaveTextContent('Die KI antwortet nicht: denied');
   });
@@ -93,6 +100,57 @@ describe('AiSettingPage', () => {
 
     // then
     expect(screen.queryByText('Bitte gib ein Modell ein.')).toBeNull();
+  });
+
+  it('that the limits of the questions should be shown, changed and kept when left empty', async () => {
+    // given
+    const fakes = fakeRootStore();
+    await renderApp('/settings/ai', { rootStore: fakes.rootStore });
+    expect(await screen.findByLabelText('Nachschläge je Frage (1–20)')).toHaveValue(6);
+    expect(screen.getByLabelText('Treffer je Nachschlag (1–100)')).toHaveValue(20);
+
+    // when
+    await userEvent.clear(screen.getByLabelText('Nachschläge je Frage (1–20)'));
+    await userEvent.clear(screen.getByLabelText('Treffer je Nachschlag (1–100)'));
+    await userEvent.type(screen.getByLabelText('Treffer je Nachschlag (1–100)'), '50');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    // then
+    expect(fakes.andySettings.PUT).toHaveBeenCalledWith('/settings/ai', {
+      body: { type: 'OLLAMA', baseUrl: 'https://ollama.example.org', model: 'llama3', askMaxResults: 50 },
+    });
+
+    // when
+    await userEvent.clear(screen.getByLabelText('Treffer je Nachschlag (1–100)'));
+    await userEvent.type(screen.getByLabelText('Nachschläge je Frage (1–20)'), '3');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    // then
+    expect(fakes.andySettings.PUT).toHaveBeenLastCalledWith('/settings/ai', {
+      body: { type: 'OLLAMA', baseUrl: 'https://ollama.example.org', model: 'llama3', askMaxToolCalls: 3 },
+    });
+  });
+
+  it('that limits outside the range should result into a hint and no update', async () => {
+    // given
+    const fakes = fakeRootStore();
+    await renderApp('/settings/ai', { rootStore: fakes.rootStore });
+    await screen.findByLabelText('Modell');
+
+    // when
+    await userEvent.clear(screen.getByLabelText('Nachschläge je Frage (1–20)'));
+    await userEvent.type(screen.getByLabelText('Nachschläge je Frage (1–20)'), '21');
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    // then
+    expect(screen.getByText(/Bitte gib ganze Zahlen ein/)).toBeInTheDocument();
+    expect(fakes.andySettings.PUT).not.toHaveBeenCalled();
+
+    // when
+    await userEvent.type(screen.getByLabelText('Treffer je Nachschlag (1–100)'), '1');
+
+    // then
+    expect(screen.queryByText(/Bitte gib ganze Zahlen ein/)).toBeNull();
   });
 
   it('that a refused setting should result into a notice', async () => {

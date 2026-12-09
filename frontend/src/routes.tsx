@@ -28,6 +28,7 @@ import {
 } from './navigation';
 import {
   AiSettingPage,
+  AskPage,
   OAuthApplicationPage,
   AppointmentDetailPage,
   AppointmentsPage,
@@ -72,6 +73,7 @@ export const routes: RouteObject[] = [
       { path: NOTE_PATH, element: <NoteDetailPage /> },
       { path: PATHS.shopping, element: <ShoppingPage /> },
       { path: PATHS.graph, element: <GraphPage /> },
+      { path: PATHS.ask, element: <AskPage /> },
       { path: PATHS.calendar, element: <AppointmentsPage /> },
       { path: APPOINTMENT_PATH, element: <AppointmentDetailPage /> },
       { path: NOTIFICATIONS_PATH, element: <NotificationsPage /> },

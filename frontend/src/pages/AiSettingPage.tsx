@@ -10,6 +10,18 @@ import { SettingsLoadMessage, SettingsTabs } from './SettingsTabs';
 
 const PROVIDERS: readonly AiProviderTypeDto[] = ['OLLAMA', 'ANTHROPIC', 'OPENAI'];
 const MAX_LENGTH = 500;
+const MAX_TOOL_CALLS = 20;
+const MAX_RESULTS = 100;
+
+/** An empty value keeps the stored limit (`undefined`); a value outside `1…max` is invalid (`null`). */
+function parseLimit(value: string, max: number): number | null | undefined {
+  const text = value.trim();
+  if (text === '') {
+    return undefined;
+  }
+  const number = Number(text);
+  return Number.isInteger(number) && number >= 1 && number <= max ? number : null;
+}
 
 export const AiSettingPage = observer(function AiSettingPage() {
   const { aiSettingStore: store } = useStores();
@@ -39,12 +51,18 @@ const AiSettingForm = observer(function AiSettingForm({ setting }: { setting: Ai
   const [model, setModel] = useState(setting?.model ?? '');
   const [apiKey, setApiKey] = useState('');
   const [modelMissing, setModelMissing] = useState(false);
+  const [toolCalls, setToolCalls] = useState(String(setting?.askMaxToolCalls ?? ''));
+  const [results, setResults] = useState(String(setting?.askMaxResults ?? ''));
+  const [limitsInvalid, setLimitsInvalid] = useState(false);
 
   const submit = async (event: SyntheticEvent) => {
     event.preventDefault();
     const trimmedModel = model.trim();
+    const parsedToolCalls = parseLimit(toolCalls, MAX_TOOL_CALLS);
+    const parsedResults = parseLimit(results, MAX_RESULTS);
     setModelMissing(trimmedModel === '');
-    if (trimmedModel === '') {
+    setLimitsInvalid(parsedToolCalls === null || parsedResults === null);
+    if (trimmedModel === '' || parsedToolCalls === null || parsedResults === null) {
       return;
     }
     const update: AiSettingUpdateDto = { type, model: trimmedModel };
@@ -54,6 +72,12 @@ const AiSettingForm = observer(function AiSettingForm({ setting }: { setting: Ai
     }
     if (apiKey !== '') {
       update.apiKey = apiKey;
+    }
+    if (parsedToolCalls !== undefined) {
+      update.askMaxToolCalls = parsedToolCalls;
+    }
+    if (parsedResults !== undefined) {
+      update.askMaxResults = parsedResults;
     }
     await store.save(update);
   };
@@ -116,6 +140,30 @@ const AiSettingForm = observer(function AiSettingForm({ setting }: { setting: Ai
         onChange={setApiKey}
       />
       <p className="help">{t(setting?.apiKeySet === true ? 'aiSetting.apiKeySet' : 'aiSetting.apiKeyNotSet')}</p>
+      <p className="has-text-grey">{t('aiSetting.askIntro')}</p>
+      <FormField
+        id="ai-tool-calls"
+        label={t('aiSetting.askToolCallsLabel')}
+        type="number"
+        min={1}
+        value={toolCalls}
+        error={limitsInvalid ? t('aiSetting.askLimitsInvalid') : undefined}
+        onChange={(value) => {
+          setToolCalls(value);
+          setLimitsInvalid(false);
+        }}
+      />
+      <FormField
+        id="ai-results"
+        label={t('aiSetting.askResultsLabel')}
+        type="number"
+        min={1}
+        value={results}
+        onChange={(value) => {
+          setResults(value);
+          setLimitsInvalid(false);
+        }}
+      />
       {store.saveError !== null && (
         <p className="notification is-danger is-light" role="alert">
           {t(`aiSetting.${store.saveError}`)}

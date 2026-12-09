@@ -1172,3 +1172,9 @@ html {
 .notification-bell {
   gap: 0.25rem;
 }
+
+// Questions to Andy: the text of a message keeps its line breaks.
+.ask-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

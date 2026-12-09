@@ -17,6 +17,7 @@
     "finance": "Finances & contracts",
     "projects": "Projects",
     "graph": "Graph",
+    "ask": "Ask",
     "settings": "Settings"
   },
   "language": {
@@ -621,6 +622,35 @@
     "forbidden": "Only owners may change the OAuth app.",
     "failed": "That did not work. Please try again shortly."
   },
+  "ask": {
+    "title": "Ask Andy",
+    "lead": "Andy looks things up in your tasks, appointments, notes, contracts, invoices and projects and answers with what is there.",
+    "conversations": "Conversations",
+    "new": "New conversation",
+    "untitled": "New conversation",
+    "delete": "Delete conversation",
+    "empty": "No conversations yet.",
+    "listError": "The conversations could not be loaded.",
+    "retry": "Try again",
+    "start": "Ask a question, for example: \"What is on this week?\" or \"Which contracts end soon?\"",
+    "member": "You",
+    "assistant": "Andy",
+    "thinking": "Andy is looking …",
+    "sources": "Sources",
+    "questionLabel": "Your question",
+    "send": "Ask",
+    "failed": "That did not work. Please try again in a moment.",
+    "notConfigured": "Andy has no AI yet. An owner sets it up in the settings.",
+    "toSettings": "To the settings",
+    "kind": {
+      "TASK": "Task",
+      "NOTE": "Note",
+      "APPOINTMENT": "Appointment",
+      "CONTRACT": "Contract",
+      "INVOICE": "Invoice",
+      "PROJECT": "Project"
+    }
+  },
   "aiSetting": {
     "intro": "The AI analyses your inputs. Nothing is analysed without a setting.",
     "formLabel": "AI setting",
@@ -637,6 +667,10 @@
     "apiKeyLabel": "API key",
     "apiKeySet": "A key is stored. Leave empty to keep it.",
     "apiKeyNotSet": "No key stored yet.",
+    "askIntro": "Questions to Andy: the AI looks things up in your data itself. Here you limit how much it may do.",
+    "askToolCallsLabel": "Lookups per question (1–20)",
+    "askResultsLabel": "Hits per lookup (1–100)",
+    "askLimitsInvalid": "Please enter whole numbers: lookups 1–20, hits 1–100.",
     "save": "Save",
     "test": "Test connection",
     "testOk": "The AI answers: {{message}}",
