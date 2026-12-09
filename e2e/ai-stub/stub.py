@@ -6,6 +6,9 @@ predictable result; a marker like [e2e-note-123], [e2e-appointment-123], [e2e-sh
 project prompt answers with no project; a marker like [e2e-propose-123] makes the stub propose a new project. The marker
 is copied into the title, so that a test finds its own element among those of other tests. Every element gets the tag
 e2e-ki (tasks a second one, sent in capitals to see them normalized). The requested model is added to the title as well.
+
+Questions to Andy ("You are Andy, the assistant"): the stub asks for a search with the marker of the question as its words,
+then answers with what the search found; both are streamed like the provider does.
 """
 import json
 import re
@@ -22,6 +25,7 @@ PROMPTS = {
 }
 PROJECT_PROMPT = "whether the following input belongs to a"
 TEST_MARKER = re.compile(r"\[e2e-[\w-]+\]")
+ASK_PROMPT = "You are Andy, the assistant"
 
 
 def title(prefix, body):
@@ -70,9 +74,35 @@ def qualification(kind, body):
     return [{"title": title("E2E task", body), "priority": "NORMAL", "tags": ["E2E-KI", "errands"]}]
 
 
+def chunk(delta, finish=None):
+    return {"id": "e2e", "object": "chat.completion.chunk", "created": 0, "model": "stub",
+            "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+
+
+def ask_chunks(request):
+    """The answer to a question: first the search for the marker of the question, then the text of its result."""
+    messages = request["messages"]
+    if messages[-1]["role"] == "tool":
+        parts = ["E2E answer: ", str(messages[-1]["content"])[:300]]
+        return [chunk({"role": "assistant", "content": part}) for part in parts] + [chunk({}, "stop")]
+    question = next(m["content"] for m in reversed(messages) if m["role"] == "user")
+    marker = TEST_MARKER.search(str(question))
+    call = {"index": 0, "id": "call_e2e", "type": "function",
+            "function": {"name": "search", "arguments": json.dumps({"text": marker.group(0) if marker else ""})}}
+    return [chunk({"role": "assistant", "tool_calls": [call]}), chunk({}, "tool_calls")]
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+        if ASK_PROMPT in body:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            for part in ask_chunks(json.loads(body)):
+                self.wfile.write(f"data: {json.dumps(part)}\n\n".encode())
+            self.wfile.write(b"data: [DONE]\n\n")
+            return
         if PROJECT_PROMPT in body:
             answer = project_decision(body)
         else:
