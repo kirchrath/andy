@@ -29,18 +29,18 @@ public class OAuthClient {
     }
 
     /** The address at which the member gives the consent. */
-    public URI authorizationUrl(SourceType type, String state, String loginHint) {
+    public URI authorizationUrl(SourceType type, String state, String loginHint, String codeVerifier) {
         try {
-            return gateway.authorizationUrl(provider(type), scope(type), state, loginHint);
+            return gateway.authorizationUrl(provider(type), scope(type), state, loginHint, codeVerifier);
         } catch (OAuthNotConfiguredException e) {
             throw new InvalidSourceException(e.getMessage());
         }
     }
 
     /** Swaps the code of the consent for the refresh token. */
-    public String refreshToken(SourceType type, String code) {
+    public String refreshToken(SourceType type, String code, String codeVerifier) {
         try {
-            return gateway.refreshToken(provider(type), code);
+            return gateway.refreshToken(provider(type), code, codeVerifier);
         } catch (OAuthNotConfiguredException e) {
             throw new InvalidSourceException(e.getMessage());
         } catch (OAuthException e) {

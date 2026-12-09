@@ -55,18 +55,20 @@ public final class LocalApplication {
         }
         System.out.println("Andy local: token " + token);
 
+        var gatewayPort = Integer.parseInt(options.getOrDefault("port", "7090"));
+        var oauthStateSecret = randomToken();
         var started = new LinkedHashMap<String, Integer>();
         for (var service : only) {
             var port = freePort();
             started.put(service, port);
-            var arguments = arguments(service, port, token, postgres.getJdbcUrl(DatabasePassword.user(), "postgres"), password, masterKey);
+            var arguments = arguments(service, port, token, postgres.getJdbcUrl(DatabasePassword.user(), "postgres"), password, masterKey, gatewayPort, oauthStateSecret);
             System.out.println("Andy local: starting service " + service + " on port " + port);
             ServiceLauncher.start(new File(services.toFile(), jarName(service)), arguments.toArray(String[]::new));
         }
 
         var gateway = GatewayApplication.start(
                 new ServicePorts(started),
-                Integer.parseInt(options.getOrDefault("port", "7090")),
+                gatewayPort,
                 options.getOrDefault("frontend", ""),
                 postgres::close);
         gateway.registerShutdownHook();
@@ -95,7 +97,8 @@ public final class LocalApplication {
     }
 
     static List<String> arguments(
-            String service, int port, String token, String jdbcUrl, String databasePassword, String masterKey) {
+            String service, int port, String token, String jdbcUrl, String databasePassword, String masterKey, int gatewayPort,
+            String oauthStateSecret) {
         var arguments = new ArrayList<String>();
         arguments.add("--server.port=" + port);
         arguments.add("--server.address=127.0.0.1");
@@ -106,6 +109,10 @@ public final class LocalApplication {
         if (service.equals(SERVICE_WITH_OWN_SCHEMAS)) {
             arguments.add("--spring.datasource.url=" + jdbcUrl);
             arguments.add("--app.crypto.master-key=" + masterKey);
+            // The provider leads the system browser back to the loopback address of the gateway (the app of the provider is
+            // registered with it); the client ids come from app.oauth.providers.* (e.g. APP_OAUTH_PROVIDERS_GOOGLE_CLIENTID).
+            arguments.add("--app.oauth.redirect-url=http://127.0.0.1:" + gatewayPort + "/api/andy/oauth/callback");
+            arguments.add("--app.oauth.state-secret=" + oauthStateSecret);
         } else {
             arguments.add("--spring.datasource.url=" + jdbcUrl + (jdbcUrl.contains("?") ? "&" : "?") + "currentSchema=andy_" + service);
         }

@@ -8,6 +8,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -17,7 +20,7 @@ import org.springframework.stereotype.Component;
 
 import tools.jackson.databind.json.JsonMapper;
 
-/** Talks to the OAuth server of Google or Microsoft: the consent address, the first token and new access tokens. */
+/** Talks to the OAuth server (with PKCE, and without a client secret if the application has none, as a desktop application) of Google or Microsoft: the consent address, the first token and new access tokens. */
 @Component
 public class OAuthGateway {
 
@@ -42,7 +45,7 @@ public class OAuthGateway {
     }
 
     /** The address at which the member gives the consent for the {@code scope}. */
-    public URI authorizationUrl(OAuthProvider provider, String scope, String state, String loginHint) {
+    public URI authorizationUrl(OAuthProvider provider, String scope, String state, String loginHint, String codeVerifier) {
         var application = application(provider);
         var query = new LinkedHashMap<String, String>();
         query.put("client_id", application.clientId());
@@ -50,6 +53,8 @@ public class OAuthGateway {
         query.put("response_type", "code");
         query.put("scope", scope);
         query.put("state", state);
+        query.put("code_challenge", challenge(codeVerifier));
+        query.put("code_challenge_method", "S256");
         if (loginHint != null) {
             query.put("login_hint", loginHint);
         }
@@ -61,10 +66,10 @@ public class OAuthGateway {
     }
 
     /** Swaps the code of the consent for the refresh token. */
-    public String refreshToken(OAuthProvider provider, String code) {
+    public String refreshToken(OAuthProvider provider, String code, String codeVerifier) {
         application(provider);
         var answer = post(provider, Map.of("grant_type", "authorization_code", "code", code,
-                "redirect_uri", oauth.redirectUrl()));
+                "redirect_uri", oauth.redirectUrl(), "code_verifier", codeVerifier));
         var token = answer.path("refresh_token").asString(null);
         if (token == null) {
             throw new OAuthException("The provider did not send a refresh token", true);
@@ -86,7 +91,9 @@ public class OAuthGateway {
         var application = application(provider);
         var body = new LinkedHashMap<>(fields);
         body.put("client_id", application.clientId());
-        body.put("client_secret", application.clientSecret());
+        if (application.clientSecret() != null && !application.clientSecret().isBlank()) {
+            body.put("client_secret", application.clientSecret());
+        }
         var request = HttpRequest.newBuilder(URI.create(tokenUrl(provider, application)))
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .timeout(TIMEOUT)
@@ -134,6 +141,19 @@ public class OAuthGateway {
 
     private static String tenant(OAuthProperties.Provider application) {
         return application.tenant() == null || application.tenant().isBlank() ? DEFAULT_MICROSOFT_TENANT : application.tenant();
+    }
+
+    private static String challenge(String codeVerifier) {
+        return digest("SHA-256", codeVerifier);
+    }
+
+    static String digest(String algorithm, String value) {
+        try {
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(
+                    MessageDigest.getInstance(algorithm).digest(value.getBytes(StandardCharsets.US_ASCII)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("The digest " + algorithm + " is not available", e);
+        }
     }
 
     private static String form(Map<String, String> fields) {

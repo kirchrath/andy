@@ -26,18 +26,18 @@ public class TargetOAuthClient {
     }
 
     /** The address at which the member gives the consent. */
-    public URI authorizationUrl(TargetType type, String state) {
+    public URI authorizationUrl(TargetType type, String state, String codeVerifier) {
         try {
-            return gateway.authorizationUrl(OAuthProvider.GOOGLE, scope(type), state, null);
+            return gateway.authorizationUrl(OAuthProvider.GOOGLE, scope(type), state, null, codeVerifier);
         } catch (OAuthNotConfiguredException e) {
             throw new InvalidTargetException(e.getMessage());
         }
     }
 
     /** Swaps the code of the consent for the refresh token. */
-    public String refreshToken(String code) {
+    public String refreshToken(String code, String codeVerifier) {
         try {
-            return gateway.refreshToken(OAuthProvider.GOOGLE, code);
+            return gateway.refreshToken(OAuthProvider.GOOGLE, code, codeVerifier);
         } catch (OAuthNotConfiguredException e) {
             throw new InvalidTargetException(e.getMessage());
         } catch (OAuthException e) {

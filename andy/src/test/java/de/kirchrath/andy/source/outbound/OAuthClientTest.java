@@ -64,19 +64,20 @@ class OAuthClientTest {
     @Test
     void thatTheConsentAddressesShouldNameTheProvidersWithTheirScopes() {
         // given
-        var google = client().authorizationUrl(SourceType.MAIL_GMAIL, "st", "me@gmail.com").toString();
-        var microsoft = client().authorizationUrl(SourceType.MAIL_MICROSOFT, "st", "me@outlook.com").toString();
+        var google = client().authorizationUrl(SourceType.MAIL_GMAIL, "st", "me@gmail.com", "verifier").toString();
+        var microsoft = client().authorizationUrl(SourceType.MAIL_MICROSOFT, "st", "me@outlook.com", "verifier").toString();
         var defaults = client(Map.of("microsoft", new OAuthProperties.Provider("m", "s", null, null, null, " ")),
-                "https://andy.test/cb", "s").authorizationUrl(SourceType.MAIL_MICROSOFT, "st", "a@b.c").toString();
+                "https://andy.test/cb", "s").authorizationUrl(SourceType.MAIL_MICROSOFT, "st", "a@b.c", "verifier").toString();
         var tenant = client(Map.of("microsoft", new OAuthProperties.Provider("m", "s", null, null, null, "contoso")),
-                "https://andy.test/cb", "s").authorizationUrl(SourceType.MAIL_MICROSOFT, "st", "a@b.c").toString();
+                "https://andy.test/cb", "s").authorizationUrl(SourceType.MAIL_MICROSOFT, "st", "a@b.c", "verifier").toString();
 
         // then
         assertThat(google).startsWith("https://accounts.google.com/o/oauth2/v2/auth?client_id=g-id")
                 .contains("state=st", "access_type=offline", "prompt=consent", "scope=https%3A%2F%2Fmail.google.com%2F",
-                        "redirect_uri=https%3A%2F%2Fandy.test%2Fcb", "login_hint=me%40gmail.com");
+                        "redirect_uri=https%3A%2F%2Fandy.test%2Fcb", "login_hint=me%40gmail.com",
+                        "code_challenge=iMnq5o6zALKXGivsnlom_0F5_WYda32GHkxlV7mq7hQ", "code_challenge_method=S256");
         assertThat(microsoft).startsWith("https://login.test/authorize?client_id=m-id").doesNotContain("access_type");
-        assertThat(client().authorizationUrl(SourceType.CALENDAR_MICROSOFT, "st", "a@b.c").toString())
+        assertThat(client().authorizationUrl(SourceType.CALENDAR_MICROSOFT, "st", "a@b.c", "verifier").toString())
                 .contains("Calendars.Read");
         assertThat(defaults).startsWith("https://login.microsoftonline.com/common/oauth2/v2.0/authorize");
         assertThat(tenant).startsWith("https://login.microsoftonline.com/contoso/oauth2/v2.0/authorize");
@@ -105,9 +106,9 @@ class OAuthClientTest {
                 client(Map.of("google", new OAuthProperties.Provider(null, "x", null, null, null, null)), "https://x", "s"),
                 client(Map.of("google", new OAuthProperties.Provider("id", "x", null, null, null, null)), null, "s"),
                 client(Map.of("google", new OAuthProperties.Provider("id", "x", null, null, null, null)), "https://x", null))) {
-            assertThatThrownBy(() -> client.authorizationUrl(SourceType.MAIL_GMAIL, "st", "me"))
+            assertThatThrownBy(() -> client.authorizationUrl(SourceType.MAIL_GMAIL, "st", "me", "verifier"))
                     .isInstanceOf(InvalidSourceException.class).hasMessageContaining("google");
-            assertThatThrownBy(() -> client.refreshToken(SourceType.MAIL_GMAIL, "c")).isInstanceOf(InvalidSourceException.class);
+            assertThatThrownBy(() -> client.refreshToken(SourceType.MAIL_GMAIL, "c", "verifier")).isInstanceOf(InvalidSourceException.class);
             assertThatThrownBy(() -> client.accessToken(SourceType.MAIL_GMAIL, "r")).isInstanceOf(InvalidSourceException.class);
         }
     }
@@ -118,11 +119,28 @@ class OAuthClientTest {
         answer = "{\"refresh_token\": \"refresh-1\", \"access_token\": \"access-1\"}";
 
         // when / then
-        assertThat(client().refreshToken(SourceType.MAIL_GMAIL, "the code")).isEqualTo("refresh-1");
+        assertThat(client().refreshToken(SourceType.MAIL_GMAIL, "the code", "verifier")).isEqualTo("refresh-1");
         assertThat(client().accessToken(SourceType.MAIL_MICROSOFT, "refresh-1")).isEqualTo("access-1");
         assertThat(bodies.get(0)).contains("grant_type=authorization_code", "code=the+code", "client_id=g-id",
-                "client_secret=g-secret", "redirect_uri=https%3A%2F%2Fandy.test%2Fcb");
+                "client_secret=g-secret", "redirect_uri=https%3A%2F%2Fandy.test%2Fcb", "code_verifier=verifier");
         assertThat(bodies.get(1)).contains("grant_type=refresh_token", "refresh_token=refresh-1", "client_id=m-id");
+    }
+
+    @Test
+    void thatAnApplicationWithoutSecretShouldSendNoSecret() {
+        // given
+        answer = "{\"refresh_token\": \"refresh-1\"}";
+        var publicClient = client(Map.of("google", new OAuthProperties.Provider("g-id", " ", null, tokenUrl, null, null)),
+                "https://andy.test/cb", "s");
+        var noSecret = client(Map.of("google", new OAuthProperties.Provider("g-id", null, null, tokenUrl, null, null)),
+                "https://andy.test/cb", "s");
+
+        // when
+        publicClient.refreshToken(SourceType.MAIL_GMAIL, "c", "verifier");
+        noSecret.refreshToken(SourceType.MAIL_GMAIL, "c", "verifier");
+
+        // then
+        assertThat(bodies).hasSize(2).allSatisfy(body -> assertThat(body).contains("client_id=g-id").doesNotContain("client_secret"));
     }
 
     @Test
@@ -131,7 +149,7 @@ class OAuthClientTest {
         answer = "{}";
 
         // when / then
-        assertThatThrownBy(() -> client().refreshToken(SourceType.MAIL_GMAIL, "c")).isInstanceOfSatisfying(
+        assertThatThrownBy(() -> client().refreshToken(SourceType.MAIL_GMAIL, "c", "verifier")).isInstanceOfSatisfying(
                 SourceFetchException.class, e -> assertThat(e.isAuthentication()).isTrue());
         assertThatThrownBy(() -> client().accessToken(SourceType.MAIL_GMAIL, "r")).isInstanceOfSatisfying(
                 SourceFetchException.class, e -> assertThat(e.isAuthentication()).isFalse());

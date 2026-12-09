@@ -333,6 +333,14 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   `app.oauth.redirect-url` (öffentliche Adresse des Callbacks, wie beim Anbieter eingetragen), `state-secret` und je Anbieter
   `providers.google|microsoft.client-id`/`client-secret` (Microsoft: `tenant`, Standard `common`; `auth-url`/`token-url` überschreibbar).
   Scopes: Google `https://mail.google.com/`, Microsoft `IMAP.AccessAsUser.All offline_access`.
+- **PKCE und Desktop-Clients:** Jede Zustimmung läuft mit **PKCE** (`S256`): Der `code_verifier` wird aus dem signierten State abgeleitet
+  (`OAuthState.codeVerifier`, HMAC mit `state-secret`, nichts gespeichert, jede Instanz findet ihn wieder), zum Anbieter geht nur die
+  `code_challenge`. `client-secret` ist **optional** (Desktop-Clients etwa von Microsoft haben keines; leer wird nicht gesendet).
+  **Lokale Ausgabe:** `andy-local` setzt `app.oauth.redirect-url` auf `http://127.0.0.1:<Port des Gateways>/api/andy/oauth/callback` und
+  ein zufälliges `state-secret` je Start; der Browser des Systems landet dort (`/oauth/callback` ist offen, das Gateway lässt nur
+  Loopback zu). Die Client-IDs des Desktop-Clients kommen aus der Umgebung (`APP_OAUTH_PROVIDERS_GOOGLE_CLIENTID`,
+  `…_CLIENTSECRET`, `APP_OAUTH_PROVIDERS_MICROSOFT_CLIENTID`); die Refresh-Tokens liegen wie auf dem Server verschlüsselt in der
+  Datenbank, geschützt durch den Datenschlüssel des Mandanten und damit durch den Hauptschlüssel aus dem Schlüsselbund.
 - **Ziele, Verwaltung (5a-2a):** Modul `target`, `/t/{tenantId}/targets` (Liste, anlegen, lesen, ändern, `…/test`, löschen). Ein Ziel gehört dem
   Mitglied und hat eine Art (`APPOINTMENT`, `TASK`), eine https-Adresse eines CalDAV-Kalenders (Hostprüfung über `HostPolicy` aus
   `platform.api`, wie bei Quellen), `username` und `password` (verschlüsselt, nie ausgegeben); **höchstens eines je Mitglied und Art**

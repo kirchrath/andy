@@ -32,8 +32,18 @@ class OAuthStateTest {
         when(timeProvider.now()).thenReturn(NOW.plusMinutes(9));
 
         // then
-        assertThat(state.verify(created)).contains(new OAuthState.Content(tenant, "source", source, "me|you"));
+        assertThat(state.verify(created)).contains(new OAuthState.Content(tenant, "source", source, "me|you", state.codeVerifier(created)));
         assertThat(OAuthState.tenantOf(created)).contains(tenant);
+    }
+
+    @Test
+    void thatTheCodeVerifierShouldBeDerivedFromTheStateAndTheSecret() {
+        // given
+        var other = new OAuthState(new OAuthProperties("https://x/cb", "other", Duration.ofMinutes(10), Map.of()), timeProvider);
+
+        // when / then
+        assertThat(state.codeVerifier("a.b")).isEqualTo(state.codeVerifier("a.b")).hasSizeBetween(43, 128)
+                .isNotEqualTo(state.codeVerifier("a.c")).isNotEqualTo(other.codeVerifier("a.b"));
     }
 
     @Test

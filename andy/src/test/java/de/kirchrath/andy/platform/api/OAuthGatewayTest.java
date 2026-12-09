@@ -1,6 +1,7 @@
 package de.kirchrath.andy.platform.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.util.Map;
@@ -17,11 +18,17 @@ class OAuthGatewayTest {
     @Test
     void thatTheLoginHintShouldBePartOfTheConsentAddressOnlyIfThereIsOne() {
         // when
-        var with = gateway().authorizationUrl(OAuthProvider.GOOGLE, "scope", "st", "me@example.org").toString();
-        var without = gateway().authorizationUrl(OAuthProvider.GOOGLE, "scope", "st", null).toString();
+        var with = gateway().authorizationUrl(OAuthProvider.GOOGLE, "scope", "st", "me@example.org", "verifier").toString();
+        var without = gateway().authorizationUrl(OAuthProvider.GOOGLE, "scope", "st", null, "verifier").toString();
 
         // then
         assertThat(with).contains("login_hint=me%40example.org");
         assertThat(without).contains("client_id=id", "state=st").doesNotContain("login_hint");
+    }
+
+    @Test
+    void thatAnUnknownDigestShouldResultIntoAnIllegalState() {
+        // when / then
+        assertThatThrownBy(() -> OAuthGateway.digest("nope", "v")).isInstanceOf(IllegalStateException.class);
     }
 }

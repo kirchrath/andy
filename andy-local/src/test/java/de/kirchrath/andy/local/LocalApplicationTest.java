@@ -105,23 +105,24 @@ class LocalApplicationTest {
     @Test
     void thatTheArgumentsShouldPutAServiceIntoItsOwnSchemaOfTheDatabase() {
         // when
-        var withQuery = LocalApplication.arguments("core", 1, "t", "jdbc:postgresql://x/y?a=b", "pw", "k");
-        var withoutQuery = LocalApplication.arguments("task", 1, "t", "jdbc:postgresql://x/y", "pw", "k");
+        var withQuery = LocalApplication.arguments("core", 1, "t", "jdbc:postgresql://x/y?a=b", "pw", "k", 7090, "s");
+        var withoutQuery = LocalApplication.arguments("task", 1, "t", "jdbc:postgresql://x/y", "pw", "k", 7090, "s");
 
         // then
         assertThat(withQuery).contains("--spring.datasource.url=jdbc:postgresql://x/y?a=b&currentSchema=andy_core");
         assertThat(withQuery).contains("--spring.datasource.username=postgres", "--spring.datasource.password=pw");
         assertThat(withoutQuery).contains("--spring.datasource.url=jdbc:postgresql://x/y?currentSchema=andy_task");
-        assertThat(withoutQuery).noneMatch(argument -> argument.startsWith("--app.crypto"));
+        assertThat(withoutQuery).noneMatch(argument -> argument.startsWith("--app.crypto") || argument.startsWith("--app.oauth"));
     }
 
     @Test
     void thatAndyShouldGetNoSchemaButTheMasterKey() {
         // when
-        var arguments = LocalApplication.arguments("andy", 1, "t", "jdbc:postgresql://x/y", "pw", "the-key");
+        var arguments = LocalApplication.arguments("andy", 1, "t", "jdbc:postgresql://x/y", "pw", "the-key", 7090, "state");
 
         // then
-        assertThat(arguments).contains("--spring.datasource.url=jdbc:postgresql://x/y", "--app.crypto.master-key=the-key");
+        assertThat(arguments).contains("--spring.datasource.url=jdbc:postgresql://x/y", "--app.crypto.master-key=the-key",
+                "--app.oauth.redirect-url=http://127.0.0.1:7090/api/andy/oauth/callback", "--app.oauth.state-secret=state");
     }
 
     @Test

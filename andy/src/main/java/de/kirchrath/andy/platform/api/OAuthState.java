@@ -33,8 +33,9 @@ public class OAuthState {
      * @param purpose what is connected, e.g. {@code source}; the handler of the purpose completes the connection
      * @param subjectId the id of what is connected
      * @param owner the {@code sub} of the member who connects it
+     * @param codeVerifier the PKCE verifier of the state (see {@link #codeVerifier})
      */
-    public record Content(UUID tenantId, String purpose, UUID subjectId, String owner) {
+    public record Content(UUID tenantId, String purpose, UUID subjectId, String owner, String codeVerifier) {
     }
 
     public String create(UUID tenantId, String purpose, UUID subjectId, String owner) {
@@ -58,7 +59,16 @@ public class OAuthState {
         if (Long.parseLong(fields[2]) < timeProvider.now().toEpochSecond()) {
             return Optional.empty();
         }
-        return Optional.of(new Content(UUID.fromString(fields[0]), fields[3], UUID.fromString(fields[1]), fields[4]));
+        return Optional.of(new Content(UUID.fromString(fields[0]), fields[3], UUID.fromString(fields[1]), fields[4],
+                codeVerifier(state)));
+    }
+
+    /**
+     * The PKCE code verifier of a state: derived from it with the secret, so nothing is stored and every instance finds it again,
+     * while only the challenge (a hash) goes to the provider.
+     */
+    public String codeVerifier(String state) {
+        return hmac(ALGORITHM, properties.stateSecret(), "pkce|" + state);
     }
 
     /** The tenant a state names, before it is verified (to enter the tenant that verifies it); empty if unreadable. */

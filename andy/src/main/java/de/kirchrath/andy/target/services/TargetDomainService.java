@@ -149,14 +149,14 @@ public class TargetDomainService {
             throw new InvalidTargetException("Only a target at Google is connected at the provider");
         }
         var state = oauthState.create(tenantContext.current().orElseThrow(), PURPOSE, id, owner());
-        return new TargetConnectDto(oauthClient.authorizationUrl(target.type(), state).toString());
+        return new TargetConnectDto(oauthClient.authorizationUrl(target.type(), state, oauthState.codeVerifier(state)).toString());
     }
 
     /** The consent was given: the code is swapped for the refresh token, which is kept in place of a password. */
     public void completeConnection(OAuthState.Content content, String code) {
         var target = repository.findByIdAndOwner(content.subjectId(), content.owner())
                 .orElseThrow(() -> new TargetNotFoundException(content.subjectId()));
-        var token = oauthClient.refreshToken(code);
+        var token = oauthClient.refreshToken(code, content.codeVerifier());
         repository.save(target.toBuilder().password(encryption.encrypt(token)).paused(false).build());
         notifications.resolve(NotificationKind.TARGET_RECONNECT, target.id());
     }

@@ -156,14 +156,14 @@ public class SourceDomainService {
             throw new InvalidSourceException("Only a source of Gmail or Microsoft is connected at the provider");
         }
         var state = oauthState.create(tenantContext.current().orElseThrow(), PURPOSE, id, owner());
-        return new SourceConnectDto(oauthClient.authorizationUrl(source.type(), state, source.username()).toString());
+        return new SourceConnectDto(oauthClient.authorizationUrl(source.type(), state, source.username(), oauthState.codeVerifier(state)).toString());
     }
 
     /** The consent was given: the code is swapped for the refresh token, which is kept in place of a password. */
     public void completeConnection(OAuthState.Content content, String code) {
         var source = repository.findByIdAndOwner(content.subjectId(), content.owner())
                 .orElseThrow(() -> new SourceNotFoundException(content.subjectId()));
-        var token = oauthClient.refreshToken(source.type(), code);
+        var token = oauthClient.refreshToken(source.type(), code, content.codeVerifier());
         repository.save(source.toBuilder().password(encryption.encrypt(token)).build());
         notifications.resolve(NotificationKind.SOURCE_RECONNECT, source.id());
     }

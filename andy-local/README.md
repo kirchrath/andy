@@ -28,7 +28,8 @@ Fragen zur lokalen Ausgabe lesen).
   Stack: `/api/andy/…` geht an den Service `andy`, `/api/andy-<service>/…` an die übrigen (HTTP und STOMP-WebSocket `/api/andy-<service>/ws`), alles andere ist die
   Oberfläche aus `--frontend` (mit `index.html` für die Routen der Seite). Das Gateway prüft `Host` und `Origin` selbst und gibt
   `Origin` nicht weiter (der Service hielte den anderen Port sonst für eine fremde Herkunft).
-- **Stand (Schritt 9a, TASK-32):** `andy-local` startet nur noch `andy`. Mandantenverwaltung (9b), Hülle und Oberfläche (9c), OAuth (9d)
+- **Stand (Schritt 9a, TASK-32):** `andy-local` startet nur noch `andy`. Mandantenverwaltung (9b) und OAuth über Loopback (9d: `andy-local` setzt
+  `app.oauth.redirect-url` auf das Gateway und ein `state-secret`, siehe [andy/README.md](../andy/README.md)) sind umgesetzt; Hülle und Oberfläche (9c)
   und die lokalen E2E-Tests (9e, `tests-local/` gehen bis dahin nicht) folgen; der folgende Absatz beschreibt noch V0.
 - **KI und E-Mail:** Anbieter der KI (je Lebensbereich) und IMAP-Konten/Eingangsordner stellt der Benutzer in der Oberfläche ein
   (`/settings/ai` in `andy-core`, `/settings/mail` in `andy-mail`, Tabellen in deren Schemas). **API-Schlüssel und Passwörter
