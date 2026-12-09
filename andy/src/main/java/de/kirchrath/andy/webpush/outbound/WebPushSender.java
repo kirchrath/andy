@@ -21,8 +21,8 @@ public class WebPushSender {
 
     private static final int NOT_FOUND = 404;
     private static final int GONE = 410;
-    private static final int SUCCESS = 200;
-    private static final int REDIRECTION = 300;
+    private static final int STATUS_CLASS = 100;
+    private static final int SUCCESS_CLASS = 2;
 
     private final WebPushProperties properties;
     private final HostPolicy hostPolicy;
@@ -42,7 +42,7 @@ public class WebPushSender {
             var notification = new Notification(subscription.endpoint(), subscription.p256dh(), subscription.auth(), payload.getBytes(java.nio.charset.StandardCharsets.UTF_8),
                     (int) properties.ttl().toSeconds());
             var status = service.send(notification, nl.martijndwars.webpush.Encoding.AES128GCM).getStatusLine().getStatusCode();
-            if (status >= SUCCESS && status < REDIRECTION) {
+            if (status / STATUS_CLASS == SUCCESS_CLASS) {
                 return Result.SENT;
             }
             return status == NOT_FOUND || status == GONE ? Result.GONE : Result.FAILED;

@@ -37,4 +37,11 @@ class VapidKeyGeneratorTest {
             assertThat(Base64.getUrlDecoder().decode(pair.privateKey())).hasSize(32);
         });
     }
+
+    @Test
+    void thatAnUnknownAlgorithmShouldResultIntoAnException() {
+        // when / then
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new VapidKeyGenerator("none").generate())
+                .isInstanceOf(IllegalStateException.class);
+    }
 }

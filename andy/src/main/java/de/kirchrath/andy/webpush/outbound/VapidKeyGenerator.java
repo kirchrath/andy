@@ -16,12 +16,23 @@ public class VapidKeyGenerator {
 
     private static final int COORDINATE_BYTES = 32;
 
+    private final String algorithm;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public VapidKeyGenerator() {
+        this("EC");
+    }
+
+    public VapidKeyGenerator(String algorithm) {
+        this.algorithm = algorithm;
+    }
+
     public record Pair(String publicKey, String privateKey) {
     }
 
     public Pair generate() {
         try {
-            var generator = KeyPairGenerator.getInstance("EC");
+            var generator = KeyPairGenerator.getInstance(algorithm);
             generator.initialize(new ECGenParameterSpec("secp256r1"));
             var pair = generator.generateKeyPair();
             var point = ((ECPublicKey) pair.getPublic()).getW();
