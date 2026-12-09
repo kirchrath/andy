@@ -22,7 +22,7 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * Every request with data names its tenant in the path ({@code /t/{tenantId}/…}); the request then runs in the context of
  * that tenant. A missing or invalid tenant, a tenant the user is no member of and an unknown or locked tenant all answer
- * {@code 404}, so the answer does not tell whether a tenant exists. Only the given paths (open paths, WebSocket endpoint)
+ * {@code 404}, so the answer does not tell whether a tenant exists. Only the given paths (open paths, WebSocket endpoint, the list of the tenants)
  * work without a tenant.
  */
 public class TenantFilter extends OncePerRequestFilter {

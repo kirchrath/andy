@@ -4,6 +4,8 @@ import java.util.Optional;
 import java.util.List;
 import java.util.UUID;
 
+import de.kirchrath.andy.tenant.dto.TenantSummaryDto;
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -150,6 +152,11 @@ public class TenantDomainService {
     @Transactional(readOnly = true)
     public List<UUID> activeIds() {
         return repository.findAllByStatus(TenantState.ACTIVE).stream().map(Tenant::id).sorted().toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<TenantSummaryDto> activeTenants() {
+        return repository.findAllByStatus(TenantState.ACTIVE).stream().map(tenant -> new TenantSummaryDto(tenant.id(), tenant.name())).toList();
     }
 
     public void lock(UUID id) {

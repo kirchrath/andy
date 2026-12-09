@@ -457,6 +457,12 @@ beheben muss; keine Elemente.
 - **REST** `GET /t/{tenantId}/notifications`: die **eigenen** offenen Meldungen, neueste zuerst. **Push:** Signal `NotificationChangedDto` auf dem
   Mandanten-Topic `notifications`; das Benutzerziel `/user/queue/…` aus V1.md folgt mit dem Frontend (TASK-31).
 
+## Tenants des Benutzers
+
+`GET /tenants` (Server und lokal; Token nötig, **kein** Mandant im Pfad, `TenantFilter` lässt den Pfad durch): die aktiven Mandanten
+des angemeldeten Benutzers mit Name und Rolle (`id`, `name`, `role`), nach Name sortiert. Das Frontend baut daraus den
+Mandanten-Wechsler und leitet `/` auf den zuletzt genutzten Mandanten weiter.
+
 ## Modul `member`
 
 Mitglieder eines Mandanten und Einladungen (Entscheidungen in [V1.md](../V1.md), „Mitglieder in `andy`“). **Nur

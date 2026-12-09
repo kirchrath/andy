@@ -40,6 +40,9 @@ public class TenancyAutoConfiguration {
         return new LocalTenantMemberships();
     }
 
+    /** The list of the tenants of the user (needs a token, but no tenant). */
+    static final String TENANT_LIST_PATH = "/tenants";
+
     @Bean
     FilterRegistrationBean<TenantFilter> tenantFilter(
             TenantMemberships memberships,
@@ -47,6 +50,7 @@ public class TenancyAutoConfiguration {
             TenantContext context,
             @Value("${app.websocket.endpoint:}") String webSocketEndpoint) {
         var withoutTenant = new ArrayList<>(List.of(AndySecurityAutoConfiguration.OPEN_PATHS));
+        withoutTenant.add(TENANT_LIST_PATH);
         if (!webSocketEndpoint.isEmpty()) {
             withoutTenant.add(webSocketEndpoint);
         }

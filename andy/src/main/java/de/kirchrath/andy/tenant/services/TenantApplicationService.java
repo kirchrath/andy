@@ -4,6 +4,8 @@ import java.util.Optional;
 import java.util.List;
 import java.util.UUID;
 
+import de.kirchrath.andy.tenant.dto.TenantSummaryDto;
+
 import org.springframework.stereotype.Service;
 
 import de.kirchrath.andy.platform.api.TenantAvailability;
@@ -45,6 +47,10 @@ public class TenantApplicationService {
 
     public List<UUID> activeIds() {
         return domainService.activeIds();
+    }
+
+    public List<TenantSummaryDto> activeTenants() {
+        return domainService.activeTenants();
     }
 
     public void lock(UUID id) {

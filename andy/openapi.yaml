@@ -2097,6 +2097,22 @@ paths:
           description: Unauthorized
         "404":
           description: Not Found
+  /tenants:
+    get:
+      tags:
+      - Tenants
+      operationId: listTenants
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TenantListItemDto"
+        "401":
+          description: Unauthorized
   /t/{tenantId}/tasks:
     get:
       tags:
@@ -3724,6 +3740,25 @@ components:
           format: date
       required:
       - endDate
+    TenantListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          $ref: "#/components/schemas/TenantRoleDto"
+      required:
+      - id
+      - name
+      - role
+    TenantRoleDto:
+      type: string
+      enum:
+      - OWNER
+      - MEMBER
     TaskListDto:
       type: object
       properties:
