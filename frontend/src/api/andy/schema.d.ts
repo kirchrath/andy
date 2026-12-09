@@ -1107,6 +1107,9 @@ export interface components {
             username: string;
             password?: string;
             mailbox?: string;
+            excludedSenders?: string[];
+            excludedSubjects?: string[];
+            excludedTexts?: string[];
             /** Format: int64 */
             version: number;
         };
@@ -1124,6 +1127,11 @@ export interface components {
             mailbox?: string;
             /** Format: date */
             since: string;
+            excludedSenders: string[];
+            excludedSubjects: string[];
+            excludedTexts: string[];
+            /** Format: int64 */
+            skippedMails: number;
             audit: components["schemas"]["AuditDto"];
         };
         /** @enum {string} */
@@ -1413,6 +1421,9 @@ export interface components {
             username: string;
             password?: string;
             mailbox?: string;
+            excludedSenders?: string[];
+            excludedSubjects?: string[];
+            excludedTexts?: string[];
             /** Format: date */
             since: string;
         };

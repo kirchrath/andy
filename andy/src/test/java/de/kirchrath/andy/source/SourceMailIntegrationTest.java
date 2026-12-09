@@ -185,6 +185,27 @@ class SourceMailIntegrationTest {
     }
 
     @Test
+    void thatMailsMatchingAnExclusionShouldBeSkippedAndCountedButMoveTheCursor() throws Exception {
+        // given
+        var source = source(LocalDate.now().minusDays(1), "INBOX", address);
+        context.runInTenant(tenantId, () -> sourceRepository.save(source.toBuilder()
+                .excludedSenders(List.of("NOBODY@andy.test")).excludedSubjects(List.of("newsletter"))
+                .excludedTexts(List.of("unsubscribe")).build()));
+        send("Weekly Newsletter", "Hello");
+        send("Offer", "Click to UNSUBSCRIBE");
+        send("Keep", "Important");
+
+        // when
+        poll();
+        clearInvocations(eventPublisher);
+        poll();
+
+        // then
+        assertThat(cursor(source).skippedMails()).isEqualTo(2);
+        assertThat(cursor(source).lastUid()).isEqualTo(3);
+    }
+
+    @Test
     void thatThePdfFilesOfAnEmailShouldBeKeptForItsInputAndOtherFilesNot() throws Exception {
         // given
         source(LocalDate.now().minusDays(1), "INBOX", address);

@@ -2969,6 +2969,30 @@ components:
           type: string
           maxLength: 255
           minLength: 0
+        excludedSenders:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+            minLength: 0
+          maxItems: 50
+          minItems: 0
+        excludedSubjects:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+            minLength: 0
+          maxItems: 50
+          minItems: 0
+        excludedTexts:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+            minLength: 0
+          maxItems: 50
+          minItems: 0
         version:
           type: integer
           format: int64
@@ -3002,14 +3026,33 @@ components:
         since:
           type: string
           format: date
+        excludedSenders:
+          type: array
+          items:
+            type: string
+        excludedSubjects:
+          type: array
+          items:
+            type: string
+        excludedTexts:
+          type: array
+          items:
+            type: string
+        skippedMails:
+          type: integer
+          format: int64
         audit:
           $ref: "#/components/schemas/AuditDto"
       required:
       - audit
+      - excludedSenders
+      - excludedSubjects
+      - excludedTexts
       - id
       - name
       - passwordSet
       - since
+      - skippedMails
       - type
       - username
     SourceTypeDto:
@@ -3738,6 +3781,30 @@ components:
           type: string
           maxLength: 255
           minLength: 0
+        excludedSenders:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+            minLength: 0
+          maxItems: 50
+          minItems: 0
+        excludedSubjects:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+            minLength: 0
+          maxItems: 50
+          minItems: 0
+        excludedTexts:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+            minLength: 0
+          maxItems: 50
+          minItems: 0
         since:
           type: string
           format: date

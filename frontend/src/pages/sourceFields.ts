@@ -14,6 +14,8 @@ export const SOURCE_TYPES: readonly SourceTypeDto[] = [
 export interface SourceFields {
   /** Server, port and mailbox of an IMAP account. */
   imap: boolean;
+  /** Exclusion rules for the mails. */
+  mail: boolean;
   /** Address of a calendar or repository. */
   url: boolean;
   /** Password or token; providers with consent have none. */
@@ -25,5 +27,6 @@ export interface SourceFields {
 export function sourceFields(type: SourceTypeDto): SourceFields {
   const imap = type === 'MAIL_IMAP';
   const url = type === 'CALENDAR_CALDAV' || type === 'MARKDOWN_GIT';
-  return { imap, url, password: imap || url, consent: !imap && !url };
+  const mail = type === 'MAIL_IMAP' || type === 'MAIL_GMAIL' || type === 'MAIL_MICROSOFT';
+  return { imap, mail, url, password: imap || url, consent: !imap && !url };
 }

@@ -19,6 +19,8 @@ import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.api.TenantEncryption;
 import de.kirchrath.andy.source.converter.SourceConverter;
 import de.kirchrath.andy.source.data.entity.Source;
+import de.kirchrath.andy.source.data.entity.SourceCursor;
+import de.kirchrath.andy.source.data.repository.SourceCursorRepository;
 import de.kirchrath.andy.source.data.repository.SourceRepository;
 import de.kirchrath.andy.source.dto.SourceConnectDto;
 import de.kirchrath.andy.source.dto.SourceCreateDto;
@@ -49,6 +51,7 @@ public class SourceDomainService {
     private static final Sort LIST_ORDER = Sort.by(Sort.Order.asc("name"), Sort.Order.asc("id"));
 
     private final SourceRepository repository;
+    private final SourceCursorRepository cursorRepository;
     private final SourceConverter converter;
     private final TenantEncryption encryption;
     private final HostPolicy hostPolicy;
@@ -63,12 +66,13 @@ public class SourceDomainService {
     private final Notifications notifications;
     private final GitRepositories gitRepositories;
 
-    public SourceDomainService(SourceRepository repository, SourceConverter converter, TenantEncryption encryption,
+    public SourceDomainService(SourceRepository repository, SourceCursorRepository cursorRepository, SourceConverter converter, TenantEncryption encryption,
             HostPolicy hostPolicy, CurrentUser currentUser, ImapMailClient client,
             CaldavClient caldavClient, ImapAccounts imapAccounts, OAuthClient oauthClient, CalendarApis calendarApis,
             OAuthState oauthState, TenantContext tenantContext, Notifications notifications,
             GitRepositories gitRepositories) {
         this.repository = repository;
+        this.cursorRepository = cursorRepository;
         this.converter = converter;
         this.encryption = encryption;
         this.hostPolicy = hostPolicy;
@@ -86,13 +90,13 @@ public class SourceDomainService {
 
     @Transactional(readOnly = true)
     public SourceListDto listSources() {
-        var items = repository.findByOwner(owner(), LIST_ORDER).stream().map(converter::toDto).toList();
+        var items = repository.findByOwner(owner(), LIST_ORDER).stream().map(this::toDto).toList();
         return new SourceListDto(items);
     }
 
     @Transactional(readOnly = true)
     public SourceDto getSource(UUID id) {
-        return converter.toDto(find(id));
+        return toDto(find(id));
     }
 
     public ResourceReferenceDto createSource(SourceCreateDto create) {
@@ -118,7 +122,12 @@ public class SourceDomainService {
         if (update.password() != null && !update.password().isBlank()) {
             changed = changed.toBuilder().password(encryption.encrypt(update.password())).build();
         }
-        return converter.toDto(repository.save(changed));
+        return toDto(repository.save(changed));
+    }
+
+    private SourceDto toDto(Source source) {
+        var skipped = cursorRepository.findBySourceId(source.id()).map(SourceCursor::skippedMails).orElse(0L);
+        return converter.toDto(source, skipped);
     }
 
     /** Signs in and opens the mailbox or the calendar, to show the member whether the source works. */

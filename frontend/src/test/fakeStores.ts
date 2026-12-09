@@ -301,6 +301,10 @@ export const SOURCE: SourceDto = {
   passwordSet: true,
   mailbox: 'INBOX',
   since: '2026-01-01',
+  excludedSenders: ['news@shop.de'],
+  excludedSubjects: [],
+  excludedTexts: [],
+  skippedMails: 3,
   audit: SHOPPING_ITEM.audit,
 };
 

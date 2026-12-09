@@ -318,6 +318,10 @@ Quellen, **je Mitglied** (Schritt 4; bisher E-Mail per IMAP und Kalender per Cal
   `origin_subject`; eindeutig je Quelle und `external_id`). Die Analyse trägt `origin` (`ElementOriginDto`: `sourceId`, `from`, `subject`) in die
   Events der Elemente; Aufgabe, Termin und Notiz speichern `source = MAIL` (sonst `MANUAL`) und `origin_source_id`, `origin_from`, `origin_subject`
   (in `data.origin`).
+- **Ausschlüsse (TASK-18):** Mail-Quellen haben drei Listen (`excludedSenders`, `excludedSubjects`, `excludedTexts`, je höchstens 50 Texte
+  zu 200 Zeichen; Spalten `excluded_*` als `TEXT[]`, bereinigt: gekürzt, ohne Leere und Duplikate, nur bei Mail-Quellen). Enthält Absender,
+  Betreff oder Text einer abgeholten Mail (Groß-/Kleinschreibung egal) einen der Texte, wird sie **nicht analysiert**, die UID gilt
+  trotzdem als gelesen; `source_cursor.skipped_mails` zählt sie (in `SourceDto.skippedMails`). Es gibt nur Ausschluss-Regeln, keine Einschluss-Regeln.
 - **Fehler (4a3):** Ein fehlgeschlagener Abruf zählt in `source_cursor.failures` (zurück auf 0 beim nächsten erfolgreichen Abruf). Lehnt der
   Server die Anmeldung ab, oder schlagen `app.source.failures-until-notification` (5) Abrufe nacheinander fehl, entsteht die Benachrichtigung
   `SOURCE_RECONNECT` für den Eigentümer (`Notifications.raise`); der nächste erfolgreiche Abruf und das Löschen der Quelle nehmen sie zurück

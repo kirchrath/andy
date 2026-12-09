@@ -149,6 +149,9 @@ describe('SourceNewPage', () => {
         port: 1993,
         mailbox: 'Work',
         password: 'secret',
+        excludedSenders: [],
+        excludedSubjects: [],
+        excludedTexts: [],
       },
     });
     expect(await screen.findByRole('link', { name: 'Private mail' })).toBeInTheDocument();
@@ -222,6 +225,32 @@ describe('SourceNewPage', () => {
       name: 'Gmail',
       username: 'anna@example.org',
       since: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) as unknown,
+      excludedSenders: [],
+      excludedSubjects: [],
+      excludedTexts: [],
+    });
+  });
+
+  it('that the exclusions should be sent one text per line without blank lines', async () => {
+    // given
+    const fakes = fakeRootStore();
+    await renderApp('/settings/sources/new', { rootStore: fakes.rootStore });
+    await screen.findByLabelText('Name');
+    await userEvent.type(screen.getByLabelText('Name'), 'Mails');
+    await userEvent.type(screen.getByLabelText('Benutzername'), 'anna');
+    await userEvent.type(screen.getByLabelText(/Absender ausschließen/), 'a@shop.de{Enter}{Enter} b@shop.de');
+    await userEvent.type(screen.getByLabelText(/Betreff ausschließen/), 'Sale');
+    await userEvent.type(screen.getByLabelText(/Text ausschließen/), 'abmelden');
+
+    // when
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    // then
+    const [, request] = fakes.andySource.POST.mock.calls[0] as unknown as [string, { body: object }];
+    expect(request.body).toMatchObject({
+      excludedSenders: ['a@shop.de', 'b@shop.de'],
+      excludedSubjects: ['Sale'],
+      excludedTexts: ['abmelden'],
     });
   });
 
@@ -306,6 +335,9 @@ describe('SourceEditPage', () => {
         host: 'imap.example.org',
         port: 993,
         mailbox: 'INBOX',
+        excludedSenders: ['news@shop.de'],
+        excludedSubjects: [],
+        excludedTexts: [],
       },
     });
     expect(await screen.findByRole('link', { name: 'Private mail' })).toBeInTheDocument();
@@ -369,6 +401,10 @@ describe('SourceEditPage', () => {
       username: 'u',
       passwordSet: false,
       since: '2026-01-01',
+      excludedSenders: [],
+      excludedSubjects: [],
+      excludedTexts: [],
+      skippedMails: 0,
       audit: SOURCE.audit,
     };
     const fakes = fakeRootStore(undefined, { sourceList: { items: [bare] } });

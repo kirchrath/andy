@@ -1,5 +1,7 @@
 package de.kirchrath.andy.source.converter;
 
+import java.util.List;
+
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.source.data.entity.Source;
@@ -31,18 +33,40 @@ public class SourceConverter {
                 .username(create.username().strip())
                 .since(create.since())
                 .build();
-        return withTarget(source, create.host(), create.url(), create.port(), create.mailbox());
+        return withExclusions(withTarget(source, create.host(), create.url(), create.port(), create.mailbox()),
+                create.excludedSenders(), create.excludedSubjects(), create.excludedTexts());
     }
 
     public Source applyUpdate(Source source, SourceUpdateDto update) {
-        return withTarget(source.toBuilder()
+        return withExclusions(withTarget(source.toBuilder()
                 .name(update.name().strip())
                 .username(update.username().strip())
-                .build(), update.host(), update.url(), update.port(), update.mailbox());
+                .build(), update.host(), update.url(), update.port(), update.mailbox()),
+                update.excludedSenders(), update.excludedSubjects(), update.excludedTexts());
     }
 
-    public SourceDto toDto(Source source) {
-        return mapper.toDto(source);
+    public SourceDto toDto(Source source, long skippedMails) {
+        return mapper.toDto(source, skippedMails);
+    }
+
+    /** Only a mail source has exclusions; the texts are stripped, blanks and duplicates (case ignored) dropped. */
+    private static Source withExclusions(Source source, List<String> senders, List<String> subjects, List<String> texts) {
+        var mail = source.type().isMail();
+        return source.toBuilder()
+                .excludedSenders(mail ? clean(senders) : List.of())
+                .excludedSubjects(mail ? clean(subjects) : List.of())
+                .excludedTexts(mail ? clean(texts) : List.of())
+                .build();
+    }
+
+    private static List<String> clean(List<String> values) {
+        if (values == null) {
+            return List.of();
+        }
+        var seen = new java.util.LinkedHashMap<String, String>();
+        values.stream().filter(java.util.Objects::nonNull).map(String::strip).filter(value -> !value.isEmpty())
+                .forEach(value -> seen.putIfAbsent(value.toLowerCase(java.util.Locale.ROOT), value));
+        return List.copyOf(seen.values());
     }
 
     /** A mail source keeps host, port and mailbox (those of Gmail and Microsoft are fixed), a calendar source its address; the rest is dropped. */

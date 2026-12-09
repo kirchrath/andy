@@ -107,6 +107,32 @@ class SourceIntegrationTest {
     }
 
     @Test
+    void thatExclusionsShouldBeCleanedKeptForMailSourcesOnlyAndShownWithTheSkippedCount() throws Exception {
+        // given
+        var mail = """
+                {"type": "MAIL_IMAP", "name": "Mails", "host": "93.184.216.34", "username": "me", "password": "x",
+                 "since": "2026-11-08", "excludedSenders": [" News@Shop.de ", "news@shop.de", " "],
+                 "excludedSubjects": ["Sale"], "excludedTexts": []}""";
+
+        // when
+        var id = create(user, mail);
+
+        // then
+        mockMvc.perform(member(user, get(PATH + "/{id}", tenantId, id)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.excludedSenders[0]").value("News@Shop.de"))
+                .andExpect(jsonPath("$.excludedSenders.length()").value(1))
+                .andExpect(jsonPath("$.excludedSubjects[0]").value("Sale"))
+                .andExpect(jsonPath("$.excludedTexts.length()").value(0))
+                .andExpect(jsonPath("$.skippedMails").value(0));
+        var calendar = create(user, """
+                {"type": "CALENDAR_CALDAV", "name": "Calendar", "url": "https://93.184.216.34/dav/", "username": "me",
+                 "password": "x", "since": "2026-11-08", "excludedSenders": ["a"]}""");
+        mockMvc.perform(member(user, get(PATH + "/{id}", tenantId, calendar)))
+                .andExpect(jsonPath("$.excludedSenders.length()").value(0));
+    }
+
+    @Test
     void thatAnInvalidSourceOrAHostThatIsNotPublicShouldResultIntoBadRequest() throws Exception {
         // when / then
         for (var body : List.of("""

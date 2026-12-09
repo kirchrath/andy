@@ -15,7 +15,7 @@ public interface SourceMapper {
 
     @Mapping(target = "passwordSet", expression = "java(source.password() != null)")
     @Mapping(target = "audit", source = "source")
-    SourceDto toDto(Source source);
+    SourceDto toDto(Source source, long skippedMails);
 
     AuditDto toAuditDto(Source source);
 

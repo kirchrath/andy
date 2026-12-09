@@ -11,6 +11,7 @@ import de.kirchrath.andy.platform.api.CurrentUser;
 import de.kirchrath.andy.platform.api.TenantEncryption;
 import de.kirchrath.andy.source.converter.SourceConverter;
 import de.kirchrath.andy.source.converter.SourceMapper;
+import de.kirchrath.andy.source.data.repository.SourceCursorRepository;
 import de.kirchrath.andy.source.data.repository.SourceRepository;
 
 class SourceDomainServiceTest {
@@ -18,7 +19,7 @@ class SourceDomainServiceTest {
     @Test
     void thatWorkingWithoutASignedInUserShouldResultIntoAnError() {
         // given
-        var service = new SourceDomainService(mock(SourceRepository.class),
+        var service = new SourceDomainService(mock(SourceRepository.class), mock(SourceCursorRepository.class),
                 new SourceConverter(mock(SourceMapper.class)), mock(TenantEncryption.class), host -> { },
                 new CurrentUser(), null, null, null, null, null, null, null, null, null);
 

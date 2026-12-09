@@ -149,8 +149,17 @@ public class SourcePollDomainService {
         var account = imapAccounts.of(source);
         var result = client.fetch(account, source.since(), cursor.uidValidity(),
                 cursor.lastUid() == null ? 0 : cursor.lastUid());
-        result.mails().forEach(mail -> publisher.publish(source.id(), source.owner(), result.uidValidity(), mail));
-        return cursor.toBuilder().uidValidity(result.uidValidity()).lastUid(result.lastUid()).build();
+        var exclusions = MailExclusions.of(source);
+        var skipped = 0;
+        for (var mail : result.mails()) {
+            if (exclusions.excludes(mail)) {
+                skipped++;
+            } else {
+                publisher.publish(source.id(), source.owner(), result.uidValidity(), mail);
+            }
+        }
+        return cursor.toBuilder().uidValidity(result.uidValidity()).lastUid(result.lastUid())
+                .skippedMails(cursor.skippedMails() + skipped).build();
     }
 
     private SourceCursor readCalendar(Source source, SourceCursor cursor) {

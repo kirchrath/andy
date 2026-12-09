@@ -17,6 +17,46 @@ function text(value: string | number | undefined): string {
 }
 
 /** The fields of a source; which ones depend on its type, and the type and the first day cannot be changed later. */
+function lines(values: string[] | undefined): string {
+  return (values ?? []).join('\n');
+}
+
+function toLines(value: string): string[] {
+  return value
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+}
+
+interface ExclusionFieldProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/** One exclusion text per line. */
+function ExclusionField({ id, label, value, onChange }: ExclusionFieldProps) {
+  return (
+    <div className="field">
+      <label className="label" htmlFor={id}>
+        {label}
+      </label>
+      <div className="control">
+        <textarea
+          id={id}
+          className="textarea"
+          rows={3}
+          value={value}
+          onChange={(event) => {
+            onChange(event.target.value);
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function SourceForm(props: SourceFormProps) {
   const { source, saving } = props;
   const { t } = useTranslation();
@@ -28,6 +68,9 @@ export function SourceForm(props: SourceFormProps) {
   const [url, setUrl] = useState(text(source?.url));
   const [username, setUsername] = useState(text(source?.username));
   const [password, setPassword] = useState('');
+  const [excludedSenders, setExcludedSenders] = useState(lines(source?.excludedSenders));
+  const [excludedSubjects, setExcludedSubjects] = useState(lines(source?.excludedSubjects));
+  const [excludedTexts, setExcludedTexts] = useState(lines(source?.excludedTexts));
   const [since, setSince] = useState(source?.since ?? todayIso());
   const [missing, setMissing] = useState({ name: false, username: false, since: false });
   const fields = sourceFields(type);
@@ -51,6 +94,9 @@ export function SourceForm(props: SourceFormProps) {
       mailbox: fields.imap ? toOptional(mailbox) : undefined,
       url: fields.url ? toOptional(url) : undefined,
       password: fields.password ? toOptional(password) : undefined,
+      excludedSenders: fields.mail ? toLines(excludedSenders) : undefined,
+      excludedSubjects: fields.mail ? toLines(excludedSubjects) : undefined,
+      excludedTexts: fields.mail ? toLines(excludedTexts) : undefined,
     });
     if (props.source === undefined) {
       props.onCreate({ type, name: trimmedName, username: trimmedUsername, since, ...optional });
@@ -134,6 +180,31 @@ export function SourceForm(props: SourceFormProps) {
             value={password}
             onChange={setPassword}
           />
+        )}
+        {fields.mail && (
+          <>
+            <ExclusionField
+              id="source-excluded-senders"
+              label={t('sources.excludedSendersLabel')}
+              value={excludedSenders}
+              onChange={setExcludedSenders}
+            />
+            <ExclusionField
+              id="source-excluded-subjects"
+              label={t('sources.excludedSubjectsLabel')}
+              value={excludedSubjects}
+              onChange={setExcludedSubjects}
+            />
+            <ExclusionField
+              id="source-excluded-texts"
+              label={t('sources.excludedTextsLabel')}
+              value={excludedTexts}
+              onChange={setExcludedTexts}
+            />
+            {source !== undefined && (
+              <p className="help">{t('sources.skippedMails', { count: source.skippedMails })}</p>
+            )}
+          </>
         )}
         <FormField
           id="source-since"

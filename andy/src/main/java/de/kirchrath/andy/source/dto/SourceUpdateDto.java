@@ -1,5 +1,7 @@
 package de.kirchrath.andy.source.dto;
 
+import java.util.List;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -19,5 +21,8 @@ public record SourceUpdateDto(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotBlank @Size(max = 255) String username,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 1000) String password,
         @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 255) String mailbox,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 50) List<@Size(max = 200) String> excludedSenders,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 50) List<@Size(max = 200) String> excludedSubjects,
+        @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 50) List<@Size(max = 200) String> excludedTexts,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) @NotNull Long version) {
 }
