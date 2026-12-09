@@ -1,5 +1,5 @@
 import type { AndyPushConnector, AndyTenantClient, ContractDto, InvoiceDto, NotificationDto } from '../api';
-import type { Notifier } from '../services';
+import type { Notifier, WebPushBrowser } from '../services';
 import type { TenantStore } from './TenantStore';
 import { AppointmentListStore } from './AppointmentListStore';
 import { AppointmentMonthStore } from './AppointmentMonthStore';
@@ -18,6 +18,7 @@ import { AskStore } from './AskStore';
 import { OAuthApplicationStore } from './OAuthApplicationStore';
 import { ElementTypeStore } from './ElementTypeStore';
 import { NotificationSettingsStore } from './NotificationSettingsStore';
+import { WebPushStore } from './WebPushStore';
 import { NoteStore } from './NoteStore';
 import { ProjectCatalogStore } from './ProjectCatalogStore';
 import { ProjectElementsStore } from './ProjectElementsStore';
@@ -49,6 +50,7 @@ export interface RootStoreDependencies {
   connectInvoicePush: AndyPushConnector;
   connectNotificationPush: AndyPushConnector;
   notifier: Notifier;
+  webPush: WebPushBrowser;
   translate: Translate;
 }
 
@@ -64,6 +66,7 @@ export class RootStore {
   readonly taskStore: TaskStore;
   readonly dueTaskStore: DueTaskStore;
   readonly notificationSettingsStore: NotificationSettingsStore;
+  readonly webPushStore: WebPushStore;
   readonly taskNotificationStore: TaskNotificationStore;
   readonly appointmentReminderStore: AppointmentReminderStore;
   readonly noteListStore: NoteListStore;
@@ -105,6 +108,7 @@ export class RootStore {
     connectInvoicePush,
     connectNotificationPush,
     notifier,
+    webPush,
     translate,
   }: RootStoreDependencies) {
     this.tenantStore = tenantStore;
@@ -114,6 +118,7 @@ export class RootStore {
     this.taskStore = new TaskStore(andyClient);
     this.dueTaskStore = new DueTaskStore(andyClient, connectTaskPush);
     this.notificationSettingsStore = new NotificationSettingsStore(notifier);
+    this.webPushStore = new WebPushStore(andyClient, webPush, notifier);
     this.taskNotificationStore = new TaskNotificationStore(
       andyClient,
       connectTaskPush,

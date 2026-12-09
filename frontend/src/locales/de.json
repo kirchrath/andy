@@ -378,6 +378,8 @@
     "failed": "Anlegen fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal."
   },
   "notifications": {
+    "closed": "Auch bei geschlossenem Browser benachrichtigen",
+    "closedFailed": "Die Benachrichtigung auf diesem Gerät ließ sich nicht ändern. Versuche es gleich noch einmal.",
     "alerts": "Benachrichtigungen (neue Aufgaben, Termine)",
     "unsupported": "Dieser Browser kann keine Benachrichtigungen anzeigen.",
     "blocked": "Der Browser blockiert Benachrichtigungen für Andy. Das lässt sich in den Einstellungen der Website ändern.",

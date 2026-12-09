@@ -16,6 +16,7 @@ export * from './LiveListStore';
 export * from './NoteListStore';
 export * from './NoteStore';
 export * from './NotificationSettingsStore';
+export * from './WebPushStore';
 export * from './ProjectCatalogStore';
 export * from './ProjectElementsStore';
 export * from './ProjectListStore';

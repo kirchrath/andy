@@ -43,7 +43,7 @@ import type {
   TaskListDto,
   TenantListItemDto,
 } from '../api';
-import type { Notifier, NotifierPermission } from '../services';
+import type { BrowserPushSubscription, Notifier, NotifierPermission, WebPushBrowser } from '../services';
 import { RootStore, TenantStore, translate } from '../stores';
 
 const EMPTY_LIST: InputListDto = { items: [], totalPages: 0, totalCount: 0 };
@@ -535,6 +535,41 @@ export function fakeNotifier(permission: NotifierPermission = 'default', answer:
   return { notifier, request, show };
 }
 
+export const PUSH_SUBSCRIPTION: BrowserPushSubscription = {
+  endpoint: 'https://push.example/1',
+  p256dh: 'p',
+  auth: 'a',
+};
+
+/** Web Push of a browser that can do it; `subscribed` says whether it is subscribed at the start. */
+export function fakeWebPushBrowser(subscribed = false, supported = true) {
+  let current: BrowserPushSubscription | null = subscribed ? PUSH_SUBSCRIPTION : null;
+  const subscribe = vi.fn(() => {
+    current = PUSH_SUBSCRIPTION;
+    return Promise.resolve(PUSH_SUBSCRIPTION);
+  });
+  const unsubscribe = vi.fn(() => {
+    const endpoint = current?.endpoint ?? null;
+    current = null;
+    return Promise.resolve(endpoint);
+  });
+  const browser: WebPushBrowser = {
+    supported: () => supported,
+    current: () => Promise.resolve(current),
+    subscribe,
+    unsubscribe,
+  };
+  return { browser, subscribe, unsubscribe };
+}
+
+/** Answers the key and the subscriptions of Web Push; without a key the service has none (the local edition). */
+export function fakeAndyWebPushClient(publicKey: string | null = 'public-key') {
+  const GET = vi.fn(() => (publicKey === null ? respond(undefined, 404) : respond({ publicKey })));
+  const PUT = vi.fn(() => respond(undefined, 204));
+  const DELETE = vi.fn(() => respond(undefined, 204));
+  return { GET, PUT, DELETE, client: { GET, PUT, DELETE } as unknown as AndyTenantClient };
+}
+
 export function fakePushConnector<Signal = ChangedDto>() {
   const handlers: PushHandlers<Signal>[] = [];
   const close = vi.fn(() => Promise.resolve());
@@ -575,6 +610,10 @@ interface FakeRootStoreOptions {
   /** What the browser says about notifications at the start, and what the user answers when asked. */
   notifierPermission?: NotifierPermission;
   notifierAnswer?: NotifierPermission;
+  /** Web Push: the key of the service (`null` = none), whether the browser can do it and is subscribed at the start. */
+  webPushKey?: string | null;
+  webPushSupported?: boolean;
+  webPushSubscribed?: boolean;
   /** The local edition: the store of the tenants manages them through the fake local client (`andyLocal`). */
   localTenants?: boolean;
 }
@@ -631,6 +670,9 @@ export function fakeRootStore(
     appointmentTags,
     notifierPermission,
     notifierAnswer,
+    webPushKey,
+    webPushSupported,
+    webPushSubscribed,
     localTenants = false,
   }: FakeRootStoreOptions = {},
 ) {
@@ -661,6 +703,8 @@ export function fakeRootStore(
   const andySource = fakeAndySourceClient(sourceList);
   const andyTarget = fakeAndyTargetClient(targetList);
   const notifier = fakeNotifier(notifierPermission, notifierAnswer);
+  const andyWebPush = fakeAndyWebPushClient(webPushKey);
+  const webPush = fakeWebPushBrowser(webPushSubscribed, webPushSupported);
   const client = combineClients({
     '/inputs': andyInput,
     '/tasks': andyTask,
@@ -677,6 +721,7 @@ export function fakeRootStore(
     '/targets': andyTarget,
     '/notifications': andyNotification,
     '/conversations': andyAsk,
+    '/web-push': andyWebPush,
   });
   return {
     rootStore: new RootStore({
@@ -693,6 +738,7 @@ export function fakeRootStore(
       connectInvoicePush: invoicePush.connect,
       connectNotificationPush: notificationPush.connect,
       notifier: notifier.notifier,
+      webPush: webPush.browser,
       translate,
     }),
     andy,
@@ -717,6 +763,8 @@ export function fakeRootStore(
     andyDocument,
     andySettings,
     andyAsk,
+    andyWebPush,
+    webPush,
     andySource,
     andyTarget,
     andyNotification,

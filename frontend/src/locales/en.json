@@ -378,6 +378,8 @@
     "failed": "Creating failed. Your input is kept – try again in a moment."
   },
   "notifications": {
+    "closed": "Notify even when the browser is closed",
+    "closedFailed": "The notification on this device could not be changed. Try again in a moment.",
     "alerts": "Notifications (new tasks, appointments)",
     "unsupported": "This browser cannot show notifications.",
     "blocked": "The browser blocks notifications for Andy. This can be changed in the site settings.",

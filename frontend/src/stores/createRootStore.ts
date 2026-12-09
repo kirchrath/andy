@@ -7,7 +7,7 @@ import {
   PUSH_PATHS,
   type TokenSource,
 } from '../api';
-import { browserNotifier } from '../services';
+import { browserNotifier, browserWebPush } from '../services';
 import { RootStore } from './RootStore';
 import { TenantStore } from './TenantStore';
 import { translate } from './translate';
@@ -42,6 +42,7 @@ export function createRootStore(
     connectInvoicePush: connect('invoices'),
     connectNotificationPush: connect('notifications'),
     notifier: browserNotifier,
+    webPush: browserWebPush,
     translate,
   });
 }

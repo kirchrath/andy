@@ -520,6 +520,26 @@ beheben muss; keine Elemente.
 - **REST** `GET /t/{tenantId}/notifications`: die **eigenen** offenen Meldungen, neueste zuerst. **Push:** Signal `NotificationChangedDto` auf dem
   Mandanten-Topic `notifications`; das Benutzerziel `/user/queue/…` aus V1.md folgt mit dem Frontend (TASK-31).
 
+## Modul `webpush`
+
+Benachrichtigungen an Browser, die geschlossen sind (TASK-21; nur Server-Ausgabe, `@ServerEdition`). Ausgelöst nur durch Meldungen der Glocke
+(`SOURCE_RECONNECT`, `TARGET_RECONNECT`); Erinnerungen sind es nicht.
+
+- **Auslöser:** `NotificationDomainService.raise` veröffentlicht nach dem Speichern `NotificationRaisedEvent`; `notification.outbound.NotificationDeliveryNotifier`
+  ruft nach dem Commit jede `platform.api.NotificationDelivery` auf (Fehler einer Zustellung bleiben ohne Folgen). `webpush.inbound.WebPushDelivery` ist eine davon,
+  läuft asynchron (virtuelle Threads) im Mandanten und sendet `{kind, text}` an alle Browser des Empfängers.
+- **Schlüssel:** Das **VAPID**-Schlüsselpaar gibt es **je Mandant** (Tabelle `web_push_key`, Migration V42), es entsteht beim ersten Abruf von
+  `GET /web-push/key`; der private Schlüssel ist mit dem Schlüssel des Mandanten verschlüsselt (`TenantEncryption`). Abweichung vom Entwurf
+  („ein Paar je Installation“), weil Daten und Schlüssel sonst über Mandanten hinweg geteilt würden.
+- **Abos:** Tabelle `web_push_subscription` (`owner`, `endpoint` eindeutig, `p256dh`, `auth`). `PUT /web-push/subscription` prüft die Adresse mit der `HostPolicy`
+  (https, öffentlicher Host, keine Zugangsdaten in der Adresse) und übernimmt ein vorhandenes Abo desselben Endpunkts für den aufrufenden Benutzer;
+  `DELETE /web-push/subscription?endpoint=` löscht nur eigene Abos. Antworten des Push-Dienstes 404/410 löschen das Abo.
+- **Versand:** Bibliothek `nl.martijndwars:web-push` (MIT) mit BouncyCastle und jose4j (von ihr als `provided` erwartet), Kodierung `aes128gcm`
+  (Apple verlangt sie), `TTL` aus `app.web-push.ttl`, `subject` aus `app.web-push.subject`.
+- **Frontend:** `public/sw.js` zeigt die Meldung, `WebPushStore` abonniert (nach der Erlaubnis des Browsers) und meldet das Abo an; der Schalter steht im
+  Benutzermenü und fehlt, wenn der Browser kein Web Push kann oder der Service keinen Schlüssel liefert (lokale Ausgabe). Manifest und Icons machen Andy
+  installierbar – auf iOS funktioniert Web Push nur für die zum Home-Bildschirm hinzugefügte App.
+
 ## Tenants des Benutzers
 
 `GET /tenants` (Server und lokal; Token nötig, **kein** Mandant im Pfad, `TenantFilter` lässt den Pfad durch): die aktiven Mandanten

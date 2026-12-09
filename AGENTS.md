@@ -114,7 +114,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
     einer Umsetzung je Ausgabe (Ereignisbus, Authentifizierung, KI-Anbieter, Quellen) und gehört nicht in die Fachlogik
     (siehe [LOCAL.md](LOCAL.md)).
 - **Module in `andy`:** Fachbereiche sind Pakete (`task`, `appointment`, `note`, `shopping`, `contract`, `invoice`, `project`, `tag`,
-  `graph`, `ask`, `source`, `target`, `document`, `notification`, `member`, `tenant`, `oauthapp`, `analysis`, `platform`). Module nutzen
+  `graph`, `ask`, `source`, `target`, `document`, `notification`, `webpush`, `member`, `tenant`, `oauthapp`, `analysis`, `platform`). Module nutzen
   einander nur über deren `api`-Paket und den Ereignisbus; ArchUnit (`ArchitectureTest`, `ModuleRules`) erzwingt das. Daten liegen je Mandant im eigenen Schema
   `t_<uuid>`, der Zugriff läuft über `TenantContext`. Details: [andy/README.md](andy/README.md).
 - **Ereignisbus:** Module senden mit `EventPublisher.publish(topic, key, event)` und empfangen mit `@EventHandler(topics = …)`;

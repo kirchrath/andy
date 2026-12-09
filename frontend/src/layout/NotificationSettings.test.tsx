@@ -13,6 +13,56 @@ async function openMenu(options: Parameters<typeof fakeRootStore>[1] = {}) {
 }
 
 describe('NotificationSettings', () => {
+  it('that switching Web Push on and off should subscribe and unsubscribe the browser', async () => {
+    // given
+    const { webPush, andyWebPush } = await openMenu();
+    const checkbox = await screen.findByRole('checkbox', { name: 'Auch bei geschlossenem Browser benachrichtigen' });
+    expect(checkbox).not.toBeChecked();
+
+    // when
+    await userEvent.click(checkbox);
+
+    // then
+    await waitFor(() => {
+      expect(checkbox).toBeChecked();
+    });
+    expect(webPush.subscribe).toHaveBeenCalledWith('public-key');
+    expect(andyWebPush.PUT).toHaveBeenCalledOnce();
+
+    // when
+    await userEvent.click(checkbox);
+
+    // then
+    await waitFor(() => {
+      expect(checkbox).not.toBeChecked();
+    });
+    expect(andyWebPush.DELETE).toHaveBeenCalledOnce();
+  });
+
+  it('that a failing subscription should result into a hint', async () => {
+    // given
+    const { webPush } = await openMenu();
+    webPush.subscribe.mockRejectedValueOnce(new Error('no push service'));
+
+    // when
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: 'Auch bei geschlossenem Browser benachrichtigen' }),
+    );
+
+    // then
+    expect(await screen.findByText(/ließ sich nicht ändern/)).toBeInTheDocument();
+  });
+
+  it('that no Web Push of the service or the browser should result into no switch', async () => {
+    // when
+    await openMenu({ webPushKey: null });
+
+    // then
+    expect(
+      screen.queryByRole('checkbox', { name: 'Auch bei geschlossenem Browser benachrichtigen' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('that switching the notifications on and off should result into a remembered choice', async () => {
     // given
     const { notifier } = await openMenu();

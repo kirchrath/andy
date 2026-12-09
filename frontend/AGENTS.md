@@ -103,6 +103,9 @@ die visuelle Planung in [docs/README.md](docs/README.md).
   Details `/finance/contracts/:id` und `/finance/invoices/:id`, neu unter `…/new`; `…/invoices/new?contract=<id>` wählt den Vertrag vor).
 - **Meldungen** (`/notifications`): die Glocke im Header (`NotificationBell`) zählt die eigenen offenen Meldungen (`notificationListStore`, vom Layout geladen
   und per Signal auf dem Mandanten-Topic `notifications` neu geladen; das Benutzerziel `userTopic` nutzt das Backend noch nicht). Jede Art führt zu ihrer Behebung (`TARGETS` in `NotificationsPage`).
+- **Web Push** (bei geschlossenem Browser): `WebPushStore` (Browser-Zugriff über `services/webPush.ts`, Service Worker `public/sw.js`, Manifest und Icons in
+  `public/`); der Schalter im Benutzermenü erscheint nur, wenn `GET /web-push/key` einen Schlüssel liefert. Der Service Worker ist nicht Teil der
+  Testabdeckung (kein TypeScript, nicht in `src/`).
 - **Ziele** (`/settings/targets`, je Mitglied, eines je Art): Formular wie bei Quellen; Art und Übertragenes sind nach dem Anlegen fest (`targetKinds(type)`),
   Google-Ziele haben keine Zugangsdaten und werden per „Verbinden“ freigegeben, „pausiert“ hält die Übertragung an. Die Meldung `TARGET_RECONNECT` führt hierher.
 - **Quellen** (`/settings/sources`, je Mitglied): ein Formular für alle Typen, die Felder bestimmt `sourceFields(type)`; Typ und Starttag sind nach dem Anlegen fest,
