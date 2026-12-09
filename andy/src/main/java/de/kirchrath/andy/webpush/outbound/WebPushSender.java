@@ -5,6 +5,7 @@ import java.security.Security;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.springframework.stereotype.Component;
 
+import de.kirchrath.andy.platform.api.ServerEdition;
 import de.kirchrath.andy.platform.api.HostNotAllowedException;
 import de.kirchrath.andy.platform.api.HostPolicy;
 import de.kirchrath.andy.webpush.config.WebPushProperties;
@@ -14,6 +15,7 @@ import nl.martijndwars.webpush.PushService;
 
 /** Sends one message to the push service of a browser. */
 @Component
+@ServerEdition
 public class WebPushSender {
 
     /** SENT: accepted; GONE: the browser unsubscribed (the subscription is useless now); FAILED: try again with the next notification. */

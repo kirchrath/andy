@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import de.kirchrath.andy.platform.api.ServerEdition;
 import de.kirchrath.andy.platform.api.CurrentUser;
 import de.kirchrath.andy.platform.api.HostNotAllowedException;
 import de.kirchrath.andy.platform.api.HostPolicy;
@@ -23,6 +24,7 @@ import de.kirchrath.andy.webpush.outbound.VapidKeyGenerator;
 
 /** The key pair of the tenant and the browsers of its members that take pushed notifications. */
 @Service
+@ServerEdition
 @Transactional
 public class WebPushDomainService {
 

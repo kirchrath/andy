@@ -4,11 +4,13 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import de.kirchrath.andy.platform.api.ServerEdition;
 import de.kirchrath.andy.webpush.dto.WebPushBatchDto;
 import de.kirchrath.andy.webpush.dto.WebPushKeyDto;
 import de.kirchrath.andy.webpush.dto.WebPushSubscriptionDto;
 
 @Service
+@ServerEdition
 public class WebPushApplicationService {
 
     private final WebPushDomainService domainService;

@@ -9,9 +9,11 @@ import java.security.spec.ECGenParameterSpec;
 import java.util.Base64;
 
 import org.springframework.stereotype.Component;
+import de.kirchrath.andy.platform.api.ServerEdition;
 
 /** Makes the P-256 key pairs of VAPID, in the form browsers and push services use: base64url of the point (65 bytes) and of the scalar (32 bytes). */
 @Component
+@ServerEdition
 public class VapidKeyGenerator {
 
     private static final int COORDINATE_BYTES = 32;
