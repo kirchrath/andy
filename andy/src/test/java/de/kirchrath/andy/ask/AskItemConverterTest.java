@@ -80,7 +80,11 @@ class AskItemConverterTest {
         var noteItem = converter.fromNote(note);
         var appointmentItem = converter.fromAppointment(appointment);
 
+        var cancelled = converter.fromAppointment(new AppointmentEventDto(ID, AUDIT, new AppointmentDataDto("X", NOW, null, true, null,
+                null, AppointmentStatusDto.CANCELLED, null, AppointmentSourceDto.MANUAL, null, null, null, false, null, null)));
+
         // then
+        assertThat(cancelled).extracting("active", "body").containsExactly(false, "");
         assertThat(noteItem).extracting("kind", "active", "startsAt", "body").containsExactly(AskKind.NOTE, false, NOW, "text");
         assertThat(appointmentItem).extracting("kind", "active", "startsAt", "endsAt", "body")
                 .containsExactly(AskKind.APPOINTMENT, true, NOW, NOW.plusHours(1), "Berlin\nteeth");
@@ -105,7 +109,11 @@ class AskItemConverterTest {
         var goneInvoice = new InvoiceEventDto(ID, AUDIT, new InvoiceDataDto("Shop", null, null, null, null, null, null,
                 InvoiceStatusDto.OPEN, null, false, true));
 
+        var amountOnly = new ContractEventDto(ID, AUDIT, new ContractDataDto(" ", "Flat", null, null, null, null, null,
+                new BigDecimal("5"), "EUR", null, null, false, 4, ContractStatusDto.ACTIVE, null, false, false));
+
         // then
+        assertThat(converter.fromContract(amountOnly).body()).isEqualTo("5 EUR");
         var contractItem = converter.fromContract(contract);
         assertThat(contractItem.body()).isEqualTo("Telekom\nC-1\n29.90 EUR MONTHLY\nends 2027-01-01");
         assertThat(contractItem.startsAt()).isEqualTo(LocalDate.of(2026, 5, 1).atStartOfDay(ZoneId.of("Europe/Berlin")).toOffsetDateTime());
@@ -129,5 +137,7 @@ class AskItemConverterTest {
         // then
         assertThat(converter.fromProject(active)).extracting("kind", "active", "body").containsExactly(AskKind.PROJECT, true, "");
         assertThat(converter.fromProject(rejected)).isNull();
+        assertThat(converter.fromProject(new ProjectEventDto(ID, AUDIT, new ProjectDataDto("Old", null, ProjectStatusDto.ARCHIVED))).active())
+                .isFalse();
     }
 }
