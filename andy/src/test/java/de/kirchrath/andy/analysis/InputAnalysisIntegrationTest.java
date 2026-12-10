@@ -1,5 +1,7 @@
 package de.kirchrath.andy.analysis;
 
+import de.kirchrath.andy.analysis.dto.InputElementDto;
+import de.kirchrath.andy.analysis.data.entity.InputElement;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.verify;
@@ -49,6 +51,9 @@ class InputAnalysisIntegrationTest {
 
     @Autowired
     private JdbcClient jdbcClient;
+
+    @Autowired
+    private de.kirchrath.andy.analysis.data.repository.InputElementRepository elements;
 
     @MockitoBean
     private EventPublisher eventPublisher;
@@ -247,14 +252,39 @@ class InputAnalysisIntegrationTest {
         clearInvocations(push);
 
         // when
-        inTenant(() -> service.complete(queued));
-        inTenant(() -> service.complete(failed));
-        inTenant(() -> service.complete(UUID.randomUUID()));
+        inTenant(() -> service.complete(queued, java.util.List.of()));
+        inTenant(() -> service.complete(failed, java.util.List.of()));
+        inTenant(() -> service.complete(UUID.randomUUID(), java.util.List.of()));
 
         // then
         assertThat(status(queued)).isEqualTo("ANALYZED");
         assertThat(status(failed)).isEqualTo("FAILED");
         verify(push).toTenant("inputs", new InputChangedDto(queued));
+    }
+
+    @Test
+    void thatCompletingShouldKeepTheFoundElementsAndReplaceThoseOfAnEarlierAnalysis() {
+        // given
+        var input = insert("QUEUED", 1, "now()", "now()");
+        var task = new InputElementDto(ElementTypeDto.TASK, UUID.randomUUID(), "Pack");
+        var note = new InputElementDto(ElementTypeDto.NOTE, UUID.randomUUID(), "Trip");
+
+        // when
+        inTenant(() -> service.complete(input, java.util.List.of(task, note)));
+
+        // then
+        assertThat(inTenant(() -> elements.findByInputIdInOrderByPosition(java.util.List.of(input))))
+                .extracting(InputElement::id, InputElement::title, InputElement::position)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(task.id(), "Pack", 0), org.assertj.core.groups.Tuple.tuple(note.id(), "Trip", 1));
+
+        // given
+        context.callInTenant(tenantId, () -> jdbcClient.sql("UPDATE input SET status = 'QUEUED' WHERE id = ?").param(input).update());
+
+        // when
+        inTenant(() -> service.complete(input, java.util.List.of(task)));
+
+        // then
+        assertThat(inTenant(() -> elements.findByInputIdInOrderByPosition(java.util.List.of(input)))).hasSize(1);
     }
 
     @Test

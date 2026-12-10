@@ -52,6 +52,15 @@
     "loadMore": "Mehr laden",
     "loadError": "Die Liste konnte nicht geladen werden.",
     "retry": "Erneut versuchen",
+    "elements": "Gefundene Elemente",
+    "element": {
+      "TASK": "Aufgabe",
+      "APPOINTMENT": "Termin",
+      "NOTE": "Notiz",
+      "SHOPPING": "Einkauf",
+      "CONTRACT": "Vertrag",
+      "INVOICE": "Rechnung"
+    },
     "liveInterrupted": "Live-Aktualisierung unterbrochen – Andy verbindet sich neu.",
     "status": {
       "RECEIVED": "Wird analysiert",

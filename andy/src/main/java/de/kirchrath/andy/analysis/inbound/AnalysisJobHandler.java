@@ -1,5 +1,7 @@
 package de.kirchrath.andy.analysis.inbound;
 
+import de.kirchrath.andy.analysis.dto.InputElementDto;
+import java.util.ArrayList;
 import java.util.stream.IntStream;
 
 import org.springframework.stereotype.Component;
@@ -46,6 +48,7 @@ public class AnalysisJobHandler {
         if (begun == null) {
             return;
         }
+        var found = new ArrayList<InputElementDto>();
         try {
             var request = withPage(begun);
             var now = timeProvider.now();
@@ -53,38 +56,38 @@ public class AnalysisJobHandler {
             if (request.types().contains(ElementTypeDto.TASK)) {
                 var tasks = extractor.extractTasks(request, now);
                 IntStream.range(0, tasks.size())
-                        .forEach(position -> publisher.publishTask(job.id(), projectId, request.origin(), request.triggeredBy(), position, tasks.get(position)));
+                        .forEach(position -> found.add(publisher.publishTask(job.id(), projectId, request.origin(), request.triggeredBy(), position, tasks.get(position))));
             }
             if (request.types().contains(ElementTypeDto.APPOINTMENT)) {
                 var appointments = extractor.extractAppointments(request, now);
                 IntStream.range(0, appointments.size())
-                        .forEach(position -> publisher.publishAppointment(job.id(), projectId, request.origin(), request.triggeredBy(), position, appointments.get(position)));
+                        .forEach(position -> found.add(publisher.publishAppointment(job.id(), projectId, request.origin(), request.triggeredBy(), position, appointments.get(position))));
             }
             if (request.types().contains(ElementTypeDto.NOTE)) {
                 var notes = extractor.extractNotes(request, now);
                 IntStream.range(0, notes.size())
-                        .forEach(position -> publisher.publishNote(job.id(), projectId, request.origin(), request.triggeredBy(), position, notes.get(position)));
+                        .forEach(position -> found.add(publisher.publishNote(job.id(), projectId, request.origin(), request.triggeredBy(), position, notes.get(position))));
             }
             if (request.types().contains(ElementTypeDto.SHOPPING)) {
                 var items = extractor.extractShopping(request, now);
                 IntStream.range(0, items.size())
-                        .forEach(position -> publisher.publishShopping(job.id(), request.triggeredBy(), position, items.get(position)));
+                        .forEach(position -> found.add(publisher.publishShopping(job.id(), request.triggeredBy(), position, items.get(position))));
             }
             if (request.types().contains(ElementTypeDto.CONTRACT)) {
                 var contracts = extractor.extractContracts(request, now);
                 IntStream.range(0, contracts.size())
-                        .forEach(position -> publisher.publishContract(job.id(), request.triggeredBy(), position, contracts.get(position)));
+                        .forEach(position -> found.add(publisher.publishContract(job.id(), request.triggeredBy(), position, contracts.get(position))));
             }
             if (request.types().contains(ElementTypeDto.INVOICE)) {
                 var invoices = extractor.extractInvoices(request, now);
                 IntStream.range(0, invoices.size())
-                        .forEach(position -> publisher.publishInvoice(job.id(), request.triggeredBy(), position, invoices.get(position)));
+                        .forEach(position -> found.add(publisher.publishInvoice(job.id(), request.triggeredBy(), position, invoices.get(position))));
             }
         } catch (RuntimeException e) {
             applicationService.fail(job.id(), String.valueOf(e.getMessage()));
             return;
         }
-        applicationService.complete(job.id());
+        applicationService.complete(job.id(), found);
     }
 
     /** An input that is nothing but a link is analyzed with the text of its page, which is read here, outside of any transaction. */

@@ -4499,6 +4499,20 @@ components:
             $ref: "#/components/schemas/InvoiceDto"
       required:
       - items
+    InputElementDto:
+      type: object
+      properties:
+        type:
+          $ref: "#/components/schemas/ElementTypeDto"
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+      required:
+      - id
+      - title
+      - type
     InputListDto:
       type: object
       properties:
@@ -4533,9 +4547,14 @@ components:
           type: string
         createdBy:
           type: string
+        elements:
+          type: array
+          items:
+            $ref: "#/components/schemas/InputElementDto"
       required:
       - createdBy
       - createdDate
+      - elements
       - id
       - status
       - text

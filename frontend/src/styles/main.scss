@@ -331,6 +331,17 @@ html {
   white-space: nowrap;
 }
 
+.inbound-event-elements {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+
+  .tag {
+    padding-inline: 0.5rem;
+  }
+}
+
 .inbound-event-time {
   grid-row: 2;
   font-size: 0.8125rem;

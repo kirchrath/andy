@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { InputStatusDto } from '../api';
 import type { InputStore } from '../stores';
 import { RelativeTime } from '../ui';
+import { InputElements } from './InputElements';
 import { InputText } from './InputText';
 
 const STATUS_CLASSES: Record<InputStatusDto, string> = {
@@ -63,6 +64,7 @@ export const InputList = observer(function InputList({ store }: InputListProps) 
                 </button>
               )}
             </span>
+            <InputElements elements={item.elements} />
           </li>
         ))}
       </ul>

@@ -103,6 +103,7 @@ die visuelle Planung in [docs/README.md](docs/README.md).
   Details `/finance/contracts/:id` und `/finance/invoices/:id`, neu unter `…/new`; `…/invoices/new?contract=<id>` wählt den Vertrag vor).
 - **Meldungen** (`/notifications`): die Glocke im Header (`NotificationBell`) zählt die eigenen offenen Meldungen (`notificationListStore`, vom Layout geladen
   und per Signal auf dem Mandanten-Topic `notifications` neu geladen; das Benutzerziel `userTopic` nutzt das Backend noch nicht). Jede Art führt zu ihrer Behebung (`TARGETS` in `NotificationsPage`).
+- **Gefundene Elemente** (Eingabeliste der Schnelleingabe): `InputElements` zeigt je Element der Analyse ein Symbol, das auf dessen Seite führt (Tooltip: Typ und Titel; Einkauf führt zur Liste).
 - **Web Push** (bei geschlossenem Browser): `WebPushStore` (Browser-Zugriff über `services/webPush.ts`, Service Worker `public/sw.js`, Manifest und Icons in
   `public/`); der Schalter im Benutzermenü erscheint nur, wenn `GET /web-push/key` einen Schlüssel liefert. Der Service Worker ist nicht Teil der
   Testabdeckung (kein TypeScript, nicht in `src/`).

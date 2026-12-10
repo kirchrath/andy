@@ -1697,6 +1697,12 @@ export interface components {
         InvoiceListDto: {
             items: components["schemas"]["InvoiceDto"][];
         };
+        InputElementDto: {
+            type: components["schemas"]["ElementTypeDto"];
+            /** Format: uuid */
+            id: string;
+            title: string;
+        };
         InputListDto: {
             items: components["schemas"]["InputListItemDto"][];
             /** Format: int32 */
@@ -1713,6 +1719,7 @@ export interface components {
             createdDate: string;
             failure?: string;
             createdBy: string;
+            elements: components["schemas"]["InputElementDto"][];
         };
         /** @enum {string} */
         InputStatusDto: "RECEIVED" | "QUEUED" | "ANALYZED" | "FAILED";

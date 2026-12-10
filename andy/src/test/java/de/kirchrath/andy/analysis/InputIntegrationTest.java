@@ -1,5 +1,7 @@
 package de.kirchrath.andy.analysis;
 
+import de.kirchrath.andy.analysis.data.entity.InputElement;
+import de.kirchrath.andy.analysis.data.entity.ElementType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -69,6 +71,9 @@ class InputIntegrationTest {
 
     @Autowired
     private de.kirchrath.andy.analysis.data.repository.InputRepository inputRepository;
+
+    @Autowired
+    private de.kirchrath.andy.analysis.data.repository.InputElementRepository elementRepository;
 
     @BeforeEach
     void createTenant() {
@@ -153,6 +158,28 @@ class InputIntegrationTest {
         mockMvc.perform(as(get(PATH, tenantId).param("size", "2").param("page", "1")))
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].text").value("first"));
+    }
+
+    @Test
+    void thatTheListShouldShowTheElementsTheAnalysisFoundInTheOrderOfTheFinding() throws Exception {
+        // given
+        mockMvc.perform(create("with elements")).andExpect(status().isAccepted());
+        mockMvc.perform(create("without elements")).andExpect(status().isAccepted());
+        var inputId = context.callInTenant(tenantId, () -> inputRepository.findAll()).stream()
+                .filter(input -> input.text().equals("with elements")).findFirst().orElseThrow().id();
+        var taskId = UUID.randomUUID();
+        var noteId = UUID.randomUUID();
+        context.runInTenant(tenantId, () -> elementRepository.saveAll(List.of(
+                InputElement.builder().id(noteId).inputId(inputId).type(ElementType.NOTE).title("Trip").position(1).build(),
+                InputElement.builder().id(taskId).inputId(inputId).type(ElementType.TASK).title("Pack").position(0).build())));
+
+        // when / then
+        mockMvc.perform(as(get(PATH, tenantId)))
+                .andExpect(jsonPath("$.items[?(@.text == 'with elements')].elements[0].type").value("TASK"))
+                .andExpect(jsonPath("$.items[?(@.text == 'with elements')].elements[0].id").value(taskId.toString()))
+                .andExpect(jsonPath("$.items[?(@.text == 'with elements')].elements[0].title").value("Pack"))
+                .andExpect(jsonPath("$.items[?(@.text == 'with elements')].elements[1].type").value("NOTE"))
+                .andExpect(jsonPath("$.items[?(@.text == 'without elements')].elements.length()").value(0));
     }
 
     @Test

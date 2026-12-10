@@ -1,5 +1,6 @@
 package de.kirchrath.andy.analysis.inbound;
 
+import de.kirchrath.andy.analysis.dto.InputElementDto;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -62,7 +63,7 @@ class AnalysisJobHandlerTest {
 
         // then
         verify(extractor, never()).extractTasks(any(), any());
-        verify(applicationService, never()).complete(any());
+        verify(applicationService, never()).complete(any(), any());
     }
 
     @Test
@@ -77,6 +78,14 @@ class AnalysisJobHandlerTest {
         var note = new ExtractedNoteDto("Trip", "Ideas", null);
         when(extractor.extractAppointments(request, NOW)).thenReturn(List.of(appointment));
         when(extractor.extractNotes(request, NOW)).thenReturn(List.of(note));
+        var foundFirst = new InputElementDto(ElementTypeDto.TASK, UUID.randomUUID(), "One");
+        var foundSecond = new InputElementDto(ElementTypeDto.TASK, UUID.randomUUID(), "Two");
+        var foundAppointment = new InputElementDto(ElementTypeDto.APPOINTMENT, UUID.randomUUID(), "Dentist");
+        var foundNote = new InputElementDto(ElementTypeDto.NOTE, UUID.randomUUID(), "Trip");
+        when(publisher.publishTask(id, PROJECT, null, "user", 0, first)).thenReturn(foundFirst);
+        when(publisher.publishTask(id, PROJECT, null, "user", 1, second)).thenReturn(foundSecond);
+        when(publisher.publishAppointment(id, PROJECT, null, "user", 0, appointment)).thenReturn(foundAppointment);
+        when(publisher.publishNote(id, PROJECT, null, "user", 0, note)).thenReturn(foundNote);
 
         // when
         handler.handle(new AnalysisJobDto(id));
@@ -86,7 +95,7 @@ class AnalysisJobHandlerTest {
         verify(publisher).publishTask(id, PROJECT, null, "user", 1, second);
         verify(publisher).publishAppointment(id, PROJECT, null, "user", 0, appointment);
         verify(publisher).publishNote(id, PROJECT, null, "user", 0, note);
-        verify(applicationService).complete(id);
+        verify(applicationService).complete(id, List.of(foundFirst, foundSecond, foundAppointment, foundNote));
     }
 
     @Test
@@ -101,7 +110,7 @@ class AnalysisJobHandlerTest {
 
         // then
         verify(applicationService).fail(id, "No answer");
-        verify(applicationService, never()).complete(id);
+        verify(applicationService, never()).complete(eq(id), any());
     }
 
     @Test
@@ -119,7 +128,7 @@ class AnalysisJobHandlerTest {
         // then
         verify(publisher).publishTask(id, PROJECT, null, "user", 0, task);
         verify(applicationService).fail(id, "Broken");
-        verify(applicationService, never()).complete(id);
+        verify(applicationService, never()).complete(eq(id), any());
     }
 
     @Test
@@ -134,7 +143,7 @@ class AnalysisJobHandlerTest {
 
         // then
         verify(applicationService).fail(id, "Broken");
-        verify(applicationService, never()).complete(id);
+        verify(applicationService, never()).complete(eq(id), any());
     }
 
     @Test
@@ -153,7 +162,7 @@ class AnalysisJobHandlerTest {
 
         // then
         verify(publisher).publishShopping(id, "user", 0, item);
-        verify(applicationService).complete(id);
+        verify(applicationService).complete(eq(id), any());
         verify(applicationService).fail(id, "Broken");
     }
 
@@ -173,7 +182,7 @@ class AnalysisJobHandlerTest {
 
         // then
         verify(publisher).publishContract(id, "user", 0, contract);
-        verify(applicationService).complete(id);
+        verify(applicationService).complete(eq(id), any());
         verify(applicationService).fail(id, "Broken");
     }
 
@@ -193,7 +202,7 @@ class AnalysisJobHandlerTest {
 
         // then
         verify(publisher).publishInvoice(id, "user", 0, invoice);
-        verify(applicationService).complete(id);
+        verify(applicationService).complete(eq(id), any());
         verify(applicationService).fail(id, "Broken");
     }
 
@@ -214,7 +223,7 @@ class AnalysisJobHandlerTest {
         verify(extractor, never()).extractTasks(any(), any());
         verify(extractor, never()).extractAppointments(any(), any());
         verify(publisher).publishNote(id, null, null, "user", 0, note);
-        verify(applicationService).complete(id);
+        verify(applicationService).complete(eq(id), any());
     }
 
     @Test
@@ -280,7 +289,7 @@ class AnalysisJobHandlerTest {
 
         // then
         org.assertj.core.api.Assertions.assertThat(analyzed.getValue().text()).isEqualTo("https://example.org/a\n\nRoof\n\nRenovation");
-        verify(applicationService).complete(id);
+        verify(applicationService).complete(eq(id), any());
     }
 
     @Test

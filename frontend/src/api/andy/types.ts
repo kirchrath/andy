@@ -39,6 +39,7 @@ export type ProjectStatusDto = Schemas['ProjectStatusDto'];
 export type InputCreateDto = Schemas['InputCreateDto'];
 export type InputListDto = Schemas['InputListDto'];
 export type InputListItemDto = Schemas['InputListItemDto'];
+export type InputElementDto = Schemas['InputElementDto'];
 export type InputStatusDto = Schemas['InputStatusDto'];
 
 export type GraphDto = Schemas['GraphDto'];

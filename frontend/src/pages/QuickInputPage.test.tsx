@@ -15,6 +15,14 @@ const LIST: InputListDto = {
       status: 'ANALYZED',
       createdDate: '2026-11-25T10:00:00+01:00',
       createdBy: 'anna',
+      elements: [
+        { type: 'TASK', id: 'task-1', title: 'Stamp the booklet' },
+        { type: 'APPOINTMENT', id: 'appointment-1', title: 'Dentist' },
+        { type: 'NOTE', id: 'note-1', title: 'Bonus booklet' },
+        { type: 'SHOPPING', id: 'shopping-1', title: 'Milk' },
+        { type: 'CONTRACT', id: 'contract-1', title: 'Internet' },
+        { type: 'INVOICE', id: 'invoice-1', title: 'Dentist bill' },
+      ],
     },
     {
       id: 'pending',
@@ -22,6 +30,7 @@ const LIST: InputListDto = {
       status: 'RECEIVED',
       createdDate: '2026-11-25T10:05:00+01:00',
       createdBy: 'anna',
+      elements: [],
     },
     {
       id: 'queued',
@@ -29,6 +38,7 @@ const LIST: InputListDto = {
       status: 'QUEUED',
       createdDate: '2026-11-25T10:06:00+01:00',
       createdBy: 'anna',
+      elements: [],
     },
     {
       id: 'failed',
@@ -36,6 +46,7 @@ const LIST: InputListDto = {
       status: 'FAILED',
       createdDate: '2026-11-24T18:42:00+01:00',
       createdBy: 'anna',
+      elements: [],
     },
   ],
 };
@@ -73,6 +84,39 @@ describe('QuickInputPage', () => {
     expect(within(entry(entries, 3)).getByText('Fehlgeschlagen')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mehr laden' })).toBeInTheDocument();
     expect(inputPush.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it('that an analyzed input should show a symbol for each element that links to it', async () => {
+    // given
+    const { rootStore } = fakeRootStore(LIST);
+
+    // when
+    await renderApp('/', { rootStore });
+
+    // then
+    const elements = await screen.findByRole('group', { name: 'Gefundene Elemente' });
+    expect(within(elements).getByRole('link', { name: 'Aufgabe: Stamp the booklet' })).toHaveAttribute(
+      'href',
+      '/tasks/task-1',
+    );
+    expect(within(elements).getByRole('link', { name: 'Termin: Dentist' })).toHaveAttribute(
+      'href',
+      '/calendar/appointment-1',
+    );
+    expect(within(elements).getByRole('link', { name: 'Notiz: Bonus booklet' })).toHaveAttribute(
+      'href',
+      '/notes/note-1',
+    );
+    expect(within(elements).getByRole('link', { name: 'Einkauf: Milk' })).toHaveAttribute('href', '/shopping');
+    expect(within(elements).getByRole('link', { name: 'Vertrag: Internet' })).toHaveAttribute(
+      'href',
+      '/finance/contracts/contract-1',
+    );
+    expect(within(elements).getByRole('link', { name: 'Rechnung: Dentist bill' })).toHaveAttribute(
+      'href',
+      '/finance/invoices/invoice-1',
+    );
+    expect(screen.getAllByRole('group', { name: 'Gefundene Elemente' })).toHaveLength(1);
   });
 
   it('that no inputs should result into a hint for the first input', async () => {

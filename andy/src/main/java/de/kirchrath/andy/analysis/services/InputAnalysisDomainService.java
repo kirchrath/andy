@@ -1,5 +1,9 @@
 package de.kirchrath.andy.analysis.services;
 
+import de.kirchrath.andy.analysis.dto.InputElementDto;
+import de.kirchrath.andy.analysis.data.repository.InputElementRepository;
+import de.kirchrath.andy.analysis.data.entity.InputElement;
+import java.util.stream.IntStream;
 import java.time.Duration;
 import java.util.EnumSet;
 import java.util.Set;
@@ -47,6 +51,7 @@ public class InputAnalysisDomainService {
     private static final Sort OLDEST_FIRST = Sort.by(Sort.Order.asc("nextAttemptAt"), Sort.Order.asc("id"));
 
     private final InputRepository inputRepository;
+    private final InputElementRepository inputElementRepository;
     private final AiSettingRepository aiSettingRepository;
     private final DisabledElementTypeRepository disabledElementTypeRepository;
     private final TenantEncryption encryption;
@@ -57,10 +62,11 @@ public class InputAnalysisDomainService {
     private final TimeProvider timeProvider;
     private final ApplicationEventPublisher eventPublisher;
 
-    public InputAnalysisDomainService(InputRepository inputRepository, AiSettingRepository aiSettingRepository,
+    public InputAnalysisDomainService(InputRepository inputRepository, InputElementRepository inputElementRepository, AiSettingRepository aiSettingRepository,
             DisabledElementTypeRepository disabledElementTypeRepository, TenantEncryption encryption, KnownTags knownTags, ProjectLookup projectLookup, BaseUrlPolicy baseUrlPolicy, AnalysisProperties properties,
             TimeProvider timeProvider, ApplicationEventPublisher eventPublisher) {
         this.inputRepository = inputRepository;
+        this.inputElementRepository = inputElementRepository;
         this.aiSettingRepository = aiSettingRepository;
         this.disabledElementTypeRepository = disabledElementTypeRepository;
         this.encryption = encryption;
@@ -128,8 +134,15 @@ public class InputAnalysisDomainService {
         }
     }
 
-    public void complete(UUID id) {
+    /** Completes the analysis and keeps the elements it found; those of an earlier analysis of the input are replaced. */
+    public void complete(UUID id, List<InputElementDto> elements) {
         inputRepository.findById(id).filter(input -> input.status() == InputStatus.QUEUED).ifPresent(input -> {
+            inputElementRepository.deleteByInputId(id);
+            inputElementRepository.saveAll(IntStream.range(0, elements.size())
+                    .mapToObj(position -> InputElement.builder().id(elements.get(position).id()).inputId(id)
+                            .type(ElementType.valueOf(elements.get(position).type().name())).title(elements.get(position).title())
+                            .position(position).build())
+                    .toList());
             inputRepository.save(input.toBuilder().status(InputStatus.ANALYZED).queuedAt(null).failure(null).build());
             eventPublisher.publishEvent(new InputChangedEvent(id));
         });

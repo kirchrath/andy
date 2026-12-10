@@ -52,6 +52,15 @@
     "loadMore": "Load more",
     "loadError": "The list could not be loaded.",
     "retry": "Try again",
+    "elements": "Found elements",
+    "element": {
+      "TASK": "Task",
+      "APPOINTMENT": "Appointment",
+      "NOTE": "Note",
+      "SHOPPING": "Shopping",
+      "CONTRACT": "Contract",
+      "INVOICE": "Invoice"
+    },
     "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
     "status": {
       "RECEIVED": "Analysing",

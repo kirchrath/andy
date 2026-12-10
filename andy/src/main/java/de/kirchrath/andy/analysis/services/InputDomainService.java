@@ -1,5 +1,9 @@
 package de.kirchrath.andy.analysis.services;
 
+import de.kirchrath.andy.analysis.data.repository.InputElementRepository;
+import de.kirchrath.andy.analysis.data.entity.InputElement;
+import java.util.stream.Collectors;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,16 +37,18 @@ public class InputDomainService {
     private static final Sort LIST_ORDER = Sort.by(Sort.Order.desc("createdDate"), Sort.Order.asc("id"));
 
     private final InputRepository repository;
+    private final InputElementRepository elementRepository;
     private final InputMapper mapper;
     private final ProjectLookup projectLookup;
     private final ApplicationEventPublisher eventPublisher;
     private final TimeProvider timeProvider;
     private final CurrentUser currentUser;
 
-    public InputDomainService(InputRepository repository, InputMapper mapper, ProjectLookup projectLookup,
+    public InputDomainService(InputRepository repository, InputElementRepository elementRepository, InputMapper mapper, ProjectLookup projectLookup,
             ApplicationEventPublisher eventPublisher,
             TimeProvider timeProvider, CurrentUser currentUser) {
         this.repository = repository;
+        this.elementRepository = elementRepository;
         this.mapper = mapper;
         this.projectLookup = projectLookup;
         this.eventPublisher = eventPublisher;
@@ -87,7 +93,12 @@ public class InputDomainService {
     @Transactional(readOnly = true)
     public InputListDto list(Pageable pageable) {
         var inputs = repository.findAll(PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), LIST_ORDER));
-        var items = inputs.getContent().stream().map(mapper::toListItemDto).toList();
+        var elements = elementRepository.findByInputIdInOrderByPosition(inputs.getContent().stream().map(Input::id).toList()).stream()
+                .collect(Collectors.groupingBy(InputElement::inputId));
+        var items = inputs.getContent().stream()
+                .map(input -> mapper.toListItemDto(input,
+                        elements.getOrDefault(input.id(), List.of()).stream().map(mapper::toElementDto).toList()))
+                .toList();
         return new InputListDto(items, inputs.getTotalPages(), inputs.getTotalElements());
     }
 

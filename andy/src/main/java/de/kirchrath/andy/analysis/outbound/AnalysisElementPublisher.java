@@ -12,7 +12,9 @@ import de.kirchrath.andy.analysis.api.AnalysisNoteEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisShoppingEventDto;
 import de.kirchrath.andy.analysis.api.AnalysisTaskEventDto;
 import de.kirchrath.andy.analysis.config.AnalysisTopicProperties;
+import de.kirchrath.andy.analysis.dto.ElementTypeDto;
 import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
+import de.kirchrath.andy.analysis.dto.InputElementDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedContractDto;
 import de.kirchrath.andy.analysis.dto.ExtractedInvoiceDto;
@@ -45,37 +47,41 @@ public class AnalysisElementPublisher {
         this.topics = topics;
     }
 
-    public void publishTask(UUID inputId, UUID projectId, de.kirchrath.andy.platform.api.ElementOriginDto origin,
+    public InputElementDto publishTask(UUID inputId, UUID projectId, de.kirchrath.andy.platform.api.ElementOriginDto origin,
             String triggeredBy, int position, ExtractedTaskDto task) {
         var id = idOf(inputId, "task", position);
         eventPublisher.publish(topics.analysisTask(), id, new AnalysisTaskEventDto(id, inputId, triggeredBy, task.title().strip(),
                 task.description(), task.dueDate(), task.priority(), TagNames.normalize(task.tags(), MAX_TAGS), projectId, origin));
+        return new InputElementDto(ElementTypeDto.TASK, id, task.title().strip());
     }
 
-    public void publishAppointment(UUID inputId, UUID projectId, de.kirchrath.andy.platform.api.ElementOriginDto origin,
+    public InputElementDto publishAppointment(UUID inputId, UUID projectId, de.kirchrath.andy.platform.api.ElementOriginDto origin,
             String triggeredBy, int position, ExtractedAppointmentDto appointment) {
         var id = idOf(inputId, "appointment", position);
         eventPublisher.publish(topics.analysisAppointment(), id, new AnalysisAppointmentEventDto(id, inputId, triggeredBy,
                 appointment.title().strip(), appointment.start(), appointment.end(), appointment.allDay(),
                 appointment.location(), appointment.description(), TagNames.normalize(appointment.tags(), MAX_TAGS), projectId, origin));
+        return new InputElementDto(ElementTypeDto.APPOINTMENT, id, appointment.title().strip());
     }
 
-    public void publishNote(UUID inputId, UUID projectId, de.kirchrath.andy.platform.api.ElementOriginDto origin,
+    public InputElementDto publishNote(UUID inputId, UUID projectId, de.kirchrath.andy.platform.api.ElementOriginDto origin,
             String triggeredBy, int position, ExtractedNoteDto note) {
         var id = idOf(inputId, "note", position);
         eventPublisher.publish(topics.analysisNote(), id,
                 new AnalysisNoteEventDto(id, inputId, triggeredBy, note.title().strip(), note.summary().strip(),
                         TagNames.normalize(note.tags(), MAX_TAGS), projectId, origin));
+        return new InputElementDto(ElementTypeDto.NOTE, id, note.title().strip());
     }
 
-    public void publishShopping(UUID inputId, String triggeredBy, int position, ExtractedShoppingDto item) {
+    public InputElementDto publishShopping(UUID inputId, String triggeredBy, int position, ExtractedShoppingDto item) {
         var id = idOf(inputId, "shopping", position);
         eventPublisher.publish(topics.analysisShopping(), id, new AnalysisShoppingEventDto(id, inputId, triggeredBy,
                 item.text().strip(), item.quantity() == null || item.quantity() < 1 ? 1 : item.quantity(), item.action()));
+        return new InputElementDto(ElementTypeDto.SHOPPING, id, item.text().strip());
     }
 
     /** Publishes the contract; the values of the AI that cannot be right (a negative duration, a currency that is no code) are left out. */
-    public void publishContract(UUID inputId, String triggeredBy, int position, ExtractedContractDto contract) {
+    public InputElementDto publishContract(UUID inputId, String triggeredBy, int position, ExtractedContractDto contract) {
         var id = idOf(inputId, "contract", position);
         var noticeComplete = isBetween(contract.noticeAmount(), 0, MAX_NOTICE_AMOUNT) && contract.noticeUnit() != null;
         var cost = plausibleAmount(contract.costAmount());
@@ -85,15 +91,17 @@ public class AnalysisElementPublisher {
                 noticeComplete ? contract.noticeAmount() : null, noticeComplete ? contract.noticeUnit() : null, cost,
                 cost == null ? null : plausibleCurrency(contract.costCurrency()),
                 cost == null ? null : contract.costInterval()));
+        return new InputElementDto(ElementTypeDto.CONTRACT, id, contract.title().strip());
     }
 
     /** Publishes the invoice; an amount or a currency that cannot be right is left out together with its partner. */
-    public void publishInvoice(UUID inputId, String triggeredBy, int position, ExtractedInvoiceDto invoice) {
+    public InputElementDto publishInvoice(UUID inputId, String triggeredBy, int position, ExtractedInvoiceDto invoice) {
         var id = idOf(inputId, "invoice", position);
         var amount = plausibleAmount(invoice.amount());
         eventPublisher.publish(topics.analysisInvoice(), id, new AnalysisInvoiceEventDto(id, inputId, triggeredBy,
                 invoice.sender().strip(), blankToNull(invoice.invoiceNumber()), amount,
                 amount == null ? null : plausibleCurrency(invoice.currency()), invoice.invoiceDate(), invoice.dueDate()));
+        return new InputElementDto(ElementTypeDto.INVOICE, id, invoice.sender().strip());
     }
 
     private static java.math.BigDecimal plausibleAmount(java.math.BigDecimal amount) {
