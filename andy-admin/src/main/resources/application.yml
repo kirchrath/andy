@@ -1,0 +1,91 @@
+spring:
+  application:
+    name: andy-admin
+    version: @project.version@
+  profiles:
+    default: local
+  datasource:
+    url:
+    username:
+    password:
+  flyway:
+    schemas: andy_admin
+    default-schema: andy_admin
+  kafka:
+    bootstrap-servers:
+    security:
+      protocol: SASL_SSL
+    ssl:
+      trust-store-type: PEM
+      trust-store-location:
+    properties:
+      "[sasl.mechanism]": SCRAM-SHA-512
+      "[sasl.jaas.config]": org.apache.kafka.common.security.scram.ScramLoginModule required username="${spring.application.name}" password="${app.kafka.password}";
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        "[spring.deserializer.key.delegate.class]": org.apache.kafka.common.serialization.UUIDDeserializer
+        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        "[spring.json.use.type.headers]": false
+    listener:
+      # A missing topic or ACL (e.g. while kafka-init is still running) must not stop the consumer for good.
+      auth-exception-retry-interval: 10s
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.UUIDSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        "[spring.json.add.type.headers]": false
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+  jackson:
+    # Optional fields are left out instead of sent as null, as the OpenAPI specification describes them.
+    default-property-inclusion: non_null
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri:
+          jwk-set-uri:
+
+server:
+  port: 7092
+  # Traefik terminates TLS and calls the service via http; its X-Forwarded-* headers give the original https URL.
+  forward-headers-strategy: framework
+
+app:
+  keycloak:
+    # The realm of the tenants (andy), not the one of the operator; andy-admin uses its service account client.
+    server-url:
+    realm: andy
+    client-id: andy-admin
+    client-secret:
+  tenant:
+    # 10 MiB, the largest upload of a member of a new tenant, unless the operator gives another
+    default-max-file-size-bytes: 10485760
+    deletion-delay: 30d
+    # How often tenants whose deletion delay is over are deleted
+    deletion-check-interval: 1h
+  cors:
+    allowed-origins:
+  kafka:
+    password:
+    topics:
+      tenant-status: andy_tenant_status
+      tenant-status-retry: andy_admin_tenant_status_retry
+      dlt: andy_admin_dlt
+      tenant: andy_admin_tenant
+    headers:
+      # The sub of the user that caused an event, as in andy; events without a user have none.
+      user: andy-user
+    retry:
+      retries: 10
+      delay: 10s
+    # Java types of the events of the consumed topics, set per listener.
+    value-types:
+      tenant-status: de.kirchrath.andy.admin.dto.andy.TenantStatusEventDto

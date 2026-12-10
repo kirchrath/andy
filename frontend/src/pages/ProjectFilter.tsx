@@ -10,14 +10,11 @@ interface ProjectFilterProps {
   onChange: (projectId: string | null) => void;
 }
 
-/** Limits a list to one project of the shown life areas; by default all projects are listed. */
+/** Limits a list to one project ; by default all projects are listed. */
 export const ProjectFilter = observer(function ProjectFilter({ value, onChange }: ProjectFilterProps) {
   const { t } = useTranslation();
-  const { projectCatalogStore, lifeAreaStore } = useStores();
-  const shown = lifeAreaStore.query.area ?? lifeAreaStore.visibleAreas;
-  const options = projectCatalogStore.projects.filter(
-    (project) => project.status !== 'PROPOSED' && shown.includes(project.area),
-  );
+  const { projectCatalogStore } = useStores();
+  const options = projectCatalogStore.projects.filter((project) => project.status !== 'PROPOSED');
   const current =
     value === null || options.some((project) => project.id === value)
       ? null

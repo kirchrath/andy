@@ -42,7 +42,7 @@ async function recordNotifications(page: Page): Promise<void> {
 
 async function allowNotifications(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Benutzermenü' }).click();
-  const checkbox = page.getByRole('checkbox', { name: 'Benachrichtigungen (Warnungen, Termine, neue Aufgaben)' });
+  const checkbox = page.getByRole('checkbox', { name: 'Benachrichtigungen (neue Aufgaben, Termine)' });
   await checkbox.check();
   await expect(checkbox).toBeChecked();
   await page.keyboard.press('Escape');
@@ -51,34 +51,6 @@ async function allowNotifications(page: Page): Promise<void> {
 function shown(page: Page): Promise<string[]> {
   return page.evaluate(() => window.shownNotifications.map((notification) => JSON.stringify(notification)));
 }
-
-test('that a new alert should result into a notification of the operating system once the user allowed it', async ({
-  page,
-}, testInfo) => {
-  // given
-  const marker = `[e2e-alert-notify-${testInfo.project.name}-${String(Date.now())}]`;
-  // The browser shows the permission dialog and the notification itself; a recording replacement stands in for them.
-  await recordNotifications(page);
-  await signIn(page);
-  await page.getByRole('button', { name: 'Benutzermenü' }).click();
-  const checkbox = page.getByRole('checkbox', { name: 'Benachrichtigungen (Warnungen, Termine, neue Aufgaben)' });
-
-  // when
-  await checkbox.check();
-
-  // then
-  await expect(checkbox).toBeChecked();
-
-  // when
-  await submitInput(page, `The NAS disk is almost full ${marker}`);
-
-  // then
-  await expect
-    .poll(() => page.evaluate(() => window.shownNotifications.map((notification) => JSON.stringify(notification))), {
-      timeout: 30_000,
-    })
-    .toEqual(expect.arrayContaining([expect.stringContaining(marker)]));
-});
 
 test('that a new task should result into a notification', async ({ page }, testInfo) => {
   // given

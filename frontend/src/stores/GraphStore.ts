@@ -1,17 +1,25 @@
-import { makeAutoObservable, reaction } from 'mobx';
+import { makeAutoObservable } from 'mobx';
 
-import type { AndyGraphClient, GraphDto, GraphNodeDto, NodeKindDto } from '../api';
-import type { LifeAreaStore } from './LifeAreaStore';
+import type { AndyTenantClient, GraphDto, GraphNodeDto, NodeKindDto } from '../api';
 
 export const GRAPH_MIN_LIMIT = 100;
 export const GRAPH_MAX_LIMIT = 100_000;
 export const GRAPH_DEFAULT_LIMIT = 1000;
-export const NODE_KINDS: readonly NodeKindDto[] = ['TASK', 'NOTE', 'APPOINTMENT', 'ALERT', 'PROJECT', 'TAG', 'DAY'];
+export const NODE_KINDS: readonly NodeKindDto[] = [
+  'TASK',
+  'NOTE',
+  'APPOINTMENT',
+  'CONTRACT',
+  'INVOICE',
+  'PROJECT',
+  'TAG',
+  'DAY',
+];
 const GRAPH_PATH = '/graph';
 
 /**
  * The graph of andy-graph: its filters (kinds, project, tag, period, finished ones, number of nodes), the graph that
- * matches them and the selected node. The filters of the shown life areas apply as well. andy-graph has no live
+ * matches them and the selected node. The graph has no live
  * updates; the page reloads on demand.
  * State lives in private `_` fields; every change goes through a setter, which MobX turns into an action.
  */
@@ -27,30 +35,17 @@ export class GraphStore {
   private _to = '';
   private _all = false;
   private _selectedId: string | null = null;
-  private _open = false;
 
-  private readonly client: AndyGraphClient;
-  private readonly lifeAreaStore: LifeAreaStore;
+  private readonly client: AndyTenantClient;
   /** Only the response of the latest request is shown, e.g. after changing a filter quickly. */
   private latestRequest = 0;
 
-  constructor(client: AndyGraphClient, lifeAreaStore: LifeAreaStore) {
+  constructor(client: AndyTenantClient) {
     this.client = client;
-    this.lifeAreaStore = lifeAreaStore;
-    makeAutoObservable<GraphStore, 'client' | 'lifeAreaStore' | 'latestRequest'>(this, {
+    makeAutoObservable<GraphStore, 'client' | 'latestRequest'>(this, {
       client: false,
-      lifeAreaStore: false,
       latestRequest: false,
     });
-    // A graph that is shown follows the shown life areas at once.
-    reaction(
-      () => this.lifeAreaStore.query.area?.join(),
-      () => {
-        if (this._open) {
-          void this.load();
-        }
-      },
-    );
   }
 
   get graph(): GraphDto | null {
@@ -144,23 +139,9 @@ export class GraphStore {
     this._selectedId = selectedId;
   }
 
-  private set open(open: boolean) {
-    this._open = open;
-  }
-
   /** The selected node, as long as the graph still has it. */
   get selected(): GraphNodeDto | null {
     return this._graph?.nodes.find((node) => node.id === this._selectedId) ?? null;
-  }
-
-  /** The page is shown: loads the graph and follows the shown life areas. */
-  async enter(): Promise<void> {
-    this.open = true;
-    await this.load();
-  }
-
-  leave(): void {
-    this.open = false;
   }
 
   select(id: string | null): void {
@@ -226,11 +207,9 @@ export class GraphStore {
 
   async load(): Promise<void> {
     const request = ++this.latestRequest;
-    const area = this.lifeAreaStore.query;
     const query = {
       limit: this.limit,
       all: this.all,
-      ...area,
       ...(this.kinds.length === NODE_KINDS.length || this.kinds.length === 0 ? {} : { kind: this.kinds }),
       ...(this.project === null ? {} : { project: this.project }),
       ...(this.tag === null ? {} : { tag: this.tag }),

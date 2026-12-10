@@ -1,18 +1,18 @@
 import {
-  Activity,
   Calendar,
   FolderKanban,
+  MessageCircleQuestionMark,
   Network,
-  RadioTower,
   Settings,
   ShoppingCart,
   SquareCheck,
   SquarePen,
   StickyNote,
-  TriangleAlert,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
+
+import type { AskKindDto, NotificationKindDto } from './api';
 
 export const PATHS = {
   quickInput: '/',
@@ -22,10 +22,8 @@ export const PATHS = {
   calendar: '/calendar',
   shopping: '/shopping',
   finance: '/finance',
-  monitoring: '/monitoring',
-  alerts: '/alerts',
-  kafka: '/kafka',
   graph: '/graph',
+  ask: '/ask',
   settings: '/settings',
 } as const;
 
@@ -34,8 +32,6 @@ export type Area = Exclude<keyof typeof PATHS, 'quickInput'>;
 export interface AreaDefinition {
   area: Area;
   icon: LucideIcon;
-  /** Areas that do not exist yet are marked as "soon" and lead to a placeholder. */
-  available: boolean;
 }
 
 /** Detail pages of the elements: `<area>/:id`. */
@@ -44,8 +40,25 @@ export const PROJECT_PATH = `${PATHS.projects}/:${ID_PARAMETER}`;
 export const NEW_PROJECT_PATH = `${PATHS.projects}/new`;
 export const TASK_PATH = `${PATHS.tasks}/:${ID_PARAMETER}`;
 export const NOTE_PATH = `${PATHS.notes}/:${ID_PARAMETER}`;
-export const ALERT_PATH = `${PATHS.alerts}/:${ID_PARAMETER}`;
 export const APPOINTMENT_PATH = `${PATHS.calendar}/:${ID_PARAMETER}`;
+/** The messages of the member; not an area of the navigation but reached by the bell in the header. */
+export const NOTIFICATIONS_PATH = '/notifications';
+export const SOURCES_PATH = `${PATHS.settings}/sources`;
+export const NEW_SOURCE_PATH = `${SOURCES_PATH}/new`;
+export const SOURCE_PATH = `${SOURCES_PATH}/:${ID_PARAMETER}`;
+export const TARGETS_PATH = `${PATHS.settings}/targets`;
+export const NEW_TARGET_PATH = `${TARGETS_PATH}/new`;
+export const TARGET_PATH = `${TARGETS_PATH}/:${ID_PARAMETER}`;
+export const AI_SETTINGS_PATH = `${PATHS.settings}/ai`;
+export const OAUTH_SETTINGS_PATH = `${PATHS.settings}/oauth`;
+export const TENANTS_PATH = `${PATHS.settings}/tenants`;
+export const ELEMENT_TYPES_PATH = `${PATHS.settings}/element-types`;
+export const CONTRACTS_PATH = `${PATHS.finance}/contracts`;
+export const INVOICES_PATH = `${PATHS.finance}/invoices`;
+export const CONTRACT_PATH = `${CONTRACTS_PATH}/:${ID_PARAMETER}`;
+export const NEW_CONTRACT_PATH = `${CONTRACTS_PATH}/new`;
+export const INVOICE_PATH = `${INVOICES_PATH}/:${ID_PARAMETER}`;
+export const NEW_INVOICE_PATH = `${INVOICES_PATH}/new`;
 
 function detailPath(area: string, id: string): string {
   return `${area}/${encodeURIComponent(id)}`;
@@ -67,23 +80,51 @@ export function appointmentPath(id: string): string {
   return detailPath(PATHS.calendar, id);
 }
 
-export function alertPath(id: string): string {
-  return detailPath(PATHS.alerts, id);
-}
-
 export const QUICK_INPUT_ICON = SquarePen;
 
 export const AREAS: readonly AreaDefinition[] = [
-  { area: 'projects', icon: FolderKanban, available: true },
-  { area: 'tasks', icon: SquareCheck, available: true },
-  { area: 'notes', icon: StickyNote, available: true },
-  { area: 'calendar', icon: Calendar, available: true },
-  { area: 'shopping', icon: ShoppingCart, available: false },
-  { area: 'finance', icon: Wallet, available: false },
-  { area: 'monitoring', icon: Activity, available: false },
-  { area: 'alerts', icon: TriangleAlert, available: true },
-  { area: 'kafka', icon: RadioTower, available: true },
-  { area: 'graph', icon: Network, available: true },
-  /** Only in the local edition (see `isLocalMode`): there the user sets up the AI and the email sources. */
-  { area: 'settings', icon: Settings, available: true },
+  { area: 'projects', icon: FolderKanban },
+  { area: 'tasks', icon: SquareCheck },
+  { area: 'notes', icon: StickyNote },
+  { area: 'calendar', icon: Calendar },
+  { area: 'shopping', icon: ShoppingCart },
+  { area: 'finance', icon: Wallet },
+  { area: 'graph', icon: Network },
+  { area: 'ask', icon: MessageCircleQuestionMark },
+  { area: 'settings', icon: Settings },
 ];
+
+export function sourcePath(id: string): string {
+  return detailPath(SOURCES_PATH, id);
+}
+
+export function targetPath(id: string): string {
+  return detailPath(TARGETS_PATH, id);
+}
+
+export function contractPath(id: string): string {
+  return detailPath(CONTRACTS_PATH, id);
+}
+
+export function invoicePath(id: string): string {
+  return detailPath(INVOICES_PATH, id);
+}
+
+/** Where a message is dealt with. */
+export function notificationFixPath(kind: NotificationKindDto): string {
+  return kind === 'SOURCE_RECONNECT' ? SOURCES_PATH : TARGETS_PATH;
+}
+
+const SOURCE_PATHS: Record<AskKindDto, (id: string) => string> = {
+  TASK: taskPath,
+  NOTE: notePath,
+  APPOINTMENT: appointmentPath,
+  CONTRACT: contractPath,
+  INVOICE: invoicePath,
+  PROJECT: projectPath,
+};
+
+/** The page of an item an answer rests on. */
+export function askSourcePath(kind: AskKindDto, id: string): string {
+  return SOURCE_PATHS[kind](id);
+}

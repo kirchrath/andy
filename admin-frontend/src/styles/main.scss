@@ -1,0 +1,112 @@
+// Same calm design as frontend/: grey surface, petrol only for highlights.
+$andy-primary: #4a5260;
+$andy-highlight: #1f7a8c;
+$andy-font-body:
+  'Inter Variable',
+  system-ui,
+  -apple-system,
+  'Segoe UI',
+  sans-serif;
+$andy-font-display: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
+
+@use 'bulma/sass' with (
+  $primary: $andy-primary,
+  $link: $andy-highlight,
+  $family-primary: $andy-font-body
+);
+
+.title,
+.brand {
+  font-family: $andy-font-display;
+}
+
+html {
+  background-color: var(--bulma-background);
+}
+
+.admin-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--bulma-scheme-main);
+  border-bottom: 1px solid var(--bulma-border-weak);
+}
+
+.admin-header-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  .buttons {
+    margin-bottom: 0;
+  }
+}
+
+.admin-content {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.5rem 0 1.5rem;
+}
+
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.form-page {
+  max-width: 640px;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.5rem;
+
+  dt {
+    color: var(--bulma-text-weak);
+  }
+}
+
+.note {
+  white-space: pre-wrap;
+}
+
+.status-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.status-spinner {
+  color: var(--bulma-text-weak);
+  animation: status-spin 1s linear infinite;
+}
+
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-spinner {
+    animation: none;
+  }
+}

@@ -1,8 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { AppointmentListDto, AppointmentListItemDto } from '../api';
 import { fakeAndyAppointmentClient, fakePushConnector } from '../test';
-import { LifeAreaStore } from './LifeAreaStore';
 import { AppointmentMonthStore } from './AppointmentMonthStore';
 
 type RangeResponse = Awaited<ReturnType<ReturnType<typeof fakeAndyAppointmentClient>['GET']>>;
@@ -11,7 +10,6 @@ const TODAY = new Date(2026, 10, 26, 15, 30);
 
 function item(id: string): AppointmentListItemDto {
   return {
-    area: 'PERSONAL',
     tags: [],
     id,
     title: `Appointment ${id}`,
@@ -31,16 +29,11 @@ function failedResponse(status: number): RangeResponse {
   return { data: undefined, error: undefined, response: new Response(null, { status }) };
 }
 
-function createStore(
-  andyAppointment = fakeAndyAppointmentClient(),
-  push = fakePushConnector(),
-  lifeAreaStore = new LifeAreaStore(),
-) {
+function createStore(andyAppointment = fakeAndyAppointmentClient(), push = fakePushConnector()) {
   return {
-    store: new AppointmentMonthStore(andyAppointment.client, push.connect, lifeAreaStore, TODAY),
+    store: new AppointmentMonthStore(andyAppointment.client, push.connect, TODAY),
     andyAppointment,
     push,
-    lifeAreaStore,
   };
 }
 
@@ -84,7 +77,7 @@ describe('AppointmentMonthStore', () => {
     const now = new Date();
 
     // when
-    const store = new AppointmentMonthStore(andyAppointment.client, fakePushConnector().connect, new LifeAreaStore());
+    const store = new AppointmentMonthStore(andyAppointment.client, fakePushConnector().connect);
 
     // then
     expect(store.month).toEqual(new Date(now.getFullYear(), now.getMonth(), 1));
@@ -242,54 +235,6 @@ describe('AppointmentMonthStore', () => {
     // then
     expect(push.close).toHaveBeenCalledTimes(1);
     expect(store.connection).toBe('idle');
-  });
-
-  it('that a chosen life area should result into requests of this area only', async () => {
-    // given
-    const { store, andyAppointment, lifeAreaStore } = createStore();
-    lifeAreaStore.changeFilter('WORK');
-
-    // when
-    await store.load();
-
-    // then
-    expect(andyAppointment.GET).toHaveBeenCalledWith('/appointments/range', {
-      params: {
-        query: { from: new Date(2026, 10, 1).toISOString(), to: new Date(2026, 11, 1).toISOString(), area: ['WORK'] },
-      },
-    });
-  });
-
-  it('that another life area while the list is shown should result into reloading it for this area', async () => {
-    // given
-    const { store, andyAppointment, lifeAreaStore } = createStore();
-    andyAppointment.GET.mockResolvedValueOnce(rangeResponse([item('a')]));
-    await store.load();
-    store.connect();
-
-    // when
-    lifeAreaStore.changeFilter('WORK');
-
-    // then
-    await vi.waitFor(() => {
-      expect(andyAppointment.GET).toHaveBeenLastCalledWith('/appointments/range', {
-        params: {
-          query: { from: new Date(2026, 10, 1).toISOString(), to: new Date(2026, 11, 1).toISOString(), area: ['WORK'] },
-        },
-      });
-    });
-    expect(andyAppointment.GET).toHaveBeenCalledTimes(2);
-  });
-
-  it('that another life area while the list is not shown should result into no request', () => {
-    // given
-    const { andyAppointment, lifeAreaStore } = createStore();
-
-    // when
-    lifeAreaStore.changeFilter('WORK');
-
-    // then
-    expect(andyAppointment.GET).not.toHaveBeenCalled();
   });
 
   it('that choosing a project should result into the month limited to this project', async () => {

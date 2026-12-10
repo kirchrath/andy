@@ -1,52 +1,22 @@
-# Same routing as in the stack (swarm/), without TLS: the backends (/api/<backend>) and /auth go to their services,
-# everything else to the frontend.
+# Same routing as in the stack (swarm/), without TLS: andy and andy-admin (/api/<backend>) and /auth go to their
+# services, everything else to the frontend.
 http:
   routers:
-    andy-core:
-      rule: PathPrefix(`/api/andy-core`)
+    andy:
+      rule: PathPrefix(`/api/andy`) && !PathPrefix(`/api/andy-admin`)
       entryPoints: [web]
-      middlewares: [andy-core-strip-prefix]
-      service: andy-core
-    andy-task:
-      rule: PathPrefix(`/api/andy-task`)
+      middlewares: [andy-strip-prefix]
+      service: andy
+    andy-admin:
+      rule: PathPrefix(`/api/andy-admin`)
       entryPoints: [web]
-      middlewares: [andy-task-strip-prefix]
-      service: andy-task
-    andy-note:
-      rule: PathPrefix(`/api/andy-note`)
+      middlewares: [andy-admin-strip-prefix]
+      service: andy-admin
+    provider-stub:
+      rule: PathPrefix(`/oauth-stub`)
       entryPoints: [web]
-      middlewares: [andy-note-strip-prefix]
-      service: andy-note
-    andy-appointment:
-      rule: PathPrefix(`/api/andy-appointment`)
-      entryPoints: [web]
-      middlewares: [andy-appointment-strip-prefix]
-      service: andy-appointment
-    andy-project:
-      rule: PathPrefix(`/api/andy-project`)
-      entryPoints: [web]
-      middlewares: [andy-project-strip-prefix]
-      service: andy-project
-    andy-kafka:
-      rule: PathPrefix(`/api/andy-kafka`)
-      entryPoints: [web]
-      middlewares: [andy-kafka-strip-prefix]
-      service: andy-kafka
-    andy-graph:
-      rule: PathPrefix(`/api/andy-graph`)
-      entryPoints: [web]
-      middlewares: [andy-graph-strip-prefix]
-      service: andy-graph
-    andy-mail:
-      rule: PathPrefix(`/api/andy-mail`)
-      entryPoints: [web]
-      middlewares: [andy-mail-strip-prefix]
-      service: andy-mail
-    andy-alert:
-      rule: PathPrefix(`/api/andy-alert`)
-      entryPoints: [web]
-      middlewares: [andy-alert-strip-prefix]
-      service: andy-alert
+      middlewares: [provider-stub-strip-prefix]
+      service: provider-stub
     keycloak:
       rule: PathPrefix(`/auth`)
       entryPoints: [web]
@@ -56,61 +26,25 @@ http:
       entryPoints: [web]
       service: frontend
   middlewares:
-    andy-core-strip-prefix:
+    provider-stub-strip-prefix:
       stripPrefix:
-        prefixes: [/api/andy-core]
-    andy-task-strip-prefix:
+        prefixes: [/oauth-stub]
+    andy-strip-prefix:
       stripPrefix:
-        prefixes: [/api/andy-task]
-    andy-note-strip-prefix:
+        prefixes: [/api/andy]
+    andy-admin-strip-prefix:
       stripPrefix:
-        prefixes: [/api/andy-note]
-    andy-appointment-strip-prefix:
-      stripPrefix:
-        prefixes: [/api/andy-appointment]
-    andy-project-strip-prefix:
-      stripPrefix:
-        prefixes: [/api/andy-project]
-    andy-kafka-strip-prefix:
-      stripPrefix:
-        prefixes: [/api/andy-kafka]
-    andy-graph-strip-prefix:
-      stripPrefix:
-        prefixes: [/api/andy-graph]
-    andy-mail-strip-prefix:
-      stripPrefix:
-        prefixes: [/api/andy-mail]
-    andy-alert-strip-prefix:
-      stripPrefix:
-        prefixes: [/api/andy-alert]
+        prefixes: [/api/andy-admin]
   services:
-    andy-core:
+    andy:
       loadBalancer:
-        servers: [{ url: http://andy-core:7081 }]
-    andy-task:
+        servers: [{ url: http://andy:7091 }]
+    andy-admin:
       loadBalancer:
-        servers: [{ url: http://andy-task:7082 }]
-    andy-note:
+        servers: [{ url: http://andy-admin:7092 }]
+    provider-stub:
       loadBalancer:
-        servers: [{ url: http://andy-note:7084 }]
-    andy-appointment:
-      loadBalancer:
-        servers: [{ url: http://andy-appointment:7085 }]
-    andy-project:
-      loadBalancer:
-        servers: [{ url: http://andy-project:7087 }]
-    andy-graph:
-      loadBalancer:
-        servers: [{ url: http://andy-graph:7089 }]
-    andy-mail:
-      loadBalancer:
-        servers: [{ url: http://andy-mail:7086 }]
-    andy-kafka:
-      loadBalancer:
-        servers: [{ url: http://andy-kafka:7088 }]
-    andy-alert:
-      loadBalancer:
-        servers: [{ url: http://andy-alert:7083 }]
+        servers: [{ url: http://provider-stub:8080 }]
     keycloak:
       loadBalancer:
         servers: [{ url: http://keycloak:8080 }]

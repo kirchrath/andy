@@ -1,44 +1,48 @@
+import { isLocalMode } from '../auth';
 import {
-  createAndyAlertClient,
-  createAndyAlertPushConnector,
-  createAndyAppointmentClient,
-  createAndyAppointmentPushConnector,
-  createAndyCoreClient,
-  createAndyCorePushConnector,
-  createAndyGraphClient,
-  createAndyKafkaClient,
-  createAndyMailClient,
-  createAndyNoteClient,
-  createAndyNotePushConnector,
-  createAndyProjectClient,
-  createAndyProjectPushConnector,
-  createAndyTaskClient,
-  createAndyTaskPushConnector,
+  createAndyClient,
+  createAndyLocalClient,
+  createAndyPushConnector,
+  createAndyTenantClient,
+  PUSH_PATHS,
   type TokenSource,
 } from '../api';
-import { browserNotifier, shellBridge } from '../services';
+import { browserNotifier, browserWebPush } from '../services';
 import { RootStore } from './RootStore';
+import { TenantStore } from './TenantStore';
 import { translate } from './translate';
 
-export function createRootStore(tokenSource: TokenSource, env: ImportMetaEnv = import.meta.env): RootStore {
+/** The store of the tenants, which the app needs before it knows its tenant. */
+export function createTenantStore(tokenSource: TokenSource, env: ImportMetaEnv = import.meta.env): TenantStore {
+  return new TenantStore(
+    createAndyClient(env.VITE_ANDY_URL, tokenSource),
+    isLocalMode(env) ? createAndyLocalClient(env.VITE_ANDY_URL, tokenSource) : undefined,
+  );
+}
+
+export function createRootStore(
+  tokenSource: TokenSource,
+  tenantStore: TenantStore,
+  tenantId: string,
+  env: ImportMetaEnv = import.meta.env,
+): RootStore {
+  const connect = (path: keyof typeof PUSH_PATHS) =>
+    createAndyPushConnector(env.VITE_ANDY_URL, tenantId, PUSH_PATHS[path], tokenSource);
   return new RootStore({
-    andyCoreClient: createAndyCoreClient(env.VITE_ANDY_CORE_URL, tokenSource),
-    connectAndyCorePush: createAndyCorePushConnector(env.VITE_ANDY_CORE_URL, tokenSource),
-    andyTaskClient: createAndyTaskClient(env.VITE_ANDY_TASK_URL, tokenSource),
-    connectAndyTaskPush: createAndyTaskPushConnector(env.VITE_ANDY_TASK_URL, tokenSource),
-    andyAlertClient: createAndyAlertClient(env.VITE_ANDY_ALERT_URL, tokenSource),
-    connectAndyAlertPush: createAndyAlertPushConnector(env.VITE_ANDY_ALERT_URL, tokenSource),
-    andyNoteClient: createAndyNoteClient(env.VITE_ANDY_NOTE_URL, tokenSource),
-    connectAndyNotePush: createAndyNotePushConnector(env.VITE_ANDY_NOTE_URL, tokenSource),
-    andyAppointmentClient: createAndyAppointmentClient(env.VITE_ANDY_APPOINTMENT_URL, tokenSource),
-    connectAndyAppointmentPush: createAndyAppointmentPushConnector(env.VITE_ANDY_APPOINTMENT_URL, tokenSource),
-    andyProjectClient: createAndyProjectClient(env.VITE_ANDY_PROJECT_URL, tokenSource),
-    connectAndyProjectPush: createAndyProjectPushConnector(env.VITE_ANDY_PROJECT_URL, tokenSource),
-    andyKafkaClient: createAndyKafkaClient(env.VITE_ANDY_KAFKA_URL, tokenSource),
-    andyGraphClient: createAndyGraphClient(env.VITE_ANDY_GRAPH_URL, tokenSource),
-    andyMailClient: createAndyMailClient(env.VITE_ANDY_MAIL_URL, tokenSource),
-    shell: shellBridge(),
+    tenantStore,
+    tenantId,
+    andyClient: createAndyTenantClient(env.VITE_ANDY_URL, tenantId, tokenSource),
+    connectTaskPush: connect('tasks'),
+    connectNotePush: connect('notes'),
+    connectAppointmentPush: connect('appointments'),
+    connectProjectPush: connect('projects'),
+    connectInputPush: connect('inputs'),
+    connectShoppingPush: connect('shopping'),
+    connectContractPush: connect('contracts'),
+    connectInvoicePush: connect('invoices'),
+    connectNotificationPush: connect('notifications'),
     notifier: browserNotifier,
+    webPush: browserWebPush,
     translate,
   });
 }

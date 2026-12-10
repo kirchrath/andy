@@ -1,0 +1,70 @@
+openapi: 3.1.0
+info:
+  title: Andy Admin Kafka API
+  description: Events published by andy-admin on Kafka. The key of each message is
+    the id of the event.
+  version: 0.0.1-SNAPSHOT
+components:
+  schemas:
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        lastModifiedBy:
+          type: string
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdBy
+      - createdDate
+      - lastModifiedBy
+      - lastModifiedDate
+      - version
+    TenantEventDataDto:
+      type: object
+      properties:
+        name:
+          type: string
+        maxFileSizeBytes:
+          type: integer
+          format: int64
+        status:
+          $ref: "#/components/schemas/TenantStatusDto"
+      required:
+      - maxFileSizeBytes
+      - name
+      - status
+    TenantEventDto:
+      type: object
+      description: Published on topic andy_admin_tenant. The key of each message is
+        the id of the tenant.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/TenantEventDataDto"
+      required:
+      - audit
+      - data
+      - id
+    TenantStatusDto:
+      type: string
+      enum:
+      - PROVISIONING
+      - ACTIVE
+      - FAILED
+      - LOCKED
+      - DELETION_REQUESTED
+      - DELETING
+      - DELETED

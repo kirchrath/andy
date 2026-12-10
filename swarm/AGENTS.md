@@ -19,10 +19,10 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
 
 - **Stack-Dateien** liegen unter `swarm/`. Ein Stack `andy`, mehrere Dateien:
   `swarm/infrastructure.yml` (Traefik, step-ca, PostgreSQL, Keycloak), `swarm/kafka.yml` (Kafka und `kafka-init`),
-  `swarm/andy-core.yml` (Backend `andy-core`), `swarm/andy-task.yml`, `swarm/andy-alert.yml`, `swarm/andy-note.yml`,
-  `swarm/andy-appointment.yml`
-  (Element-Services), `swarm/andy-project.yml` (Projekte), `swarm/andy-mail.yml` (E-Mail-Abruf), `swarm/andy-kafka.yml` (Kafka-Quellen), `swarm/frontend.yml` (Frontend), weitere Backends je eine Datei `swarm/<backend>.yml`.
-  Deploy gemeinsam: `docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy-core.yml -c swarm/andy-task.yml -c swarm/andy-alert.yml -c swarm/andy-note.yml -c swarm/andy-appointment.yml -c swarm/andy-project.yml -c swarm/andy-mail.yml -c swarm/andy-kafka.yml -c swarm/andy-graph.yml -c swarm/frontend.yml [-c …] andy`
+  `swarm/andy.yml` (Service `andy`, Version 1), `swarm/frontend.yml` (Frontend), `swarm/andy-admin.yml` und
+  `swarm/admin-frontend.yml` (Betreiber), weitere Services je eine Datei `swarm/<service>.yml`. Die Stack-Dateien der
+  Version-0-Services sind entfernt.
+  Deploy gemeinsam: `docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy`
   (Pflichtvariablen siehe [README](../README.md)).
   Kafka steht in einer eigenen Datei, weil sein Zertifikat erst erzeugt werden kann, wenn step-ca läuft.
 - **Image-Versionen** sind **exakt gepinnt** (aktuell Traefik `v3.7.19`, step-ca `0.30.2`, PostgreSQL `18.7`,
@@ -31,7 +31,7 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
   Backends lesen sie per **`spring.config.import=optional:configtree:/run/secrets/`** (Profil `prod`); das Secret
   wird dazu mit dem **Property-Namen als Ziel** eingebunden (z. B. `target: spring.datasource.password`).
 - **Eigene Images** (Backends und Frontend) werden im Stack über eine Versions-Variable referenziert
-  (z. B. `andy-core:${ANDY_CORE_VERSION}`, `andy-frontend:${ANDY_FRONTEND_VERSION}`), nie über `latest`.
+  (z. B. `andy:${ANDY_VERSION}`, `andy-frontend:${ANDY_FRONTEND_VERSION}`), nie über `latest`.
   Pflichtvariablen als `${VAR:?Meldung}` – die Meldung **ohne Bindestrich**, sonst liest Docker ihn als
   Standardwert-Operator. Mit `docker stack config -c …` prüfen.
 - Die Infrastruktur-Datei dient **auch der lokalen Entwicklung**; PostgreSQL (7432) und Keycloak (7080) sind
@@ -47,11 +47,14 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
   - Zertifikat von step-ca, **1 Jahr** gültig, über einen eigenen Provisioner `kafka`; erzeugt per
     `swarm/kafka/create-certificate.sh <n>` als **versionierte Secrets** `kafka_keystore_v<n>` /
     `kafka_keystore_password_v<n>`, ausgewählt über `ANDY_KAFKA_CERT_VERSION`.
-  - **Ein Kafka-Benutzer je Service** (Name = Service-Name, Passwort-Secret `kafka_<service mit _>_password`),
+  - **Ein Kafka-Benutzer je Service** (Name = Service-Name, Passwort-Secret `kafka_<service mit _>_password`, z. B. `kafka_andy_password`),
     Superuser `admin` (`kafka_admin_password`).
   - **ACLs je Service:** schreiben (inkl. automatischer Topic-Anlage beim ersten Schreiben) nur auf Topics mit dem
     eigenen Präfix `andy_<service ohne andy->_`; lesen nur **ausdrücklich freigegebene** Topics (inkl. eigenem
     Retry-Topic und DLT, deren Listener ebenfalls lesen); Consumer-Gruppe = Service-Name.
+    **Sonderfall `andy`:** Schreibrechte auf alle Topics `andy_*`, Leserechte auf alle Topics `andy_*` (ein Eintrag mit
+    `*` in `ANDY_KAFKA_SERVICES` wird als Präfix-ACL gesetzt) und Consumer-Gruppen mit Präfix `andy` (die Module von `andy`
+    bilden ihre Gruppen selbst).
   - Fremde Topics darf ein Leser nicht anlegen. Damit ein Consumer auch vor dem ersten Event des Erzeugers startet,
     legt **`kafka-init` alle lesbaren Topics** an (`--if-not-exists`). Consumer setzen zusätzlich
     `spring.kafka.listener.auth-exception-retry-interval` (z. B. `10s`), damit sie bei fehlenden Rechten oder Topics
@@ -65,11 +68,36 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
 - PostgreSQL legt beim ersten Start per Init-Skript die Datenbanken `keycloak` und `andy` mit je einem Benutzer an.
 - Der **Keycloak-Realm** für Andy heißt **`andy`** (Issuer lokal `http://localhost:7080/auth/realms/andy`,
   im Stack `https://andy.internal/auth/realms/andy`). Er wird aus **`swarm/keycloak/andy-realm.json`** per
-  `--import-realm` angelegt – **nur wenn er noch nicht existiert**; spätere Änderungen an der Datei zusätzlich in der
-  Admin-Konsole nachziehen. Der Import enthält **keine Benutzer und keine Secrets**.
+  `--import-realm` angelegt – **nur wenn er noch nicht existiert**. Spätere Änderungen an der Datei zieht
+  **`swarm/keycloak/configure.sh`** nach (Admin-API, idempotent, `setup.sh` ruft es nach jedem Deploy auf); was das
+  Skript nicht abdeckt, in der Admin-Konsole nachziehen und das Skript erweitern. Der Import enthält **keine Secrets** und
+  als einzige Benutzer die Service-Konten von `andy-admin` und `andy`. Das Client-Secret von `andy-admin` ist das Docker-Secret
+  `keycloak_andy_admin_client_secret` (erzeugt `setup.sh`); `configure.sh` setzt denselben Wert in Keycloak. Der
+  `partialImport` von Keycloak übernimmt weder die Rollen des Service-Kontos noch die Scope-Zuordnung des Clients; das
+  Skript weist beide ausdrücklich zu.
   - Client **`andy-frontend`**: öffentlich, nur Authorization Code mit **PKCE (S256)**, Weiterleitungen nur an
     `https://andy.internal/*` und `http://localhost:5173/*`.
+  - Client **`andy-admin`** (Version 1): vertraulich, nur Service-Account mit `view-users` und `manage-users` von
+    `realm-management`, Client-Scope `kc-admin-api` (Audience der Admin-API); pflegt `andy_tenants` (siehe
+    [andy-admin/AGENTS.md](../andy-admin/AGENTS.md)).
+  - Client **`andy`** (Version 1): genauso, für die Einladungen in `andy` (siehe [andy/README.md](../andy/README.md));
+    sein Secret setzt `configure.sh` erst, wenn `andy` im Stack läuft (TASK-35).
+  - Benutzerattribut **`andy_tenants`** (Version 1, JSON `[{id, role}]`) im Benutzerprofil, nur für Administratoren
+    sichtbar und änderbar; der Mapper `andy_tenants` am Client `andy-frontend` schreibt es als JSON-Claim ins Access-Token.
   - Realm: Anmeldeseite Deutsch (Standard) und Englisch, „Angemeldet bleiben“, keine Registrierung.
+- Der **Realm des Betreibers** (Version 1) heißt **`andy-admin`** und steht in **`swarm/keycloak/andy-admin-realm.json`**
+  (Import wie beim Realm `andy`): Realm-Rolle **`operator`** (Zugriff auf `andy-admin`), Client
+  **`admin-frontend`** öffentlich mit **PKCE (S256)**, Weiterleitungen nur an `https://admin.andy.internal/*` und
+  `http://localhost:5174/*`; keine Benutzer, keine Registrierung. Die Tests von `andy-admin` importieren die Datei.
+  Keycloak hat einen festen `KC_HOSTNAME` (`https://andy.internal/auth`); damit der Betreiber sich unter
+  **`admin.andy.internal`** anmeldet, setzt `configure.sh` am Realm das Attribut **`frontendUrl`**
+  (`https://admin.andy.internal/auth`, Issuer `https://admin.andy.internal/auth/realms/andy-admin`). Konten des Betreibers
+  (Rolle `operator`) bietet `setup.sh` an.
+- **Adresse des Betreibers:** Traefik leitet auf `admin.andy.internal` `/api/andy-admin` an `andy-admin`, `/auth` an
+  Keycloak und alles andere an `admin-frontend` (eigene Stack-Dateien `swarm/andy-admin.yml`, `swarm/admin-frontend.yml`);
+  `admin.andy.internal` ist wie `andy.internal` ein Netzwerk-Alias von Traefik. `andy` (Version 1) läuft im Stack
+  (`swarm/andy.yml`, Secrets `kafka_andy_password`, `keycloak_andy_client_secret`, `andy_master_key`, `andy_oauth_state_secret`).
+  Die OAuth-App für Google trägt jeder Mandant selbst in den Einstellungen ein, im Stack ist dafür nichts zu konfigurieren.
 - **Schema-Namen** in der Andy-Datenbank: Service-Name mit `_` statt `-` (z. B. `andy_core`).
 - Traefik entfernt das Pfad-Präfix vor der Weiterleitung; Backends kennen ihr Präfix nicht und haben
   lokal und in Produktion dieselben Pfade.

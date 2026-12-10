@@ -68,35 +68,9 @@ html {
   }
 }
 
-// The life area switch shows icons with labels; on small screens only the icons (see the media query below).
-.life-area-switch .button {
-  gap: 0.375rem;
-}
-
 .notification-settings .help {
   white-space: normal;
   max-width: 16rem;
-}
-
-.life-area-visibility {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  border: 0;
-  margin: 0;
-  min-width: 14rem;
-
-  .checkbox {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-}
-
-.life-area-icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
 }
 
 .brand {
@@ -241,12 +215,6 @@ html {
   text-align: left;
 }
 
-.sidebar-tag.tag {
-  height: 1.25rem;
-  padding: 0 0.5rem;
-  font-size: 0.6875rem;
-}
-
 .sidebar-toggle {
   margin-top: auto;
   color: var(--bulma-text-weak);
@@ -254,7 +222,6 @@ html {
 
 .app-shell.is-collapsed {
   .sidebar-label,
-  .sidebar-tag,
   .sidebar-title {
     display: none;
   }
@@ -307,38 +274,6 @@ html {
     flex-direction: column;
     min-height: calc(100vh - #{$header-height} - 4.75rem);
   }
-}
-
-.email-drop-box {
-  padding: 0.75rem;
-}
-
-.email-drop {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  border: 2px dashed var(--bulma-border);
-  border-radius: 0.5rem;
-
-  &.is-over {
-    border-color: var(--bulma-primary);
-    background: var(--bulma-primary-light);
-  }
-}
-
-.email-drop-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-
-.email-drop-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .quick-input-help {
@@ -394,6 +329,17 @@ html {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.inbound-event-elements {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+
+  .tag {
+    padding-inline: 0.5rem;
+  }
 }
 
 .inbound-event-time {
@@ -589,7 +535,7 @@ html {
 // Status tags outside of a box would vanish on the grey page background.
 .task-meta,
 .element-meta-line {
-  .tag:not(.is-success):not(.severity-tag) {
+  .tag:not(.is-success) {
     background-color: var(--bulma-border-weak);
   }
 }
@@ -622,37 +568,8 @@ html {
 }
 
 .element .button,
-.alert-actions .button,
 .element-heading .button {
   gap: 0.375rem;
-}
-
-.severity-tag {
-  gap: 0.25rem;
-  min-width: 5.5rem;
-
-  &.is-critical {
-    background-color: rgba($andy-overdue, 0.15);
-    color: $andy-overdue;
-  }
-}
-
-.alert-message {
-  white-space: pre-line;
-}
-
-.placeholder {
-  padding: 3rem 1rem;
-
-  .placeholder-icon {
-    display: inline-flex;
-    color: var(--bulma-text);
-    margin-bottom: 0.75rem;
-  }
-
-  .title {
-    margin-bottom: 0.25rem;
-  }
 }
 
 .inbound-event-mail {
@@ -863,10 +780,6 @@ html {
 }
 
 @media screen and (max-width: $mobile) {
-  .life-area-switch .segment-label {
-    display: none;
-  }
-
   .app-header-end {
     gap: 0.5rem;
   }
@@ -932,19 +845,6 @@ html {
     flex-direction: column;
   }
 
-  .alert-entry {
-    flex-wrap: wrap;
-
-    .element-link {
-      flex-basis: 100%;
-    }
-
-    // The link already leads to the details; on small screens the button gets the second row alone.
-    > svg {
-      display: none;
-    }
-  }
-
   .element-list-toolbar {
     flex-wrap: wrap;
 
@@ -1006,19 +906,12 @@ html {
     padding: 0.25rem 0 0.75rem;
   }
 
-  .sidebar-tag.tag {
-    height: 1.25rem;
-    padding: 0 0.5rem;
-    font-size: 0.6875rem;
-  }
-
   .sidebar-toggle {
     display: none;
   }
 
   .app-shell.is-collapsed {
     .sidebar-label,
-    .sidebar-tag,
     .sidebar-title {
       display: revert;
     }
@@ -1194,4 +1087,105 @@ html {
 
 .graph-info {
   margin-top: 1rem;
+}
+
+.shopping-add {
+  padding: 0.75rem;
+
+  .field {
+    margin-bottom: 0;
+  }
+}
+
+.shopping-quantity {
+  width: 5.5rem;
+}
+
+.shopping-edit {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.file-input-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.documents {
+  display: flex;
+  flex-direction: column;
+}
+
+.document {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--bulma-border-weak);
+
+  &:first-child {
+    border-top: 0;
+  }
+}
+
+.document-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.area-tabs a.active {
+  color: var(--bulma-link-text);
+  border-bottom-color: var(--bulma-link-text);
+}
+
+.finance-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  column-gap: 1rem;
+}
+
+.finance-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sources {
+  list-style: none;
+  margin: 0;
+}
+
+.source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--bulma-border-weak);
+
+  .source-body {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.notification-bell {
+  gap: 0.25rem;
+}
+
+// Questions to Andy: the text of a message keeps its line breaks.
+.ask-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

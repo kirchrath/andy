@@ -14,11 +14,9 @@ const LIST: ProjectListDto = {
       name: 'Move',
       description: 'Flat in Cologne',
       status: 'ACTIVE',
-      area: 'PERSONAL',
-      createdDate: '2026-11-26T13:00:00Z',
     },
-    { id: 'relaunch', name: 'Relaunch', status: 'PROPOSED', area: 'WORK', createdDate: '2026-11-27T13:00:00Z' },
-    { id: 'taxes', name: 'Taxes', status: 'ARCHIVED', area: 'PERSONAL', createdDate: '2026-11-20T13:00:00Z' },
+    { id: 'relaunch', name: 'Relaunch', status: 'PROPOSED' },
+    { id: 'taxes', name: 'Taxes', status: 'ARCHIVED' },
   ],
 };
 

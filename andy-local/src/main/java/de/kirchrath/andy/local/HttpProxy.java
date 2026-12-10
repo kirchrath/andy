@@ -1,6 +1,8 @@
 package de.kirchrath.andy.local;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -54,13 +56,22 @@ final class HttpProxy {
                 }
             });
             try (var body = result.body()) {
-                body.transferTo(response.getOutputStream());
+                copyFlushing(body, response.getOutputStream());
             }
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             response.sendError(HttpServletResponse.SC_BAD_GATEWAY);
         } catch (IOException exception) {
             response.sendError(HttpServletResponse.SC_BAD_GATEWAY);
+        }
+    }
+
+    /** Passes on every part as it arrives, so that server-sent events reach the browser one by one. */
+    private static void copyFlushing(InputStream body, OutputStream out) throws IOException {
+        var buffer = new byte[8192];
+        for (var read = body.read(buffer); read >= 0; read = body.read(buffer)) {
+            out.write(buffer, 0, read);
+            out.flush();
         }
     }
 

@@ -1,14 +1,13 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { TaskListDto, TaskListItemDto } from '../api';
 import { fakeAndyTaskClient, fakePushConnector } from '../test';
-import { LifeAreaStore } from './LifeAreaStore';
 import { TaskListStore } from './TaskListStore';
 
 type ListResponse = Awaited<ReturnType<ReturnType<typeof fakeAndyTaskClient>['GET']>>;
 
 function item(id: string, status: TaskListItemDto['status'] = 'OPEN'): TaskListItemDto {
-  return { area: 'PERSONAL', tags: [], id, title: `Task ${id}`, priority: 'NORMAL', status, edited: false };
+  return { tags: [], id, title: `Task ${id}`, priority: 'NORMAL', status, edited: false };
 }
 
 function items(count: number, prefix = 'task'): TaskListItemDto[] {
@@ -24,12 +23,11 @@ function failedResponse(status: number): ListResponse {
   return { data: undefined, error: undefined, response: new Response(null, { status }) };
 }
 
-function createStore(andyTask = fakeAndyTaskClient(), push = fakePushConnector(), lifeAreaStore = new LifeAreaStore()) {
+function createStore(andyTask = fakeAndyTaskClient(), push = fakePushConnector()) {
   return {
-    store: new TaskListStore(andyTask.client, push.connect, lifeAreaStore),
+    store: new TaskListStore(andyTask.client, push.connect),
     andyTask,
     push,
-    lifeAreaStore,
   };
 }
 
@@ -301,50 +299,6 @@ describe('TaskListStore', () => {
     // then
     expect(push.close).toHaveBeenCalledTimes(1);
     expect(store.connection).toBe('idle');
-  });
-
-  it('that a chosen life area should result into requests of this area only', async () => {
-    // given
-    const { store, andyTask, lifeAreaStore } = createStore();
-    lifeAreaStore.changeFilter('WORK');
-
-    // when
-    await store.loadInitial();
-
-    // then
-    expect(andyTask.GET).toHaveBeenCalledWith('/tasks', {
-      params: { query: { page: 0, size: 20, status: 'OPEN', area: ['WORK'] } },
-    });
-  });
-
-  it('that another life area while the list is shown should result into reloading it for this area', async () => {
-    // given
-    const { store, andyTask, lifeAreaStore } = createStore();
-    andyTask.GET.mockResolvedValueOnce(listResponse(items(3), 3));
-    await store.loadInitial();
-    store.connect();
-
-    // when
-    lifeAreaStore.changeFilter('WORK');
-
-    // then
-    await vi.waitFor(() => {
-      expect(andyTask.GET).toHaveBeenLastCalledWith('/tasks', {
-        params: { query: { page: 0, size: 20, status: 'OPEN', area: ['WORK'] } },
-      });
-    });
-    expect(andyTask.GET).toHaveBeenCalledTimes(2);
-  });
-
-  it('that another life area while the list is not shown should result into no request', () => {
-    // given
-    const { andyTask, lifeAreaStore } = createStore();
-
-    // when
-    lifeAreaStore.changeFilter('WORK');
-
-    // then
-    expect(andyTask.GET).not.toHaveBeenCalled();
   });
 
   it('that choosing a project should result into a reload limited to this project', async () => {

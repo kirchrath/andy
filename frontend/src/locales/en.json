@@ -5,7 +5,6 @@
   "navigation": {
     "label": "Main navigation",
     "areas": "Areas",
-    "soon": "soon",
     "open": "Open navigation",
     "close": "Close navigation",
     "collapse": "Collapse",
@@ -16,17 +15,24 @@
     "calendar": "Calendar",
     "shopping": "Shopping & household",
     "finance": "Finances & contracts",
-    "monitoring": "Monitoring",
-    "alerts": "Alerts",
-    "kafka": "Kafka sources",
     "projects": "Projects",
     "graph": "Graph",
+    "ask": "Ask",
     "settings": "Settings"
   },
   "language": {
     "label": "Language",
     "de": "German",
     "en": "English"
+  },
+  "tenant": {
+    "switchLabel": "Tenant",
+    "loading": "Loading tenants …",
+    "errorTitle": "Tenants could not be loaded",
+    "errorText": "Andy could not fetch your tenants. Check the connection and try again.",
+    "retry": "Try again",
+    "noneTitle": "You are not a member of any tenant",
+    "noneText": "Ask the operator of Andy to add you to a tenant."
   },
   "user": {
     "menu": "User menu"
@@ -38,8 +44,6 @@
     "textHelp": "Free text, at most 10,000 characters.",
     "textMissing": "Please enter some text.",
     "invalid": "Andy could not accept the input. Check the text and try again.",
-    "typeLabel": "What should it become?",
-    "automatic": "Automatic",
     "shortcut": "Ctrl + Enter",
     "submit": "Submit",
     "submitFailed": "Sending failed. Your text is kept – try again in a moment.",
@@ -48,34 +52,26 @@
     "loadMore": "Load more",
     "loadError": "The list could not be loaded.",
     "retry": "Try again",
+    "elements": "Found elements",
+    "element": {
+      "TASK": "Task",
+      "APPOINTMENT": "Appointment",
+      "NOTE": "Note",
+      "SHOPPING": "Shopping",
+      "CONTRACT": "Contract",
+      "INVOICE": "Invoice"
+    },
     "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
     "status": {
       "RECEIVED": "Analysing",
       "ANALYZED": "Analysed",
-      "FAILED": "Failed"
+      "FAILED": "Failed",
+      "QUEUED": "Queued"
     },
-    "noSubject": "(no subject)",
-    "source": {
-      "MAIL": "Email"
-    },
-    "areaFromFilter": "Saved under “{{area}}” – change it with the life area at the top.",
     "projectLabel": "Project (optional)",
     "projectHelp": "Without a choice Andy assigns one or proposes a project.",
     "retryAnalysis": "Analyze again",
-    "retryFailed": "The input could not be queued again.",
-    "drop": {
-      "title": "Drop emails",
-      "hint": "Drag files (.eml, .msg) here or choose them. They are taken over in the area {{area}}.",
-      "choose": "Choose files",
-      "close": "Close message",
-      "result": "{{imported}} taken over, {{known}} already known.",
-      "unreadable": "Unreadable: {{names}}",
-      "errors": {
-        "unsupported": "Only .eml and .msg files are taken over.",
-        "tooLarge": "The files are too large (up to 10 MB each, 50 MB together).",
-        "failed": "The files could not be taken over."
-      }
-    }
+    "retryFailed": "The input could not be queued again."
   },
   "tasks": {
     "title": "Tasks",
@@ -110,7 +106,8 @@
     "priority": {
       "LOW": "Low",
       "NORMAL": "Normal",
-      "HIGH": "High"
+      "HIGH": "High",
+      "CRITICAL": "Critical"
     },
     "status": {
       "OPEN": "Open",
@@ -206,85 +203,12 @@
     "modified": "Changed {{date}}",
     "archived": "Archived {{date}}"
   },
-  "alerts": {
-    "title": "Alerts",
-    "lead": "Notices from your systems – acknowledge them or mark them as resolved.",
-    "filterLabel": "Show alerts",
-    "filter": {
-      "ACTIVE": "Active",
-      "OPEN": "Open",
-      "ACKNOWLEDGED": "Acknowledged",
-      "RESOLVED": "Resolved",
-      "ALL": "All"
-    },
-    "count": {
-      "ACTIVE": "{{count}} active",
-      "OPEN": "{{count}} open",
-      "ACKNOWLEDGED": "{{count}} acknowledged",
-      "RESOLVED": "{{count}} resolved",
-      "ALL": "{{count}} in total"
-    },
-    "empty": {
-      "ACTIVE": "No active alerts.",
-      "OPEN": "No open alerts.",
-      "ACKNOWLEDGED": "No acknowledged alerts.",
-      "RESOLVED": "No resolved alerts yet.",
-      "ALL": "No alerts yet."
-    },
-    "acknowledge": "Acknowledge",
-    "acknowledgeItem": "Acknowledge {{title}}",
-    "loadMore": "Load more",
-    "loadError": "The alerts could not be loaded.",
-    "retry": "Try again",
-    "actionFailed": "The alert could not be changed. Please try again in a moment.",
-    "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
-    "severity": {
-      "INFO": "Info",
-      "WARNING": "Warning",
-      "CRITICAL": "Critical"
-    },
-    "status": {
-      "OPEN": "Open",
-      "ACKNOWLEDGED": "Acknowledged",
-      "RESOLVED": "Resolved"
-    }
-  },
-  "alertDetail": {
-    "back": "Alerts",
-    "received": "received",
-    "acknowledge": "Acknowledge",
-    "resolve": "Mark as resolved",
-    "reopen": "Reopen",
-    "statusFailed": "The status could not be changed. Reload the page and try again.",
-    "message": "Message",
-    "affectedSystem": "Affected system",
-    "notFound": "Alert not found",
-    "notFoundText": "This alert does not exist (any more).",
-    "loadError": "The alert could not be loaded.",
-    "retry": "Try again",
-    "loading": "Loading alert",
-    "origin": "Origin",
-    "created": "Received {{date}}",
-    "acknowledged": "Acknowledged {{date}}",
-    "resolved": "Resolved {{date}}"
-  },
-  "comingSoon": {
-    "text": "This area comes in a later step."
-  },
   "auth": {
     "signingIn": "Signing in …",
     "errorTitle": "Sign-in failed",
     "errorText": "Andy could not sign you in with Keycloak. Check that Keycloak is reachable and try again.",
     "retry": "Try again",
     "logout": "Sign out"
-  },
-  "elementType": {
-    "TASK": "Task",
-    "APPOINTMENT": "Appointment",
-    "INVOICE": "Invoice",
-    "CONTRACT": "Contract",
-    "ALERT": "Alert",
-    "NOTE": "Note"
   },
   "appointments": {
     "title": "Appointments",
@@ -363,16 +287,6 @@
     "modified": "Modified {{date}}",
     "cancelledOn": "Cancelled {{date}}"
   },
-  "lifeArea": {
-    "label": "Life area",
-    "filterLabel": "Shown life area",
-    "ALL": "All areas",
-    "PERSONAL": "Personal",
-    "WORK": "Work",
-    "detail": "Area: {{area}}",
-    "deviceLabel": "Areas on this device",
-    "lastVisible": "At least one area stays visible."
-  },
   "projects": {
     "title": "Projects",
     "lead": "Bundles tasks, appointments, notes and alerts about one topic.",
@@ -381,7 +295,6 @@
     "none": "No project",
     "fieldLabel": "Project (optional)",
     "editHint": "A change counts as an edit.",
-    "alertHint": "The assignment is saved at once.",
     "saveFailed": "The project could not be saved. Try again in a moment.",
     "origin": "Project: {{name}}",
     "statusFilterLabel": "Show projects",
@@ -468,49 +381,29 @@
     "nameMissing": "Please enter a name.",
     "nameTaken": "This project already exists in this area.",
     "descriptionLabel": "Description (optional)",
-    "areaHelp": "The area cannot be changed later.",
     "create": "Create",
     "cancel": "Cancel",
     "invalid": "Andy could not accept the project. Check your input and try again.",
     "failed": "Creating failed. Your input is kept – try again in a moment."
   },
   "notifications": {
-    "alerts": "Notifications (alerts, appointments, new tasks)",
+    "closed": "Notify even when the browser is closed",
+    "closedFailed": "The notification on this device could not be changed. Try again in a moment.",
+    "alerts": "Notifications (new tasks, appointments)",
     "unsupported": "This browser cannot show notifications.",
     "blocked": "The browser blocks notifications for Andy. This can be changed in the site settings.",
     "taskTitle": "New task: {{title}}",
     "taskDue": "due {{date}}",
     "appointmentTitle": "In {{minutes}} min: {{title}}"
   },
-  "kafkaSources": {
-    "title": "Kafka sources",
-    "lead": "Foreign Kafka clusters whose dlt topics Andy turns into alerts. Clusters that are switched off are not read and continue where they stopped when switched on.",
-    "refresh": "Refresh",
-    "empty": "No Kafka clusters are set up.",
-    "servers": "Servers: {{servers}}",
-    "pattern": "Topics: {{pattern}}",
-    "enabledLabel": "Read {{name}}",
-    "status": {
-      "OK": "OK",
-      "FAILED": "Failed"
-    },
-    "on": "On",
-    "off": "Off",
-    "lastPolled": "Last read",
-    "failures": "{{count}} failures in a row",
-    "loadError": "The Kafka sources could not be loaded.",
-    "retry": "Try again",
-    "actionFailed": "The switch could not be changed. Try again in a moment."
-  },
   "elementOrigin": {
-    "KAFKA": "Created from a Kafka topic",
-    "cluster": "Cluster: {{cluster}}",
-    "topic": "Topic: {{topic}}",
     "MANUAL": "Recognised from the quick input",
     "MAIL": "Recognised from an email",
-    "unknown": "Recognised by Andy from an input",
     "from": "From: {{from}}",
-    "subject": "Subject: {{subject}}"
+    "subject": "Subject: {{subject}}",
+    "CALENDAR": "Taken from a calendar",
+    "CONTRACT": "Created from a contract",
+    "INVOICE": "Created from an invoice"
   },
   "tags": {
     "label": "Tags",
@@ -520,7 +413,6 @@
     "placeholder": "Add a tag and press Enter",
     "remove": "Remove tag {{tag}}",
     "help": "Up to {{max}} tags. Tags you set stay; Andy replaces its own only while you have not edited the element.",
-    "alertHint": "Saved at once.",
     "saveFailed": "The tags could not be saved. Try again in a moment."
   },
   "graph": {
@@ -533,10 +425,11 @@
       "TASK": "Tasks",
       "NOTE": "Notes",
       "APPOINTMENT": "Appointments",
-      "ALERT": "Alerts",
       "PROJECT": "Projects",
       "TAG": "Tags",
-      "DAY": "Days"
+      "DAY": "Days",
+      "CONTRACT": "Contracts",
+      "INVOICE": "Invoices"
     },
     "from": "From",
     "to": "To",
@@ -556,61 +449,370 @@
     "open": "Open details",
     "filterBy": "Filter by this"
   },
-  "settings": {
-    "title": "Settings",
-    "lead": "Settings of the local Andy application: the AI that analyzes your inputs and the email sources.",
+  "shopping": {
+    "title": "Shopping & household",
+    "lead": "The shared shopping list – all members see and change it.",
+    "addLabel": "Add item",
+    "textLabel": "What is missing?",
+    "quantityLabel": "Quantity",
+    "add": "Add",
+    "textMissing": "Please enter a text.",
+    "openTitle": "To buy",
+    "checkedTitle": "Checked",
+    "removeChecked": "Remove checked",
+    "empty": "The shopping list is empty.",
+    "check": "Check {{text}}",
+    "uncheck": "Reopen {{text}}",
+    "edit": "Edit {{text}}",
+    "remove": "Delete {{text}}",
     "save": "Save",
-    "test": "Test connection",
-    "testOk": "The connection works.",
-    "testFailed": "The connection fails: {{reason}}",
+    "cancel": "Cancel",
+    "loadError": "The shopping list could not be loaded.",
+    "retry": "Try again",
+    "liveInterrupted": "Live updates interrupted – Andy is reconnecting.",
+    "error": {
+      "invalid": "The item was not accepted. Check text and quantity.",
+      "conflict": "The item was changed meanwhile. The list was reloaded.",
+      "failed": "The change failed. Try again in a moment."
+    }
+  },
+  "documents": {
+    "title": "Documents",
+    "upload": "Upload",
+    "choose": "Choose files",
+    "empty": "No documents yet.",
+    "download": "Download {{name}}",
+    "remove": "Delete {{name}}",
+    "error": {
+      "load": "The documents could not be loaded.",
+      "empty": "Empty files are not accepted.",
+      "tooLarge": "The file is too large.",
+      "upload": "The file could not be uploaded.",
+      "delete": "The file could not be deleted.",
+      "download": "The file could not be downloaded."
+    }
+  },
+  "finance": {
+    "lead": "Contracts, notice periods and invoices at a glance.",
+    "tabsLabel": "Finance sections",
+    "contracts": "Contracts",
+    "invoices": "Invoices",
+    "liveInterrupted": "Live updates are interrupted. The list is updated on reload.",
+    "retry": "Try again",
+    "loading": "Loading",
+    "notFound": "Not found",
+    "notFoundText": "This entry does not exist (anymore).",
+    "loadError": "The entry could not be loaded.",
+    "conflict": "The entry has been changed in the meantime.",
+    "conflictText": "Your input is not saved.",
+    "reload": "Reload",
+    "invalid": "Andy could not accept the changes. Check the input and try again.",
+    "saveFailed": "Saving failed. Your input is kept – try again in a moment.",
+    "delete": "Delete",
+    "deleteConfirm": "Really delete?",
+    "deleteYes": "Yes, delete",
+    "deleteNo": "Cancel"
+  },
+  "contracts": {
+    "new": "New contract",
+    "count": "{{count}} contracts",
+    "empty": "No contracts yet.",
+    "loadError": "The contracts could not be loaded.",
+    "back": "Contracts",
+    "formLabel": "Edit contract",
+    "titleLabel": "Title",
+    "titleMissing": "Please enter a title.",
+    "providerLabel": "Provider",
+    "numberLabel": "Contract number",
+    "startLabel": "Start",
+    "durationLabel": "Term (months)",
+    "noticeLabel": "Notice period",
+    "noticeUnitLabel": "Unit of the period",
+    "costLabel": "Cost",
+    "currencyLabel": "Currency (e.g. EUR)",
+    "intervalLabel": "Payment interval",
+    "cancellationLabel": "Cancellation date (manual)",
+    "leadLabel": "Reminder (weeks before)",
+    "cancellationHelp": "Without a manual cancellation date Andy calculates the next one from start, term and notice period.",
+    "save": "Save",
+    "status": {
+      "ACTIVE": "Active",
+      "TERMINATED": "Terminated",
+      "ENDED": "Ended"
+    },
+    "noticeUnit": {
+      "DAYS": "days",
+      "WEEKS": "weeks",
+      "MONTHS": "months"
+    },
+    "interval": {
+      "ONCE": "once",
+      "MONTHLY": "monthly",
+      "QUARTERLY": "quarterly",
+      "YEARLY": "yearly"
+    },
+    "statusTitle": "Status",
+    "cancelBy": "Cancel by {{date}}",
+    "noCancellationDate": "No cancellation date known.",
+    "endsOn": "ends on {{date}}",
+    "terminate": "Terminate",
+    "endDateLabel": "Ends on",
+    "terminateConfirm": "End contract",
+    "terminateCancel": "Cancel",
+    "reactivate": "Reactivate",
+    "invoices": "Invoices",
+    "newInvoice": "Add invoice",
+    "noInvoices": "There are no invoices for this contract yet."
+  },
+  "invoices": {
+    "new": "New invoice",
+    "count": "{{count}} invoices",
+    "filterLabel": "Show invoices",
+    "filter": {
+      "OPEN": "Open",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled",
+      "ALL": "All"
+    },
+    "empty": {
+      "OPEN": "No open invoices.",
+      "PAID": "No paid invoices.",
+      "CANCELLED": "No cancelled invoices.",
+      "ALL": "No invoices yet."
+    },
+    "loadError": "The invoices could not be loaded.",
+    "back": "Invoices",
+    "formLabel": "Edit invoice",
+    "senderLabel": "Sender",
+    "senderMissing": "Please enter a sender.",
+    "numberLabel": "Invoice number",
+    "amountLabel": "Amount",
+    "currencyLabel": "Currency (e.g. EUR)",
+    "dateLabel": "Invoice date",
+    "dueLabel": "Due on",
+    "contractLabel": "Contract",
+    "save": "Save",
+    "status": {
+      "OPEN": "Open",
+      "PAID": "Paid",
+      "CANCELLED": "Cancelled"
+    },
+    "dueOn": "due {{date}}",
+    "paidOn": "paid on {{date}}",
+    "pay": "Paid",
+    "cancel": "Cancel",
+    "reopen": "Reopen",
+    "toContract": "To the contract"
+  },
+  "settings": {
+    "lead": "Settings of the tenant.",
+    "tabsLabel": "Settings sections",
+    "ai": "AI",
+    "oauth": "OAuth app",
+    "elementTypes": "Element types",
+    "ownerOnly": "These settings are only available to owners of the tenant.",
     "loadError": "The settings could not be loaded.",
     "retry": "Try again",
-    "actionFailed": "The change could not be saved.",
-    "ai": {
-      "title": "AI",
-      "lead": "Which AI analyzes the inputs of a life area? A local model (Ollama) or a provider with your own key.",
-      "noAnalysis": "At least one life area has no AI. Inputs of such an area are not analyzed without an AI setting.",
-      "formLabel": "AI for {{area}}",
-      "missing": "No AI set yet.",
-      "type": "Provider",
-      "types": {
-        "OLLAMA": "Ollama (local model)",
-        "ANTHROPIC": "Anthropic",
-        "OPENAI": "OpenAI or compatible"
-      },
-      "baseUrl": "Address",
-      "baseUrlHelp": "empty: default address of the provider",
-      "model": "Model",
-      "modelMissing": "Please enter a model.",
-      "apiKey": "API key",
-      "apiKeySet": "saved, leave empty to keep it",
-      "apiKeyHelp": "The key is kept in the key chain of your system, not in Andy's database."
-    },
-    "mail": {
-      "title": "Email",
-      "lead": "Mailboxes that Andy reads via IMAP, and folders from which Andy takes over emails as text files.",
-      "accounts": "Mailboxes",
-      "noAccounts": "No mailbox is set up.",
-      "noPassword": "No password stored",
-      "edit": "Edit {{name}}",
-      "test": "Test {{name}}",
-      "delete": "Delete {{name}}",
-      "accountForm": "Set up a mailbox",
-      "name": "Name",
-      "nameHelp": "Letters, digits, - and _ (up to 50 characters)",
-      "username": "User (address)",
-      "host": "IMAP server",
-      "port": "Port",
-      "folder": "Folder",
-      "password": "Password",
-      "passwordHelp": "An app password. It is kept in the key chain of your system; leave empty to keep it.",
-      "invalid": "Please check name, user, server, port and folder.",
-      "directories": "Inbox folders",
-      "directoriesLead": "Text files (*.txt) in these folders are taken over as emails, e.g. from the Outlook plugin.",
-      "noDirectories": "No inbox folder is set up.",
-      "deleteDirectory": "Remove folder {{name}}",
-      "directoryForm": "Set up an inbox folder",
-      "path": "Path"
+    "loading": "Loading",
+    "sources": "Sources",
+    "targets": "Targets",
+    "tenants": "Tenants"
+  },
+  "oauthApplication": {
+    "intro": "To connect Google accounts (Gmail, calendar, tasks), Andy needs your own OAuth app at Google. Create it in the Google Cloud Console and enter its client ID here.",
+    "redirectHelp": "Register this redirect URI at Google: {{url}}",
+    "formLabel": "OAuth app at Google",
+    "clientIdLabel": "Client ID",
+    "clientIdMissing": "Please enter the client ID.",
+    "clientSecretLabel": "Client secret",
+    "secretSet": "A secret is stored. Leave empty to keep it.",
+    "secretNotSet": "No secret stored (for apps without a secret).",
+    "save": "Save",
+    "remove": "Remove",
+    "invalid": "Andy could not accept the details.",
+    "forbidden": "Only owners may change the OAuth app.",
+    "failed": "That did not work. Please try again shortly."
+  },
+  "ask": {
+    "title": "Ask Andy",
+    "lead": "Andy looks things up in your tasks, appointments, notes, contracts, invoices and projects and answers with what is there.",
+    "conversations": "Conversations",
+    "new": "New conversation",
+    "untitled": "New conversation",
+    "delete": "Delete conversation",
+    "empty": "No conversations yet.",
+    "listError": "The conversations could not be loaded.",
+    "retry": "Try again",
+    "start": "Ask a question, for example: \"What is on this week?\" or \"Which contracts end soon?\"",
+    "member": "You",
+    "assistant": "Andy",
+    "thinking": "Andy is looking …",
+    "sources": "Sources",
+    "questionLabel": "Your question",
+    "send": "Ask",
+    "failed": "That did not work. Please try again in a moment.",
+    "notConfigured": "Andy has no AI yet. An owner sets it up in the settings.",
+    "toSettings": "To the settings",
+    "kind": {
+      "TASK": "Task",
+      "NOTE": "Note",
+      "APPOINTMENT": "Appointment",
+      "CONTRACT": "Contract",
+      "INVOICE": "Invoice",
+      "PROJECT": "Project"
     }
+  },
+  "aiSetting": {
+    "intro": "The AI analyses your inputs. Nothing is analysed without a setting.",
+    "formLabel": "AI setting",
+    "typeLabel": "Provider",
+    "type": {
+      "OLLAMA": "Ollama",
+      "ANTHROPIC": "Anthropic Claude",
+      "OPENAI": "OpenAI compatible"
+    },
+    "baseUrlLabel": "Base URL",
+    "baseUrlHelp": "https only; empty means the default address of the provider (not for Ollama).",
+    "modelLabel": "Model",
+    "modelMissing": "Please enter a model.",
+    "apiKeyLabel": "API key",
+    "apiKeySet": "A key is stored. Leave empty to keep it.",
+    "apiKeyNotSet": "No key stored yet.",
+    "askIntro": "Questions to Andy: the AI looks things up in your data itself. Here you limit how much it may do.",
+    "askToolCallsLabel": "Lookups per question (1–20)",
+    "askResultsLabel": "Hits per lookup (1–100)",
+    "askLimitsInvalid": "Please enter whole numbers: lookups 1–20, hits 1–100.",
+    "save": "Save",
+    "test": "Test connection",
+    "testOk": "The AI answers: {{message}}",
+    "testFailed": "The AI does not answer: {{message}}",
+    "invalid": "Andy could not accept the setting. Check the base URL (https only, publicly reachable).",
+    "forbidden": "Only owners may change the setting.",
+    "failed": "That did not work. Try again in a moment."
+  },
+  "elementTypes": {
+    "intro": "The AI looks for these kinds of elements in your inputs.",
+    "listLabel": "Element types",
+    "empty": "No types available.",
+    "none": "Without an active type Andy analyses nothing.",
+    "error": "The change could not be saved.",
+    "type": {
+      "TASK": "Tasks",
+      "APPOINTMENT": "Appointments",
+      "NOTE": "Notes",
+      "SHOPPING": "Shopping",
+      "CONTRACT": "Contracts",
+      "INVOICE": "Invoices"
+    }
+  },
+  "sources": {
+    "intro": "Andy reads your mail, calendars and Markdown files and turns them into elements. Sources belong to you alone.",
+    "new": "New source",
+    "empty": "No sources yet.",
+    "back": "Sources",
+    "type": {
+      "MAIL_IMAP": "Mail (IMAP)",
+      "MAIL_GMAIL": "Mail (Gmail)",
+      "MAIL_MICROSOFT": "Mail (Microsoft 365)",
+      "CALENDAR_CALDAV": "Calendar (CalDAV)",
+      "CALENDAR_GOOGLE": "Calendar and tasks (Google)",
+      "CALENDAR_MICROSOFT": "Calendar and tasks (Microsoft 365)",
+      "MARKDOWN_GIT": "Markdown (Git)"
+    },
+    "connected": "connected",
+    "notConnected": "not connected",
+    "connect": "Connect",
+    "reconnect": "Reconnect",
+    "test": "Test",
+    "testOk": "Connection ok. {{message}}",
+    "testFailed": "Connection failed. {{message}}",
+    "failed": "That did not work. Try again in a moment.",
+    "formLabel": "Edit source",
+    "typeLabel": "Type",
+    "nameLabel": "Name",
+    "nameMissing": "Please enter a name.",
+    "hostLabel": "Server",
+    "portLabel": "Port (default 993)",
+    "mailboxLabel": "Mailbox (default INBOX)",
+    "urlLabel": "Address (https)",
+    "usernameLabel": "Username",
+    "accountLabel": "Account (email address)",
+    "usernameMissing": "Please enter what you log in with.",
+    "passwordLabel": "Password or token",
+    "passwordKept": "A password is stored. Leave empty to keep it.",
+    "excludedSendersLabel": "Exclude senders (one text per line)",
+    "excludedSubjectsLabel": "Exclude subjects (one text per line)",
+    "excludedTextsLabel": "Exclude text (one text per line)",
+    "skippedMails": "Skipped mails so far: {{count}}",
+    "sinceLabel": "Read from",
+    "sinceMissing": "Please choose a day.",
+    "consentHelp": "After saving you allow Andy access at the provider (button Connect).",
+    "save": "Save",
+    "notFound": "Source not found",
+    "notFoundText": "This source does not exist (anymore).",
+    "error": {
+      "invalid": "Andy could not accept the source. Check the entries (addresses only https and publicly reachable).",
+      "conflict": "The source has been changed in the meantime. Reload the page.",
+      "failed": "That did not work. Try again in a moment."
+    }
+  },
+  "inbox": {
+    "title": "Messages",
+    "lead": "What you need to fix is listed here.",
+    "empty": "No messages.",
+    "loadError": "The messages could not be loaded.",
+    "retry": "Try again",
+    "fix": "Fix",
+    "bell": "Messages ({{count}})",
+    "kind": {
+      "SOURCE_RECONNECT": "The source “{{name}}” needs to be reconnected.",
+      "TARGET_RECONNECT": "The target “{{name}}” needs to be reconnected."
+    }
+  },
+  "targets": {
+    "intro": "Targets receive tasks, appointments, notes or the shopping list from Andy (calendars, task lists, Markdown repository). Each target belongs to you alone, one per kind. The shopping list goes into a list of its own, “Einkauf”.",
+    "new": "New target",
+    "empty": "No targets yet.",
+    "back": "Targets",
+    "type": {
+      "CALDAV": "Calendar (CalDAV)",
+      "GOOGLE_CALENDAR": "Google Calendar",
+      "GOOGLE_TASKS": "Google Tasks",
+      "MARKDOWN_GIT": "Markdown (Git)"
+    },
+    "kind": {
+      "APPOINTMENT": "Appointments",
+      "TASK": "Tasks",
+      "NOTE": "Notes",
+      "SHOPPING": "Shopping list"
+    },
+    "paused": "paused",
+    "pausedLabel": "Pause the transfer",
+    "formLabel": "Edit target",
+    "typeLabel": "Type of target",
+    "kindLabel": "Transferred",
+    "urlLabel": "Address (https)",
+    "notFound": "Target not found",
+    "notFoundText": "This target does not exist (anymore).",
+    "error": {
+      "invalid": "Andy could not accept the target. Check the entries (addresses only https and publicly reachable).",
+      "conflict": "The target has been changed in the meantime or there already is one of this kind. Reload the page.",
+      "failed": "That did not work. Try again in a moment."
+    }
+  },
+  "tenants": {
+    "intro": "Tenants keep your data apart, e.g. personal and work. You own all tenants.",
+    "listLabel": "Tenants",
+    "nameLabel": "Name",
+    "rename": "Rename",
+    "current": "Opened",
+    "open": "Open",
+    "newLabel": "New tenant",
+    "create": "Create",
+    "nameMissing": "Please enter a name.",
+    "lastHint": "The last tenant cannot be deleted.",
+    "deleteHint": "Deleting removes all data of the tenant at once and for good.",
+    "errorFailed": "The change could not be saved.",
+    "errorLast": "The last tenant is not deleted."
   }
 }

@@ -19,6 +19,10 @@ services:
       POSTGRES_DB: andy
       POSTGRES_USER: andy
       POSTGRES_PASSWORD: andy-e2e
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U andy -d andy']
+      interval: 2s
+      retries: 30
 
   kafka:
     image: apache/kafka:4.4.0
@@ -45,6 +49,7 @@ services:
       KC_PROXY_HEADERS: xforwarded
     volumes:
       - ../swarm/keycloak/andy-realm.json:/opt/keycloak/data/import/andy-realm.json:ro
+      - ../swarm/keycloak/andy-admin-realm.json:/opt/keycloak/data/import/andy-admin-realm.json:ro
 
   ai-stub:
     image: python:3.13.18-alpine
@@ -52,105 +57,83 @@ services:
     volumes:
       - ./ai-stub/stub.py:/stub/stub.py:ro
 
-  andy-core:
-    image: andy-core:e2e
+  provider-stub:
+    image: python:3.13.18-alpine
+    command: python -I /stub/stub.py
+    volumes:
+      - ./provider-stub/stub.py:/stub/stub.py:ro
+
+  andy:
+    image: andy:e2e
+    # The first start may happen before Kafka and Keycloak are ready.
+    restart: on-failure
     depends_on:
-      - postgres
-      - kafka
-      - keycloak
-      - ai-stub
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      keycloak:
+        condition: service_started
+      ai-stub:
+        condition: service_started
+      greenmail:
+        condition: service_started
+      provider-stub:
+        condition: service_started
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_core
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:7180/auth/realms/andy
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
       SPRING_DATASOURCE_USERNAME: andy
       SPRING_DATASOURCE_PASSWORD: andy-e2e
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_KAFKA_SECURITY_PROTOCOL: PLAINTEXT
       SPRING_KAFKA_SSL_TRUST_STORE_TYPE: ''
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:7180/auth/realms/andy
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
+      APP_KEYCLOAK_SERVER_URL: http://keycloak:8080/auth
+      APP_KEYCLOAK_CLIENT_SECRET: e2e-service-secret
       APP_CORS_ALLOWED_ORIGINS: http://localhost:7180
-      APP_CLASSIFICATION_INTERVAL: 1s
-      # One stub provider per life area; the stub copies the model name into the titles of the elements.
-      APP_AI_PROVIDERS_PERSONAL_TYPE: openai
-      APP_AI_PROVIDERS_PERSONAL_BASE_URL: http://ai-stub:8000
-      APP_AI_PROVIDERS_PERSONAL_MODEL: personal-stub
-      APP_AI_PROVIDERS_PERSONAL_API_KEY: e2e
-      APP_AI_PROVIDERS_WORK_TYPE: openai
-      APP_AI_PROVIDERS_WORK_BASE_URL: http://ai-stub:8000
-      APP_AI_PROVIDERS_WORK_MODEL: work-stub
-      APP_AI_PROVIDERS_WORK_API_KEY: e2e
-      APP_AI_AREAS_PERSONAL: personal
-      APP_AI_AREAS_WORK: work
+      # 32 zero bytes; test value
+      APP_CRYPTO_MASTER_KEY: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      # The stub AI and the test mail server are in the private network of the environment.
+      APP_ALLOW_PRIVATE_HOSTS: 'true'
+      APP_ANALYSIS_PLAN_INTERVAL: 1s
+      APP_SOURCE_POLL_INTERVAL: 2s
+      # GreenMail has a self-signed certificate.
+      APP_SOURCE_SESSION_MAIL_IMAPS_SSL_TRUST: '*'
+      APP_SOURCE_SESSION_MAIL_IMAPS_SSL_CHECKSERVERIDENTITY: 'false'
+      APP_TARGET_PUBLIC_URL: http://localhost:7180
+      APP_TARGET_SEND_INTERVAL: 2s
+      # OAuth against the provider stub: the browser goes to it through Traefik, Andy directly.
+      APP_OAUTH_REDIRECT_URL: http://localhost:7180/api/andy/oauth/callback
+      APP_OAUTH_STATE_SECRET: e2e-state-secret
+      APP_OAUTH_PROVIDERS_GOOGLE_AUTH_URL: http://localhost:7180/oauth-stub/authorize
+      APP_OAUTH_PROVIDERS_GOOGLE_TOKEN_URL: http://provider-stub:8080/token
+      APP_OAUTH_PROVIDERS_GOOGLE_API_URL: http://provider-stub:8080/google
 
-  andy-task:
-    image: andy-task:e2e
+  andy-admin:
+    image: andy-admin:e2e
+    # The first start may happen before Kafka and Keycloak are ready.
+    restart: on-failure
     depends_on:
-      - postgres
-      - kafka
-      - keycloak
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      keycloak:
+        condition: service_started
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_task
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_admin
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:7180/auth/realms/andy-admin
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy-admin/protocol/openid-connect/certs
       SPRING_DATASOURCE_USERNAME: andy
       SPRING_DATASOURCE_PASSWORD: andy-e2e
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SPRING_KAFKA_SECURITY_PROTOCOL: PLAINTEXT
       SPRING_KAFKA_SSL_TRUST_STORE_TYPE: ''
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:7180/auth/realms/andy
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
+      APP_KEYCLOAK_SERVER_URL: http://keycloak:8080/auth
+      APP_KEYCLOAK_CLIENT_SECRET: e2e-service-secret
       APP_CORS_ALLOWED_ORIGINS: http://localhost:7180
 
-  andy-alert:
-    image: andy-alert:e2e
-    depends_on:
-      - postgres
-      - kafka
-      - keycloak
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_alert
-      SPRING_DATASOURCE_USERNAME: andy
-      SPRING_DATASOURCE_PASSWORD: andy-e2e
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      SPRING_KAFKA_SECURITY_PROTOCOL: PLAINTEXT
-      SPRING_KAFKA_SSL_TRUST_STORE_TYPE: ''
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:7180/auth/realms/andy
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:7180
-
-  andy-note:
-    image: andy-note:e2e
-    depends_on:
-      - postgres
-      - kafka
-      - keycloak
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_note
-      SPRING_DATASOURCE_USERNAME: andy
-      SPRING_DATASOURCE_PASSWORD: andy-e2e
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      SPRING_KAFKA_SECURITY_PROTOCOL: PLAINTEXT
-      SPRING_KAFKA_SSL_TRUST_STORE_TYPE: ''
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:7180/auth/realms/andy
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:7180
-
-  andy-appointment:
-    image: andy-appointment:e2e
-    depends_on:
-      - postgres
-      - kafka
-      - keycloak
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_appointment
-      SPRING_DATASOURCE_USERNAME: andy
-      SPRING_DATASOURCE_PASSWORD: andy-e2e
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      SPRING_KAFKA_SECURITY_PROTOCOL: PLAINTEXT
-      SPRING_KAFKA_SSL_TRUST_STORE_TYPE: ''
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:7180/auth/realms/andy
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:7180
-
-  # Test mail server: the tests send emails via SMTP, andy-mail fetches them via IMAP (TLS, self-signed).
   greenmail:
     image: greenmail/standalone:2.1.15
     environment:
@@ -159,120 +142,6 @@ services:
         -Dgreenmail.users=andy:andy-e2e@andy.test -Dgreenmail.users.login=email
     ports:
       - '7125:3025'
-
-  # A second Kafka that plays the foreign cluster: andy-kafka reads its dead letter topic e2e_partner_dlt, the tests write
-  # to it with docker compose exec.
-  foreign-kafka:
-    image: apache/kafka:4.4.0
-    environment:
-      KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://localhost:9093
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://foreign-kafka:9092
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-
-  # The topic exists before andy-kafka starts, so its first poll starts at the end of it.
-  foreign-kafka-init:
-    image: apache/kafka:4.4.0
-    depends_on:
-      - foreign-kafka
-    restart: 'no'
-    entrypoint:
-      - /bin/bash
-      - -c
-      - until /opt/kafka/bin/kafka-topics.sh --bootstrap-server foreign-kafka:9092 --create --if-not-exists --topic e2e_partner_dlt; do sleep 2; done
-
-  andy-kafka:
-    image: andy-kafka:e2e
-    depends_on:
-      postgres:
-        condition: service_started
-      kafka:
-        condition: service_started
-      foreign-kafka-init:
-        condition: service_completed_successfully
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_kafka
-      SPRING_DATASOURCE_USERNAME: andy
-      SPRING_DATASOURCE_PASSWORD: andy-e2e
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      SPRING_KAFKA_SECURITY_PROTOCOL: PLAINTEXT
-      SPRING_KAFKA_SSL_TRUST_STORE_TYPE: ''
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:7180/auth/realms/andy
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:7180
-      APP_SOURCES_POLL_INTERVAL: 1s
-      APP_SOURCES_CLUSTERS_PARTNER_BOOTSTRAP_SERVERS: foreign-kafka:9092
-      APP_SOURCES_CLUSTERS_PARTNER_AREA: WORK
-
-  andy-project:
-    image: andy-project:e2e
-    depends_on:
-      - postgres
-      - kafka
-      - keycloak
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_project
-      SPRING_DATASOURCE_USERNAME: andy
-      SPRING_DATASOURCE_PASSWORD: andy-e2e
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      SPRING_KAFKA_SECURITY_PROTOCOL: PLAINTEXT
-      SPRING_KAFKA_SSL_TRUST_STORE_TYPE: ''
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:7180/auth/realms/andy
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:7180
-
-  andy-graph:
-    image: andy-graph:e2e
-    depends_on:
-      - postgres
-      - kafka
-      - keycloak
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_graph
-      SPRING_DATASOURCE_USERNAME: andy
-      SPRING_DATASOURCE_PASSWORD: andy-e2e
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      SPRING_KAFKA_SECURITY_PROTOCOL: PLAINTEXT
-      SPRING_KAFKA_SSL_TRUST_STORE_TYPE: ''
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:7180/auth/realms/andy
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:7180
-
-  andy-mail:
-    image: andy-mail:e2e
-    depends_on:
-      - postgres
-      - kafka
-      - greenmail
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/andy?currentSchema=andy_mail
-      SPRING_DATASOURCE_USERNAME: andy
-      SPRING_DATASOURCE_PASSWORD: andy-e2e
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      SPRING_KAFKA_SECURITY_PROTOCOL: PLAINTEXT
-      SPRING_KAFKA_SSL_TRUST_STORE_TYPE: ''
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:7180/auth/realms/andy
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs
-      APP_MAIL_POLL_INTERVAL: 1s
-      APP_MAIL_DEFAULTS_HOST: greenmail
-      APP_MAIL_DEFAULTS_PORT: 3993
-      APP_MAIL_SESSION_MAIL_IMAPS_SSL_TRUST: '*'
-      APP_MAIL_SESSION_MAIL_IMAPS_SSL_CHECKSERVERIDENTITY: 'false'
-      APP_MAIL_ACCOUNTS_E2E_USERNAME: andy@andy.test
-      APP_MAIL_ACCOUNTS_E2E_PASSWORD: andy-e2e
-      APP_MAIL_ACCOUNTS_E2E_AREA: WORK
-      APP_MAIL_DIRECTORIES_OUTLOOK_PATH: /inbox/outlook
-      APP_MAIL_DIRECTORIES_OUTLOOK_AREA: PERSONAL
-      APP_MAIL_DIRECTORIES_OUTLOOK_STABLE_AFTER: 1s
-    volumes:
-      # The tests write the emails of the Outlook plugin as text files into this directory.
-      - ./inbox:/inbox/outlook
 
   frontend:
     image: andy-frontend:e2e

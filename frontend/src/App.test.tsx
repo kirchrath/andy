@@ -10,7 +10,7 @@ describe('App', () => {
   it('that rendering the app should result into the page of the current address', async () => {
     // given
     await initI18n();
-    window.history.replaceState({}, '', '/calendar');
+    window.history.replaceState({}, '', '/t/tenant-1/calendar');
 
     // when
     render(

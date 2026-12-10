@@ -1,12 +1,6 @@
 import { makeAutoObservable } from 'mobx';
 
-import type {
-  LifeAreaDto,
-  AndyProjectClient,
-  AndyProjectPushConnector,
-  ProjectListItemDto,
-  PushConnection,
-} from '../api';
+import type { AndyTenantClient, AndyPushConnector, ProjectListItemDto, PushConnection } from '../api';
 
 const LIST_PATH = '/projects';
 /** Largest page andy-project returns; more projects than that are not offered for selection. */
@@ -20,11 +14,11 @@ const CATALOG_SIZE = 100;
 export class ProjectCatalogStore {
   private _projects: ProjectListItemDto[] = [];
 
-  private readonly client: AndyProjectClient;
-  private readonly connectPush: AndyProjectPushConnector;
+  private readonly client: AndyTenantClient;
+  private readonly connectPush: AndyPushConnector;
   private pushConnection: PushConnection | null = null;
 
-  constructor(client: AndyProjectClient, connectPush: AndyProjectPushConnector) {
+  constructor(client: AndyTenantClient, connectPush: AndyPushConnector) {
     this.client = client;
     this.connectPush = connectPush;
     makeAutoObservable<ProjectCatalogStore, 'client' | 'connectPush' | 'pushConnection'>(this, {
@@ -42,14 +36,13 @@ export class ProjectCatalogStore {
     this._projects = projects;
   }
 
-  /** The projects an element of the area may get: the active ones of its area. */
-  selectableIn(area: LifeAreaDto): ProjectListItemDto[] {
-    return this.projects.filter((project) => project.area === area && project.status === 'ACTIVE');
+  /** The projects an element may get: the active ones. */
+  selectable(): ProjectListItemDto[] {
+    return this.projects.filter((project) => project.status === 'ACTIVE');
   }
 
-  /** Proposals of the areas that are shown. */
-  suggestionsIn(areas: LifeAreaDto[]): ProjectListItemDto[] {
-    return this.projects.filter((project) => project.status === 'PROPOSED' && areas.includes(project.area));
+  suggestions(): ProjectListItemDto[] {
+    return this.projects.filter((project) => project.status === 'PROPOSED');
   }
 
   nameOf(id: string | undefined): string | undefined {

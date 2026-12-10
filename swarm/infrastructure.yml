@@ -37,9 +37,10 @@ services:
     networks:
       andy:
         # Containers in the stack (step-ca for the ACME challenge, backends for Keycloak)
-        # reach andy.internal directly at Traefik through this alias.
+        # reach andy.internal and admin.andy.internal directly at Traefik through these aliases.
         aliases:
           - andy.internal
+          - admin.andy.internal
     deploy:
       placement:
         constraints:
@@ -114,6 +115,9 @@ services:
       # Imported on startup only if the realm does not exist yet; later changes are not applied (see README).
       - source: keycloak_andy_realm
         target: /opt/keycloak/data/import/andy-realm.json
+      # Realm of the operator (Version 1); its public URL admin.andy.internal is set by swarm/keycloak/configure.sh.
+      - source: keycloak_andy_admin_realm
+        target: /opt/keycloak/data/import/andy-admin-realm.json
     secrets:
       - keycloak_db_password
       - keycloak_admin_password
@@ -126,6 +130,11 @@ services:
         traefik.http.routers.keycloak.entrypoints: websecure
         traefik.http.routers.keycloak.tls.certresolver: stepca
         traefik.http.services.keycloak.loadbalancer.server.port: "8080"
+        # The operator signs in under admin.andy.internal (realm andy-admin, see admin-frontend/AGENTS.md).
+        traefik.http.routers.keycloak-admin.rule: Host(`admin.andy.internal`) && PathPrefix(`/auth`)
+        traefik.http.routers.keycloak-admin.entrypoints: websecure
+        traefik.http.routers.keycloak-admin.tls.certresolver: stepca
+        traefik.http.routers.keycloak-admin.service: keycloak
 
 networks:
   andy:
@@ -143,6 +152,8 @@ configs:
     file: ./postgres/create-databases.sh
   keycloak_andy_realm:
     file: ./keycloak/andy-realm.json
+  keycloak_andy_admin_realm:
+    file: ./keycloak/andy-admin-realm.json
 
 secrets:
   step_ca_password:

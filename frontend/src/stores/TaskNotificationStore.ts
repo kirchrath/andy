@@ -1,8 +1,7 @@
 import { makeAutoObservable, reaction } from 'mobx';
 
-import type { AndyTaskClient, AndyTaskPushConnector, PushConnection } from '../api';
+import type { AndyTenantClient, AndyPushConnector, PushConnection } from '../api';
 import type { Notifier } from '../services';
-import type { LifeAreaStore } from './LifeAreaStore';
 import type { NotificationSettingsStore } from './NotificationSettingsStore';
 import type { Translate } from './translate';
 
@@ -10,14 +9,13 @@ const TASK_PATH = '/tasks/{id}';
 const BODY_LENGTH = 120;
 
 /**
- * Shows a notification of the operating system for every new task in a shown life area, as long as Andy is open in a
- * browser. It listens to the push signals of andy-task on every page; whether it shows anything is up to the common
+ * Shows a notification of the operating system for every new task, as long as Andy is open in a
+ * browser. It listens to the push signals of andy on every page; whether it shows anything is up to the common
  * notification switch.
  */
 export class TaskNotificationStore {
-  private readonly client: AndyTaskClient;
-  private readonly connectPush: AndyTaskPushConnector;
-  private readonly lifeAreaStore: LifeAreaStore;
+  private readonly client: AndyTenantClient;
+  private readonly connectPush: AndyPushConnector;
   private readonly notifier: Notifier;
   private readonly settings: NotificationSettingsStore;
   private readonly translate: Translate;
@@ -25,33 +23,23 @@ export class TaskNotificationStore {
   private stopReaction: (() => void) | null = null;
 
   constructor(
-    client: AndyTaskClient,
-    connectPush: AndyTaskPushConnector,
-    lifeAreaStore: LifeAreaStore,
+    client: AndyTenantClient,
+    connectPush: AndyPushConnector,
     notifier: Notifier,
     settings: NotificationSettingsStore,
     translate: Translate,
   ) {
     this.client = client;
     this.connectPush = connectPush;
-    this.lifeAreaStore = lifeAreaStore;
     this.notifier = notifier;
     this.settings = settings;
     this.translate = translate;
     makeAutoObservable<
       TaskNotificationStore,
-      | 'client'
-      | 'connectPush'
-      | 'lifeAreaStore'
-      | 'notifier'
-      | 'settings'
-      | 'translate'
-      | 'pushConnection'
-      | 'stopReaction'
+      'client' | 'connectPush' | 'notifier' | 'settings' | 'translate' | 'pushConnection' | 'stopReaction'
     >(this, {
       client: false,
       connectPush: false,
-      lifeAreaStore: false,
       notifier: false,
       settings: false,
       translate: false,
@@ -70,7 +58,11 @@ export class TaskNotificationStore {
       (active) => {
         if (active) {
           this.pushConnection ??= this.connectPush({
-            onSignal: ({ id }) => void this.notify(id, onOpen),
+            onSignal: ({ id }) => {
+              if (id !== undefined) {
+                void this.notify(id, onOpen);
+              }
+            },
             onConnected: () => undefined,
             onDisconnected: () => undefined,
           });
@@ -94,11 +86,11 @@ export class TaskNotificationStore {
     await connection?.close();
   }
 
-  /** Only a new (never changed), open task of a shown area is announced; later changes of it are not. */
+  /** Only a new (never changed), open task is announced; later changes of it are not. */
   private async notify(id: string, onOpen: (id: string) => void): Promise<void> {
     try {
       const { data } = await this.client.GET(TASK_PATH, { params: { path: { id } } });
-      if (data?.audit.version !== 0 || data.data.status !== 'OPEN' || !this.lifeAreaStore.isVisible(data.data.area)) {
+      if (data?.audit.version !== 0 || data.data.status !== 'OPEN') {
         return;
       }
       const { title, description, dueDate } = data.data;

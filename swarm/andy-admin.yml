@@ -1,0 +1,56 @@
+# andy-admin backend (Version 1): the operator manages the tenants, under admin.andy.internal.
+#
+# Build the image first (in the repository root): ./mvnw -pl andy-admin -am package jib:dockerBuild
+# Deploy together with the other stack files (setup.sh does all of this):
+#   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml \
+#     -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
+#
+# Required variables: ANDY_ADMIN_VERSION (see README.md).
+# Messages of ${VAR:?message} must not contain '-': Docker reads it as default value operator.
+
+services:
+  andy-admin:
+    image: andy-admin:${ANDY_ADMIN_VERSION:?set ANDY_ADMIN_VERSION to the version of the andy admin image}
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+    volumes:
+      # Root certificate of step-ca to verify the Kafka certificate.
+      - step-ca-data:/step:ro
+      - /etc/localtime:/etc/localtime:ro
+    secrets:
+      # Read by Spring via configtree: the file name is the property name.
+      - source: andy_db_password
+        target: spring.datasource.password
+      - source: kafka_andy_admin_password
+        target: app.kafka.password
+      # Secret of the service account client andy-admin in realm andy; setup.sh sets the same value in Keycloak.
+      - source: keycloak_andy_admin_client_secret
+        target: app.keycloak.client-secret
+    networks:
+      - andy
+    deploy:
+      labels:
+        traefik.enable: "true"
+        traefik.http.routers.andy-admin.rule: Host(`admin.andy.internal`) && PathPrefix(`/api/andy-admin`)
+        traefik.http.routers.andy-admin.entrypoints: websecure
+        traefik.http.routers.andy-admin.tls.certresolver: stepca
+        traefik.http.routers.andy-admin.middlewares: andy-admin-strip-prefix
+        traefik.http.middlewares.andy-admin-strip-prefix.stripprefix.prefixes: /api/andy-admin
+        traefik.http.services.andy-admin.loadbalancer.server.port: "7092"
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true
+
+volumes:
+  step-ca-data:
+
+secrets:
+  andy_db_password:
+    external: true
+  kafka_andy_admin_password:
+    external: true
+  keycloak_andy_admin_client_secret:
+    external: true

@@ -1,7 +1,6 @@
-import { makeAutoObservable, reaction } from 'mobx';
+import { makeAutoObservable } from 'mobx';
 
-import type { AndyTaskClient, AndyTaskPushConnector, PushConnection, TaskListItemDto } from '../api';
-import type { LifeAreaStore } from './LifeAreaStore';
+import type { AndyTenantClient, AndyPushConnector, PushConnection, TaskListItemDto } from '../api';
 
 const DUE_PATH = '/tasks/due';
 
@@ -13,45 +12,30 @@ interface Range {
 
 /**
  * The tasks that are due in the shown part of the calendar (Termine), open and done ones. The calendar tells which
- * range it shows; the store follows the shown life areas and the live updates of andy-task.
+ * range it shows; the store follows the shown life areas and the live updates of andy.
  * State lives in private `_` fields; every change goes through a setter, which MobX turns into an action.
  */
 export class DueTaskStore {
   private _items: TaskListItemDto[] = [];
   private _loadError = false;
 
-  private readonly client: AndyTaskClient;
-  private readonly connectPush: AndyTaskPushConnector;
-  private readonly lifeAreaStore: LifeAreaStore;
+  private readonly client: AndyTenantClient;
+  private readonly connectPush: AndyPushConnector;
   private range: Range | null = null;
   private pushConnection: PushConnection | null = null;
   /** Only the response of the latest request is shown, e.g. after paging through months quickly. */
   private latestRequest = 0;
 
-  constructor(client: AndyTaskClient, connectPush: AndyTaskPushConnector, lifeAreaStore: LifeAreaStore) {
+  constructor(client: AndyTenantClient, connectPush: AndyPushConnector) {
     this.client = client;
     this.connectPush = connectPush;
-    this.lifeAreaStore = lifeAreaStore;
-    makeAutoObservable<
-      DueTaskStore,
-      'client' | 'connectPush' | 'lifeAreaStore' | 'range' | 'pushConnection' | 'latestRequest'
-    >(this, {
+    makeAutoObservable<DueTaskStore, 'client' | 'connectPush' | 'range' | 'pushConnection' | 'latestRequest'>(this, {
       client: false,
       connectPush: false,
-      lifeAreaStore: false,
       range: false,
       pushConnection: false,
       latestRequest: false,
     });
-    // A calendar that is shown (connected) follows the shown areas at once; others load them when they are shown next.
-    reaction(
-      () => this.lifeAreaStore.query.area?.join(),
-      () => {
-        if (this.pushConnection !== null) {
-          void this.reload();
-        }
-      },
-    );
   }
 
   get items(): TaskListItemDto[] {
@@ -103,7 +87,6 @@ export class DueTaskStore {
           query: {
             from: from.toISOString(),
             to: to.toISOString(),
-            ...this.lifeAreaStore.query,
             ...(project === null ? {} : { project }),
           },
         },

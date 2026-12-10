@@ -60,6 +60,42 @@ class HttpProxyTest {
     }
 
     @Test
+    void thatTheBodyShouldBeFlushedWhileItIsPassedOnSoThatServerSentEventsArriveOneByOne() throws Exception {
+        // given
+        var request = new MockHttpServletRequest("GET", "/api/andy-fixture/things");
+        var flushes = new java.util.concurrent.atomic.AtomicInteger();
+        var out = new java.io.ByteArrayOutputStream();
+        var response = mock(jakarta.servlet.http.HttpServletResponse.class);
+        when(response.getOutputStream()).thenReturn(new jakarta.servlet.ServletOutputStream() {
+            @Override
+            public boolean isReady() {
+                return true;
+            }
+
+            @Override
+            public void setWriteListener(jakarta.servlet.WriteListener listener) {
+            }
+
+            @Override
+            public void write(int b) {
+                out.write(b);
+            }
+
+            @Override
+            public void flush() {
+                flushes.incrementAndGet();
+            }
+        });
+
+        // when
+        proxy.forward("fixture", "/things", request, response);
+
+        // then
+        assertThat(out.toString()).startsWith("GET|/things|");
+        assertThat(flushes.get()).isPositive();
+    }
+
+    @Test
     void thatAChunkedBodyOfUnknownLengthShouldBeForwardedToo() throws Exception {
         // given
         var request = mock(HttpServletRequest.class);

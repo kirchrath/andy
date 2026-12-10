@@ -6,13 +6,13 @@ import { Link, Outlet, useNavigate } from 'react-router';
 
 import { changeLanguage, LANGUAGES, type Language } from '../i18n';
 import { isLocalMode } from '../auth';
-import { alertPath, appointmentPath, AREAS, PATHS, QUICK_INPUT_ICON, taskPath } from '../navigation';
+import { appointmentPath, AREAS, PATHS, QUICK_INPUT_ICON, taskPath } from '../navigation';
 import { readPreference, STORAGE_KEYS, writePreference } from '../services';
 import { useStores } from '../stores';
 import { AppShell, LanguageSwitch, Logo, UserMenu } from '../ui';
-import { LifeAreaSwitch } from './LifeAreaSwitch';
-import { LifeAreaVisibility } from './LifeAreaVisibility';
+import { NotificationBell } from './NotificationBell';
 import { NotificationSettings } from './NotificationSettings';
+import { TenantSwitch } from './TenantSwitch';
 
 const ICON_SIZE = 20;
 const COLLAPSED = 'true';
@@ -20,7 +20,7 @@ const COLLAPSED = 'true';
 export function AppLayout() {
   const { t, i18n } = useTranslation();
   const auth = useAuth();
-  const { projectCatalogStore, alertNotificationStore, taskNotificationStore, appointmentReminderStore } = useStores();
+  const { projectCatalogStore, taskNotificationStore, appointmentReminderStore, notificationListStore } = useStores();
   const navigate = useNavigate();
   const profile = auth.user?.profile;
   const userName = profile?.given_name ?? profile?.preferred_username ?? '';
@@ -35,18 +35,16 @@ export function AppLayout() {
     };
   }, [projectCatalogStore]);
 
-  // New alerts are announced on every page; a click on the notification opens the alert.
+  // The messages of the member are counted by the bell on every page.
   useEffect(() => {
-    alertNotificationStore.start((id) => {
-      window.focus();
-      void navigate(alertPath(id));
-    });
+    void notificationListStore.load();
+    notificationListStore.connect();
     return () => {
-      void alertNotificationStore.stop();
+      void notificationListStore.disconnect();
     };
-  }, [alertNotificationStore, navigate]);
+  }, [notificationListStore]);
 
-  // New tasks and appointments about to begin are announced on every page as well.
+  // New tasks and appointments about to begin are announced on every page.
   useEffect(() => {
     taskNotificationStore.start((id) => {
       window.focus();
@@ -80,7 +78,8 @@ export function AppLayout() {
       brand={brand}
       headerEnd={
         <>
-          <LifeAreaSwitch />
+          <TenantSwitch />
+          <NotificationBell />
           <LanguageSwitch
             label={t('language.label')}
             options={languageOptions}
@@ -101,7 +100,6 @@ export function AppLayout() {
                   },
                 })}
           >
-            <LifeAreaVisibility />
             <NotificationSettings />
           </UserMenu>
         </>
@@ -119,14 +117,11 @@ export function AppLayout() {
         },
         {
           title: t('navigation.areas'),
-          items: AREAS.filter(({ area }) => area !== 'settings' || isLocalMode()).map(
-            ({ area, icon: Icon, available }) => ({
-              to: PATHS[area],
-              label: t(`navigation.${area}`),
-              icon: <Icon size={ICON_SIZE} aria-hidden="true" />,
-              ...(available ? {} : { tag: t('navigation.soon') }),
-            }),
-          ),
+          items: AREAS.map(({ area, icon: Icon }) => ({
+            to: PATHS[area],
+            label: t(`navigation.${area}`),
+            icon: <Icon size={ICON_SIZE} aria-hidden="true" />,
+          })),
         },
       ]}
       collapsed={collapsed}

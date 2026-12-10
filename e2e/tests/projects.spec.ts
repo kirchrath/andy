@@ -39,7 +39,7 @@ test('that a manually created project should result into a project that the inpu
   await openArea(page, isMobile, 'Aufgaben');
 
   // then
-  // The task appears through the push signal of andy-task; the manually chosen project wins over the AI.
+  // The task appears through the push signal of andy; the manually chosen project wins over the AI.
   const task = await findEntry(page, marker);
   await expect(task.getByText(projectName)).toBeVisible();
 
@@ -99,8 +99,8 @@ test('that a proposal of the AI should result into a project that can be confirm
   await openArea(page, isMobile, 'Aufgaben');
 
   // then
-  const confirmedTask = await findEntry(page, `E2E task (personal-stub) ${confirmed}`);
-  const rejectedTask = await findEntry(page, `E2E task (personal-stub) ${rejected}`);
+  const confirmedTask = await findEntry(page, `E2E task (stub) ${confirmed}`);
+  const rejectedTask = await findEntry(page, `E2E task (stub) ${rejected}`);
   await expect(confirmedTask.getByText(`E2E project ${confirmed}`)).toBeVisible();
   await expect(rejectedTask).toBeVisible();
   await expect(rejectedTask.getByText(`E2E project ${rejected}`)).toHaveCount(0);

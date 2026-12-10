@@ -10,7 +10,6 @@ const LIST: NoteListDto = {
   totalCount: 21,
   items: [
     {
-      area: 'PERSONAL',
       tags: [],
       id: 'meeting',
       title: 'Owners meeting',
@@ -20,7 +19,6 @@ const LIST: NoteListDto = {
       createdDate: '2026-11-26T13:00:00Z',
     },
     {
-      area: 'PERSONAL',
       tags: [],
       id: 'soup',
       title: 'Pumpkin soup',
@@ -54,7 +52,6 @@ describe('NoteListPage', () => {
 
     // then
     expect(screen.getByRole('heading', { level: 1, name: 'Notizen' })).toBeInTheDocument();
-    expect(screen.getAllByRole('img', { name: 'Privat' })).not.toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Aktiv' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('21 aktiv')).toBeInTheDocument();
     expect(andyNote.GET).toHaveBeenCalledWith('/notes', { params: { query: { page: 0, size: 20, status: 'ACTIVE' } } });

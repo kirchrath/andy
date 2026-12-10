@@ -2,13 +2,12 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import type { AlertDto, TaskListDto } from '../api';
-import { ALERT, fakeRootStore, renderApp, TASK } from '../test';
+import type { TaskListDto } from '../api';
+import { fakeRootStore, renderApp, TASK } from '../test';
 
 const TAGGED_TASKS: TaskListDto = {
   items: [
     {
-      area: 'PERSONAL',
       tags: ['home', 'urgent'],
       id: 'task-1',
       title: 'Pay the electricity bill',
@@ -49,13 +48,11 @@ describe('tags in the lists', () => {
     const fakes = fakeRootStore(undefined, {
       taskTags: ['urgent'],
       noteTags: ['urgent'],
-      alertTags: ['urgent'],
       appointmentTags: ['urgent'],
     });
     const lists = [
       { page: '/tasks', path: '/tasks', get: fakes.andyTask.GET },
       { page: '/notes', path: '/notes', get: fakes.andyNote.GET },
-      { page: '/alerts', path: '/alerts', get: fakes.andyAlert.GET },
       { page: '/calendar', path: '/appointments', get: fakes.andyAppointment.GET },
     ];
 
@@ -100,7 +97,6 @@ describe('tags in the lists', () => {
       dueTaskList: {
         items: [
           {
-            area: 'PERSONAL',
             tags: [],
             id: 'task-1',
             title: 'Pay the electricity bill',
@@ -196,39 +192,5 @@ describe('editing the tags of an element', () => {
 
     // then
     expect(await screen.findByLabelText('Tags')).toBeDisabled();
-  });
-
-  it('that tags of an alert should be saved at once and a failure should result into an error', async () => {
-    // given
-    const alert: AlertDto = { ...ALERT, data: { ...ALERT.data, tags: ['db'] } };
-    const fakes = fakeRootStore(undefined, { alert });
-    fakes.andyAlert.PUT.mockResolvedValueOnce({
-      data: { ...alert, data: { ...alert.data, tags: ['db', 'night'] } },
-      error: undefined,
-      response: new Response(),
-    });
-    await renderApp('/alerts/alert-1', { rootStore: fakes.rootStore });
-    const input = await screen.findByLabelText('Tags');
-
-    // when
-    await userEvent.type(input, 'night{Enter}');
-
-    // then
-    expect(fakes.andyAlert.PUT).toHaveBeenCalledWith('/alerts/{id}/tags', {
-      params: { path: { id: 'alert-1' } },
-      body: { tags: ['db', 'night'] },
-    });
-    expect(await screen.findByRole('button', { name: 'Tag night entfernen' })).toBeInTheDocument();
-
-    // when
-    fakes.andyAlert.PUT.mockResolvedValueOnce({
-      data: undefined,
-      error: undefined,
-      response: new Response(null, { status: 500 }),
-    });
-    await userEvent.click(screen.getByRole('button', { name: 'Tag db entfernen' }));
-
-    // then
-    expect(await screen.findByText(/Die Tags konnten nicht gespeichert werden/)).toBeInTheDocument();
   });
 });

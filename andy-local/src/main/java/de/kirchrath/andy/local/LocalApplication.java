@@ -16,17 +16,18 @@ import java.util.Map;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 
 /**
- * Starts the local edition: the embedded PostgreSQL and every service from {@code services/*.jar}, each in its own
- * class loader and on a port of the own computer.
+ * Starts the local edition: the embedded PostgreSQL and the service {@code andy} from {@code services/andy.jar}, in its
+ * own class loader and on a port of the own computer.
  *
  * <p>Arguments: {@code --data=<directory>} (default {@code ./andy-data}), {@code --services=<directory>} (default
- * {@code ./services}), {@code --token=<token>} (default a random one, printed to the log), {@code --only=a,b} (only these services).
+ * {@code ./services}), {@code --token=<token>} (default a random one, printed to the log), {@code --master-key=<Base64>} (default the variable {@code ANDY_MASTER_KEY}).
  */
 public final class LocalApplication {
 
-    /** The services in the order they start. */
-    static final List<String> SERVICES =
-            List.of("core", "task", "alert", "note", "appointment", "project", "mail", "kafka", "graph");
+    /** The service of the local edition and the name of its jar. */
+    static final String SERVICE = "andy";
+
+    private static final String JAR = SERVICE + ".jar";
 
     private LocalApplication() {
     }
@@ -36,7 +37,7 @@ public final class LocalApplication {
         var data = Path.of(options.getOrDefault("data", "andy-data"));
         var services = Path.of(options.getOrDefault("services", "services"));
         var token = options.getOrDefault("token", randomToken());
-        var only = services(options);
+        var masterKey = masterKey(options, System.getenv("ANDY_MASTER_KEY"));
 
         Files.createDirectories(data);
         var postgresDirectory = data.resolve("postgres");
@@ -52,29 +53,33 @@ public final class LocalApplication {
         }
         System.out.println("Andy local: token " + token);
 
-        var started = new LinkedHashMap<String, Integer>();
-        for (var service : only) {
-            var port = freePort();
-            started.put(service, port);
-            var arguments = arguments(service, port, token, postgres.getJdbcUrl(DatabasePassword.user(), "postgres"), password);
-            System.out.println("Andy local: starting andy-" + service + " on port " + port);
-            ServiceLauncher.start(new File(services.toFile(), "andy-" + service + ".jar"), arguments.toArray(String[]::new));
-        }
+        var gatewayPort = Integer.parseInt(options.getOrDefault("port", "7090"));
+        var oauthStateSecret = randomToken();
+        var port = freePort();
+        var arguments = arguments(port, token, postgres.getJdbcUrl(DatabasePassword.user(), "postgres"), password, masterKey, gatewayPort, oauthStateSecret);
+        System.out.println("Andy local: starting service " + SERVICE + " on port " + port);
+        ServiceLauncher.start(new File(services.toFile(), JAR), arguments.toArray(String[]::new));
 
         var gateway = GatewayApplication.start(
-                new ServicePorts(started),
-                Integer.parseInt(options.getOrDefault("port", "7090")),
+                new ServicePorts(Map.of(SERVICE, port)),
+                gatewayPort,
                 options.getOrDefault("frontend", ""),
                 postgres::close);
         gateway.registerShutdownHook();
     }
 
-    /** The services to start: all of them, or those named by {@code --only=a,b} (in that order). */
-    static List<String> services(Map<String, String> options) {
-        return options.containsKey("only") ? List.of(options.get("only").split(",")) : SERVICES;
+    /** The master key that wraps the data keys of the tenants: {@code --master-key=<Base64 of 32 bytes>}, else the environment variable; */
+    static String masterKey(Map<String, String> options, String fromEnvironment) {
+        var key = options.getOrDefault("master-key", fromEnvironment);
+        if (key == null || key.isBlank()) {
+            throw new IllegalArgumentException("The master key is missing: set --master-key=<Base64 of 32 bytes> or ANDY_MASTER_KEY");
+        }
+        return key;
     }
 
-    static List<String> arguments(String service, int port, String token, String jdbcUrl, String databasePassword) {
+    static List<String> arguments(
+            int port, String token, String jdbcUrl, String databasePassword, String masterKey, int gatewayPort,
+            String oauthStateSecret) {
         var arguments = new ArrayList<String>();
         arguments.add("--server.port=" + port);
         arguments.add("--server.address=127.0.0.1");
@@ -82,7 +87,12 @@ public final class LocalApplication {
         arguments.add("--andy.security.local-token=" + token);
         // Spring Boot would start Kafka listeners for the event handlers and wait for a broker; the event bus runs in the process.
         arguments.add("--spring.autoconfigure.exclude=org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration");
-        arguments.add("--spring.datasource.url=" + jdbcUrl + (jdbcUrl.contains("?") ? "&" : "?") + "currentSchema=andy_" + service);
+        arguments.add("--spring.datasource.url=" + jdbcUrl);
+        arguments.add("--app.crypto.master-key=" + masterKey);
+        // The provider leads the system browser back to the loopback address of the gateway (the app of the provider is
+        // registered with it); the user sets the client id of the app in the settings.
+        arguments.add("--app.oauth.redirect-url=http://127.0.0.1:" + gatewayPort + "/api/andy/oauth/callback");
+        arguments.add("--app.oauth.state-secret=" + oauthStateSecret);
         arguments.add("--spring.datasource.username=" + DatabasePassword.user());
         arguments.add("--spring.datasource.password=" + databasePassword);
         return arguments;

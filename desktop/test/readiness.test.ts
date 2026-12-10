@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { waitUntilReady } from '../src/readiness.ts';
-import { healthUrls, SERVICES } from '../src/services.ts';
+import { healthUrls } from '../src/services.ts';
 
 const ok = () => Promise.resolve(new Response(null, { status: 200 }));
 const down = () => Promise.resolve(new Response(null, { status: 503 }));
@@ -53,8 +53,8 @@ describe('waitUntilReady', () => {
     vi.unstubAllGlobals();
   });
 
-  it('that every service should have a health address', () => {
+  it('that andy should have a health address', () => {
     // when / then
-    expect(healthUrls('http://x')).toEqual(SERVICES.map((service) => `http://x/api/andy-${service}/actuator/health`));
+    expect(healthUrls('http://x')).toEqual(['http://x/api/andy/actuator/health']);
   });
 });

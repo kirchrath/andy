@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { TaskListDto, TaskListItemDto } from '../api';
 import { fakeAndyTaskClient, fakePushConnector } from '../test';
 import { DueTaskStore } from './DueTaskStore';
-import { LifeAreaStore } from './LifeAreaStore';
 
 type Response = Awaited<ReturnType<ReturnType<typeof fakeAndyTaskClient>['GET']>>;
 
@@ -12,7 +11,6 @@ const TO = new Date(2026, 11, 1);
 
 function task(id: string): TaskListItemDto {
   return {
-    area: 'PERSONAL',
     tags: [],
     id,
     title: `Task ${id}`,
@@ -31,8 +29,7 @@ function response(items: TaskListItemDto[]): Response {
 function createStore() {
   const andyTask = fakeAndyTaskClient();
   const push = fakePushConnector();
-  const lifeAreaStore = new LifeAreaStore();
-  return { store: new DueTaskStore(andyTask.client, push.connect, lifeAreaStore), andyTask, push, lifeAreaStore };
+  return { store: new DueTaskStore(andyTask.client, push.connect), andyTask, push };
 }
 
 function deferred() {
@@ -60,20 +57,6 @@ describe('DueTaskStore', () => {
     });
     expect(store.items.map(({ id }) => id)).toEqual(['a']);
     expect(store.loadError).toBe(false);
-  });
-
-  it('that a project and a life area should result into a request limited to them', async () => {
-    // given
-    const { store, andyTask, lifeAreaStore } = createStore();
-    lifeAreaStore.changeFilter('WORK');
-
-    // when
-    await store.load(FROM, TO, 'project-1');
-
-    // then
-    expect(andyTask.GET).toHaveBeenCalledWith('/tasks/due', {
-      params: { query: { from: FROM.toISOString(), to: TO.toISOString(), area: ['WORK'], project: 'project-1' } },
-    });
   });
 
   it('that a failed response should result into a load error without tasks', async () => {
@@ -174,26 +157,5 @@ describe('DueTaskStore', () => {
 
     // then
     expect(push.close).toHaveBeenCalledTimes(1);
-  });
-
-  it('that another life area while connected should result into a reload, otherwise into no request', async () => {
-    // given
-    const { store, andyTask, lifeAreaStore } = createStore();
-    await store.load(FROM, TO, null);
-
-    // when
-    lifeAreaStore.changeFilter('WORK');
-
-    // then
-    expect(andyTask.GET).toHaveBeenCalledTimes(1);
-
-    // when
-    store.connect();
-    lifeAreaStore.changeFilter('PERSONAL');
-
-    // then
-    await vi.waitFor(() => {
-      expect(andyTask.GET).toHaveBeenCalledTimes(2);
-    });
   });
 });

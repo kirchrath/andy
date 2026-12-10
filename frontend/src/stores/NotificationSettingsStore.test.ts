@@ -22,7 +22,7 @@ describe('NotificationSettingsStore', () => {
     expect(store.active).toBe(true);
     expect(store.supported).toBe(true);
     expect(store.blocked).toBe(false);
-    expect(readPreference(STORAGE_KEYS.alertNotifications)).toBe('true');
+    expect(readPreference(STORAGE_KEYS.notifications)).toBe('true');
   });
 
   it('that switching off should result into inactive notifications that are remembered', async () => {
@@ -35,7 +35,7 @@ describe('NotificationSettingsStore', () => {
 
     // then
     expect(store.active).toBe(false);
-    expect(readPreference(STORAGE_KEYS.alertNotifications)).toBe('false');
+    expect(readPreference(STORAGE_KEYS.notifications)).toBe('false');
   });
 
   it('that a refused permission should result into inactive and blocked notifications', async () => {
@@ -48,12 +48,12 @@ describe('NotificationSettingsStore', () => {
     // then
     expect(store.active).toBe(false);
     expect(store.blocked).toBe(true);
-    expect(readPreference(STORAGE_KEYS.alertNotifications)).toBe('false');
+    expect(readPreference(STORAGE_KEYS.notifications)).toBe('false');
   });
 
   it('that a browser without notifications should result into unsupported and inactive notifications', () => {
     // given
-    writePreference(STORAGE_KEYS.alertNotifications, 'true');
+    writePreference(STORAGE_KEYS.notifications, 'true');
 
     // when
     const { store } = createStore('unsupported');
@@ -65,7 +65,7 @@ describe('NotificationSettingsStore', () => {
 
   it('that a remembered choice with a granted permission should result into active notifications at the start', () => {
     // given
-    writePreference(STORAGE_KEYS.alertNotifications, 'true');
+    writePreference(STORAGE_KEYS.notifications, 'true');
 
     // when
     const { store } = createStore();

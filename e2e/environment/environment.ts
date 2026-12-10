@@ -1,38 +1,31 @@
 import { execFileSync } from 'node:child_process';
-import { basename } from 'node:path';
+import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import {
+  ADMIN_CLIENT_ID,
+  ADMIN_REALM,
+  ANDY_ADMIN_IMAGE,
+  ANDY_IMAGE,
   BASE_URL,
   CLIENT_ID,
   FRONTEND_IMAGE,
   KEYCLOAK_ADMIN,
-  ANDY_CORE_IMAGE,
-  ANDY_ALERT_IMAGE,
-  ANDY_APPOINTMENT_IMAGE,
-  ANDY_GRAPH_IMAGE,
-  ANDY_KAFKA_IMAGE,
-  ANDY_MAIL_IMAGE,
-  ANDY_NOTE_IMAGE,
-  ANDY_PROJECT_IMAGE,
-  ANDY_TASK_IMAGE,
+  OPERATOR,
   REALM,
+  SERVICE_SECRET,
+  TENANT_FILE,
+  TENANT_NAME,
   TEST_USER,
+  TEST_USER_EMAIL,
 } from './settings.ts';
 
 const E2E_DIR = fileURLToPath(new URL('..', import.meta.url));
 const FRONTEND_DIR = fileURLToPath(new URL('../../frontend', import.meta.url));
 const REPOSITORY_DIR = fileURLToPath(new URL('../..', import.meta.url));
-const ANDY_CORE_DIR = fileURLToPath(new URL('../../andy-core', import.meta.url));
 const BACKENDS = [
-  { dir: fileURLToPath(new URL('../../andy-task', import.meta.url)), image: ANDY_TASK_IMAGE },
-  { dir: fileURLToPath(new URL('../../andy-alert', import.meta.url)), image: ANDY_ALERT_IMAGE },
-  { dir: fileURLToPath(new URL('../../andy-note', import.meta.url)), image: ANDY_NOTE_IMAGE },
-  { dir: fileURLToPath(new URL('../../andy-appointment', import.meta.url)), image: ANDY_APPOINTMENT_IMAGE },
-  { dir: fileURLToPath(new URL('../../andy-project', import.meta.url)), image: ANDY_PROJECT_IMAGE },
-  { dir: fileURLToPath(new URL('../../andy-mail', import.meta.url)), image: ANDY_MAIL_IMAGE },
-  { dir: fileURLToPath(new URL('../../andy-kafka', import.meta.url)), image: ANDY_KAFKA_IMAGE },
-  { dir: fileURLToPath(new URL('../../andy-graph', import.meta.url)), image: ANDY_GRAPH_IMAGE },
+  { module: 'andy', image: ANDY_IMAGE },
+  { module: 'andy-admin', image: ANDY_ADMIN_IMAGE },
 ];
 const READY_TIMEOUT_MS = 5 * 60 * 1000;
 const POLL_INTERVAL_MS = 2000;
@@ -51,11 +44,11 @@ export function buildImages(): void {
     ['build', '--platform', 'linux/amd64', '--build-arg', 'MODE=e2e', '-t', FRONTEND_IMAGE, '.'],
     FRONTEND_DIR,
   );
-  for (const { dir, image } of [{ dir: ANDY_CORE_DIR, image: ANDY_CORE_IMAGE }, ...BACKENDS]) {
+  for (const { module, image } of BACKENDS) {
     // One Maven wrapper in the repository root builds a service and the modules it needs.
     run(
       './mvnw',
-      ['-B', '-q', '-pl', basename(dir), '-am', 'package', 'jib:dockerBuild', '-DskipTests', `-Djib.to.image=${image}`],
+      ['-B', '-q', '-pl', module, '-am', 'package', 'jib:dockerBuild', '-DskipTests', `-Djib.to.image=${image}`],
       REPOSITORY_DIR,
     );
   }
@@ -81,30 +74,28 @@ async function isReady(url: string, expectedText?: string): Promise<boolean> {
 export async function waitUntilReady(): Promise<void> {
   const checks = [
     () => isReady(`${BASE_URL}/auth/realms/${REALM}/.well-known/openid-configuration`),
-    () => isReady(`${BASE_URL}/api/andy-core/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/andy-task/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/andy-alert/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/andy-note/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/andy-appointment/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/andy-project/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/andy-mail/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/andy-kafka/actuator/health`, '"UP"'),
-    () => isReady(`${BASE_URL}/api/andy-graph/actuator/health`, '"UP"'),
+    () => isReady(`${BASE_URL}/auth/realms/${ADMIN_REALM}/.well-known/openid-configuration`),
+    () => isReady(`${BASE_URL}/api/andy/actuator/health`, '"UP"'),
+    () => isReady(`${BASE_URL}/api/andy-admin/actuator/health`, '"UP"'),
     () => isReady(`${BASE_URL}/`),
   ];
-  const deadline = Date.now() + READY_TIMEOUT_MS;
   for (const check of checks) {
-    while (!(await check())) {
-      if (Date.now() > deadline) {
-        throw new Error('The end-to-end environment did not become ready in time');
-      }
-      await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-    }
+    await waitFor(check);
   }
 }
 
-async function adminRequest(token: string, path: string, init: RequestInit = {}): Promise<Response> {
-  const response = await fetch(`${BASE_URL}/auth/admin/realms/${REALM}${path}`, {
+async function waitFor(check: () => Promise<boolean>): Promise<void> {
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  while (!(await check())) {
+    if (Date.now() > deadline) {
+      throw new Error('The end-to-end environment did not become ready in time');
+    }
+    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+  }
+}
+
+async function adminRequest(token: string, realm: string, path: string, init: RequestInit = {}): Promise<Response> {
+  const response = await fetch(`${BASE_URL}/auth/admin/realms/${realm}${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
   });
@@ -125,57 +116,151 @@ async function adminToken(): Promise<string> {
 
 interface ClientRepresentation {
   id: string;
-  redirectUris: string[];
-  webOrigins: string[];
-  attributes: Record<string, string>;
+  redirectUris?: string[];
+  webOrigins?: string[];
+  attributes?: Record<string, string>;
+  [key: string]: unknown;
 }
 
-/** Allows the client to redirect to the test environment and creates the test user (idempotent). */
-export async function prepareKeycloak(): Promise<void> {
-  const token = await adminToken();
+async function findClient(token: string, realm: string, clientId: string): Promise<ClientRepresentation> {
   const clients = (await (
-    await adminRequest(token, `/clients?clientId=${CLIENT_ID}`)
+    await adminRequest(token, realm, `/clients?clientId=${clientId}`)
   ).json()) as ClientRepresentation[];
   const client = clients[0];
   if (client === undefined) {
-    throw new Error(`Client ${CLIENT_ID} missing in realm ${REALM}`);
+    throw new Error(`Client ${clientId} missing in realm ${realm}`);
   }
-  const redirect = `${BASE_URL}/*`;
-  if (!client.redirectUris.includes(redirect)) {
-    const logoutKey = 'post.logout.redirect.uris';
-    await adminRequest(token, `/clients/${client.id}`, {
-      method: 'PUT',
-      body: JSON.stringify({
-        ...client,
-        redirectUris: [...client.redirectUris, redirect],
-        webOrigins: [...client.webOrigins, BASE_URL],
-        attributes: { ...client.attributes, [logoutKey]: `${client.attributes[logoutKey] ?? ''}##${redirect}` },
-      }),
-    });
-  }
+  return client;
+}
 
-  const users = (await (
-    await adminRequest(token, `/users?exact=true&username=${TEST_USER.username}`)
-  ).json()) as unknown[];
-  if (users.length === 0) {
-    await adminRequest(token, '/users', {
+async function updateClient(
+  token: string,
+  realm: string,
+  client: ClientRepresentation,
+  changes: Partial<ClientRepresentation>,
+): Promise<void> {
+  await adminRequest(token, realm, `/clients/${client.id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ ...client, ...changes }),
+  });
+}
+
+async function ensureUser(
+  token: string,
+  realm: string,
+  username: string,
+  password: string,
+  extra: object,
+): Promise<string> {
+  const find = async (): Promise<{ id: string }[]> =>
+    (await (await adminRequest(token, realm, `/users?exact=true&username=${username}`)).json()) as { id: string }[];
+  if ((await find()).length === 0) {
+    await adminRequest(token, realm, '/users', {
       method: 'POST',
       body: JSON.stringify({
-        username: TEST_USER.username,
-        firstName: TEST_USER.firstName,
-        lastName: TEST_USER.lastName,
-        email: `${TEST_USER.username}@example.test`,
+        username,
+        firstName: 'Test',
+        lastName: username,
+        email: `${username}@example.test`,
         emailVerified: true,
         enabled: true,
-        credentials: [{ type: 'password', value: TEST_USER.password, temporary: false }],
+        credentials: [{ type: 'password', value: password, temporary: false }],
+        ...extra,
       }),
     });
   }
+  const [user] = await find();
+  return (user as { id: string }).id;
+}
+
+/** Allows the clients to redirect to the test environment and sets the secrets of the service accounts. */
+async function prepareClients(token: string): Promise<void> {
+  const frontend = await findClient(token, REALM, CLIENT_ID);
+  const redirect = `${BASE_URL}/*`;
+  if (!(frontend.redirectUris ?? []).includes(redirect)) {
+    const logoutKey = 'post.logout.redirect.uris';
+    const attributes = frontend.attributes ?? {};
+    await updateClient(token, REALM, frontend, {
+      redirectUris: [...(frontend.redirectUris ?? []), redirect],
+      webOrigins: [...(frontend.webOrigins ?? []), BASE_URL],
+      attributes: { ...attributes, [logoutKey]: `${attributes[logoutKey] ?? ''}##${redirect}` },
+    });
+  }
+  for (const clientId of ['andy', 'andy-admin']) {
+    await updateClient(token, REALM, await findClient(token, REALM, clientId), { secret: SERVICE_SECRET });
+  }
+  // The global setup signs the operator in with the password, as the admin frontend would via the browser.
+  const adminFrontend = await findClient(token, ADMIN_REALM, ADMIN_CLIENT_ID);
+  await updateClient(token, ADMIN_REALM, adminFrontend, { directAccessGrantsEnabled: true });
+}
+
+async function operatorToken(): Promise<string> {
+  const response = await fetch(`${BASE_URL}/auth/realms/${ADMIN_REALM}/protocol/openid-connect/token`, {
+    method: 'POST',
+    body: new URLSearchParams({ grant_type: 'password', client_id: ADMIN_CLIENT_ID, ...OPERATOR }),
+  });
+  const { access_token: token } = (await response.json()) as { access_token: string };
+  return token;
+}
+
+async function operatorRequest(path: string, init: RequestInit = {}): Promise<Response> {
+  const response = await fetch(`${BASE_URL}/api/andy-admin${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${await operatorToken()}`, 'Content-Type': 'application/json' },
+  });
+  if (!response.ok) {
+    throw new Error(`andy-admin request ${path} failed with ${String(response.status)}`);
+  }
+  return response;
+}
+
+/**
+ * Creates the test tenant like the operator would (andy-admin) and waits until the test user is its owner. The owner is
+ * the existing test user, so andy-admin only sets the tenant in its Keycloak attribute.
+ */
+async function createTenant(token: string, userId: string): Promise<string> {
+  const response = await operatorRequest('/tenants', {
+    method: 'POST',
+    body: JSON.stringify({ name: TENANT_NAME, ownerEmail: TEST_USER_EMAIL }),
+  });
+  const { id } = (await response.json()) as { id: string };
+  await waitFor(async () => {
+    const tenant = (await (await operatorRequest(`/tenants/${id}`)).json()) as { data: { status: string } };
+    if (tenant.data.status === 'FAILED') {
+      throw new Error('andy-admin could not create the test tenant');
+    }
+    const user = (await (await adminRequest(token, REALM, `/users/${userId}`)).json()) as {
+      attributes?: Record<string, string[]>;
+    };
+    return tenant.data.status === 'ACTIVE' && (user.attributes?.['andy_tenants'] ?? []).some((v) => v.includes(id));
+  });
+  return id;
+}
+
+/** Prepares Keycloak, creates the test user and the operator and the test tenant (idempotent except the tenant). */
+export async function prepareKeycloak(): Promise<string> {
+  const token = await adminToken();
+  await prepareClients(token);
+  const userId = await ensureUser(token, REALM, TEST_USER.username, TEST_USER.password, {
+    firstName: TEST_USER.firstName,
+    lastName: TEST_USER.lastName,
+    email: TEST_USER_EMAIL,
+  });
+  const operatorId = await ensureUser(token, ADMIN_REALM, OPERATOR.username, OPERATOR.password, {});
+  const role = (await (await adminRequest(token, ADMIN_REALM, '/roles/operator')).json()) as {
+    id: string;
+    name: string;
+  };
+  await adminRequest(token, ADMIN_REALM, `/users/${operatorId}/role-mappings/realm`, {
+    method: 'POST',
+    body: JSON.stringify([role]),
+  });
+  return createTenant(token, userId);
 }
 
 export async function setUpEnvironment(): Promise<void> {
   buildImages();
   startEnvironment();
   await waitUntilReady();
-  await prepareKeycloak();
+  writeFileSync(TENANT_FILE, await prepareKeycloak());
 }

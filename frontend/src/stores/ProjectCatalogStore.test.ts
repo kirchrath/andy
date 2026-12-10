@@ -5,13 +5,7 @@ import { fakeAndyProjectClient, fakePushConnector, PROJECT_ITEM } from '../test'
 import { ProjectCatalogStore } from './ProjectCatalogStore';
 
 const ARCHIVED: ProjectListItemDto = { ...PROJECT_ITEM, id: 'archived', name: 'Taxes', status: 'ARCHIVED' };
-const PROPOSED: ProjectListItemDto = {
-  ...PROJECT_ITEM,
-  id: 'proposed',
-  name: 'Relaunch',
-  status: 'PROPOSED',
-  area: 'WORK',
-};
+const PROPOSED: ProjectListItemDto = { ...PROJECT_ITEM, id: 'proposed', name: 'Relaunch', status: 'PROPOSED' };
 const REJECTED: ProjectListItemDto = { ...PROJECT_ITEM, id: 'rejected', name: 'Gone', status: 'REJECTED' };
 
 function createStore(items: ProjectListItemDto[] = [PROJECT_ITEM, ARCHIVED, PROPOSED, REJECTED]) {
@@ -33,24 +27,22 @@ describe('ProjectCatalogStore', () => {
     expect(store.projects.map(({ id }) => id)).toEqual(['project-1', 'archived', 'proposed']);
   });
 
-  it('that asking for selectable projects should result into the active projects of the area', async () => {
+  it('that asking for selectable projects should result into the active projects', async () => {
     // given
     const { store } = createStore();
     await store.refresh();
 
     // when / then
-    expect(store.selectableIn('PERSONAL').map(({ id }) => id)).toEqual(['project-1']);
-    expect(store.selectableIn('WORK')).toEqual([]);
+    expect(store.selectable().map(({ id }) => id)).toEqual(['project-1']);
   });
 
-  it('that asking for suggestions should result into the proposals of the given areas', async () => {
+  it('that asking for suggestions should result into the proposals', async () => {
     // given
     const { store } = createStore();
     await store.refresh();
 
     // when / then
-    expect(store.suggestionsIn(['WORK']).map(({ id }) => id)).toEqual(['proposed']);
-    expect(store.suggestionsIn(['PERSONAL'])).toEqual([]);
+    expect(store.suggestions().map(({ id }) => id)).toEqual(['proposed']);
   });
 
   it('that asking for the name of a project should result into its name or nothing', async () => {

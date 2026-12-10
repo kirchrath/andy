@@ -7,7 +7,6 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AuthContext, AuthProvider } from 'react-oidc-context';
 
-import { App } from './App';
 import {
   AuthGate,
   createLocalAuth,
@@ -17,7 +16,8 @@ import {
   onSigninCallback,
 } from './auth';
 import { initI18n } from './i18n';
-import { createRootStore } from './stores';
+import { createTenantStore } from './stores';
+import { TenantApp, TenantGate } from './tenants';
 
 const ROOT_ELEMENT_ID = 'root';
 
@@ -31,23 +31,28 @@ if (root === null) {
 void initI18n().then(() => {
   if (isLocalMode()) {
     // The local edition has no sign-in: one user, the token comes with the address of the page.
-    const rootStore = createRootStore(createLocalTokenSource());
+    const tokenSource = createLocalTokenSource();
+    const tenantStore = createTenantStore(tokenSource);
     createRoot(root).render(
       <StrictMode>
         <AuthContext.Provider value={createLocalAuth()}>
-          <App rootStore={rootStore} />
+          <TenantGate tenantStore={tenantStore}>
+            {(tenantId) => <TenantApp tokenSource={tokenSource} tenantStore={tenantStore} tenantId={tenantId} />}
+          </TenantGate>
         </AuthContext.Provider>
       </StrictMode>,
     );
     return;
   }
   const userManager = createUserManager();
-  const rootStore = createRootStore(userManager);
+  const tenantStore = createTenantStore(userManager);
   createRoot(root).render(
     <StrictMode>
       <AuthProvider userManager={userManager} onSigninCallback={onSigninCallback}>
         <AuthGate>
-          <App rootStore={rootStore} />
+          <TenantGate tenantStore={tenantStore}>
+            {(tenantId) => <TenantApp tokenSource={userManager} tenantStore={tenantStore} tenantId={tenantId} />}
+          </TenantGate>
         </AuthGate>
       </AuthProvider>
     </StrictMode>,

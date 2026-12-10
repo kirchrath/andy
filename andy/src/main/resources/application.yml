@@ -1,0 +1,300 @@
+spring:
+  application:
+    name: andy
+    version: @project.version@
+  profiles:
+    default: local
+  datasource:
+    url:
+    username:
+    password:
+  data:
+    jdbc:
+      # Detecting the dialect would need a connection without tenant context at start.
+      dialect: postgresql
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100
+  flyway:
+    # Every connection needs a tenant context: andy migrates the global schema and the tenant schemas itself (TenantSchemas).
+    enabled: false
+  kafka:
+    bootstrap-servers:
+    security:
+      protocol: SASL_SSL
+    ssl:
+      trust-store-type: PEM
+      trust-store-location:
+    properties:
+      "[sasl.mechanism]": SCRAM-SHA-512
+      "[sasl.jaas.config]": org.apache.kafka.common.security.scram.ScramLoginModule required username="${spring.application.name}" password="${app.kafka.password}";
+    consumer:
+      group-id: ${spring.application.name}
+      auto-offset-reset: earliest
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        "[spring.deserializer.key.delegate.class]": org.apache.kafka.common.serialization.UUIDDeserializer
+        "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        "[spring.json.use.type.headers]": false
+    listener:
+      # A missing topic or ACL (e.g. while kafka-init is still running) must not stop the consumer for good.
+      auth-exception-retry-interval: 10s
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.UUIDSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        "[spring.json.add.type.headers]": false
+  ai:
+    model:
+      # The chat models are built per tenant from its AI setting (module analysis), not by Spring AI's auto-configuration.
+      chat: none
+      decision: none
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 101MB
+  jackson:
+    # Optional fields are left out instead of sent as null, as the OpenAPI specification describes them.
+    default-property-inclusion: non_null
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri:
+          jwk-set-uri:
+
+management:
+  health:
+    db:
+      # Needs a connection without tenant context; TenantRegisterHealthIndicator checks the database instead.
+      enabled: false
+
+server:
+  port: 7091
+  # Traefik terminates TLS and calls the service via http; its X-Forwarded-* headers give the original https URL,
+  # without them every POST/PUT and the WebSocket handshake from https://andy.internal counts as foreign origin (403).
+  forward-headers-strategy: framework
+
+app:
+  contract:
+    task-title: "Vertrag kündigen: %s"
+    task-description: "Kündigung spätestens am %s (%s)"
+    default-lead-weeks: 4
+    # Whether this instance sends the tasks to cancel again (every interval), so the task of a renewed term appears.
+    refresher: true
+    refresh-interval: 6h
+  invoice:
+    task-title: "Rechnung bezahlen: %s"
+    task-description: "Betrag: %s"
+  graph:
+    # The zone that decides on which day a date-time lies.
+    time-zone: Europe/Berlin
+    # Builds the graph of every tenant whose graph is empty from the data of the modules at the start.
+    rebuild-on-start: true
+  ask:
+    # The zone that decides on which day a date lies.
+    time-zone: Europe/Berlin
+    # Builds the items of every tenant whose items are empty from the data of the modules at the start.
+    rebuild-on-start: true
+    prompt: classpath:prompts/ask.st
+    # How long the AI may take for one answer.
+    timeout: 120s
+    # How many earlier messages of a conversation go along with a question.
+    history-size: 10
+  document:
+    # The largest file a tenant may store (Standard of V1.md; per tenant by the operator later).
+    max-size: 10MB
+    # The PDF files of emails wait this long for an invoice or contract, then they are removed (every clean-interval).
+    staging-retention: 14d
+    cleaner: true
+    clean-interval: 6h
+  crypto:
+    # Base64 of 32 bytes; wraps the data keys of the tenants. Server: Docker secret, local: set by the shell from the key
+    # chain. Without it andy does not start.
+    master-key:
+  keycloak:
+    # The realm of the tenants; andy uses its own service account client there to invite members (server edition only).
+    server-url:
+    realm: andy
+    client-id: andy
+    client-secret:
+  websocket:
+    endpoint: /ws
+    # Paths below /topic/tenants/{tenantId}/ for the signals of the modules
+    paths:
+      tasks: tasks
+      inputs: inputs
+      appointments: appointments
+      notes: notes
+      shopping: shopping
+      contracts: contracts
+      invoices: invoices
+      projects: projects
+      notifications: notifications
+  cors:
+    allowed-origins:
+  analysis:
+    # Whether this instance plans the analysis of the inputs (the workers run in every instance).
+    planner: true
+    plan-interval: 5s
+    max-queued: 2
+    lease: 10m
+    max-attempts: 5
+    backoff-base: 1m
+    backoff-max: 60m
+    timeout: 120s
+    task-prompt: classpath:prompts/task.st
+    appointment-prompt: classpath:prompts/appointment.st
+    note-prompt: classpath:prompts/note.st
+    shopping-prompt: classpath:prompts/shopping.st
+    contract-prompt: classpath:prompts/contract.st
+    invoice-prompt: classpath:prompts/invoice.st
+    project-prompt: classpath:prompts/project.st
+  target:
+    # How long connecting to a target and writing to it may take.
+    timeout: 30s
+    # Whether this instance sends the elements to the targets (every interval).
+    sender: true
+    send-interval: 1m
+    max-per-run: 50
+    backoff-base: 1m
+    backoff-max: 1h
+    # The address of Andy in the links of the transferred elements.
+    public-url: https://andy.internal
+  oauth:
+    # The public address of /oauth/callback, as registered at the providers (set per environment).
+    redirect-url:
+    state-secret:
+    state-validity: 10m
+    # The addresses by provider (google, microsoft): auth-url, token-url, api-url and tenant (Microsoft); the application (client id
+    # and secret) is set by every tenant itself. None by default.
+    providers: {}
+  source:
+    # Whether this instance reads the sources (every interval).
+    poller: true
+    poll-interval: 1m
+    # A CalDAV calendar is read as a whole this often (series are resolved again, so the instances of a later time appear).
+    calendar-full-read-interval: 1d
+    failures-until-notification: 5
+    max-per-poll: 50
+    max-text-length: 20000
+    timeout: 30s
+    backoff-base: 1m
+    backoff-max: 1h
+    # More properties of the mail session; none in production.
+    session: {}
+  web-push:
+    # Web Push to members whose browser is closed: sent by the server to the push service of the browser.
+    subject: https://andy.internal
+    ttl: 24h
+  analysis-page:
+    # An input that is nothing but a link is analyzed with the text of the page.
+    timeout: 20s
+    max-bytes: 200000
+    max-redirects: 3
+  ai-test:
+    # Sent by the connection test of the AI setting of a tenant.
+    prompt: Reply with the single word OK.
+    timeout: 20s
+  tenant:
+    global-migration-location: classpath:db/migration/global
+    migration-location: classpath:db/migration/tenant
+  kafka:
+    password:
+    topics:
+      dlt: andy_andy_dlt
+      tenant-status: andy_tenant_status
+      task: andy_task_task
+      appointment: andy_appointment_appointment
+      note: andy_note_note
+      shopping-item: andy_shopping_item
+      contract-contract: andy_contract_contract
+      contract-task: andy_contract_task
+      contract-task-retry: andy_task_contract_retry
+      contract-contract-retry: andy_document_contract_retry
+      contract-contract-invoice-retry: andy_invoice_contract_retry
+      invoice-invoice: andy_invoice_invoice
+      graph-task-retry: andy_graph_task_retry
+      graph-note-retry: andy_graph_note_retry
+      graph-appointment-retry: andy_graph_appointment_retry
+      graph-contract-retry: andy_graph_contract_retry
+      graph-invoice-retry: andy_graph_invoice_retry
+      graph-project-retry: andy_graph_project_retry
+      ask-task-retry: andy_ask_task_retry
+      ask-note-retry: andy_ask_note_retry
+      ask-appointment-retry: andy_ask_appointment_retry
+      ask-contract-retry: andy_ask_contract_retry
+      ask-invoice-retry: andy_ask_invoice_retry
+      ask-project-retry: andy_ask_project_retry
+      invoice-invoice-retry: andy_document_invoice_retry
+      invoice-task: andy_invoice_task
+      invoice-task-retry: andy_task_invoice_retry
+      invoice-task-changes-retry: andy_invoice_task_changes_retry
+      project: andy_project_project
+      task-project-retry: andy_task_project_retry
+      target-task-retry: andy_target_task_retry
+      target-appointment-retry: andy_target_appointment_retry
+      target-note-retry: andy_target_note_retry
+      target-shopping-retry: andy_target_shopping_retry
+      appointment-project-retry: andy_appointment_project_retry
+      note-project-retry: andy_note_project_retry
+      tag-task-retry: andy_tag_task_retry
+      tag-appointment-retry: andy_tag_appointment_retry
+      tag-note-retry: andy_tag_note_retry
+      analysis-project: andy_analysis_project
+      analysis-project-retry: andy_project_analysis_retry
+      analysis-note: andy_analysis_note
+      analysis-note-retry: andy_note_analysis_retry
+      analysis-shopping: andy_analysis_shopping
+      analysis-shopping-retry: andy_shopping_analysis_retry
+      analysis-contract: andy_analysis_contract
+      analysis-contract-retry: andy_contract_analysis_retry
+      analysis-invoice: andy_analysis_invoice
+      analysis-invoice-retry: andy_invoice_analysis_retry
+      analysis-invoice-document-retry: andy_document_analysis_invoice_retry
+      analysis-contract-document-retry: andy_document_analysis_contract_retry
+      analysis-appointment: andy_analysis_appointment
+      analysis-appointment-retry: andy_appointment_analysis_retry
+      analysis-task: andy_analysis_task
+      analysis-task-retry: andy_task_analysis_retry
+      analysis-job: andy_analysis_job
+      analysis-job-retry: andy_analysis_job_retry
+      source-input: andy_source_input
+      source-input-retry: andy_analysis_source_retry
+      source-appointment: andy_source_appointment
+      source-appointment-retry: andy_appointment_source_retry
+      source-task: andy_source_task
+      source-task-retry: andy_task_source_retry
+      admin-tenant: andy_admin_tenant
+      admin-tenant-retry: andy_andy_tenant_retry
+    # Java types of the events of the consumed topics, set per handler.
+    value-types:
+      admin-tenant: de.kirchrath.andy.tenant.dto.admin.TenantEventDto
+      task: de.kirchrath.andy.task.api.TaskEventDto
+      project: de.kirchrath.andy.project.api.ProjectEventDto
+      appointment: de.kirchrath.andy.appointment.api.AppointmentEventDto
+      note: de.kirchrath.andy.note.api.NoteEventDto
+      shopping-item: de.kirchrath.andy.shopping.api.ShoppingItemEventDto
+      analysis-task: de.kirchrath.andy.analysis.api.AnalysisTaskEventDto
+      analysis-project: de.kirchrath.andy.analysis.api.AnalysisProjectEventDto
+      analysis-job: de.kirchrath.andy.analysis.dto.AnalysisJobDto
+      analysis-appointment: de.kirchrath.andy.analysis.api.AnalysisAppointmentEventDto
+      analysis-note: de.kirchrath.andy.analysis.api.AnalysisNoteEventDto
+      analysis-shopping: de.kirchrath.andy.analysis.api.AnalysisShoppingEventDto
+      analysis-contract: de.kirchrath.andy.analysis.api.AnalysisContractEventDto
+      analysis-invoice: de.kirchrath.andy.analysis.api.AnalysisInvoiceEventDto
+      source-input: de.kirchrath.andy.source.api.SourceInputEventDto
+      source-appointment: de.kirchrath.andy.source.api.SourceAppointmentEventDto
+      source-task: de.kirchrath.andy.source.api.SourceTaskEventDto
+      contract-task: de.kirchrath.andy.platform.api.ElementTaskEventDto
+      contract-contract: de.kirchrath.andy.contract.api.ContractEventDto
+      invoice-invoice: de.kirchrath.andy.invoice.api.InvoiceEventDto
+      invoice-task: de.kirchrath.andy.platform.api.ElementTaskEventDto

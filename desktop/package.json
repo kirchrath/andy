@@ -6,7 +6,7 @@
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/preload.cjs dist/preload.cjs",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "start": "npm run build && electron .",
     "test": "vitest run",
     "coverage": "vitest run --coverage",

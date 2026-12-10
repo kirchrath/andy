@@ -1,0 +1,408 @@
+openapi: 3.1.0
+info:
+  title: Andy Admin API
+  version: 0.0.1-SNAPSHOT
+servers:
+- url: /api/andy-admin
+paths:
+  /tenants/{id}:
+    get:
+      tags:
+      - Tenants
+      operationId: getTenant
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantDto"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+    put:
+      tags:
+      - Tenants
+      operationId: updateTenant
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantUpdateDto"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /tenants:
+    get:
+      tags:
+      - Tenants
+      operationId: listTenants
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantListDto"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+    post:
+      tags:
+      - Tenants
+      operationId: createTenant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TenantCreateDto"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceReferenceDto"
+        "400":
+          description: Bad Request
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+  /tenants/{id}/unlock:
+    post:
+      tags:
+      - Tenants
+      operationId: unlockTenant
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantDto"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /tenants/{id}/retry:
+    post:
+      tags:
+      - Tenants
+      operationId: retryTenantProvisioning
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantDto"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /tenants/{id}/request-deletion:
+    post:
+      tags:
+      - Tenants
+      operationId: requestTenantDeletion
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantDto"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /tenants/{id}/lock:
+    post:
+      tags:
+      - Tenants
+      operationId: lockTenant
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantDto"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+  /tenants/{id}/delete-now:
+    post:
+      tags:
+      - Tenants
+      operationId: deleteTenantNow
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TenantDto"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+components:
+  schemas:
+    TenantUpdateDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+        maxFileSizeBytes:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        note:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - maxFileSizeBytes
+      - name
+      - version
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        lastModifiedBy:
+          type: string
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdBy
+      - createdDate
+      - lastModifiedBy
+      - lastModifiedDate
+      - version
+    TenantDataDto:
+      type: object
+      properties:
+        name:
+          type: string
+        maxFileSizeBytes:
+          type: integer
+          format: int64
+        ownerEmail:
+          type: string
+        note:
+          type: string
+        status:
+          $ref: "#/components/schemas/TenantStatusDto"
+        deleteAfter:
+          type: string
+          format: date-time
+      required:
+      - maxFileSizeBytes
+      - name
+      - ownerEmail
+      - status
+    TenantDto:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/TenantDataDto"
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+      required:
+      - audit
+      - data
+    TenantStatusDto:
+      type: string
+      enum:
+      - PROVISIONING
+      - ACTIVE
+      - FAILED
+      - LOCKED
+      - DELETION_REQUESTED
+      - DELETING
+      - DELETED
+    TenantCreateDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 0
+        maxFileSizeBytes:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+        ownerEmail:
+          type: string
+          format: email
+          maxLength: 254
+          minLength: 0
+        note:
+          type: string
+          maxLength: 2000
+          minLength: 0
+      required:
+      - name
+      - ownerEmail
+    ResourceReferenceDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+    TenantListDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TenantListItemDto"
+        totalPages:
+          type: integer
+          format: int32
+        totalCount:
+          type: integer
+          format: int64
+      required:
+      - items
+      - totalCount
+      - totalPages
+    TenantListItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        ownerEmail:
+          type: string
+        status:
+          $ref: "#/components/schemas/TenantStatusDto"
+        deleteAfter:
+          type: string
+          format: date-time
+      required:
+      - id
+      - name
+      - ownerEmail
+      - status

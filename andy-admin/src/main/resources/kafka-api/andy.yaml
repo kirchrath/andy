@@ -1,0 +1,311 @@
+openapi: 3.1.0
+info:
+  title: Andy Kafka API
+  description: Events published by andy on Kafka for other services. The key of each
+    message is the id of the event.
+  version: 0.0.1-SNAPSHOT
+components:
+  schemas:
+    TenantStatusDto:
+      type: string
+      enum:
+      - READY
+      - FAILED
+      - DELETION_REQUESTED
+      - DELETED
+    TenantStatusEventDto:
+      type: object
+      description: Published on topic andy_tenant_status. The key of each message
+        is the id of the tenant.
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/TenantStatusDto"
+      required:
+      - id
+      - status
+    AuditDto:
+      type: object
+      properties:
+        createdDate:
+          type: string
+          format: date-time
+        lastModifiedDate:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+        lastModifiedBy:
+          type: string
+        version:
+          type: integer
+          format: int64
+      required:
+      - createdBy
+      - createdDate
+      - lastModifiedBy
+      - lastModifiedDate
+      - version
+    ElementOriginDto:
+      type: object
+      properties:
+        sourceId:
+          type: string
+          format: uuid
+        from:
+          type: string
+        subject:
+          type: string
+    TaskDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        dueDate:
+          type: string
+          format: date-time
+        priority:
+          $ref: "#/components/schemas/TaskPriorityDto"
+        status:
+          $ref: "#/components/schemas/TaskStatusDto"
+        completedDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/TaskSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        triggeredBy:
+          type: string
+        edited:
+          type: boolean
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - edited
+      - priority
+      - source
+      - status
+      - tags
+      - title
+    TaskEventDto:
+      type: object
+      description: Published on topic andy_task_task. The key of each message is the
+        id of the task.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/TaskDataDto"
+      required:
+      - audit
+      - data
+      - id
+    TaskPriorityDto:
+      type: string
+      enum:
+      - LOW
+      - NORMAL
+      - HIGH
+      - CRITICAL
+    TaskSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
+      - CALENDAR
+      - CONTRACT
+      - INVOICE
+    TaskStatusDto:
+      type: string
+      enum:
+      - OPEN
+      - DONE
+    AppointmentDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        allDay:
+          type: boolean
+        location:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/AppointmentStatusDto"
+        cancelledDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/AppointmentSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        triggeredBy:
+          type: string
+        edited:
+          type: boolean
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - allDay
+      - edited
+      - source
+      - start
+      - status
+      - tags
+      - title
+    AppointmentEventDto:
+      type: object
+      description: Published on topic andy_appointment_appointment. The key of each
+        message is the id of the appointment.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/AppointmentDataDto"
+      required:
+      - audit
+      - data
+      - id
+    AppointmentSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
+      - CALENDAR
+    AppointmentStatusDto:
+      type: string
+      enum:
+      - SCHEDULED
+      - CANCELLED
+    NoteDataDto:
+      type: object
+      properties:
+        title:
+          type: string
+        summary:
+          type: string
+        status:
+          $ref: "#/components/schemas/NoteStatusDto"
+        archivedDate:
+          type: string
+          format: date-time
+        source:
+          $ref: "#/components/schemas/NoteSourceDto"
+        sourceId:
+          type: string
+          format: uuid
+        origin:
+          $ref: "#/components/schemas/ElementOriginDto"
+        triggeredBy:
+          type: string
+        edited:
+          type: boolean
+        projectId:
+          type: string
+          format: uuid
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+      - edited
+      - source
+      - status
+      - summary
+      - tags
+      - title
+    NoteEventDto:
+      type: object
+      description: Published on topic andy_note_note. The key of each message is the
+        id of the note.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/NoteDataDto"
+      required:
+      - audit
+      - data
+      - id
+    NoteSourceDto:
+      type: string
+      enum:
+      - MANUAL
+      - MAIL
+    NoteStatusDto:
+      type: string
+      enum:
+      - ACTIVE
+      - ARCHIVED
+    ProjectDataDto:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: "#/components/schemas/ProjectStatusDto"
+      required:
+      - name
+      - status
+    ProjectEventDto:
+      type: object
+      description: Published on topic andy_project_project. The key of each message
+        is the id of the project.
+      properties:
+        id:
+          type: string
+          format: uuid
+        audit:
+          $ref: "#/components/schemas/AuditDto"
+        data:
+          $ref: "#/components/schemas/ProjectDataDto"
+      required:
+      - audit
+      - data
+      - id
+    ProjectStatusDto:
+      type: string
+      enum:
+      - PROPOSED
+      - ACTIVE
+      - ARCHIVED
+      - REJECTED

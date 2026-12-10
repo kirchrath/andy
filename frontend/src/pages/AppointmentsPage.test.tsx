@@ -13,7 +13,6 @@ function local(month: number, day: number, hours = 0, minutes = 0): string {
 }
 
 const DENTIST: AppointmentListItemDto = {
-  area: 'PERSONAL',
   tags: [],
   id: 'dentist',
   title: 'Dentist',
@@ -25,7 +24,6 @@ const DENTIST: AppointmentListItemDto = {
   edited: false,
 };
 const YOGA: AppointmentListItemDto = {
-  area: 'PERSONAL',
   tags: [],
   id: 'yoga',
   title: 'Yoga',
@@ -35,7 +33,6 @@ const YOGA: AppointmentListItemDto = {
   edited: true,
 };
 const TRIP: AppointmentListItemDto = {
-  area: 'PERSONAL',
   tags: [],
   id: 'trip',
   title: 'Trip to the coast',
@@ -46,7 +43,6 @@ const TRIP: AppointmentListItemDto = {
   edited: false,
 };
 const CONFERENCE: AppointmentListItemDto = {
-  area: 'PERSONAL',
   tags: [],
   id: 'conference',
   title: 'Conference',
@@ -58,7 +54,6 @@ const CONFERENCE: AppointmentListItemDto = {
 };
 
 const REPORT: TaskListItemDto = {
-  area: 'PERSONAL',
   tags: [],
   id: 'report',
   title: 'Send the report',
@@ -68,7 +63,6 @@ const REPORT: TaskListItemDto = {
   edited: false,
 };
 const RENT: TaskListItemDto = {
-  area: 'PERSONAL',
   tags: [],
   id: 'rent',
   title: 'Pay the rent',
@@ -118,7 +112,6 @@ describe('AppointmentsPage', () => {
 
     // then
     expect(screen.getByRole('heading', { level: 1, name: 'Termine' })).toBeInTheDocument();
-    expect(screen.getAllByRole('img', { name: 'Privat' })).not.toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Kommend' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Liste' })).toHaveAttribute('aria-pressed', 'true');
     expect(andyAppointment.GET).toHaveBeenCalledWith('/appointments', {

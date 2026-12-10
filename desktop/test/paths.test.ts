@@ -21,17 +21,20 @@ describe('resolvePaths', () => {
 });
 
 describe('andyLocalCommand', () => {
-  it('that the command should start the jar with data, services, frontend, token and port', () => {
+  it('that the command should start the jar with data, services, frontend, token and port, and the master key only in the environment', () => {
     // when
-    const { command, args } = andyLocalCommand({
+    const { command, args, env } = andyLocalCommand({
       paths: { java: 'java', jar: '/a.jar', servicesDirectory: '/s', frontendDirectory: '/f' },
       dataDirectory: '/d',
       token: 't',
       port: 7123,
+      masterKey: 'key',
     });
 
     // then
     expect(command).toBe('java');
     expect(args).toEqual(['-jar', '/a.jar', '--data=/d', '--services=/s', '--frontend=/f', '--token=t', '--port=7123']);
+    expect(env).toEqual({ ANDY_MASTER_KEY: 'key' });
+    expect(args.join(' ')).not.toContain('key');
   });
 });

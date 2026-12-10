@@ -1,7 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { useTranslation } from 'react-i18next';
 
-import type { LifeAreaDto } from '../api';
 import { useStores } from '../stores';
 
 export const NO_PROJECT = '';
@@ -9,25 +8,16 @@ export const NO_PROJECT = '';
 interface ProjectSelectProps {
   id: string;
   label: string;
-  /** Only the active projects of this area can be chosen. */
-  area: LifeAreaDto;
   value: string | undefined;
   onChange: (projectId: string | undefined) => void;
   help?: string;
 }
 
-/** Choice of the project of an input or element: no project or one of the active projects of the area. */
-export const ProjectSelect = observer(function ProjectSelect({
-  id,
-  label,
-  area,
-  value,
-  onChange,
-  help,
-}: ProjectSelectProps) {
+/** Choice of the project of an input or element: no project or one of the active projects. */
+export const ProjectSelect = observer(function ProjectSelect({ id, label, value, onChange, help }: ProjectSelectProps) {
   const { t } = useTranslation();
   const { projectCatalogStore } = useStores();
-  const options = projectCatalogStore.selectableIn(area);
+  const options = projectCatalogStore.selectable();
   // A project that is archived since (or not loaded yet) stays selectable, so that saving keeps it.
   const current =
     value === undefined || options.some((project) => project.id === value)

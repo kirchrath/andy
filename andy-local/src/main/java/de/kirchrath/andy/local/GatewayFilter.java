@@ -14,12 +14,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Answers every request of the gateway that is not a WebSocket handshake: {@code /api/andy-<service>/…} is forwarded to the
+ * Answers every request of the gateway that is not a WebSocket handshake: {@code /api/andy/…} and {@code /api/andy-<service>/…} are forwarded to the
  * service, everything else is a file of the user interface (or its {@code index.html}, for the routes of the single page).
  */
 final class GatewayFilter extends OncePerRequestFilter {
 
-    private static final String API = "/api/andy-";
+    private static final String API = "/api/";
 
     private final HttpProxy proxy;
     private final Path frontend;
@@ -36,12 +36,15 @@ final class GatewayFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
         } else if (!LoopbackGuard.allows(request.getServerName(), request.getHeader("Origin"))) {
             response.sendError(HttpServletResponse.SC_FORBIDDEN);
-        } else if (request.getRequestURI().startsWith(API)) {
-            var path = request.getRequestURI().substring(API.length());
-            var slash = path.indexOf('/');
-            proxy.forward(slash < 0 ? path : path.substring(0, slash), slash < 0 ? "/" : path.substring(slash), request, response);
         } else {
-            serveFrontend(request, response);
+            var path = request.getRequestURI().startsWith(API) ? request.getRequestURI().substring(API.length()) : "";
+            var slash = path.indexOf('/');
+            var service = ServicePorts.service(slash < 0 ? path : path.substring(0, slash));
+            if (service == null) {
+                serveFrontend(request, response);
+            } else {
+                proxy.forward(service, slash < 0 ? "/" : path.substring(slash), request, response);
+            }
         }
     }
 

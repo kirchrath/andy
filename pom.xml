@@ -5,26 +5,18 @@
 
     <!--
         Aggregates the modules for one build with the Maven wrapper of this directory, e.g.
-        ./mvnw -pl andy-task -am verify (the service and the modules it needs). It is no parent: every module has its own
+        ./mvnw -pl andy -am verify (the service and the modules it needs). It is no parent: every module has its own
         pom.xml and version.
     -->
     <groupId>de.kirchrath.andy</groupId>
-    <artifactId>andy</artifactId>
+    <artifactId>andy-parent</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>pom</packaging>
-    <name>andy</name>
+    <name>andy-parent</name>
 
     <modules>
-        <module>andy-platform</module>
-        <module>andy-core</module>
-        <module>andy-task</module>
-        <module>andy-alert</module>
-        <module>andy-note</module>
-        <module>andy-appointment</module>
-        <module>andy-project</module>
-        <module>andy-mail</module>
-        <module>andy-kafka</module>
-        <module>andy-graph</module>
         <module>andy-local</module>
+        <module>andy</module>
+        <module>andy-admin</module>
     </modules>
 </project>

@@ -55,32 +55,6 @@ test('that tags of the analysis should be shown, own tags added and the list fil
   await expect(page.getByRole('button', { name: 'Wieder öffnen' })).toBeVisible();
 });
 
-test('that the tags of an alert should be saved at once and be listed', async ({ page, isMobile }, testInfo) => {
-  // given
-  const marker = `[e2e-alert-tags-${testInfo.project.name}-${String(Date.now())}]`;
-  await signIn(page);
-  await openNavigation(page, isMobile);
-  await page.getByRole('link', { name: 'Warnungen' }).click();
-  await submitInput(page, `Disk almost full ${marker}`);
-  const alert = page.getByRole('listitem').filter({ hasText: marker });
-  await expect(alert).toBeVisible();
-  await expect(alert.getByText('disk')).toBeVisible();
-
-  // when
-  await alert.getByRole('link').click();
-  await page.getByRole('combobox', { name: 'Tags', exact: true }).fill('night shift');
-  await page.getByRole('combobox', { name: 'Tags', exact: true }).press('Enter');
-
-  // then
-  await expect(page.getByRole('button', { name: 'Tag night shift entfernen' })).toBeVisible();
-
-  // when
-  await page.getByRole('main').getByRole('link', { name: 'Warnungen' }).click();
-
-  // then
-  await expect(page.getByRole('listitem').filter({ hasText: marker }).getByText('night shift')).toBeVisible();
-});
-
 test('that notes and appointments should show the tags of the analysis', async ({ page, isMobile }, testInfo) => {
   // given
   const noteMarker = `[e2e-note-tags-${testInfo.project.name}-${String(Date.now())}]`;

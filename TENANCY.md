@@ -1,5 +1,7 @@
 # Mandantenfähigkeit (Andy als Service für Dritte)
 
+> **Hinweis:** Die in diesem Dokument genannten Services der Version 0 (`andy-core`, `andy-task`, `andy-platform` usw.) sind entfernt; ihre Aufgaben übernimmt der Service `andy` ([andy/README.md](andy/README.md)). Namen und Pfade hier sind historisch.
+
 > **Entwurf, nicht abgeschlossen.** Diese Datei hält Ideen und Entscheidungen fest, damit sie nicht verloren gehen.
 > Sie wird **nur bei Fragen zu Mandantenfähigkeit, Multitenancy oder Andy als Angebot für Dritte** gelesen; im Alltag gilt
 > weiter der Grundsatz aus [AGENTS.md](AGENTS.md): Andy ist für **einen einzelnen Benutzer** gebaut. Nichts hiervon ist ohne

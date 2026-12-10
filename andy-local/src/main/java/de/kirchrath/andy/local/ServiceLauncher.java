@@ -14,15 +14,18 @@ import org.springframework.boot.loader.launch.JarLauncher;
  */
 final class ServiceLauncher extends JarLauncher {
 
-    private ServiceLauncher(Archive archive) throws Exception {
-        super(archive);
+    private final File jar;
+
+    private ServiceLauncher(File jar) throws Exception {
+        super(Archive.create(jar));
+        this.jar = jar;
     }
 
     static void start(File jar, String... arguments) throws Exception {
         // The launcher makes the class loader of the service the one of the thread; this process goes on with its own.
         var own = Thread.currentThread().getContextClassLoader();
         try {
-            new ServiceLauncher(Archive.create(jar)).launch(arguments);
+            new ServiceLauncher(jar).launch(arguments);
         } finally {
             Thread.currentThread().setContextClassLoader(own);
         }
@@ -30,8 +33,12 @@ final class ServiceLauncher extends JarLauncher {
 
     @Override
     protected ClassLoader createClassLoader(Collection<URL> urls) throws Exception {
+        // The repackager of Spring Boot leaves the files below META-INF/ (e.g. the list of auto-configurations of the service
+        // itself) at the root of the jar, where the launcher does not look; the class path gets the root as its last entry.
+        var classPath = new java.util.ArrayList<>(urls);
+        classPath.add(new URL("jar:" + jar.toURI() + "!/"));
         return new org.springframework.boot.loader.launch.LaunchedClassLoader(
-                isExploded(), getArchive(), urls.toArray(new URL[0]), ClassLoader.getPlatformClassLoader());
+                isExploded(), getArchive(), classPath.toArray(new URL[0]), ClassLoader.getPlatformClassLoader());
     }
 
     /**

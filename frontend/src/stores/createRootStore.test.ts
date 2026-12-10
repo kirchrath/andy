@@ -1,45 +1,67 @@
 import { describe, expect, it } from 'vitest';
 
-import { createRootStore } from './createRootStore';
-import { AlertListStore } from './AlertListStore';
-import { AlertStore } from './AlertStore';
+import { TargetStore } from './TargetStore';
+import { SourceStore } from './SourceStore';
+import { AiSettingStore } from './AiSettingStore';
+import { OAuthApplicationStore } from './OAuthApplicationStore';
+import { ElementTypeStore } from './ElementTypeStore';
+import { ContractStore } from './ContractStore';
+import { DocumentStore } from './DocumentStore';
+import { InvoiceStore } from './InvoiceStore';
+import { LiveListStore } from './LiveListStore';
+import { createRootStore, createTenantStore } from './createRootStore';
+import { TenantStore } from './TenantStore';
 import { AppointmentListStore } from './AppointmentListStore';
 import { AppointmentMonthStore } from './AppointmentMonthStore';
 import { AppointmentStore } from './AppointmentStore';
-import { InboundEventStore } from './InboundEventStore';
+import { GraphStore } from './GraphStore';
+import { InputStore } from './InputStore';
 import { NoteListStore } from './NoteListStore';
 import { NoteStore } from './NoteStore';
 import { ProjectCatalogStore } from './ProjectCatalogStore';
 import { ProjectElementsStore } from './ProjectElementsStore';
 import { ProjectListStore } from './ProjectListStore';
 import { ProjectStore } from './ProjectStore';
+import { ShoppingStore } from './ShoppingStore';
 import { TaskListStore } from './TaskListStore';
 import { TaskStore } from './TaskStore';
+
+describe('createTenantStore', () => {
+  it('that the local edition should result into a store that manages the tenants and the server into one that does not', () => {
+    // given
+    const tokenSource = { getUser: () => Promise.resolve(null) };
+
+    // when
+    const local = createTenantStore(tokenSource, {
+      VITE_ANDY_URL: '/api/andy',
+      VITE_AUTH_MODE: 'local',
+    } as ImportMetaEnv);
+    const server = createTenantStore(tokenSource, { VITE_ANDY_URL: '/api/andy' } as ImportMetaEnv);
+
+    // then
+    expect(local.manageable).toBe(true);
+    expect(server.manageable).toBe(false);
+  });
+});
 
 describe('createRootStore', () => {
   it('that creating the root store should result into all stores', () => {
     // given
     const tokenSource = { getUser: () => Promise.resolve(null) };
+    const tenantStore = createTenantStore(tokenSource, { VITE_ANDY_URL: 'http://localhost:7091' } as ImportMetaEnv);
 
     // when
-    const rootStore = createRootStore(tokenSource, {
-      VITE_ANDY_CORE_URL: 'http://localhost:7081',
-      VITE_ANDY_TASK_URL: 'http://localhost:7082',
-      VITE_ANDY_ALERT_URL: 'http://localhost:7083',
-      VITE_ANDY_NOTE_URL: 'http://localhost:7084',
-      VITE_ANDY_APPOINTMENT_URL: 'http://localhost:7085',
-      VITE_ANDY_PROJECT_URL: 'http://localhost:7087',
-      VITE_ANDY_KAFKA_URL: 'http://localhost:7088',
-      VITE_ANDY_GRAPH_URL: 'http://localhost:7089',
-      VITE_ANDY_MAIL_URL: 'http://localhost:7086',
+    const rootStore = createRootStore(tokenSource, tenantStore, 'tenant-1', {
+      VITE_ANDY_URL: 'http://localhost:7091',
     } as ImportMetaEnv);
 
     // then
-    expect(rootStore.inboundEventStore).toBeInstanceOf(InboundEventStore);
+    expect(tenantStore).toBeInstanceOf(TenantStore);
+    expect(rootStore.tenantStore).toBe(tenantStore);
+    expect(rootStore.tenantId).toBe('tenant-1');
+    expect(rootStore.inputStore).toBeInstanceOf(InputStore);
     expect(rootStore.taskListStore).toBeInstanceOf(TaskListStore);
     expect(rootStore.taskStore).toBeInstanceOf(TaskStore);
-    expect(rootStore.alertListStore).toBeInstanceOf(AlertListStore);
-    expect(rootStore.alertStore).toBeInstanceOf(AlertStore);
     expect(rootStore.noteListStore).toBeInstanceOf(NoteListStore);
     expect(rootStore.noteStore).toBeInstanceOf(NoteStore);
     expect(rootStore.appointmentListStore).toBeInstanceOf(AppointmentListStore);
@@ -49,6 +71,19 @@ describe('createRootStore', () => {
     expect(rootStore.projectListStore).toBeInstanceOf(ProjectListStore);
     expect(rootStore.projectStore).toBeInstanceOf(ProjectStore);
     expect(rootStore.projectElementsStore).toBeInstanceOf(ProjectElementsStore);
+    expect(rootStore.shoppingStore).toBeInstanceOf(ShoppingStore);
+    expect(rootStore.contractListStore).toBeInstanceOf(LiveListStore);
+    expect(rootStore.contractStore).toBeInstanceOf(ContractStore);
+    expect(rootStore.invoiceListStore).toBeInstanceOf(LiveListStore);
+    expect(rootStore.invoiceStore).toBeInstanceOf(InvoiceStore);
+    expect(rootStore.aiSettingStore).toBeInstanceOf(AiSettingStore);
+    expect(rootStore.oauthApplicationStore).toBeInstanceOf(OAuthApplicationStore);
+    expect(rootStore.elementTypeStore).toBeInstanceOf(ElementTypeStore);
+    expect(rootStore.sourceStore).toBeInstanceOf(SourceStore);
+    expect(rootStore.notificationListStore).toBeInstanceOf(LiveListStore);
+    expect(rootStore.targetStore).toBeInstanceOf(TargetStore);
+    expect(rootStore.documentStore).toBeInstanceOf(DocumentStore);
+    expect(rootStore.graphStore).toBeInstanceOf(GraphStore);
   });
 
   it('that creating the root store without environment should result into the vite environment', () => {
@@ -56,9 +91,9 @@ describe('createRootStore', () => {
     const tokenSource = { getUser: () => Promise.resolve(null) };
 
     // when
-    const rootStore = createRootStore(tokenSource);
+    const rootStore = createRootStore(tokenSource, createTenantStore(tokenSource), 'tenant-1');
 
     // then
-    expect(rootStore.inboundEventStore).toBeInstanceOf(InboundEventStore);
+    expect(rootStore.inputStore).toBeInstanceOf(InputStore);
   });
 });

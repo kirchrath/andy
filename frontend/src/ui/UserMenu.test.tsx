@@ -11,7 +11,7 @@ function renderMenu() {
       <p>outside</p>
       <UserMenu
         label="User menu"
-        name="Chandra"
+        name="Testperson"
         icon={<span />}
         logout={{ label: 'Sign out', icon: <span />, onLogout }}
       />
@@ -31,7 +31,7 @@ describe('UserMenu', () => {
     // then
     expect(screen.getByRole('button', { name: 'User menu' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument();
-    expect(screen.getByText('Chandra')).toBeInTheDocument();
+    expect(screen.getByText('Testperson')).toBeInTheDocument();
   });
 
   it('that choosing sign out should result into a sign out request', async () => {
@@ -88,7 +88,7 @@ describe('UserMenu', () => {
     render(
       <UserMenu
         label="User menu"
-        name="Chandra"
+        name="Testperson"
         icon={<span />}
         logout={{ label: 'Sign out', icon: <span />, onLogout: vi.fn() }}
       >

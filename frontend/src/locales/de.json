@@ -5,7 +5,6 @@
   "navigation": {
     "label": "Hauptnavigation",
     "areas": "Bereiche",
-    "soon": "bald",
     "open": "Navigation öffnen",
     "close": "Navigation schließen",
     "collapse": "Einklappen",
@@ -16,17 +15,24 @@
     "calendar": "Termine",
     "shopping": "Einkauf & Haushalt",
     "finance": "Finanzen & Verträge",
-    "monitoring": "Monitoring",
-    "alerts": "Warnungen",
-    "kafka": "Kafka-Quellen",
     "projects": "Projekte",
     "graph": "Graph",
+    "ask": "Fragen",
     "settings": "Einstellungen"
   },
   "language": {
     "label": "Sprache",
     "de": "Deutsch",
     "en": "Englisch"
+  },
+  "tenant": {
+    "switchLabel": "Mandant",
+    "loading": "Mandanten werden geladen …",
+    "errorTitle": "Mandanten konnten nicht geladen werden",
+    "errorText": "Andy konnte deine Mandanten nicht abrufen. Prüfe die Verbindung und versuche es erneut.",
+    "retry": "Erneut versuchen",
+    "noneTitle": "Du bist in keinem Mandanten Mitglied",
+    "noneText": "Bitte den Betreiber von Andy, dich zu einem Mandanten hinzuzufügen."
   },
   "user": {
     "menu": "Benutzermenü"
@@ -38,8 +44,6 @@
     "textHelp": "Freitext, höchstens 10.000 Zeichen.",
     "textMissing": "Bitte gib einen Text ein.",
     "invalid": "Andy konnte die Eingabe nicht annehmen. Prüfe den Text und versuche es erneut.",
-    "typeLabel": "Was soll daraus werden?",
-    "automatic": "Automatisch",
     "shortcut": "Strg + Enter",
     "submit": "Absenden",
     "submitFailed": "Senden fehlgeschlagen. Dein Text bleibt erhalten – versuche es gleich noch einmal.",
@@ -48,34 +52,26 @@
     "loadMore": "Mehr laden",
     "loadError": "Die Liste konnte nicht geladen werden.",
     "retry": "Erneut versuchen",
+    "elements": "Gefundene Elemente",
+    "element": {
+      "TASK": "Aufgabe",
+      "APPOINTMENT": "Termin",
+      "NOTE": "Notiz",
+      "SHOPPING": "Einkauf",
+      "CONTRACT": "Vertrag",
+      "INVOICE": "Rechnung"
+    },
     "liveInterrupted": "Live-Aktualisierung unterbrochen – Andy verbindet sich neu.",
     "status": {
       "RECEIVED": "Wird analysiert",
       "ANALYZED": "Analysiert",
-      "FAILED": "Fehlgeschlagen"
+      "FAILED": "Fehlgeschlagen",
+      "QUEUED": "In Warteschlange"
     },
-    "noSubject": "(ohne Betreff)",
-    "source": {
-      "MAIL": "E-Mail"
-    },
-    "areaFromFilter": "Wird unter „{{area}}“ gespeichert – umstellen über den Lebensbereich oben.",
     "projectLabel": "Projekt (optional)",
     "projectHelp": "Ohne Auswahl ordnet Andy zu oder schlägt ein Projekt vor.",
     "retryAnalysis": "Erneut analysieren",
-    "retryFailed": "Die Eingabe konnte nicht erneut eingereiht werden.",
-    "drop": {
-      "title": "E-Mails ablegen",
-      "hint": "Dateien (.eml, .msg) hierher ziehen oder auswählen. Sie werden im Bereich {{area}} übernommen.",
-      "choose": "Dateien wählen",
-      "close": "Meldung schließen",
-      "result": "{{imported}} übernommen, {{known}} schon bekannt.",
-      "unreadable": "Nicht lesbar: {{names}}",
-      "errors": {
-        "unsupported": "Nur .eml- und .msg-Dateien werden übernommen.",
-        "tooLarge": "Die Dateien sind zu groß (höchstens 10 MB je Datei, 50 MB zusammen).",
-        "failed": "Die Dateien konnten nicht übernommen werden."
-      }
-    }
+    "retryFailed": "Die Eingabe konnte nicht erneut eingereiht werden."
   },
   "tasks": {
     "title": "Aufgaben",
@@ -110,7 +106,8 @@
     "priority": {
       "LOW": "Niedrig",
       "NORMAL": "Normal",
-      "HIGH": "Hoch"
+      "HIGH": "Hoch",
+      "CRITICAL": "Kritisch"
     },
     "status": {
       "OPEN": "Offen",
@@ -206,85 +203,12 @@
     "modified": "Geändert {{date}}",
     "archived": "Archiviert {{date}}"
   },
-  "alerts": {
-    "title": "Warnungen",
-    "lead": "Hinweise deiner Systeme – bestätige sie oder markiere sie als behoben.",
-    "filterLabel": "Warnungen anzeigen",
-    "filter": {
-      "ACTIVE": "Aktiv",
-      "OPEN": "Offen",
-      "ACKNOWLEDGED": "Bestätigt",
-      "RESOLVED": "Behoben",
-      "ALL": "Alle"
-    },
-    "count": {
-      "ACTIVE": "{{count}} aktiv",
-      "OPEN": "{{count}} offen",
-      "ACKNOWLEDGED": "{{count}} bestätigt",
-      "RESOLVED": "{{count}} behoben",
-      "ALL": "{{count}} insgesamt"
-    },
-    "empty": {
-      "ACTIVE": "Keine aktiven Warnungen.",
-      "OPEN": "Keine offenen Warnungen.",
-      "ACKNOWLEDGED": "Keine bestätigten Warnungen.",
-      "RESOLVED": "Noch keine behobenen Warnungen.",
-      "ALL": "Noch keine Warnungen."
-    },
-    "acknowledge": "Bestätigen",
-    "acknowledgeItem": "{{title}} bestätigen",
-    "loadMore": "Mehr laden",
-    "loadError": "Die Warnungen konnten nicht geladen werden.",
-    "retry": "Erneut versuchen",
-    "actionFailed": "Die Warnung konnte nicht geändert werden. Versuche es gleich noch einmal.",
-    "liveInterrupted": "Live-Aktualisierung unterbrochen – Andy verbindet sich neu.",
-    "severity": {
-      "INFO": "Info",
-      "WARNING": "Warnung",
-      "CRITICAL": "Kritisch"
-    },
-    "status": {
-      "OPEN": "Offen",
-      "ACKNOWLEDGED": "Bestätigt",
-      "RESOLVED": "Behoben"
-    }
-  },
-  "alertDetail": {
-    "back": "Warnungen",
-    "received": "eingegangen",
-    "acknowledge": "Bestätigen",
-    "resolve": "Als behoben",
-    "reopen": "Wieder öffnen",
-    "statusFailed": "Der Status konnte nicht geändert werden. Lade die Seite neu und versuche es erneut.",
-    "message": "Meldung",
-    "affectedSystem": "Betroffenes System",
-    "notFound": "Warnung nicht gefunden",
-    "notFoundText": "Diese Warnung gibt es nicht (mehr).",
-    "loadError": "Die Warnung konnte nicht geladen werden.",
-    "retry": "Erneut versuchen",
-    "loading": "Warnung wird geladen",
-    "origin": "Herkunft",
-    "created": "Eingegangen {{date}}",
-    "acknowledged": "Bestätigt {{date}}",
-    "resolved": "Behoben {{date}}"
-  },
-  "comingSoon": {
-    "text": "Dieser Bereich kommt in einem späteren Schritt."
-  },
   "auth": {
     "signingIn": "Anmeldung läuft …",
     "errorTitle": "Anmeldung fehlgeschlagen",
     "errorText": "Andy konnte dich nicht bei Keycloak anmelden. Prüfe, ob Keycloak erreichbar ist, und versuche es erneut.",
     "retry": "Erneut versuchen",
     "logout": "Abmelden"
-  },
-  "elementType": {
-    "TASK": "Aufgabe",
-    "APPOINTMENT": "Termin",
-    "INVOICE": "Rechnung",
-    "CONTRACT": "Vertrag",
-    "ALERT": "Warnung",
-    "NOTE": "Notiz"
   },
   "appointments": {
     "title": "Termine",
@@ -363,16 +287,6 @@
     "modified": "Geändert {{date}}",
     "cancelledOn": "Abgesagt {{date}}"
   },
-  "lifeArea": {
-    "label": "Lebensbereich",
-    "filterLabel": "Angezeigter Lebensbereich",
-    "ALL": "Alle Bereiche",
-    "PERSONAL": "Privat",
-    "WORK": "Beruflich",
-    "detail": "Bereich: {{area}}",
-    "deviceLabel": "Bereiche auf diesem Gerät",
-    "lastVisible": "Mindestens ein Bereich bleibt sichtbar."
-  },
   "projects": {
     "title": "Projekte",
     "lead": "Sammler für Aufgaben, Termine, Notizen und Warnungen zu einem Thema.",
@@ -381,7 +295,6 @@
     "none": "Kein Projekt",
     "fieldLabel": "Projekt (optional)",
     "editHint": "Eine Änderung zählt als Bearbeitung.",
-    "alertHint": "Die Zuordnung wird sofort gespeichert.",
     "saveFailed": "Das Projekt konnte nicht gespeichert werden. Versuche es gleich noch einmal.",
     "origin": "Projekt: {{name}}",
     "statusFilterLabel": "Projekte anzeigen",
@@ -468,49 +381,29 @@
     "nameMissing": "Bitte gib einen Namen ein.",
     "nameTaken": "Dieses Projekt gibt es in diesem Bereich schon.",
     "descriptionLabel": "Beschreibung (optional)",
-    "areaHelp": "Der Bereich lässt sich später nicht mehr ändern.",
     "create": "Anlegen",
     "cancel": "Abbrechen",
     "invalid": "Andy konnte das Projekt nicht annehmen. Prüfe die Eingaben und versuche es erneut.",
     "failed": "Anlegen fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal."
   },
   "notifications": {
-    "alerts": "Benachrichtigungen (Warnungen, Termine, neue Aufgaben)",
+    "closed": "Auch bei geschlossenem Browser benachrichtigen",
+    "closedFailed": "Die Benachrichtigung auf diesem Gerät ließ sich nicht ändern. Versuche es gleich noch einmal.",
+    "alerts": "Benachrichtigungen (neue Aufgaben, Termine)",
     "unsupported": "Dieser Browser kann keine Benachrichtigungen anzeigen.",
     "blocked": "Der Browser blockiert Benachrichtigungen für Andy. Das lässt sich in den Einstellungen der Website ändern.",
     "taskTitle": "Neue Aufgabe: {{title}}",
     "taskDue": "fällig {{date}}",
     "appointmentTitle": "In {{minutes}} Min.: {{title}}"
   },
-  "kafkaSources": {
-    "title": "Kafka-Quellen",
-    "lead": "Fremde Kafka-Cluster, aus deren dlt-Topics Andy Warnungen anlegt. Abgeschaltete Cluster werden nicht gelesen und machen beim Einschalten dort weiter, wo sie aufgehört haben.",
-    "refresh": "Aktualisieren",
-    "empty": "Es sind keine Kafka-Cluster eingerichtet.",
-    "servers": "Server: {{servers}}",
-    "pattern": "Topics: {{pattern}}",
-    "enabledLabel": "{{name}} lesen",
-    "status": {
-      "OK": "In Ordnung",
-      "FAILED": "Fehler"
-    },
-    "on": "An",
-    "off": "Aus",
-    "lastPolled": "Zuletzt gelesen",
-    "failures": "{{count}} Fehler in Folge",
-    "loadError": "Die Kafka-Quellen konnten nicht geladen werden.",
-    "retry": "Erneut versuchen",
-    "actionFailed": "Der Schalter konnte nicht umgelegt werden. Versuche es gleich noch einmal."
-  },
   "elementOrigin": {
-    "KAFKA": "Aus einem Kafka-Topic angelegt",
-    "cluster": "Cluster: {{cluster}}",
-    "topic": "Topic: {{topic}}",
     "MANUAL": "Aus der Schnelleingabe erkannt",
     "MAIL": "Aus einer E-Mail erkannt",
-    "unknown": "Von Andy aus einer Eingabe erkannt",
     "from": "Von: {{from}}",
-    "subject": "Betreff: {{subject}}"
+    "subject": "Betreff: {{subject}}",
+    "CALENDAR": "Aus einem Kalender übernommen",
+    "CONTRACT": "Aus einem Vertrag erstellt",
+    "INVOICE": "Aus einer Rechnung erstellt"
   },
   "tags": {
     "label": "Tags",
@@ -520,7 +413,6 @@
     "placeholder": "Tag eingeben und Enter drücken",
     "remove": "Tag {{tag}} entfernen",
     "help": "Bis zu {{max}} Tags. Eigene Tags bleiben erhalten; Andy ersetzt seine eigenen nur, solange du das Element nicht bearbeitet hast.",
-    "alertHint": "Wird sofort gespeichert.",
     "saveFailed": "Die Tags konnten nicht gespeichert werden. Versuche es gleich noch einmal."
   },
   "graph": {
@@ -533,10 +425,11 @@
       "TASK": "Aufgaben",
       "NOTE": "Notizen",
       "APPOINTMENT": "Termine",
-      "ALERT": "Warnungen",
       "PROJECT": "Projekte",
       "TAG": "Tags",
-      "DAY": "Tage"
+      "DAY": "Tage",
+      "CONTRACT": "Verträge",
+      "INVOICE": "Rechnungen"
     },
     "from": "Von",
     "to": "Bis",
@@ -556,61 +449,370 @@
     "open": "Details öffnen",
     "filterBy": "Nach diesem filtern"
   },
-  "settings": {
-    "title": "Einstellungen",
-    "lead": "Einstellungen der lokalen Andy-Anwendung: die KI, die deine Eingaben auswertet, und die E-Mail-Quellen.",
+  "shopping": {
+    "title": "Einkauf & Haushalt",
+    "lead": "Der gemeinsame Einkaufszettel – alle Mitglieder sehen und ändern ihn.",
+    "addLabel": "Posten hinzufügen",
+    "textLabel": "Was fehlt?",
+    "quantityLabel": "Menge",
+    "add": "Hinzufügen",
+    "textMissing": "Bitte gib einen Text ein.",
+    "openTitle": "Zu kaufen",
+    "checkedTitle": "Abgehakt",
+    "removeChecked": "Abgehakte entfernen",
+    "empty": "Der Einkaufszettel ist leer.",
+    "check": "{{text}} abhaken",
+    "uncheck": "{{text}} wieder öffnen",
+    "edit": "{{text}} bearbeiten",
+    "remove": "{{text}} löschen",
     "save": "Speichern",
-    "test": "Verbindung testen",
-    "testOk": "Die Verbindung funktioniert.",
-    "testFailed": "Die Verbindung schlägt fehl: {{reason}}",
+    "cancel": "Abbrechen",
+    "loadError": "Der Einkaufszettel konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "liveInterrupted": "Live-Aktualisierung unterbrochen – Andy verbindet sich neu.",
+    "error": {
+      "invalid": "Der Posten wurde nicht angenommen. Prüfe Text und Menge.",
+      "conflict": "Der Posten wurde inzwischen geändert. Die Liste ist neu geladen.",
+      "failed": "Die Änderung ist fehlgeschlagen. Versuche es gleich noch einmal."
+    }
+  },
+  "documents": {
+    "title": "Dokumente",
+    "upload": "Hochladen",
+    "choose": "Dateien auswählen",
+    "empty": "Noch keine Dokumente.",
+    "download": "{{name}} herunterladen",
+    "remove": "{{name}} löschen",
+    "error": {
+      "load": "Die Dokumente konnten nicht geladen werden.",
+      "empty": "Leere Dateien werden nicht angenommen.",
+      "tooLarge": "Die Datei ist zu groß.",
+      "upload": "Die Datei konnte nicht hochgeladen werden.",
+      "delete": "Die Datei konnte nicht gelöscht werden.",
+      "download": "Die Datei konnte nicht heruntergeladen werden."
+    }
+  },
+  "finance": {
+    "lead": "Verträge, Kündigungsfristen und Rechnungen auf einen Blick.",
+    "tabsLabel": "Bereiche der Finanzen",
+    "contracts": "Verträge",
+    "invoices": "Rechnungen",
+    "liveInterrupted": "Die Live-Aktualisierung ist unterbrochen. Die Liste wird beim Neuladen aktualisiert.",
+    "retry": "Erneut versuchen",
+    "loading": "Lädt",
+    "notFound": "Nicht gefunden",
+    "notFoundText": "Diesen Eintrag gibt es nicht (mehr).",
+    "loadError": "Der Eintrag konnte nicht geladen werden.",
+    "conflict": "Der Eintrag wurde inzwischen geändert.",
+    "conflictText": "Deine Eingaben sind nicht gespeichert.",
+    "reload": "Neu laden",
+    "invalid": "Andy konnte die Änderungen nicht annehmen. Prüfe die Eingaben und versuche es erneut.",
+    "saveFailed": "Speichern fehlgeschlagen. Deine Eingaben bleiben erhalten – versuche es gleich noch einmal.",
+    "delete": "Löschen",
+    "deleteConfirm": "Wirklich löschen?",
+    "deleteYes": "Ja, löschen",
+    "deleteNo": "Abbrechen"
+  },
+  "contracts": {
+    "new": "Neuer Vertrag",
+    "count": "{{count}} Verträge",
+    "empty": "Noch keine Verträge.",
+    "loadError": "Die Verträge konnten nicht geladen werden.",
+    "back": "Verträge",
+    "formLabel": "Vertrag bearbeiten",
+    "titleLabel": "Bezeichnung",
+    "titleMissing": "Bitte gib eine Bezeichnung ein.",
+    "providerLabel": "Anbieter",
+    "numberLabel": "Vertragsnummer",
+    "startLabel": "Beginn",
+    "durationLabel": "Laufzeit (Monate)",
+    "noticeLabel": "Kündigungsfrist",
+    "noticeUnitLabel": "Einheit der Frist",
+    "costLabel": "Kosten",
+    "currencyLabel": "Währung (z. B. EUR)",
+    "intervalLabel": "Zahlungsrhythmus",
+    "cancellationLabel": "Kündigungstermin (manuell)",
+    "leadLabel": "Erinnerung (Wochen vorher)",
+    "cancellationHelp": "Ohne manuellen Kündigungstermin berechnet Andy den nächsten aus Beginn, Laufzeit und Frist.",
+    "save": "Speichern",
+    "status": {
+      "ACTIVE": "Aktiv",
+      "TERMINATED": "Gekündigt",
+      "ENDED": "Beendet"
+    },
+    "noticeUnit": {
+      "DAYS": "Tage",
+      "WEEKS": "Wochen",
+      "MONTHS": "Monate"
+    },
+    "interval": {
+      "ONCE": "einmalig",
+      "MONTHLY": "monatlich",
+      "QUARTERLY": "vierteljährlich",
+      "YEARLY": "jährlich"
+    },
+    "statusTitle": "Status",
+    "cancelBy": "Kündigen bis {{date}}",
+    "noCancellationDate": "Kein Kündigungstermin bekannt.",
+    "endsOn": "endet am {{date}}",
+    "terminate": "Kündigen",
+    "endDateLabel": "Ende am",
+    "terminateConfirm": "Vertrag beenden",
+    "terminateCancel": "Abbrechen",
+    "reactivate": "Wieder aktivieren",
+    "invoices": "Rechnungen",
+    "newInvoice": "Rechnung anlegen",
+    "noInvoices": "Zu diesem Vertrag gibt es noch keine Rechnungen."
+  },
+  "invoices": {
+    "new": "Neue Rechnung",
+    "count": "{{count}} Rechnungen",
+    "filterLabel": "Rechnungen anzeigen",
+    "filter": {
+      "OPEN": "Offen",
+      "PAID": "Bezahlt",
+      "CANCELLED": "Storniert",
+      "ALL": "Alle"
+    },
+    "empty": {
+      "OPEN": "Keine offenen Rechnungen.",
+      "PAID": "Keine bezahlten Rechnungen.",
+      "CANCELLED": "Keine stornierten Rechnungen.",
+      "ALL": "Noch keine Rechnungen."
+    },
+    "loadError": "Die Rechnungen konnten nicht geladen werden.",
+    "back": "Rechnungen",
+    "formLabel": "Rechnung bearbeiten",
+    "senderLabel": "Absender",
+    "senderMissing": "Bitte gib einen Absender ein.",
+    "numberLabel": "Rechnungsnummer",
+    "amountLabel": "Betrag",
+    "currencyLabel": "Währung (z. B. EUR)",
+    "dateLabel": "Rechnungsdatum",
+    "dueLabel": "Fällig am",
+    "contractLabel": "Vertrag",
+    "save": "Speichern",
+    "status": {
+      "OPEN": "Offen",
+      "PAID": "Bezahlt",
+      "CANCELLED": "Storniert"
+    },
+    "dueOn": "fällig {{date}}",
+    "paidOn": "bezahlt am {{date}}",
+    "pay": "Bezahlt",
+    "cancel": "Stornieren",
+    "reopen": "Wieder öffnen",
+    "toContract": "Zum Vertrag"
+  },
+  "settings": {
+    "lead": "Einstellungen des Mandanten.",
+    "tabsLabel": "Bereiche der Einstellungen",
+    "ai": "KI",
+    "oauth": "OAuth-App",
+    "elementTypes": "Element-Typen",
+    "ownerOnly": "Diese Einstellungen sind nur für Owner des Mandanten zugänglich.",
     "loadError": "Die Einstellungen konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
-    "actionFailed": "Die Änderung konnte nicht gespeichert werden.",
-    "ai": {
-      "title": "KI",
-      "lead": "Welche KI wertet die Eingaben eines Lebensbereichs aus? Ein lokales Modell (Ollama) oder ein Anbieter mit eigenem Schlüssel.",
-      "noAnalysis": "Für mindestens einen Lebensbereich ist keine KI eingestellt. Ohne KI-Einstellung werden Eingaben dieses Bereichs nicht analysiert.",
-      "formLabel": "KI für {{area}}",
-      "missing": "Noch keine KI eingestellt.",
-      "type": "Anbieter",
-      "types": {
-        "OLLAMA": "Ollama (lokales Modell)",
-        "ANTHROPIC": "Anthropic",
-        "OPENAI": "OpenAI oder kompatibel"
-      },
-      "baseUrl": "Adresse",
-      "baseUrlHelp": "leer: Standardadresse des Anbieters",
-      "model": "Modell",
-      "modelMissing": "Bitte ein Modell angeben.",
-      "apiKey": "API-Schlüssel",
-      "apiKeySet": "gespeichert, leer lassen zum Behalten",
-      "apiKeyHelp": "Der Schlüssel wird im Schlüsselbund deines Systems abgelegt, nicht in Andys Datenbank."
-    },
-    "mail": {
-      "title": "E-Mail",
-      "lead": "Postfächer, die Andy per IMAP liest, und Ordner, aus denen Andy E-Mails als Textdateien übernimmt.",
-      "accounts": "Postfächer",
-      "noAccounts": "Es ist kein Postfach eingerichtet.",
-      "noPassword": "Kein Passwort hinterlegt",
-      "edit": "{{name}} bearbeiten",
-      "test": "{{name}} testen",
-      "delete": "{{name}} löschen",
-      "accountForm": "Postfach einrichten",
-      "name": "Name",
-      "nameHelp": "Buchstaben, Ziffern, - und _ (bis 50 Zeichen)",
-      "username": "Benutzer (Adresse)",
-      "host": "IMAP-Server",
-      "port": "Port",
-      "folder": "Ordner",
-      "password": "Passwort",
-      "passwordHelp": "Ein App-Passwort. Es wird im Schlüsselbund deines Systems abgelegt; leer lassen zum Behalten.",
-      "invalid": "Bitte Name, Benutzer, Server, Port und Ordner prüfen.",
-      "directories": "Eingangsordner",
-      "directoriesLead": "Textdateien (*.txt) in diesen Ordnern werden als E-Mails übernommen, z. B. vom Outlook-Plugin.",
-      "noDirectories": "Es ist kein Eingangsordner eingerichtet.",
-      "deleteDirectory": "Ordner {{name}} entfernen",
-      "directoryForm": "Eingangsordner einrichten",
-      "path": "Pfad"
+    "loading": "Lädt",
+    "sources": "Quellen",
+    "targets": "Ziele",
+    "tenants": "Mandanten"
+  },
+  "oauthApplication": {
+    "intro": "Damit Andy Google-Konten verbinden kann (Gmail, Kalender, Aufgaben), brauchst du eine eigene OAuth-App bei Google. Lege sie in der Google Cloud Console an und trage hier ihre Client-ID ein.",
+    "redirectHelp": "Als Weiterleitungs-URI bei Google eintragen: {{url}}",
+    "formLabel": "OAuth-App bei Google",
+    "clientIdLabel": "Client-ID",
+    "clientIdMissing": "Bitte gib die Client-ID ein.",
+    "clientSecretLabel": "Client-Secret",
+    "secretSet": "Ein Secret ist gespeichert. Leer lassen, um es zu behalten.",
+    "secretNotSet": "Kein Secret gespeichert (für Apps ohne Secret).",
+    "save": "Speichern",
+    "remove": "Entfernen",
+    "invalid": "Andy konnte die Angaben nicht annehmen.",
+    "forbidden": "Nur Owner dürfen die OAuth-App ändern.",
+    "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal."
+  },
+  "ask": {
+    "title": "Fragen an Andy",
+    "lead": "Andy schlägt in deinen Aufgaben, Terminen, Notizen, Verträgen, Rechnungen und Projekten nach und antwortet mit dem, was dort steht.",
+    "conversations": "Gespräche",
+    "new": "Neues Gespräch",
+    "untitled": "Neues Gespräch",
+    "delete": "Gespräch löschen",
+    "empty": "Noch keine Gespräche.",
+    "listError": "Die Gespräche konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "start": "Stell eine Frage, zum Beispiel: „Was steht diese Woche an?“ oder „Welche Verträge kündigen sich bald?“",
+    "member": "Du",
+    "assistant": "Andy",
+    "thinking": "Andy sucht …",
+    "sources": "Quellen",
+    "questionLabel": "Deine Frage",
+    "send": "Fragen",
+    "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal.",
+    "notConfigured": "Andy hat noch keine KI. Ein Owner richtet sie in den Einstellungen ein.",
+    "toSettings": "Zu den Einstellungen",
+    "kind": {
+      "TASK": "Aufgabe",
+      "NOTE": "Notiz",
+      "APPOINTMENT": "Termin",
+      "CONTRACT": "Vertrag",
+      "INVOICE": "Rechnung",
+      "PROJECT": "Projekt"
     }
+  },
+  "aiSetting": {
+    "intro": "Die KI analysiert deine Eingaben. Ohne Einstellung wird nichts analysiert.",
+    "formLabel": "KI-Einstellung",
+    "typeLabel": "Anbieter",
+    "type": {
+      "OLLAMA": "Ollama",
+      "ANTHROPIC": "Anthropic Claude",
+      "OPENAI": "OpenAI-kompatibel"
+    },
+    "baseUrlLabel": "Basis-URL",
+    "baseUrlHelp": "Nur https; leer bedeutet die Standardadresse des Anbieters (nicht bei Ollama).",
+    "modelLabel": "Modell",
+    "modelMissing": "Bitte gib ein Modell ein.",
+    "apiKeyLabel": "API-Key",
+    "apiKeySet": "Ein Key ist gespeichert. Leer lassen, um ihn zu behalten.",
+    "apiKeyNotSet": "Noch kein Key gespeichert.",
+    "askIntro": "Fragen an Andy: Die KI schlägt dabei selbst in deinen Daten nach. Hier begrenzt du, wie viel sie dabei tun darf.",
+    "askToolCallsLabel": "Nachschläge je Frage (1–20)",
+    "askResultsLabel": "Treffer je Nachschlag (1–100)",
+    "askLimitsInvalid": "Bitte gib ganze Zahlen ein: Nachschläge 1–20, Treffer 1–100.",
+    "save": "Speichern",
+    "test": "Verbindung testen",
+    "testOk": "Die KI antwortet: {{message}}",
+    "testFailed": "Die KI antwortet nicht: {{message}}",
+    "invalid": "Andy konnte die Einstellung nicht annehmen. Prüfe die Basis-URL (nur https, öffentlich erreichbar).",
+    "forbidden": "Nur Owner dürfen die Einstellung ändern.",
+    "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal."
+  },
+  "elementTypes": {
+    "intro": "Diese Arten von Elementen sucht die KI in deinen Eingaben.",
+    "listLabel": "Element-Typen",
+    "empty": "Keine Typen vorhanden.",
+    "none": "Ohne aktiven Typ analysiert Andy nichts.",
+    "error": "Die Änderung konnte nicht gespeichert werden.",
+    "type": {
+      "TASK": "Aufgaben",
+      "APPOINTMENT": "Termine",
+      "NOTE": "Notizen",
+      "SHOPPING": "Einkauf",
+      "CONTRACT": "Verträge",
+      "INVOICE": "Rechnungen"
+    }
+  },
+  "sources": {
+    "intro": "Andy liest deine E-Mails, Kalender und Markdown-Dateien und macht daraus Elemente. Quellen gehören dir allein.",
+    "new": "Neue Quelle",
+    "empty": "Noch keine Quellen.",
+    "back": "Quellen",
+    "type": {
+      "MAIL_IMAP": "E-Mail (IMAP)",
+      "MAIL_GMAIL": "E-Mail (Gmail)",
+      "MAIL_MICROSOFT": "E-Mail (Microsoft 365)",
+      "CALENDAR_CALDAV": "Kalender (CalDAV)",
+      "CALENDAR_GOOGLE": "Kalender und Aufgaben (Google)",
+      "CALENDAR_MICROSOFT": "Kalender und Aufgaben (Microsoft 365)",
+      "MARKDOWN_GIT": "Markdown (Git)"
+    },
+    "connected": "verbunden",
+    "notConnected": "nicht verbunden",
+    "connect": "Verbinden",
+    "reconnect": "Neu verbinden",
+    "test": "Testen",
+    "testOk": "Verbindung ok. {{message}}",
+    "testFailed": "Verbindung fehlgeschlagen. {{message}}",
+    "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal.",
+    "formLabel": "Quelle bearbeiten",
+    "typeLabel": "Art",
+    "nameLabel": "Name",
+    "nameMissing": "Bitte gib einen Namen ein.",
+    "hostLabel": "Server",
+    "portLabel": "Port (Standard 993)",
+    "mailboxLabel": "Postfach (Standard INBOX)",
+    "urlLabel": "Adresse (https)",
+    "usernameLabel": "Benutzername",
+    "accountLabel": "Konto (E-Mail-Adresse)",
+    "usernameMissing": "Bitte gib ein, womit du dich anmeldest.",
+    "passwordLabel": "Passwort oder Token",
+    "passwordKept": "Ein Passwort ist gespeichert. Leer lassen, um es zu behalten.",
+    "excludedSendersLabel": "Absender ausschließen (ein Text je Zeile)",
+    "excludedSubjectsLabel": "Betreff ausschließen (ein Text je Zeile)",
+    "excludedTextsLabel": "Text ausschließen (ein Text je Zeile)",
+    "skippedMails": "Übersprungene Mails bisher: {{count}}",
+    "sinceLabel": "Lesen ab",
+    "sinceMissing": "Bitte wähle einen Tag.",
+    "consentHelp": "Nach dem Speichern erlaubst du Andy den Zugriff beim Anbieter (Schaltfläche Verbinden).",
+    "save": "Speichern",
+    "notFound": "Quelle nicht gefunden",
+    "notFoundText": "Diese Quelle gibt es nicht (mehr).",
+    "error": {
+      "invalid": "Andy konnte die Quelle nicht annehmen. Prüfe die Angaben (Adressen nur https und öffentlich erreichbar).",
+      "conflict": "Die Quelle wurde inzwischen geändert. Lade die Seite neu.",
+      "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal."
+    }
+  },
+  "inbox": {
+    "title": "Meldungen",
+    "lead": "Hier steht, was du beheben musst.",
+    "empty": "Keine Meldungen.",
+    "loadError": "Die Meldungen konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "fix": "Beheben",
+    "bell": "Meldungen ({{count}})",
+    "kind": {
+      "SOURCE_RECONNECT": "Die Quelle „{{name}}“ muss neu verbunden werden.",
+      "TARGET_RECONNECT": "Das Ziel „{{name}}“ muss neu verbunden werden."
+    }
+  },
+  "targets": {
+    "intro": "Ziele nehmen Aufgaben, Termine, Notizen oder den Einkaufszettel von Andy auf (Kalender, Aufgabenlisten, Markdown-Repository). Jedes Ziel gehört dir allein, je Art gibt es eines. Der Einkaufszettel geht in eine eigene Liste „Einkauf“.",
+    "new": "Neues Ziel",
+    "empty": "Noch keine Ziele.",
+    "back": "Ziele",
+    "type": {
+      "CALDAV": "Kalender (CalDAV)",
+      "GOOGLE_CALENDAR": "Google Kalender",
+      "GOOGLE_TASKS": "Google Aufgaben",
+      "MARKDOWN_GIT": "Markdown (Git)"
+    },
+    "kind": {
+      "APPOINTMENT": "Termine",
+      "TASK": "Aufgaben",
+      "NOTE": "Notizen",
+      "SHOPPING": "Einkaufszettel"
+    },
+    "paused": "pausiert",
+    "pausedLabel": "Übertragung pausieren",
+    "formLabel": "Ziel bearbeiten",
+    "typeLabel": "Art des Ziels",
+    "kindLabel": "Übertragen werden",
+    "urlLabel": "Adresse (https)",
+    "notFound": "Ziel nicht gefunden",
+    "notFoundText": "Dieses Ziel gibt es nicht (mehr).",
+    "error": {
+      "invalid": "Andy konnte das Ziel nicht annehmen. Prüfe die Angaben (Adressen nur https und öffentlich erreichbar).",
+      "conflict": "Das Ziel wurde inzwischen geändert oder es gibt schon eines dieser Art. Lade die Seite neu.",
+      "failed": "Das hat nicht geklappt. Versuche es gleich noch einmal."
+    }
+  },
+  "tenants": {
+    "intro": "Mandanten trennen deine Daten, z. B. privat und beruflich. Du bist Owner aller Mandanten.",
+    "listLabel": "Mandanten",
+    "nameLabel": "Name",
+    "rename": "Umbenennen",
+    "current": "Geöffnet",
+    "open": "Öffnen",
+    "newLabel": "Neuer Mandant",
+    "create": "Anlegen",
+    "nameMissing": "Bitte gib einen Namen ein.",
+    "lastHint": "Der letzte Mandant kann nicht gelöscht werden.",
+    "deleteHint": "Beim Löschen gehen alle Daten des Mandanten sofort und endgültig verloren.",
+    "errorFailed": "Die Änderung konnte nicht gespeichert werden.",
+    "errorLast": "Der letzte Mandant wird nicht gelöscht."
   }
 }

@@ -10,7 +10,6 @@ function local(day: number, hours = 0): string {
 
 function appointment(id: string, day: number): AppointmentListItemDto {
   return {
-    area: 'PERSONAL',
     tags: [],
     id,
     title: id,
@@ -23,7 +22,6 @@ function appointment(id: string, day: number): AppointmentListItemDto {
 
 function task(id: string, dueDate: string | undefined): TaskListItemDto {
   return {
-    area: 'PERSONAL',
     tags: [],
     id,
     title: id,

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { readPreference, STORAGE_KEYS } from '../services';
-import { ALERT, APPOINTMENT, fakeRootStore, renderApp, TASK } from '../test';
+import { APPOINTMENT, fakeRootStore, renderApp, TASK } from '../test';
 
 async function openMenu(options: Parameters<typeof fakeRootStore>[1] = {}) {
   const fakes = fakeRootStore(undefined, options);
@@ -13,10 +13,60 @@ async function openMenu(options: Parameters<typeof fakeRootStore>[1] = {}) {
 }
 
 describe('NotificationSettings', () => {
+  it('that switching Web Push on and off should subscribe and unsubscribe the browser', async () => {
+    // given
+    const { webPush, andyWebPush } = await openMenu();
+    const checkbox = await screen.findByRole('checkbox', { name: 'Auch bei geschlossenem Browser benachrichtigen' });
+    expect(checkbox).not.toBeChecked();
+
+    // when
+    await userEvent.click(checkbox);
+
+    // then
+    await waitFor(() => {
+      expect(checkbox).toBeChecked();
+    });
+    expect(webPush.subscribe).toHaveBeenCalledWith('public-key');
+    expect(andyWebPush.PUT).toHaveBeenCalledOnce();
+
+    // when
+    await userEvent.click(checkbox);
+
+    // then
+    await waitFor(() => {
+      expect(checkbox).not.toBeChecked();
+    });
+    expect(andyWebPush.DELETE).toHaveBeenCalledOnce();
+  });
+
+  it('that a failing subscription should result into a hint', async () => {
+    // given
+    const { webPush } = await openMenu();
+    webPush.subscribe.mockRejectedValueOnce(new Error('no push service'));
+
+    // when
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: 'Auch bei geschlossenem Browser benachrichtigen' }),
+    );
+
+    // then
+    expect(await screen.findByText(/ließ sich nicht ändern/)).toBeInTheDocument();
+  });
+
+  it('that no Web Push of the service or the browser should result into no switch', async () => {
+    // when
+    await openMenu({ webPushKey: null });
+
+    // then
+    expect(
+      screen.queryByRole('checkbox', { name: 'Auch bei geschlossenem Browser benachrichtigen' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('that switching the notifications on and off should result into a remembered choice', async () => {
     // given
     const { notifier } = await openMenu();
-    const checkbox = screen.getByRole('checkbox', { name: 'Benachrichtigungen (Warnungen, Termine, neue Aufgaben)' });
+    const checkbox = screen.getByRole('checkbox', { name: 'Benachrichtigungen (neue Aufgaben, Termine)' });
     expect(checkbox).not.toBeChecked();
 
     // when
@@ -27,14 +77,14 @@ describe('NotificationSettings', () => {
       expect(checkbox).toBeChecked();
     });
     expect(notifier.request).toHaveBeenCalledOnce();
-    expect(readPreference(STORAGE_KEYS.alertNotifications)).toBe('true');
+    expect(readPreference(STORAGE_KEYS.notifications)).toBe('true');
 
     // when
     await userEvent.click(checkbox);
 
     // then
     expect(checkbox).not.toBeChecked();
-    expect(readPreference(STORAGE_KEYS.alertNotifications)).toBe('false');
+    expect(readPreference(STORAGE_KEYS.notifications)).toBe('false');
   });
 
   it('that a browser without notifications should result into a disabled switch with a hint', async () => {
@@ -42,9 +92,7 @@ describe('NotificationSettings', () => {
     await openMenu({ notifierPermission: 'unsupported' });
 
     // then
-    expect(
-      screen.getByRole('checkbox', { name: 'Benachrichtigungen (Warnungen, Termine, neue Aufgaben)' }),
-    ).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Benachrichtigungen (neue Aufgaben, Termine)' })).toBeDisabled();
     expect(screen.getByText('Dieser Browser kann keine Benachrichtigungen anzeigen.')).toBeInTheDocument();
   });
 
@@ -53,42 +101,13 @@ describe('NotificationSettings', () => {
     await openMenu({ notifierPermission: 'denied' });
 
     // then
-    expect(
-      screen.getByRole('checkbox', { name: 'Benachrichtigungen (Warnungen, Termine, neue Aufgaben)' }),
-    ).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Benachrichtigungen (neue Aufgaben, Termine)' })).toBeDisabled();
     expect(screen.getByText(/Der Browser blockiert Benachrichtigungen für Andy/)).toBeInTheDocument();
-  });
-
-  it('that a new alert should result into a notification whose click opens the alert', async () => {
-    // given
-    window.localStorage.setItem(STORAGE_KEYS.alertNotifications, 'true');
-    const fakes = fakeRootStore(undefined, { notifierPermission: 'granted' });
-    fakes.andyAlert.GET.mockImplementation(() =>
-      Promise.resolve({ data: ALERT, error: undefined, response: new Response() }),
-    );
-    const { router } = await renderApp('/', { rootStore: fakes.rootStore });
-
-    // when
-    fakes.alertPush.handlers[0]?.onSignal({ id: 'alert-9' });
-
-    // then
-    await waitFor(() => {
-      expect(fakes.notifier.show).toHaveBeenCalledOnce();
-    });
-    const [, onClick] = fakes.notifier.show.mock.calls[0] as [unknown, () => void];
-
-    // when
-    onClick();
-
-    // then
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe('/alerts/alert-9');
-    });
   });
 
   it('that a new task should result into a notification whose click opens the task', async () => {
     // given
-    window.localStorage.setItem(STORAGE_KEYS.alertNotifications, 'true');
+    window.localStorage.setItem(STORAGE_KEYS.notifications, 'true');
     const fakes = fakeRootStore(undefined, {
       notifierPermission: 'granted',
       task: { ...TASK, audit: { ...TASK.audit, version: 0 } },
@@ -116,7 +135,7 @@ describe('NotificationSettings', () => {
 
   it('that an appointment that begins soon should result into a notification whose click opens the appointment', async () => {
     // given
-    window.localStorage.setItem(STORAGE_KEYS.alertNotifications, 'true');
+    window.localStorage.setItem(STORAGE_KEYS.notifications, 'true');
     const soon = new Date(Date.now() + 3 * 60_000).toISOString();
     const appointment = {
       id: 'appointment-9',

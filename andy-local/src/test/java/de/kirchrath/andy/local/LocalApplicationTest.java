@@ -25,7 +25,7 @@ class LocalApplicationTest {
     static void start(@TempDir(cleanup = org.junit.jupiter.api.io.CleanupMode.NEVER) Path directory) throws Exception {
         data = directory.resolve("data");
         var services = Files.createDirectories(directory.resolve("services"));
-        FixtureJar.create(services.resolve("andy-fixture.jar"), true);
+        FixtureJar.create(services.resolve("andy.jar"), true);
         var frontend = Files.createDirectories(directory.resolve("frontend"));
         Files.writeString(frontend.resolve("index.html"), "<html>andy</html>");
         port = LocalApplication.freePort();
@@ -35,7 +35,7 @@ class LocalApplicationTest {
             "--data=" + data,
             "--services=" + services,
             "--frontend=" + frontend,
-            "--only=fixture",
+            "--master-key=the-key",
             "--token=" + TOKEN,
             "--port=" + port,
         });
@@ -47,16 +47,16 @@ class LocalApplicationTest {
     }
 
     @Test
-    void thatAServiceShouldBeStartedWithTheLocalModeTokenAndASchemaOfItsOwn() throws Exception {
+    void thatTheServiceShouldBeStartedWithTheLocalModeTokenAndTheMasterKey() throws Exception {
         // when
-        var response = get("/api/andy-fixture/things");
+        var response = get("/api/andy/things");
 
         // then
         assertThat(response.statusCode()).isEqualTo(201);
         assertThat(response.body())
                 .contains("--andy.mode=local")
                 .contains("--andy.security.local-token=" + TOKEN)
-                .contains("currentSchema=andy_fixture")
+                .contains("--app.crypto.master-key=the-key")
                 .contains("--server.address=127.0.0.1");
     }
 
@@ -96,21 +96,24 @@ class LocalApplicationTest {
     }
 
     @Test
-    void thatWithoutOnlyAllServicesShouldStartInTheirOrder() {
-        // when / then
-        assertThat(LocalApplication.services(java.util.Map.of())).startsWith("core", "task").hasSize(9);
-        assertThat(LocalApplication.services(java.util.Map.of("only", "task,graph"))).containsExactly("task", "graph");
+    void thatAndyShouldGetTheMasterKeyAndTheOauthSettings() {
+        // when
+        var arguments = LocalApplication.arguments(1, "t", "jdbc:postgresql://x/y", "pw", "the-key", 7090, "state");
+
+        // then
+        assertThat(arguments).contains("--spring.datasource.url=jdbc:postgresql://x/y", "--app.crypto.master-key=the-key",
+                "--spring.datasource.username=postgres", "--spring.datasource.password=pw",
+                "--app.oauth.redirect-url=http://127.0.0.1:7090/api/andy/oauth/callback", "--app.oauth.state-secret=state");
     }
 
     @Test
-    void thatTheArgumentsShouldPutTheServiceIntoItsOwnSchemaOfTheDatabase() {
-        // when
-        var withQuery = LocalApplication.arguments("core", 1, "t", "jdbc:postgresql://x/y?a=b", "pw");
-        var withoutQuery = LocalApplication.arguments("task", 1, "t", "jdbc:postgresql://x/y", "pw");
-
-        // then
-        assertThat(withQuery).contains("--spring.datasource.url=jdbc:postgresql://x/y?a=b&currentSchema=andy_core");
-        assertThat(withQuery).contains("--spring.datasource.username=postgres", "--spring.datasource.password=pw");
-        assertThat(withoutQuery).contains("--spring.datasource.url=jdbc:postgresql://x/y?currentSchema=andy_task");
+    void thatTheMasterKeyShouldComeFromTheOptionOrTheEnvironmentAndNeverBeMissing() {
+        // when / then
+        assertThat(LocalApplication.masterKey(java.util.Map.of("master-key", "a"), "b")).isEqualTo("a");
+        assertThat(LocalApplication.masterKey(java.util.Map.of(), "b")).isEqualTo("b");
+        assertThatThrownBy(() -> LocalApplication.masterKey(java.util.Map.of(), null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> LocalApplication.masterKey(java.util.Map.of(), " "))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

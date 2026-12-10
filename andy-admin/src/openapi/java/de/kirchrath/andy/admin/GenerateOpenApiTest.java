@@ -1,0 +1,93 @@
+package de.kirchrath.andy.admin;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.web.servlet.MockMvc;
+
+import de.kirchrath.andy.admin.config.TopicProperties;
+import de.kirchrath.andy.admin.dto.TenantEventDto;
+import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.core.util.Yaml31;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.SpecVersion;
+import io.swagger.v3.oas.models.info.Info;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(TestcontainersConfig.class)
+class GenerateOpenApiTest {
+
+    /** The services that consume events of andy-admin and generate their DTOs from a copy of kafka-api.yaml. */
+    private static final List<Path> KAFKA_API_COPIES = List.of(
+            Path.of("../andy/src/main/resources/kafka-api/andy-admin.yaml"));
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private TopicProperties topicProperties;
+
+    @Value("${spring.application.version}")
+    private String version;
+
+    @Test
+    void thatGeneratingTheApiDocsShouldResultIntoAnOpenApiFile() throws Exception {
+        // given
+        var openApiFile = Path.of("openapi.yaml");
+
+        // when
+        var apiDocs = mockMvc.perform(get("/v3/api-docs.yaml"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        Files.writeString(openApiFile, apiDocs);
+
+        // then
+        assertThat(openApiFile).hasContent(apiDocs);
+    }
+
+    @Test
+    void thatGeneratingTheKafkaApiDocsShouldResultIntoAKafkaApiFileAndItsCopies() throws Exception {
+        // given
+        var kafkaApiFile = Path.of("kafka-api.yaml");
+        var description = "Published on topic " + topicProperties.tenant()
+                + ". The key of each message is the id of the tenant.";
+        var kafkaApi = new OpenAPI(SpecVersion.V31)
+                .openapi("3.1.0")
+                .info(new Info()
+                        .title("Andy Admin Kafka API")
+                        .version(version)
+                        .description("Events published by andy-admin on Kafka. The key of each message is the id of the "
+                                + "event."))
+                .components(new Components());
+
+        // when
+        ModelConverters.getInstance(true).readAll(TenantEventDto.class).forEach(kafkaApi.getComponents()::addSchemas);
+        kafkaApi.getComponents().getSchemas().get(TenantEventDto.class.getSimpleName()).description(description);
+        var content = Yaml31.pretty(kafkaApi);
+        Files.writeString(kafkaApiFile, content);
+        for (var copy : KAFKA_API_COPIES) {
+            Files.createDirectories(copy.getParent());
+            Files.writeString(copy, content);
+        }
+
+        // then
+        assertThat(kafkaApiFile).content()
+                .contains("TenantEventDto", "TenantEventDataDto", "Published on topic " + topicProperties.tenant());
+        KAFKA_API_COPIES.forEach(copy -> assertThat(copy).hasContent(content));
+    }
+}

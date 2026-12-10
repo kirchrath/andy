@@ -12,19 +12,15 @@ interface TagFilterProps {
   onChange: (tag: string | null) => void;
 }
 
-/** Limits a list to one tag of the shown life areas; by default all elements are listed. */
+/** Limits a list to one tag; by default all elements are listed. */
 export const TagFilter = observer(function TagFilter({ kind, value, onChange }: TagFilterProps) {
   const { t } = useTranslation();
-  const { tagSuggestionStore, lifeAreaStore } = useStores();
-  const { query } = lifeAreaStore;
-  const areaKey = query.area?.join() ?? '';
+  const { tagSuggestionStore } = useStores();
   const tags = tagSuggestionStore.tagsOf(kind);
 
   useEffect(() => {
-    void tagSuggestionStore.load(kind, query);
-    // The areas are compared by their content.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tagSuggestionStore, kind, areaKey]);
+    void tagSuggestionStore.load(kind);
+  }, [tagSuggestionStore, kind]);
 
   // A tag that is no longer in use (or not loaded yet) stays selectable, so that the filter shows what applies.
   const options = value === null || tags.includes(value) ? tags : [value, ...tags];

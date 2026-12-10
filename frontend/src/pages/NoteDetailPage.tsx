@@ -10,7 +10,6 @@ import { useStores } from '../stores';
 import { RelativeTime } from '../ui';
 import { formatDateTime } from './taskDates';
 import { ElementOrigin } from './ElementOrigin';
-import { LifeAreaDetail } from './LifeArea';
 import { ProjectOrigin } from './ProjectTag';
 import { ProjectSelect } from './ProjectSelect';
 import { TagEditor } from './TagEditor';
@@ -128,8 +127,7 @@ const NoteDetail = observer(function NoteDetail({ note }: { note: NoteDto }) {
         <h2 id="note-origin-title" className="title is-6">
           {t('noteDetail.origin')}
         </h2>
-        <ElementOrigin origin={data.origin} />
-        <LifeAreaDetail area={data.area} />
+        <ElementOrigin source={data.source} origin={data.origin} />
         <ProjectOrigin projectId={data.projectId} />
         <p className="is-size-7 has-text-grey">
           {t(data.edited ? 'noteDetail.editedHint' : 'noteDetail.uneditedHint')}
@@ -240,12 +238,11 @@ const NoteForm = observer(function NoteForm({ note }: { note: NoteDto }) {
       <ProjectSelect
         id="note-project"
         label={t('projects.fieldLabel')}
-        area={note.data.area}
         value={projectId}
         onChange={setProjectId}
         help={t('projects.editHint')}
       />
-      <TagEditor id="note-tags" kind="notes" area={note.data.area} value={tags} onChange={setTags} />
+      <TagEditor id="note-tags" kind="notes" value={tags} onChange={setTags} />
       {store.saveError === 'invalid' && (
         <p className="notification is-danger is-light" role="alert">
           {t('noteDetail.invalid')}

@@ -1,14 +1,13 @@
-import { makeAutoObservable, reaction } from 'mobx';
+import { makeAutoObservable } from 'mobx';
 
 import type {
   AppointmentListItemDto,
   AppointmentPeriodDto,
-  AndyAppointmentClient,
-  AndyAppointmentPushConnector,
+  AndyTenantClient,
+  AndyPushConnector,
   PushConnection,
 } from '../api';
-import type { ConnectionState } from './InboundEventStore';
-import type { LifeAreaStore } from './LifeAreaStore';
+import type { ConnectionState } from './InputStore';
 
 export const APPOINTMENT_PAGE_SIZE = 20;
 /** Largest page andy-appointment returns; a refresh of more visible entries is limited to it. */
@@ -29,38 +28,26 @@ export class AppointmentListStore {
   private _loadError = false;
   private _connection: ConnectionState = 'idle';
 
-  private readonly client: AndyAppointmentClient;
-  private readonly connectPush: AndyAppointmentPushConnector;
-  private readonly lifeAreaStore: LifeAreaStore;
+  private readonly client: AndyTenantClient;
+  private readonly connectPush: AndyPushConnector;
   private pushConnection: PushConnection | null = null;
   private wasConnected = false;
   /** Only the response of the latest request is shown, e.g. after switching the filter quickly. */
   private latestRequest = 0;
 
-  constructor(client: AndyAppointmentClient, connectPush: AndyAppointmentPushConnector, lifeAreaStore: LifeAreaStore) {
+  constructor(client: AndyTenantClient, connectPush: AndyPushConnector) {
     this.client = client;
     this.connectPush = connectPush;
-    this.lifeAreaStore = lifeAreaStore;
     makeAutoObservable<
       AppointmentListStore,
-      'client' | 'connectPush' | 'lifeAreaStore' | 'pushConnection' | 'wasConnected' | 'latestRequest'
+      'client' | 'connectPush' | 'pushConnection' | 'wasConnected' | 'latestRequest'
     >(this, {
       client: false,
       connectPush: false,
-      lifeAreaStore: false,
       pushConnection: false,
       wasConnected: false,
       latestRequest: false,
     });
-    // A list that is shown (connected) follows the shown areas at once; others load them when they are shown next.
-    reaction(
-      () => this.lifeAreaStore.query.area?.join(),
-      () => {
-        if (this.pushConnection !== null) {
-          void this.reload();
-        }
-      },
-    );
   }
 
   get items(): AppointmentListItemDto[] {
@@ -213,7 +200,7 @@ export class AppointmentListStore {
       ...(this.project === null ? {} : { project: this.project }),
       ...(this.tag === null ? {} : { tag: this.tag }),
     };
-    const query = { page, size, period: this.filter, ...this.lifeAreaStore.query, ...project };
+    const query = { page, size, period: this.filter, ...project };
     this.loading = true;
     try {
       const { data } = await this.client.GET(LIST_PATH, { params: { query } });

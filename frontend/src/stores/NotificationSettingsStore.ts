@@ -10,7 +10,7 @@ const ENABLED = 'true';
  * State lives in private `_` fields; every change goes through a setter, which MobX turns into an action.
  */
 export class NotificationSettingsStore {
-  private _wanted = readPreference(STORAGE_KEYS.alertNotifications) === ENABLED;
+  private _wanted = readPreference(STORAGE_KEYS.notifications) === ENABLED;
   private _permission: NotifierPermission;
 
   private readonly notifier: Notifier;
@@ -48,11 +48,11 @@ export class NotificationSettingsStore {
   async enable(): Promise<void> {
     this.permission = await this.notifier.request();
     this.wanted = this._permission === 'granted';
-    writePreference(STORAGE_KEYS.alertNotifications, String(this._wanted));
+    writePreference(STORAGE_KEYS.notifications, String(this._wanted));
   }
 
   disable(): void {
     this.wanted = false;
-    writePreference(STORAGE_KEYS.alertNotifications, String(false));
+    writePreference(STORAGE_KEYS.notifications, String(false));
   }
 }

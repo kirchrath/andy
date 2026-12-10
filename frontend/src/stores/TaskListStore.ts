@@ -1,11 +1,10 @@
-import { makeAutoObservable, reaction } from 'mobx';
+import { makeAutoObservable } from 'mobx';
 
-import type { AndyTaskClient, AndyTaskPushConnector, PushConnection, TaskListItemDto, TaskStatusDto } from '../api';
-import type { ConnectionState } from './InboundEventStore';
-import type { LifeAreaStore } from './LifeAreaStore';
+import type { AndyTenantClient, AndyPushConnector, PushConnection, TaskListItemDto, TaskStatusDto } from '../api';
+import type { ConnectionState } from './InputStore';
 
 export const TASK_PAGE_SIZE = 20;
-/** Largest page andy-task returns; a refresh of more visible entries is limited to it. */
+/** Largest page the task list returns; a refresh of more visible entries is limited to it. */
 export const TASK_MAX_PAGE_SIZE = 100;
 const LIST_PATH = '/tasks';
 const COMPLETE_PATH = '/tasks/{id}/complete';
@@ -30,36 +29,24 @@ export class TaskListStore {
   private _pendingIds: string[] = [];
   private _connection: ConnectionState = 'idle';
 
-  private readonly client: AndyTaskClient;
-  private readonly connectPush: AndyTaskPushConnector;
-  private readonly lifeAreaStore: LifeAreaStore;
+  private readonly client: AndyTenantClient;
+  private readonly connectPush: AndyPushConnector;
   private pushConnection: PushConnection | null = null;
   private wasConnected = false;
   /** Only the response of the latest request is shown, e.g. after switching the filter quickly. */
   private latestRequest = 0;
 
-  constructor(client: AndyTaskClient, connectPush: AndyTaskPushConnector, lifeAreaStore: LifeAreaStore) {
+  constructor(client: AndyTenantClient, connectPush: AndyPushConnector) {
     this.client = client;
     this.connectPush = connectPush;
-    this.lifeAreaStore = lifeAreaStore;
-    makeAutoObservable<
-      TaskListStore,
-      'client' | 'connectPush' | 'lifeAreaStore' | 'pushConnection' | 'wasConnected' | 'latestRequest'
-    >(this, {
-      client: false,
-      connectPush: false,
-      lifeAreaStore: false,
-      pushConnection: false,
-      wasConnected: false,
-      latestRequest: false,
-    });
-    // A list that is shown (connected) follows the shown areas at once; others load them when they are shown next.
-    reaction(
-      () => this.lifeAreaStore.query.area?.join(),
-      () => {
-        if (this.pushConnection !== null) {
-          void this.reload();
-        }
+    makeAutoObservable<TaskListStore, 'client' | 'connectPush' | 'pushConnection' | 'wasConnected' | 'latestRequest'>(
+      this,
+      {
+        client: false,
+        connectPush: false,
+        pushConnection: false,
+        wasConnected: false,
+        latestRequest: false,
       },
     );
   }
@@ -246,15 +233,12 @@ export class TaskListStore {
 
   private async load(page: number, size: number, mode: 'replace' | 'append'): Promise<void> {
     const request = ++this.latestRequest;
-    const area = this.lifeAreaStore.query;
     const project = {
       ...(this.project === null ? {} : { project: this.project }),
       ...(this.tag === null ? {} : { tag: this.tag }),
     };
     const query =
-      this.filter === ALL_TASKS
-        ? { page, size, ...area, ...project }
-        : { page, size, status: this.filter, ...area, ...project };
+      this.filter === ALL_TASKS ? { page, size, ...project } : { page, size, status: this.filter, ...project };
     this.loading = true;
     try {
       const { data } = await this.client.GET(LIST_PATH, { params: { query } });

@@ -46,7 +46,6 @@ describe('ProjectDetailPage', () => {
     expect(fakes.andyProject.GET).toHaveBeenCalledWith('/projects/{id}', { params: { path: { id: 'project-1' } } });
     expect(screen.getByLabelText('Name')).toHaveValue('Move');
     expect(screen.getByLabelText('Beschreibung (optional)')).toHaveValue('Flat in Cologne');
-    expect(screen.getByText('Bereich: Privat')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 3, name: 'Aufgaben (12)' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Order boxes' })).toHaveAttribute('href', '/tasks/t1');
     expect(screen.getByRole('link', { name: 'Checklist' })).toHaveAttribute('href', '/notes/n1');
@@ -258,7 +257,7 @@ describe('ProjectDetailPage', () => {
 
   it('that a project without description should result into an empty field that discarding restores', async () => {
     // given
-    await renderLoaded({ ...PROJECT, data: { name: 'Move', status: 'ACTIVE', area: 'PERSONAL' } });
+    await renderLoaded({ ...PROJECT, data: { name: 'Move', status: 'ACTIVE' } });
 
     // when
     await userEvent.type(screen.getByLabelText('Beschreibung (optional)'), 'text');

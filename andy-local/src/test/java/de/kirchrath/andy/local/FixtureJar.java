@@ -28,6 +28,10 @@ final class FixtureJar {
                 jar.putNextEntry(new JarEntry(directory));
                 jar.closeEntry();
             }
+            // The repackager of Spring Boot leaves the files below META-INF/ at the root of the jar, outside of BOOT-INF/classes.
+            jar.putNextEntry(new JarEntry("META-INF/spring/fixture.imports"));
+            jar.write("root".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            jar.closeEntry();
             add(jar, FixtureService.class);
             if (withTomcat) {
                 var entry = "org/apache/catalina/webresources/TomcatURLStreamHandlerFactory";
