@@ -24,11 +24,16 @@ export function onSigninCallback(user: User | undefined): void {
   window.history.replaceState({}, document.title, returnPath(user));
 }
 
+/** A path (production build) is resolved against the origin the app is served from, so one image fits every domain. */
+function absoluteUrl(url: string): string {
+  return url.startsWith(PATH_SEPARATOR) ? `${window.location.origin}${url}` : url;
+}
+
 /** The single UserManager of the app, shared by the AuthProvider and the API clients. */
 export function createUserManager(env: ImportMetaEnv = import.meta.env): UserManager {
   const appUrl = `${window.location.origin}${PATH_SEPARATOR}`;
   return new UserManager({
-    authority: env.VITE_OIDC_AUTHORITY,
+    authority: absoluteUrl(env.VITE_OIDC_AUTHORITY),
     client_id: env.VITE_OIDC_CLIENT_ID,
     redirect_uri: appUrl,
     post_logout_redirect_uri: appUrl,

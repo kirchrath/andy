@@ -1,5 +1,5 @@
 import { WebStorageStateStore, type User } from 'oidc-client-ts';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createSignInState, createUserManager, onSigninCallback } from './oidcConfig';
 
@@ -25,12 +25,25 @@ describe('oidcConfig', () => {
     expect(settings.automaticSilentRenew).toBe(true);
   });
 
+  it('that an authority given as path should result into an address on the origin of the app', () => {
+    // given
+    const env = { ...ENV, VITE_OIDC_AUTHORITY: '/auth/realms/andy' } as ImportMetaEnv;
+
+    // when
+    const { settings } = createUserManager(env);
+
+    // then
+    expect(settings.authority).toBe(`${window.location.origin}/auth/realms/andy`);
+  });
+
   it('that creating the user manager without arguments should result into the vite environment', () => {
     // given
+    vi.stubEnv('VITE_OIDC_AUTHORITY', 'http://localhost:7080/auth/realms/andy');
     const env = import.meta.env;
 
     // when
     const { settings } = createUserManager();
+    vi.unstubAllEnvs();
 
     // then
     expect(settings.client_id).toBe(env.VITE_OIDC_CLIENT_ID);

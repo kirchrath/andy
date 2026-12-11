@@ -5,16 +5,16 @@
 #     the user profile attribute andy_tenants, and the client secrets of andy-admin and andy (the values of the Docker secrets)
 #   - realm andy-admin: the public URL under which the operator signs in (frontendUrl)
 #
-#   swarm/keycloak/configure.sh <keycloak url> <admin password> <client secret of andy-admin> <client secret of andy> <public url of realm andy-admin>
+#   swarm/keycloak/configure.sh <keycloak url> <admin password> <client secret of andy-admin> <client secret of andy> <public url of realm andy-admin> <domain>
 #
 # Needs curl and jq. Existing clients, mappers and attributes are kept as they are.
 set -euo pipefail
 
-if [[ $# -ne 5 ]]; then
+if [[ $# -ne 6 ]]; then
   sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 1
 fi
-keycloak_url=$1 admin_password=$2 admin_client_secret=$3 andy_client_secret=$4 admin_realm_url=$5
+keycloak_url=$1 admin_password=$2 admin_client_secret=$3 andy_client_secret=$4 admin_realm_url=$5 domain=$6
 realm_file="$(dirname "$0")/andy-realm.json"
 service_clients=(andy-admin andy)
 frontend_client=andy-frontend
@@ -77,3 +77,14 @@ done
 
 echo "  Realm andy-admin: Adresse $admin_realm_url"
 jq -n --arg url "$admin_realm_url" '{attributes: {frontendUrl: $url}}' | api PUT /andy-admin --data-binary @- > /dev/null
+
+# The realm files name andy.internal; the domain of the stack is set at the frontend clients (the import happens once).
+for client_realm in andy:andy-frontend:"$domain":5173 andy-admin:admin-frontend:"admin.$domain":5174; do
+  IFS=: read -r realm client host dev_port <<< "$client_realm"
+  echo "  Realm $realm: Adressen des Clients $client auf $host"
+  client_id="$(api GET "/$realm/clients?clientId=$client" | jq -r '.[0].id')"
+  api GET "/$realm/clients/$client_id" | jq --arg host "$host" --arg dev "http://localhost:$dev_port" \
+    '.redirectUris = ["https://\($host)/*", "\($dev)/*"] | .webOrigins = ["https://\($host)", $dev]
+     | .attributes["post.logout.redirect.uris"] = "https://\($host)/*##\($dev)/*"' |
+    api PUT "/$realm/clients/$client_id" --data-binary @- > /dev/null
+done

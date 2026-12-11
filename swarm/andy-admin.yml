@@ -13,6 +13,7 @@ services:
     image: andy-admin:${ANDY_ADMIN_VERSION:?set ANDY_ADMIN_VERSION to the version of the andy admin image}
     environment:
       - SPRING_PROFILES_ACTIVE=prod
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://admin.${ANDY_DOMAIN:-andy.internal}/auth/realms/andy-admin
     volumes:
       # Root certificate of step-ca to verify the Kafka certificate.
       - step-ca-data:/step:ro
@@ -31,7 +32,7 @@ services:
     deploy:
       labels:
         traefik.enable: "true"
-        traefik.http.routers.andy-admin.rule: Host(`admin.andy.internal`) && PathPrefix(`/api/andy-admin`)
+        traefik.http.routers.andy-admin.rule: Host(`admin.${ANDY_DOMAIN:-andy.internal}`) && PathPrefix(`/api/andy-admin`)
         traefik.http.routers.andy-admin.entrypoints: websecure
         traefik.http.routers.andy-admin.tls.certresolver: stepca
         traefik.http.routers.andy-admin.middlewares: andy-admin-strip-prefix
