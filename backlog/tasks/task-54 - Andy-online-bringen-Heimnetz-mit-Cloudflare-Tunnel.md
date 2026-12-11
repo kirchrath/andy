@@ -4,7 +4,7 @@ title: Andy online bringen (Heimnetz mit Cloudflare Tunnel)
 status: To Do
 assignee: []
 created_date: '2026-12-11T17:20:23Z'
-updated_date: '2026-12-11T17:31:05Z'
+updated_date: '2026-12-11T20:17:34Z'
 labels:
   - v1
   - klärung
@@ -48,3 +48,9 @@ Ziel: Andy zeitnah für den Eigengebrauch (ich und Familie, ein Mandant) im Inte
 - Welcher Cloud-KI-Anbieter für den Betrieb zuerst eingerichtet wird.
 - Welcher Dienst für den externen Healthcheck.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Schritt 6 (Sicherung): Skripte, systemd-Einheiten und Test unter swarm/backup/, Beschreibung in swarm/AGENTS.md (Abschnitt Sicherung). Offen: Einrichten auf dem Server (age-Schlüsselpaar, SSH-Ziel, S3-Bucket mit IAM-Benutzer und Lebenszyklusregel), Wiederherstellung einmal üben. Hinweis: swarm/AGENTS.md nennt als spätere Ausbaustufe Nameserver bei deSEC mit Let's Encrypt; für Cloudflare Tunnel muss die DNS-Zone der Domain bei Cloudflare liegen – beim Umzug der Nameserver prüfen.
+<!-- SECTION:NOTES:END -->
