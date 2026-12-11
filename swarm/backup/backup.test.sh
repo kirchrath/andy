@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Tests backup.sh and restore.sh with real age and stand-ins for docker, rsync, ssh and aws (no stack needed).
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/bin" "$work/backups" "$work/tmp"
+calls="$work/calls.log"
+: > "$calls"
+
+cat > "$work/bin/docker" <<STUB
+#!/usr/bin/env bash
+echo "docker \$*" >> "$calls"
+case "\$1" in
+  ps) echo "container-\${3##*_}" ;;
+  exec)
+    case "\$*" in
+      *pg_dump*) echo "dump of \${@: -1}" ;;
+      *master-key*) printf 'master-key-value' ;;
+      *tar*) echo "step-ca data" ;;
+    esac ;;
+esac
+STUB
+for tool in rsync ssh aws; do
+  printf '#!/usr/bin/env bash\necho "%s $*" >> "%s"\n' "$tool" "$calls" > "$work/bin/$tool"
+done
+chmod +x "$work/bin/"*
+
+age-keygen -o "$work/identity.txt" 2> /dev/null
+recipient="$(age-keygen -y "$work/identity.txt")"
+
+check() { if ! eval "$1"; then echo "FAILED: $2" >&2; exit 1; fi; }
+
+run_backup() {
+  env PATH="$work/bin:$PATH" ANDY_BACKUP_CONFIG=/nonexistent BACKUP_TMP="$work/tmp" BACKUP_DIR="$work/backups" \
+    AGE_RECIPIENT="$recipient" KEEP_DAYS=14 "$@" "$here/backup.sh" > "$work/out.log" 2>&1
+}
+
+# a backup without any target is refused
+check '! run_backup' "no target must fail"
+check 'grep -q "LOCAL_TARGET and/or S3_URI" "$work/out.log"' "message for no target"
+
+# a complete backup
+run_backup LOCAL_TARGET=user@nas:/srv/andy/ S3_URI=s3://bucket/andy/
+archive="$(ls "$work/backups"/andy-*.tar.age)"
+check '[[ -n "$archive" ]]' "archive exists"
+check 'grep -q "^rsync -a $archive user@nas:/srv/andy/$" "$calls"' "rsync call"
+check 'grep -q "^ssh user@nas find /srv/andy/ .*-mtime +14 -delete" "$calls"' "pruning of the second computer"
+check 'grep -q "^aws s3 cp $archive s3://bucket/andy/andy-.*.tar.age" "$calls"' "S3 call"
+check '[[ -z "$(ls -A "$work/tmp")" ]]' "temporary files removed"
+check '! grep -q "master-key-value" "$archive"' "archive is encrypted"
+
+# restore
+"$here/restore.sh" "$archive" "$work/identity.txt" "$work/restored" > /dev/null
+check '[[ "$(cat "$work/restored/master-key")" == "master-key-value" ]]' "master key restored"
+check 'grep -q "dump of andy" "$work/restored/andy.dump"' "andy dump restored"
+check 'grep -q "dump of keycloak" "$work/restored/keycloak.dump"' "keycloak dump restored"
+check 'grep -q "step-ca data" "$work/restored/step-ca.tar"' "step-ca restored"
+check '! "$here/restore.sh" "$archive" "$work/identity.txt" "$work/restored" 2> /dev/null' "restore into a non-empty directory must fail"
+
+# old archives are removed
+touch -d "30 days ago" "$work/backups/andy-old.tar.age"
+run_backup S3_URI=s3://bucket/andy
+check '[[ ! -e "$work/backups/andy-old.tar.age" ]]' "old archive removed"
+
+echo "backup tests passed"

@@ -118,3 +118,21 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
   Domain (Registrar domainprovider.de, Nameserver bei **deSEC**) mit **Let's Encrypt** per DNS-Challenge.
 - Sollte später ein zweiter Knoten oder eine zweite Architektur dazukommen, wird eine Registry nötig –
   dann zuerst Vorschläge vorlegen.
+
+## Sicherung
+
+`swarm/backup/backup.sh` sichert täglich (systemd-Timer `andy-backup.timer`, Host des Stacks, nicht im Stack): die Datenbanken `andy` und `keycloak`
+(`pg_dump`, Format custom), den Hauptschlüssel von `andy` (aus dem laufenden Container, Docker zeigt Secrets sonst nicht) und die Daten von `step-ca`
+(`/home/step`; Kafka wird nicht gesichert, sein Verlauf ist in der Datenbank). Alles wird in **ein** Archiv gepackt und mit **age** für einen öffentlichen
+Schlüssel verschlüsselt; auf dem Server liegt nur der öffentliche Schlüssel (`AGE_RECIPIENT`), den privaten verwahrst du offline.
+
+- **Ziele:** `BACKUP_DIR` (Standard `/var/backups/andy`), ein zweiter Rechner per `rsync` über SSH (`LOCAL_TARGET`, Schlüssel nur für dieses Ziel) und **AWS S3**
+  (`S3_URI`, `aws s3 cp`; Aufbewahrung über eine Lebenszyklusregel des Buckets, der Benutzer braucht nur `s3:PutObject`). Mindestens ein Ziel ist Pflicht.
+  Lokal und auf dem zweiten Rechner werden Archive nach `KEEP_DAYS` (Standard 14) Tagen gelöscht.
+- **Einrichten:** `swarm/backup/andy-backup.env.example` nach `/etc/andy-backup.env` kopieren (`chmod 600`), `andy-backup.service` und `andy-backup.timer` nach
+  `/etc/systemd/system/` kopieren (Pfad in `ExecStart` an den Ort des Repositorys anpassen), `systemctl enable --now andy-backup.timer`. Benötigt auf dem Host
+  `age` und für S3 die AWS CLI.
+- **Wiederherstellen:** `swarm/backup/restore.sh <Archiv> <Identitätsdatei> <Zielordner>` entpackt und zeigt die Befehle, mit denen die Teile zurückgespielt
+  werden. **Üben:** einmal vollständig in eine neue Umgebung zurückspielen, bevor man sich darauf verlässt.
+- **Test:** `swarm/backup/backup.test.sh` prüft Skript und Wiederherstellung mit echtem `age` und Attrappen für `docker`, `rsync`, `ssh` und `aws`; ein Lauf
+  gegen den echten Stack, `rsync` und S3 ist damit **nicht** abgedeckt.

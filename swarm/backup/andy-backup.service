@@ -1,0 +1,8 @@
+[Unit]
+Description=Backup of Andy (databases, master key, step-ca)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/andy/swarm/backup/backup.sh
