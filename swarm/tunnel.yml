@@ -1,0 +1,25 @@
+# Cloudflare Tunnel (cloudflared): makes Andy reachable from the internet without opening a port at the router.
+#
+# Optional: setup.sh deploys this file only if the Docker secret cloudflare_tunnel_token exists
+#   printf '%s' '<token of the tunnel>' | docker secret create cloudflare_tunnel_token -
+# The public hostname is configured in the Cloudflare dashboard (Zero Trust, Networks, Tunnels): service
+# https://traefik:443 with "No TLS Verify" (the certificate comes from step-ca) or the origin server name of the domain.
+
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:2025.11.1
+    command: tunnel --no-autoupdate run --token-file /run/secrets/cloudflare_tunnel_token
+    secrets:
+      - cloudflare_tunnel_token
+    networks:
+      - andy
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true
+
+secrets:
+  cloudflare_tunnel_token:
+    external: true
