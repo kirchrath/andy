@@ -305,6 +305,7 @@ save_config
 export ANDY_KAFKA_CERT_VERSION="$cert_version"
 
 log "Gesamten Stack deployen"
+if secret_exists cloudflare_tunnel_token; then STACK_FILES+=(tunnel); fi
 deploy "${STACK_FILES[@]}"
 log "Auf die Services warten (bis zu $((READY_TIMEOUT_SECONDS / 60)) Minuten)"
 wait_until "all services" all_services_ready

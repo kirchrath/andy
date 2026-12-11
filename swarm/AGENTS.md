@@ -136,3 +136,10 @@ Schlüssel verschlüsselt; auf dem Server liegt nur der öffentliche Schlüssel 
   werden. **Üben:** einmal vollständig in eine neue Umgebung zurückspielen, bevor man sich darauf verlässt.
 - **Test:** `swarm/backup/backup.test.sh` prüft Skript und Wiederherstellung mit echtem `age` und Attrappen für `docker`, `rsync`, `ssh` und `aws`; ein Lauf
   gegen den echten Stack, `rsync` und S3 ist damit **nicht** abgedeckt.
+
+## Cloudflare Tunnel
+
+`swarm/tunnel.yml` startet `cloudflared` im Stack (ausgehende Verbindung zu Cloudflare, kein offener Port am Router). `setup.sh` nimmt die Datei nur
+auf, wenn das Docker-Secret `cloudflare_tunnel_token` existiert (`printf '%s' '<Token>' | docker secret create cloudflare_tunnel_token -`). Den Tunnel samt
+öffentlichem Hostnamen legst du im Cloudflare-Dashboard an (Dienst `https://traefik:443`, „No TLS Verify“, da das Zertifikat von step-ca stammt);
+`admin.<Domain>` wird **nicht** veröffentlicht. Die Hostnamen der Stack-Dateien auf die eigene Domain umzustellen ist Schritt 2 von TASK-54.
