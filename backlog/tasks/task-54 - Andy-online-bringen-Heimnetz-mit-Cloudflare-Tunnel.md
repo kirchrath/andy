@@ -4,6 +4,7 @@ title: Andy online bringen (Heimnetz mit Cloudflare Tunnel)
 status: To Do
 assignee: []
 created_date: '2026-12-11T17:20:23Z'
+updated_date: '2026-12-11T17:31:05Z'
 labels:
   - v1
   - klärung
@@ -14,18 +15,36 @@ ordinal: 54000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Ziel: Andy zeitnah für den Eigengebrauch (ich und Familie, ein Mandant) im Internet erreichbar machen, ohne Kosten außer der Domain. Entscheidungen des Betreibers: Betrieb im Heimnetz (Docker Stack auf einem Knoten) mit **Cloudflare Tunnel** statt offener Ports; eine eigene Domain ist vorhanden (hier `<domain>`, Name noch festzulegen); keine fremden Mandanten, daher sind TASK-15 (Recht) und die Verifizierung der Google-OAuth-App nicht blockierend.
+Ziel: Andy zeitnah für den Eigengebrauch (ich und Familie, ein Mandant) im Internet erreichbar machen, mit möglichst geringen Kosten (nur die Domain). Keine fremden Mandanten; daher sind TASK-15 (Recht) und die Verifizierung der Google-App nicht blockierend.
 
-Maßnahmen (Reihenfolge ungefähr in der Umsetzungsreihenfolge):
-1. **Domain und Tunnel:** Domain bei Cloudflare (DNS), Tunnel mit `cloudflared` im Stack (eigene Stack-Datei in `swarm/`), öffentliche Hostnamen `<domain>` (Frontend, `/api/andy`, `/auth`) auf Traefik. Der Tunnel beendet TLS bei Cloudflare; WebSocket (STOMP, `/api/andy/ws`) und SSE (Fragen an Andy) müssen durchlaufen (prüfen).
-2. **Hostnamen umstellen:** `andy.internal` durch `<domain>` ersetzen: Traefik-Labels, `KC_HOSTNAME`, Realm `andy` (`swarm/keycloak/andy-realm.json`: Weiterleitungs-URIs, Web-Origins), Issuer der Backends, Frontend-Umgebung (`.env.production`), CORS (`app.cors.allowed-origins` im Profil `prod`), `app.web-push.subject`. Intern bleibt step-ca (Backends → Kafka) wie bisher; offen ist, ob ein interner Alias der Domain am Traefik mit Zertifikat von step-ca nötig ist (siehe swarm/AGENTS.md, Backends → Keycloak).
-3. **Betreiber-Oberfläche (`admin.<domain>`) nicht öffentlich** erreichbar machen (nur Heimnetz oder Cloudflare Access); Kafka und PostgreSQL nie veröffentlichen.
-4. **Mailversand für Keycloak (TASK-36):** SMTP für den Realm `andy`, damit Einladungen und Passwort-Zurücksetzen ankommen.
-5. **Google:** OAuth-App im Cloud-Projekt, Redirect-URI `https://<domain>/…` eintragen; Google Calendar API und Google Tasks API aktivieren; Testmodus und Testnutzer beachten (Tokens unverifizierter Apps laufen nach meinem Wissen nach 7 Tagen ab – prüfen, ob das für den Eigengebrauch genügt oder die App „in Produktion“ gesetzt werden muss).
-6. **Sicherung:** regelmäßiger Dump der PostgreSQL (Andy-Datenbank und Keycloak) und der Schlüssel (TASK-41: Hauptschlüssel), verschlüsselt nach AWS S3 (günstig, Lebenszyklusregel); Wiederherstellung einmal üben.
-7. **Härtung:** Firewall des Hosts (keine eingehenden Ports nötig), Updates, Zugriff auf Docker, Geheimnisse nur als Docker Secrets, Cloudflare-Einstellungen (SSL-Modus, Bot-Schutz).
-8. **Betrieb:** Verfügbarkeit hängt am Heimanschluss und Strom; Überwachung (z. B. Healthcheck von außen), Neustart nach Stromausfall (Stack startet automatisch).
-9. **Doku:** Betrieb in `swarm/AGENTS.md` und `README.md` ergänzen.
+## Entscheidungen (vom Betreiber getroffen)
 
-Offen / zu klären: Name der Domain; ob `admin.<domain>` öffentlich oder nur im Heimnetz; Cloudflare als Mitleser des Verkehrs akzeptabel (bei Eigengebrauch voraussichtlich ja); KI-Anbieter für den Betrieb (Ollama im Heimnetz oder Cloud-Anbieter).
+- **Betrieb:** Heimnetz, Docker Stack auf einem Knoten wie bisher; erreichbar über **Cloudflare Tunnel** (`cloudflared` im Stack), keine offenen Ports am Router. Domain: eigene Domain bei Cloudflare (Name noch nicht festgelegt, hier `<domain>`).
+- **Betreiber-Oberfläche** (`admin.<domain>`): **nur im Heimnetz** (kein öffentlicher Hostname). Kafka und PostgreSQL werden nie veröffentlicht.
+- **Intern:** Die Domain zeigt im Stack per Netzwerk-Alias auf Traefik, das Zertifikat dafür stellt `step-ca` aus (wie heute mit `andy.internal`); außen übernimmt Cloudflare das öffentliche Zertifikat.
+- **KI:** Cloud-Anbieter für alle Mandanten; **jeder Mandant trägt seinen eigenen Schlüssel** ein (wie heute). **Ollama** kann der Betreiber je Mandant freischalten: ein Schalter in `andy-admin`, die Adresse trägt der Mandant frei ein (siehe TASK-55; bekanntes Risiko: ein Mandant könnte Andy auf interne Adressen lenken, bei Eigengebrauch angenommen).
+- **Google:** OAuth-App auf „In Produktion“, **unverifiziert** (Tokens laufen nicht nach 7 Tagen ab, Google zeigt beim Anmelden einmal die Warnung „nicht verifiziert“). Google Calendar API und Google Tasks API im Cloud-Projekt aktivieren; Redirect-URI auf `<domain>` setzen.
+- **Sicherung:** täglicher verschlüsselter Dump (Andy-Datenbank und Keycloak-Datenbank) plus Hauptschlüssel, **zweifach**: lokale Kopie auf einem zweiten Rechner im Heimnetz und eine externe Kopie in **AWS S3** (Lebenszyklusregel). Wiederherstellung einmal üben (siehe TASK-41 für den Hauptschlüssel).
+- **Überwachung:** **externer Healthcheck** (kostenloser Dienst ruft `/healthz` und die Anmeldeseite von außen auf, Meldung per Mail oder Push). Der Stack startet nach Stromausfall automatisch (Docker, Neustart-Richtlinie).
+- **Auslieferung:** **öffentliche Registry `ghcr.io`** (GitHub Container Registry). Gebaut und veröffentlicht wird **nur bei Release-Tags** (z. B. `v1.0.0`) in GitHub Actions mit Tests; der Server zieht die Images und aktualisiert per `docker stack deploy`. Das ändert die bisherige Entscheidung „Container-Registry: keine“ (AGENTS.md, Abschnitt Betrieb, und swarm/AGENTS.md) und gehört bei der Umsetzung dorthin. Die Images enthalten nur Code, keine Geheimnisse; das Repository und die Images werden dafür öffentlich oder die Pulls brauchen ein Zugangstoken – offen, siehe unten.
+
+## Maßnahmen (ungefähr in Umsetzungsreihenfolge)
+
+1. **Domain und Tunnel:** Domain bei Cloudflare, Tunnel mit `cloudflared` in einer eigenen Stack-Datei in `swarm/`, öffentliche Hostnamen auf Traefik (Frontend, `/api/andy`, `/auth`). WebSocket (STOMP `/api/andy/ws`) und SSE („Fragen an Andy“) müssen durchlaufen (prüfen).
+2. **Hostnamen umstellen:** `andy.internal` durch `<domain>` ersetzen: Traefik-Labels, `KC_HOSTNAME`, Realm `andy` (`swarm/keycloak/andy-realm.json`: Weiterleitungs-URIs, Web-Origins), Issuer der Backends, Frontend (`.env.production`), CORS (`app.cors.allowed-origins`, Profil `prod`), `app.web-push.subject`. `admin.andy.internal` bleibt für die Verwaltung im Heimnetz.
+3. **Release-Build:** GitHub-Actions-Workflow bei Tags: Tests, Jib-Images für `andy`, `andy-admin` und das Frontend, Veröffentlichung auf `ghcr.io` (Versions-Tag und `latest`); die Stack-Dateien nennen die Images mit Version statt lokal gebaut; Anleitung für das Aktualisieren auf dem Server.
+4. **Mailversand für Keycloak (TASK-36):** SMTP für den Realm `andy` (Einladungen, Passwort zurücksetzen).
+5. **Google:** App auf „In Produktion“ setzen, APIs aktivieren, Redirect-URIs eintragen; in Andy für den Mandanten die OAuth-App eintragen.
+6. **Sicherung:** Skript und Zeitplan für den Dump (lokal und nach S3, verschlüsselt), Aufbewahrung, Wiederherstellung üben.
+7. **Härtung:** Firewall des Hosts (keine eingehenden Ports nötig), Updates des Hosts, Zugriff auf Docker, Geheimnisse nur als Docker Secrets, Cloudflare-Einstellungen (SSL-Modus, Bot-Schutz).
+8. **Überwachung:** externen Healthcheck einrichten; die Betriebsdaten (Verfügbarkeit hängt am Heimanschluss und Strom) festhalten.
+9. **Doku:** Betrieb in `swarm/AGENTS.md`, `AGENTS.md` (Registry) und `README.md` ergänzen.
+
+## Offen
+
+- Name der Domain.
+- Zugriff auf die Images auf `ghcr.io`: öffentlich (kein Token auf dem Server) oder privat mit Token.
+- Ob `step-ca` für den internen Alias der öffentlichen Domain ohne Änderung funktioniert (zu Beginn von Schritt 2 prüfen).
+- Welcher Cloud-KI-Anbieter für den Betrieb zuerst eingerichtet wird.
+- Welcher Dienst für den externen Healthcheck.
 <!-- SECTION:DESCRIPTION:END -->
