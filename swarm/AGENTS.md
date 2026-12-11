@@ -9,7 +9,7 @@ Keycloak und Zertifikate. Allgemeine Arbeitsregeln stehen in [../AGENTS.md](../A
 | Architektur | nur **`linux/amd64`** |
 | Container-Registry | **keine** – Images werden lokal auf dem Knoten gebaut |
 | Reverse Proxy | **Traefik** im Stack (Routing über Service-Labels; `/api/<backend-name>` an das jeweilige Backend **mit StripPrefix**, alles andere ans Frontend) |
-| Domain | **`andy.internal`** (nur im Heimnetz) |
+| Domain | Variable **`ANDY_DOMAIN`** (`setup.sh` fragt sie ab, gespeichert in `.andy-setup.env`), Standard **`andy.internal`** (nur im Heimnetz); der Betreiber läuft unter `admin.<Domain>` |
 | Namensauflösung | vorerst über die **hosts-Datei** der einzelnen Geräte |
 | HTTPS | eigene CA mit **step-ca** im Stack; Traefik bezieht und erneuert Zertifikate per **ACME** von step-ca |
 | Identity Provider | **Keycloak** läuft im Andy-Stack |
@@ -143,3 +143,12 @@ Schlüssel verschlüsselt; auf dem Server liegt nur der öffentliche Schlüssel 
 auf, wenn das Docker-Secret `cloudflare_tunnel_token` existiert (`printf '%s' '<Token>' | docker secret create cloudflare_tunnel_token -`). Den Tunnel samt
 öffentlichem Hostnamen legst du im Cloudflare-Dashboard an (Dienst `https://traefik:443`, „No TLS Verify“, da das Zertifikat von step-ca stammt);
 `admin.<Domain>` wird **nicht** veröffentlicht. Die Hostnamen der Stack-Dateien auf die eigene Domain umzustellen ist Schritt 2 von TASK-54.
+
+## Domain
+
+Alle Hostnamen der Stack-Dateien kommen aus `ANDY_DOMAIN` (Standard `andy.internal`): Traefik-Regeln und Alias, `KC_HOSTNAME`, Issuer, CORS, OAuth-Rückruf,
+Adresse der Links und Web-Push-Absender von `andy`. Die Frontend-Images enthalten keine Domain (die OIDC-Adresse ist ein Pfad, der gegen die Origin aufgelöst wird),
+ein Image passt zu jeder Domain. Die Weiterleitungs-Adressen der Keycloak-Clients `andy-frontend` und `admin-frontend` setzt `swarm/keycloak/configure.sh`
+(der Realm-Import läuft nur einmal). Das Zertifikat für die Domain stellt step-ca aus; ob das für den internen Alias einer öffentlichen Domain gelingt,
+ist in TASK-54 als offen markiert und noch **nicht** geprüft. Ein Wechsel der Domain erfordert `./setup.sh --reconfigure`; bestehende Tokens sind dann ungültig
+(Anmeldung neu).

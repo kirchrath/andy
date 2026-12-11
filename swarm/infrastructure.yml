@@ -39,8 +39,8 @@ services:
         # Containers in the stack (step-ca for the ACME challenge, backends for Keycloak)
         # reach andy.internal and admin.andy.internal directly at Traefik through these aliases.
         aliases:
-          - andy.internal
-          - admin.andy.internal
+          - ${ANDY_DOMAIN:-andy.internal}
+          - admin.${ANDY_DOMAIN:-andy.internal}
     deploy:
       placement:
         constraints:
@@ -106,7 +106,7 @@ services:
       # Public URL of Keycloak (issuer of the tokens).
       # Must match where the frontend expects Keycloak: https://andy.internal/auth for the stack (also on a laptop);
       # ANDY_KEYCLOAK_URL=http://localhost:7080/auth only for the Vite dev server (npm run dev).
-      KC_HOSTNAME: ${ANDY_KEYCLOAK_URL:-https://andy.internal/auth}
+      KC_HOSTNAME: ${ANDY_KEYCLOAK_URL:-https://${ANDY_DOMAIN:-andy.internal}/auth}
     ports:
       - "7080:8080"
     volumes:
@@ -126,12 +126,12 @@ services:
     deploy:
       labels:
         traefik.enable: "true"
-        traefik.http.routers.keycloak.rule: Host(`andy.internal`) && PathPrefix(`/auth`)
+        traefik.http.routers.keycloak.rule: Host(`${ANDY_DOMAIN:-andy.internal}`) && PathPrefix(`/auth`)
         traefik.http.routers.keycloak.entrypoints: websecure
         traefik.http.routers.keycloak.tls.certresolver: stepca
         traefik.http.services.keycloak.loadbalancer.server.port: "8080"
         # The operator signs in under admin.andy.internal (realm andy-admin, see admin-frontend/AGENTS.md).
-        traefik.http.routers.keycloak-admin.rule: Host(`admin.andy.internal`) && PathPrefix(`/auth`)
+        traefik.http.routers.keycloak-admin.rule: Host(`admin.${ANDY_DOMAIN:-andy.internal}`) && PathPrefix(`/auth`)
         traefik.http.routers.keycloak-admin.entrypoints: websecure
         traefik.http.routers.keycloak-admin.tls.certresolver: stepca
         traefik.http.routers.keycloak-admin.service: keycloak

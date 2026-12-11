@@ -14,7 +14,11 @@ services:
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       # The address the providers send the member back to after the consent (OAuth of sources and targets).
-      - APP_OAUTH_REDIRECT_URL=https://andy.internal/api/andy/oauth/callback
+      - APP_OAUTH_REDIRECT_URL=https://${ANDY_DOMAIN:-andy.internal}/api/andy/oauth/callback
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://${ANDY_DOMAIN:-andy.internal}/auth/realms/andy
+      - APP_CORS_ALLOWED_ORIGINS=https://${ANDY_DOMAIN:-andy.internal}
+      - APP_CONTRACT_PUBLIC_URL=https://${ANDY_DOMAIN:-andy.internal}
+      - APP_WEB_PUSH_SUBJECT=https://${ANDY_DOMAIN:-andy.internal}
     volumes:
       # Root certificate of step-ca to verify the Kafka certificate.
       - step-ca-data:/step:ro
@@ -38,7 +42,7 @@ services:
     deploy:
       labels:
         traefik.enable: "true"
-        traefik.http.routers.andy.rule: Host(`andy.internal`) && PathPrefix(`/api/andy`)
+        traefik.http.routers.andy.rule: Host(`${ANDY_DOMAIN:-andy.internal}`) && PathPrefix(`/api/andy`)
         traefik.http.routers.andy.entrypoints: websecure
         traefik.http.routers.andy.tls.certresolver: stepca
         traefik.http.routers.andy.middlewares: andy-strip-prefix

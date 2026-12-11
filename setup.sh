@@ -114,7 +114,7 @@ ask_yes_no() {
 save_config() {
   {
     echo "# Answers of setup.sh (no secrets). Delete lines or run ./setup.sh --reconfigure to change them."
-    for variable in ANDY_KAFKA_HOST ANDY_KAFKA_CERT_CA; do
+    for variable in ANDY_DOMAIN ANDY_KAFKA_HOST ANDY_KAFKA_CERT_CA; do
       printf '%s=%q\n' "$variable" "${!variable:-}"
     done
   } > "$CONFIG_FILE"
@@ -224,6 +224,8 @@ fi
 
 log "Konfiguration"
 [[ -f "$CONFIG_FILE" ]] && source "$CONFIG_FILE"
+ask ANDY_DOMAIN "Domain von Andy (der Betreiber läuft unter admin.<Domain>)" "$DOMAIN"
+DOMAIN=$ANDY_DOMAIN
 ask ANDY_KAFKA_HOST "Adresse, die Kafka externen Clients mitteilt" "$DOMAIN:7094"
 save_config
 echo "  gespeichert in $CONFIG_FILE"
@@ -262,7 +264,7 @@ echo "  ANDY_FRONTEND_VERSION=$ANDY_FRONTEND_VERSION"
 ANDY_ADMIN_FRONTEND_VERSION="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' admin-frontend/package.json | head -n 1)"
 export ANDY_ADMIN_FRONTEND_VERSION
 echo "  ANDY_ADMIN_FRONTEND_VERSION=$ANDY_ADMIN_FRONTEND_VERSION"
-export ANDY_KAFKA_HOST
+export ANDY_DOMAIN ANDY_KAFKA_HOST
 unset ANDY_KEYCLOAK_URL
 
 if [[ "$build" == true ]]; then
@@ -321,7 +323,7 @@ log "Keycloak-Realms aktualisieren"
 wait_until "Keycloak" "curl -sf '$KEYCLOAK_LOCAL_URL/realms/$KEYCLOAK_OPERATOR_REALM' > /dev/null"
 swarm/keycloak/configure.sh "$KEYCLOAK_LOCAL_URL" "$(keycloak_admin_password)" \
   "$(secret_of_service andy-admin app.keycloak.client-secret)" "$(secret_of_service andy app.keycloak.client-secret)" \
-  "https://admin.$DOMAIN/auth"
+  "https://admin.$DOMAIN/auth" "$DOMAIN"
 
 log "Root-Zertifikat von step-ca"
 docker exec "$(docker ps -q -f "name=${STACK}_step-ca" | head -n 1)" cat /home/step/certs/root_ca.crt > "$ROOT_CERT_FILE"

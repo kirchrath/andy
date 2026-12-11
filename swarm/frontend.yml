@@ -19,7 +19,7 @@ services:
         traefik.enable: "true"
         # Every request to andy.internal that no other rule (/api/…, /auth) claims goes to the frontend;
         # Traefik prefers longer rules, so this router has the lowest priority.
-        traefik.http.routers.frontend.rule: Host(`andy.internal`)
+        traefik.http.routers.frontend.rule: Host(`${ANDY_DOMAIN:-andy.internal}`)
         traefik.http.routers.frontend.entrypoints: websecure
         traefik.http.routers.frontend.tls.certresolver: stepca
         traefik.http.services.frontend.loadbalancer.server.port: "8080"

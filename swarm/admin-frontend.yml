@@ -18,7 +18,7 @@ services:
       labels:
         traefik.enable: "true"
         # Every request to admin.andy.internal that /api/andy-admin and /auth do not claim; Traefik prefers longer rules.
-        traefik.http.routers.admin-frontend.rule: Host(`admin.andy.internal`)
+        traefik.http.routers.admin-frontend.rule: Host(`admin.${ANDY_DOMAIN:-andy.internal}`)
         traefik.http.routers.admin-frontend.entrypoints: websecure
         traefik.http.routers.admin-frontend.tls.certresolver: stepca
         traefik.http.services.admin-frontend.loadbalancer.server.port: "8080"
