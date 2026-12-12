@@ -4,7 +4,7 @@ title: Andy online bringen (Heimnetz mit Cloudflare Tunnel)
 status: To Do
 assignee: []
 created_date: '2026-12-11T17:20:23Z'
-updated_date: '2026-12-12T00:40:46Z'
+updated_date: '2026-12-12T00:42:12Z'
 labels:
   - v1
   - klärung
@@ -61,4 +61,6 @@ Schritt 2 (Domain): ANDY_DOMAIN in setup.sh und allen Stack-Dateien, Frontends o
 Schritt 3 (Release): .github/workflows/release.yml, ANDY_REGISTRY in den Stack-Dateien, Doku in swarm/AGENTS.md. Workflow nie gelaufen; setup.sh-Anbindung und AGENTS.md-Entscheidung offen.
 
 Registry in setup.sh: ANDY_REGISTRY/ANDY_RELEASE (interaktiv), kein Build, --with-registry-auth. Nicht geprüft.
+
+Schritt 5 (Google): Anleitung docs/google-oauth.md (APIs aktivieren, In Produktion, Rückruf-Adresse). Von mir nicht gegen Google geprüft.
 <!-- SECTION:NOTES:END -->
