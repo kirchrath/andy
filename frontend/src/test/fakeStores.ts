@@ -251,6 +251,7 @@ export const AI_SETTING: AiSettingDto = {
   baseUrl: 'https://ollama.example.org',
   model: 'llama3',
   apiKeySet: true,
+  ollamaAllowed: false,
   askMaxToolCalls: 6,
   askMaxResults: 20,
   audit: SHOPPING_ITEM.audit,

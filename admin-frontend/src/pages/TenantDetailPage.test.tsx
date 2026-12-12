@@ -51,7 +51,7 @@ describe('TenantDetailPage', () => {
     // then
     expect(andyAdmin.PUT).toHaveBeenCalledWith('/tenants/{id}', {
       params: { path: { id: TENANT_ID } },
-      body: { name: 'Family', maxFileSizeBytes: 10485760, version: 2 },
+      body: { name: 'Family', maxFileSizeBytes: 10485760, ollamaAllowed: false, version: 2 },
     });
     expect(await screen.findByRole('heading', { name: 'Family' })).toBeInTheDocument();
   });
@@ -66,7 +66,34 @@ describe('TenantDetailPage', () => {
     // then
     expect(andyAdmin.PUT).toHaveBeenCalledWith('/tenants/{id}', {
       params: { path: { id: TENANT_ID } },
-      body: { name: 'Family Example', maxFileSizeBytes: 10485760, note: 'Pilot tenant', version: 2 },
+      body: {
+        name: 'Family Example',
+        maxFileSizeBytes: 10485760,
+        ollamaAllowed: false,
+        note: 'Pilot tenant',
+        version: 2,
+      },
+    });
+  });
+
+  it('that allowing ollama should result into the permission sent', async () => {
+    // given
+    const { andyAdmin } = await renderDetail();
+
+    // when
+    await userEvent.click(screen.getByLabelText('Ollama erlauben'));
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    // then
+    expect(andyAdmin.PUT).toHaveBeenCalledWith('/tenants/{id}', {
+      params: { path: { id: TENANT_ID } },
+      body: {
+        name: 'Family Example',
+        maxFileSizeBytes: 10485760,
+        ollamaAllowed: true,
+        note: 'Pilot tenant',
+        version: 2,
+      },
     });
   });
 
@@ -145,10 +172,25 @@ describe('TenantDetailPage', () => {
     expect(screen.queryByRole('button', { name: 'Sperren' })).not.toBeInTheDocument();
   });
 
+  it('that a tenant with ollama allowed should result into the permission shown', async () => {
+    // given
+    const tenant = { ...TENANT, data: { ...TENANT.data, ollamaAllowed: true } };
+
+    // when
+    await renderDetail(fakeAndyAdminClient(undefined, tenant));
+
+    // then
+    expect(screen.getByText('Ollama').nextElementSibling).toHaveTextContent('Ja');
+    expect(screen.getByLabelText('Ollama erlauben')).toBeChecked();
+  });
+
   it('that a deleted tenant without note should result into no note', async () => {
     // given
-    const { name, maxFileSizeBytes, ownerEmail } = TENANT.data;
-    const tenant = { ...TENANT, data: { name, maxFileSizeBytes, ownerEmail, status: 'DELETED' as const } };
+    const { name, maxFileSizeBytes, ollamaAllowed, ownerEmail } = TENANT.data;
+    const tenant = {
+      ...TENANT,
+      data: { name, maxFileSizeBytes, ollamaAllowed, ownerEmail, status: 'DELETED' as const },
+    };
 
     // when
     await renderDetail(fakeAndyAdminClient(undefined, tenant));

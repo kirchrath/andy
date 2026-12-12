@@ -9,6 +9,7 @@ export const TENANT: TenantDto = {
   data: {
     name: 'Family Example',
     maxFileSizeBytes: 10485760,
+    ollamaAllowed: false,
     ownerEmail: 'owner@example.test',
     note: 'Pilot tenant',
     status: 'ACTIVE',

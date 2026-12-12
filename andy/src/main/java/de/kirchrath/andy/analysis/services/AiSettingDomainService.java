@@ -49,7 +49,7 @@ public class AiSettingDomainService {
     @Transactional(readOnly = true)
     public AiSettingDto get(TenantRole role) {
         checkOwner(role);
-        return converter.toDto(findSetting());
+        return converter.toDto(findSetting(), baseUrlPolicy.ollamaAllowed());
     }
 
     /** Sets the provider; without a new API key the one set before stays. */
@@ -61,7 +61,7 @@ public class AiSettingDomainService {
         if (apiKey != null) {
             setting = setting.toBuilder().apiKey(encryption.encrypt(apiKey)).build();
         }
-        return converter.toDto(repository.save(setting));
+        return converter.toDto(repository.save(setting), baseUrlPolicy.ollamaAllowed());
     }
 
     /** Asks the provider something small, to show the owner whether the setting works. */

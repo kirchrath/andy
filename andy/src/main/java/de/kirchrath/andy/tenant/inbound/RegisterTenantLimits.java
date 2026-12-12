@@ -22,6 +22,11 @@ public class RegisterTenantLimits implements TenantLimits {
     }
 
     @Override
+    public boolean ollamaAllowed(UUID tenantId) {
+        return context.callGlobal(() -> applicationService.ollamaAllowed(tenantId));
+    }
+
+    @Override
     public Optional<Long> maxFileSizeBytes(UUID tenantId) {
         return context.callGlobal(() -> applicationService.maxFileSizeBytes(tenantId));
     }

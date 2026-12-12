@@ -226,9 +226,11 @@ class GraphIntegrationTest {
 
         // then
         await().atMost(TIMEOUT).untilAsserted(() -> assertThat(labels(graph("?kind=TASK"), "TASK")).containsExactly("New"));
-        var changed = graph("");
-        assertThat(labels(changed, "TAG")).containsExactly("y");
-        assertThat(labels(changed, "DAY")).contains("2026-04-03", "2099-06-01").doesNotContain("2026-04-02");
+        await().atMost(TIMEOUT).untilAsserted(() -> {
+            var changed = graph("");
+            assertThat(labels(changed, "TAG")).containsExactly("y");
+            assertThat(labels(changed, "DAY")).contains("2026-04-03", "2099-06-01").doesNotContain("2026-04-02");
+        });
 
         // when
         send("andy_task_task", task, task("Gone", "DONE", null, null, ""), 3);

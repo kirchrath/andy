@@ -11,6 +11,11 @@ import de.kirchrath.andy.analysis.data.entity.AiProviderType;
 public class LocalBaseUrlPolicy implements BaseUrlPolicy {
 
     @Override
+    public boolean ollamaAllowed() {
+        return true;
+    }
+
+    @Override
     public void check(AiProviderType type, String baseUrl) {
         // Nothing to check.
     }

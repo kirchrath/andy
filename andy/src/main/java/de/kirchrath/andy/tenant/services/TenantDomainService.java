@@ -121,6 +121,7 @@ public class TenantDomainService {
         return tenant.toBuilder()
                 .name(event.getData().getName())
                 .maxFileSizeBytes(event.getData().getMaxFileSizeBytes())
+                .ollamaAllowed(Boolean.TRUE.equals(event.getData().getOllamaAllowed()))
                 .adminVersion(event.getAudit().getVersion())
                 .build();
     }
@@ -144,6 +145,11 @@ public class TenantDomainService {
     @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
     public Optional<Long> maxFileSizeBytes(UUID id) {
         return repository.findById(id).map(Tenant::maxFileSizeBytes);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+    public boolean ollamaAllowed(UUID id) {
+        return repository.findById(id).map(Tenant::ollamaAllowed).orElse(false);
     }
 
     public long count() {

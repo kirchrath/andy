@@ -8,6 +8,7 @@ import { formatBytes, formatDateTime } from '../format';
 import { PATHS } from '../paths';
 import { actionsFor, isEditable, useStores, type TenantAction } from '../stores';
 import { FileSizeField } from './FileSizeField';
+import { OllamaField } from './OllamaField';
 import { LoadFailed } from './LoadFailed';
 import { SaveErrorMessage } from './SaveErrorMessage';
 import { TenantStatusTag } from './TenantStatusTag';
@@ -67,6 +68,8 @@ const TenantDetails = observer(function TenantDetails({ tenant }: { tenant: Tena
             <dd>{data.ownerEmail}</dd>
             <dt>{t('tenant.maxFileSizeBytes')}</dt>
             <dd>{formatBytes(data.maxFileSizeBytes, i18n.language)}</dd>
+            <dt>{t('tenant.ollama')}</dt>
+            <dd>{t(data.ollamaAllowed ? 'common.yes' : 'common.no')}</dd>
             {data.deleteAfter !== undefined && (
               <>
                 <dt>{t('tenant.deleteAfter')}</dt>
@@ -118,6 +121,7 @@ const TenantEditForm = observer(function TenantEditForm({ tenant }: { tenant: Te
   const { tenantStore: store } = useStores();
   const [name, setName] = useState(tenant.data.name);
   const [maxFileSizeBytes, setMaxFileSizeBytes] = useState(String(tenant.data.maxFileSizeBytes));
+  const [ollamaAllowed, setOllamaAllowed] = useState(tenant.data.ollamaAllowed);
   const [note, setNote] = useState(tenant.data.note ?? '');
 
   const submit = (event: SyntheticEvent) => {
@@ -125,6 +129,7 @@ const TenantEditForm = observer(function TenantEditForm({ tenant }: { tenant: Te
     void store.save({
       name: name.trim(),
       maxFileSizeBytes: Number(maxFileSizeBytes),
+      ollamaAllowed,
       ...(note.trim() === '' ? {} : { note: note.trim() }),
     });
   };
@@ -161,6 +166,7 @@ const TenantEditForm = observer(function TenantEditForm({ tenant }: { tenant: Te
         required
         emptyHelp={t('tenant.maxFileSizeRequired')}
       />
+      <OllamaField checked={ollamaAllowed} onChange={setOllamaAllowed} />
       <div className="field">
         <label className="label" htmlFor="note">
           {t('tenant.note')}

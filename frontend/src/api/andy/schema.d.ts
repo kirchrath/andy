@@ -1281,6 +1281,7 @@ export interface components {
             baseUrl?: string;
             model: string;
             apiKeySet: boolean;
+            ollamaAllowed: boolean;
             /** Format: int32 */
             askMaxToolCalls: number;
             /** Format: int32 */

@@ -19,7 +19,9 @@
     "retry": "Try again",
     "reload": "Reload",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "yes": "Yes",
+    "no": "No"
   },
   "saveError": {
     "conflict": "The tenant was changed in the meantime. Reload it and change it again.",
@@ -43,6 +45,9 @@
     "maxFileSizeBytes": "Size limit per file (bytes)",
     "maxFileSizeDefault": "Leave empty for the default of andy-admin.",
     "maxFileSizeRequired": "Required, in bytes.",
+    "ollama": "Ollama",
+    "ollamaAllowed": "Allow Ollama",
+    "ollamaAllowedHelp": "The tenant may then enter the address of an Ollama server of its own choice, also one in a private network.",
     "note": "Note of the operator",
     "status": "Status",
     "deleteAfter": "Deletion from",

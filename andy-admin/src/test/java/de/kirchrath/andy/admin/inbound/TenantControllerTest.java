@@ -97,6 +97,38 @@ class TenantControllerTest {
     }
 
     @Test
+    void thatCreatingATenantWithoutOllamaShouldResultIntoOllamaNotAllowed() throws Exception {
+        // given
+        var body = """
+                {"name": "Club", "ownerEmail": "owner@example.org"}
+                """;
+
+        // when
+        mockMvc.perform(post("/tenants").with(operator()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+
+        // then
+        assertThat(tenantRepository.findAll()).singleElement()
+                .satisfies(tenant -> assertThat(tenant.ollamaAllowed()).isFalse());
+    }
+
+    @Test
+    void thatCreatingATenantWithOllamaShouldResultIntoOllamaAllowed() throws Exception {
+        // given
+        var body = """
+                {"name": "Club", "ownerEmail": "owner@example.org", "ollamaAllowed": true}
+                """;
+
+        // when
+        mockMvc.perform(post("/tenants").with(operator()).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+
+        // then
+        assertThat(tenantRepository.findAll()).singleElement()
+                .satisfies(tenant -> assertThat(tenant.ollamaAllowed()).isTrue());
+    }
+
+    @Test
     void thatCreatingATenantWithAFileSizeShouldResultIntoThatFileSize() throws Exception {
         // given
         var body = """
@@ -155,7 +187,7 @@ class TenantControllerTest {
         // given
         var tenant = save("Club", TenantStatus.ACTIVE);
         var body = """
-                {"name": "Sports club", "maxFileSizeBytes": 2048, "note": "Asked for more space", "version": %d}
+                {"name": "Sports club", "maxFileSizeBytes": 2048, "ollamaAllowed": true, "note": "Asked for more space", "version": %d}
                 """.formatted(tenant.version());
 
         // when / then
@@ -164,6 +196,7 @@ class TenantControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.name").value("Sports club"))
                 .andExpect(jsonPath("$.data.maxFileSizeBytes").value(2048))
+                .andExpect(jsonPath("$.data.ollamaAllowed").value(true))
                 .andExpect(jsonPath("$.data.note").value("Asked for more space"))
                 .andExpect(jsonPath("$.data.ownerEmail").value("club@example.org"))
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"))
@@ -175,7 +208,7 @@ class TenantControllerTest {
         // given
         var tenant = save("Club", TenantStatus.ACTIVE);
         var body = """
-                {"name": "Sports club", "maxFileSizeBytes": 2048, "version": %d}
+                {"name": "Sports club", "maxFileSizeBytes": 2048, "ollamaAllowed": false, "version": %d}
                 """.formatted(tenant.version() + 1);
 
         // when / then
@@ -189,7 +222,7 @@ class TenantControllerTest {
         // given
         var tenant = save("Club", TenantStatus.DELETED);
         var body = """
-                {"name": "Sports club", "maxFileSizeBytes": 2048, "version": %d}
+                {"name": "Sports club", "maxFileSizeBytes": 2048, "ollamaAllowed": false, "version": %d}
                 """.formatted(tenant.version());
 
         // when / then

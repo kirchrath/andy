@@ -19,7 +19,9 @@
     "retry": "Erneut versuchen",
     "reload": "Neu laden",
     "save": "Speichern",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "yes": "Ja",
+    "no": "Nein"
   },
   "saveError": {
     "conflict": "Der Mandant wurde inzwischen geändert. Lade ihn neu und ändere ihn dann erneut.",
@@ -43,6 +45,9 @@
     "maxFileSizeBytes": "Größengrenze je Datei (Bytes)",
     "maxFileSizeDefault": "Leer lassen für den Standard von andy-admin.",
     "maxFileSizeRequired": "Pflichtangabe in Bytes.",
+    "ollama": "Ollama",
+    "ollamaAllowed": "Ollama erlauben",
+    "ollamaAllowedHelp": "Der Mandant darf dann die Adresse eines Ollama-Servers frei eintragen, auch in einem privaten Netz.",
     "note": "Notiz des Betreibers",
     "status": "Status",
     "deleteAfter": "Löschung ab",

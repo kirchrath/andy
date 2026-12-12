@@ -15,8 +15,8 @@ public class AiSettingConverter {
         this.mapper = mapper;
     }
 
-    public AiSettingDto toDto(AiSetting setting) {
-        return mapper.toDto(setting);
+    public AiSettingDto toDto(AiSetting setting, boolean ollamaAllowed) {
+        return mapper.toDto(setting, ollamaAllowed);
     }
 
     /** The chosen provider; an empty base URL means the default address of the type. The API key is set separately. */

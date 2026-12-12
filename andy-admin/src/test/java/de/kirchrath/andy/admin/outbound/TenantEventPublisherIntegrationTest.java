@@ -88,7 +88,7 @@ class TenantEventPublisherIntegrationTest {
     void thatCreatingAndLockingATenantShouldResultIntoTheFullStateAfterEachChange() throws Exception {
         // given
         var body = """
-                {"name": "Family", "ownerEmail": "owner@example.org", "maxFileSizeBytes": 2048, "note": "Internal"}
+                {"name": "Family", "ownerEmail": "owner@example.org", "maxFileSizeBytes": 2048, "ollamaAllowed": true, "note": "Internal"}
                 """;
         var created = mockMvc.perform(post("/tenants").with(operator(OPERATOR))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
@@ -108,6 +108,7 @@ class TenantEventPublisherIntegrationTest {
         assertThat(first.get("id").asString()).isEqualTo(id.toString());
         assertThat(first.get("data").get("name").asString()).isEqualTo("Family");
         assertThat(first.get("data").get("maxFileSizeBytes").asLong()).isEqualTo(2048);
+        assertThat(first.get("data").get("ollamaAllowed").asBoolean()).isTrue();
         assertThat(first.get("data").get("status").asString()).isEqualTo("PROVISIONING");
         assertThat(first.get("data").has("note")).isFalse();
         assertThat(first.get("audit").get("version").asLong()).isZero();

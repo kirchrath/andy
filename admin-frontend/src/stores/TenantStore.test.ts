@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeAndyAdminClient, respond, type Answer, TENANT, TENANT_ID, withStatus } from '../test';
 import { TenantStore } from './TenantStore';
 
-const CHANGES = { name: 'Family Example 2', maxFileSizeBytes: 1024 };
+const CHANGES = { name: 'Family Example 2', maxFileSizeBytes: 1024, ollamaAllowed: false };
 
 async function loadedStore(andyAdmin = fakeAndyAdminClient()) {
   const store = new TenantStore(andyAdmin.client);
