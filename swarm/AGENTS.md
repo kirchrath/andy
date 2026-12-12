@@ -158,5 +158,6 @@ ist in TASK-54 als offen markiert und noch **nicht** geprüft. Ein Wechsel der D
 `.github/workflows/release.yml` baut bei jedem Tag `v<Version>` die vier Images (`andy`, `andy-admin`, `andy-frontend`, `andy-admin-frontend`, nur `linux/amd64`)
 und lädt sie nach `ghcr.io/<Besitzer>/<Image>` (Tags `<Version>` ohne `v` und `latest`; Jib ohne Docker-Daemon, Tests laufen hier nicht). Auf dem Server setzt
 `ANDY_REGISTRY=ghcr.io/<besitzer>/` (mit Schrägstrich am Ende) die Images der Stack-Dateien auf die Registry; ohne die Variable gelten weiter die lokal gebauten.
-Sind die Pakete privat, vorher `docker login ghcr.io` mit einem Token (`read:packages`) und `docker stack deploy --with-registry-auth`. **Nicht geprüft:** der
-Workflow ist nie gelaufen; setup.sh übernimmt `ANDY_REGISTRY` noch nicht (Schritt 9 von TASK-54 passt auch die Entscheidung „Container-Registry: keine“ an).
+Sind die Pakete privat, vorher `docker login ghcr.io` mit einem Token (`read:packages`).
+`setup.sh` fragt interaktiv nach `ANDY_REGISTRY` (Eingabetaste = lokal bauen) und der Release-Version, baut dann nichts und deployt mit `--with-registry-auth`.
+**Nicht geprüft:** der Workflow ist nie gelaufen, ebenso der Registry-Pfad von `setup.sh`; Schritt 9 von TASK-54 passt die Entscheidung „Container-Registry: keine“ an.

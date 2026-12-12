@@ -90,6 +90,10 @@ ask() {
   if [[ -n "${!variable:-}" && "$reconfigure" == false ]]; then
     return 0
   fi
+  if [[ ! -t 0 && -n "$default" ]]; then
+    printf -v "$variable" '%s' "$default"
+    return 0
+  fi
   require_interactive "$variable"
   read -r -p "$question${current:+ [$current]}: " answer
   printf -v "$variable" '%s' "${answer:-$current}"
@@ -114,7 +118,7 @@ ask_yes_no() {
 save_config() {
   {
     echo "# Answers of setup.sh (no secrets). Delete lines or run ./setup.sh --reconfigure to change them."
-    for variable in ANDY_DOMAIN ANDY_KAFKA_HOST ANDY_KAFKA_CERT_CA; do
+    for variable in ANDY_DOMAIN ANDY_REGISTRY ANDY_RELEASE ANDY_KAFKA_HOST ANDY_KAFKA_CERT_CA; do
       printf '%s=%q\n' "$variable" "${!variable:-}"
     done
   } > "$CONFIG_FILE"
@@ -148,7 +152,7 @@ deploy() {
   local args=() file
   for file in "$@"; do args+=(-c "swarm/${file}.yml"); done
   # --prune removes services that are not in the files any more (the services of Version 0).
-  docker stack deploy --prune "${args[@]}" "$STACK"
+  docker stack deploy --with-registry-auth --prune "${args[@]}" "$STACK"
 }
 
 # Images keep their tag (the version of the pom.xml) when they are built again, and Swarm does not restart a service
@@ -226,6 +230,13 @@ log "Konfiguration"
 [[ -f "$CONFIG_FILE" ]] && source "$CONFIG_FILE"
 ask ANDY_DOMAIN "Domain von Andy (der Betreiber läuft unter admin.<Domain>)" "$DOMAIN"
 DOMAIN=$ANDY_DOMAIN
+ANDY_REGISTRY="${ANDY_REGISTRY:-}"
+[[ ! -t 0 ]] || ask ANDY_REGISTRY "Registry der Images, z. B. ghcr.io/<besitzer>/ (Eingabetaste: lokal gebaute Images)" ""
+if [[ -n "$ANDY_REGISTRY" ]]; then
+  [[ "$ANDY_REGISTRY" == */ ]] || fail "ANDY_REGISTRY has to end with a slash."
+  ask ANDY_RELEASE "Version der Release-Images (Tag ohne v)" ""
+  build=false
+fi
 ask ANDY_KAFKA_HOST "Adresse, die Kafka externen Clients mitteilt" "$DOMAIN:7094"
 save_config
 echo "  gespeichert in $CONFIG_FILE"
@@ -264,7 +275,14 @@ echo "  ANDY_FRONTEND_VERSION=$ANDY_FRONTEND_VERSION"
 ANDY_ADMIN_FRONTEND_VERSION="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' admin-frontend/package.json | head -n 1)"
 export ANDY_ADMIN_FRONTEND_VERSION
 echo "  ANDY_ADMIN_FRONTEND_VERSION=$ANDY_ADMIN_FRONTEND_VERSION"
-export ANDY_DOMAIN ANDY_KAFKA_HOST
+if [[ -n "$ANDY_REGISTRY" ]]; then
+  # The release images carry the tag of the release, not the versions of the project files.
+  ANDY_VERSION=$ANDY_RELEASE ANDY_ADMIN_VERSION=$ANDY_RELEASE
+  ANDY_FRONTEND_VERSION=$ANDY_RELEASE ANDY_ADMIN_FRONTEND_VERSION=$ANDY_RELEASE
+  export ANDY_VERSION ANDY_ADMIN_VERSION ANDY_FRONTEND_VERSION ANDY_ADMIN_FRONTEND_VERSION
+  echo "  Release-Images $ANDY_REGISTRY...:$ANDY_RELEASE"
+fi
+export ANDY_DOMAIN ANDY_REGISTRY ANDY_KAFKA_HOST
 unset ANDY_KEYCLOAK_URL
 
 if [[ "$build" == true ]]; then
