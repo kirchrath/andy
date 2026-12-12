@@ -48,6 +48,13 @@ services:
         traefik.http.routers.andy.middlewares: andy-strip-prefix
         traefik.http.middlewares.andy-strip-prefix.stripprefix.prefixes: /api/andy
         traefik.http.services.andy.loadbalancer.server.port: "7091"
+        # Requests that came through the Cloudflare Tunnel (header Cf-Ray, which Cloudflare always sets) may not reach the API
+        # documentation and the actuator; they stay reachable in the home network.
+        traefik.http.routers.andy-internal-only.rule: Host(`${ANDY_DOMAIN:-andy.internal}`) && HeaderRegexp(`Cf-Ray`, `.+`) && (PathPrefix(`/api/andy/v3/api-docs`) || PathPrefix(`/api/andy/swagger-ui`) || PathPrefix(`/api/andy/actuator`))
+        traefik.http.routers.andy-internal-only.entrypoints: websecure
+        traefik.http.routers.andy-internal-only.tls.certresolver: stepca
+        traefik.http.routers.andy-internal-only.priority: "1000"
+        traefik.http.routers.andy-internal-only.service: noop@internal
 
 networks:
   andy:

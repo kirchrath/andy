@@ -130,6 +130,18 @@ services:
         traefik.http.routers.keycloak.entrypoints: websecure
         traefik.http.routers.keycloak.tls.certresolver: stepca
         traefik.http.services.keycloak.loadbalancer.server.port: "8080"
+        # Requests that came through the Cloudflare Tunnel (header Cf-Ray) may not reach the administration of Keycloak.
+        traefik.http.routers.keycloak-internal-only.rule: Host(`${ANDY_DOMAIN:-andy.internal}`) && HeaderRegexp(`Cf-Ray`, `.+`) && (PathPrefix(`/auth/admin`) || PathPrefix(`/auth/realms/master`))
+        traefik.http.routers.keycloak-internal-only.entrypoints: websecure
+        traefik.http.routers.keycloak-internal-only.tls.certresolver: stepca
+        traefik.http.routers.keycloak-internal-only.priority: "1000"
+        traefik.http.routers.keycloak-internal-only.service: noop@internal
+        # The operator area exists in the home network only, whatever Host header a tunnel request carries.
+        traefik.http.routers.admin-internal-only.rule: Host(`admin.${ANDY_DOMAIN:-andy.internal}`) && HeaderRegexp(`Cf-Ray`, `.+`)
+        traefik.http.routers.admin-internal-only.entrypoints: websecure
+        traefik.http.routers.admin-internal-only.tls.certresolver: stepca
+        traefik.http.routers.admin-internal-only.priority: "2000"
+        traefik.http.routers.admin-internal-only.service: noop@internal
         # The operator signs in under admin.andy.internal (realm andy-admin, see admin-frontend/AGENTS.md).
         traefik.http.routers.keycloak-admin.rule: Host(`admin.${ANDY_DOMAIN:-andy.internal}`) && PathPrefix(`/auth`)
         traefik.http.routers.keycloak-admin.entrypoints: websecure
