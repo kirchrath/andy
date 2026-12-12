@@ -7,11 +7,14 @@
 #
 #   swarm/keycloak/configure.sh <keycloak url> <admin password> <client secret of andy-admin> <client secret of andy> <public url of realm andy-admin> <domain>
 #
+# Optional SMTP server of the realm andy (e-mails of Keycloak): ANDY_SMTP_HOST, ANDY_SMTP_PORT, ANDY_SMTP_FROM, ANDY_SMTP_USER and
+# ANDY_SMTP_PASSWORD as environment variables; without ANDY_SMTP_HOST the realm keeps its settings.
+#
 # Needs curl and jq. Existing clients, mappers and attributes are kept as they are.
 set -euo pipefail
 
 if [[ $# -ne 6 ]]; then
-  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 1
 fi
 keycloak_url=$1 admin_password=$2 admin_client_secret=$3 andy_client_secret=$4 admin_realm_url=$5 domain=$6
@@ -88,3 +91,11 @@ for client_realm in andy:andy-frontend:"$domain":5173 andy-admin:admin-frontend:
      | .attributes["post.logout.redirect.uris"] = "https://\($host)/*##\($dev)/*"' |
     api PUT "/$realm/clients/$client_id" --data-binary @- > /dev/null
 done
+
+if [[ -n "${ANDY_SMTP_HOST:-}" ]]; then
+  echo "  Realm andy: SMTP-Server $ANDY_SMTP_HOST"
+  jq -n --arg host "$ANDY_SMTP_HOST" --arg port "${ANDY_SMTP_PORT:-587}" --arg from "${ANDY_SMTP_FROM:?ANDY_SMTP_FROM is missing}" \
+    --arg user "${ANDY_SMTP_USER:-}" --arg password "${ANDY_SMTP_PASSWORD:-}" \
+    '{smtpServer: {host: $host, port: $port, from: $from, auth: "true", user: $user, password: $password, starttls: "true", ssl: "false"}}' |
+    api PUT /andy --data-binary @- > /dev/null
+fi

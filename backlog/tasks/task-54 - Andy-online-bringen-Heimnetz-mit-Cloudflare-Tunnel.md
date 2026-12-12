@@ -4,7 +4,7 @@ title: Andy online bringen (Heimnetz mit Cloudflare Tunnel)
 status: To Do
 assignee: []
 created_date: '2026-12-11T17:20:23Z'
-updated_date: '2026-12-12T03:13:27Z'
+updated_date: '2026-12-12T03:16:13Z'
 labels:
   - v1
   - klärung
@@ -71,4 +71,6 @@ Schritt 8 (Monitoring): UptimeRobot-Keyword-Monitor auf /api/andy/actuator/healt
 Schritt 9 (Doku): AGENTS.md, swarm/AGENTS.md und README an Domain, Tunnel und optionale Registry angepasst. Offen: Schritt 4 (SMTP, TASK-36) und alles Ungeprüfte (Tunnel, Traefik-Regeln, Workflow, Sicherung auf echtem Server).
 
 Checkliste für das erste Deployment: docs/online-betrieb.md.
+
+Schritt 4 (SMTP, TASK-36) umgesetzt, ungeprüft.
 <!-- SECTION:NOTES:END -->

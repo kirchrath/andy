@@ -118,7 +118,7 @@ ask_yes_no() {
 save_config() {
   {
     echo "# Answers of setup.sh (no secrets). Delete lines or run ./setup.sh --reconfigure to change them."
-    for variable in ANDY_DOMAIN ANDY_REGISTRY ANDY_RELEASE ANDY_KAFKA_HOST ANDY_KAFKA_CERT_CA; do
+    for variable in ANDY_DOMAIN ANDY_SMTP_HOST ANDY_SMTP_PORT ANDY_SMTP_FROM ANDY_SMTP_USER ANDY_REGISTRY ANDY_RELEASE ANDY_KAFKA_HOST ANDY_KAFKA_CERT_CA; do
       printf '%s=%q\n' "$variable" "${!variable:-}"
     done
   } > "$CONFIG_FILE"
@@ -237,6 +237,15 @@ if [[ -n "$ANDY_REGISTRY" ]]; then
   ask ANDY_RELEASE "Version der Release-Images (Tag ohne v)" ""
   build=false
 fi
+ANDY_SMTP_HOST="${ANDY_SMTP_HOST:-}"
+if [[ -t 0 ]]; then
+  ask ANDY_SMTP_HOST "SMTP-Server für die E-Mails von Keycloak (Einladung, Passwort setzen; Eingabetaste: keiner)" ""
+fi
+if [[ -n "$ANDY_SMTP_HOST" ]]; then
+  ask ANDY_SMTP_PORT "SMTP-Port (STARTTLS)" "587"
+  ask ANDY_SMTP_FROM "Absenderadresse (bei dem Dienst verifiziert)" ""
+  ask ANDY_SMTP_USER "SMTP-Benutzer" ""
+fi
 ask ANDY_KAFKA_HOST "Adresse, die Kafka externen Clients mitteilt" "$DOMAIN:7094"
 save_config
 echo "  gespeichert in $CONFIG_FILE"
@@ -245,6 +254,16 @@ log "Secrets"
 generate_secret step_ca_password true
 generate_secret postgres_password
 generate_secret keycloak_db_password
+# The SMTP password of Keycloak; the secret has to exist for the stack, so without an SMTP server it holds a placeholder.
+# To change it: remove the stack service keycloak, run "docker secret rm smtp_password" and ./setup.sh again.
+if ! secret_exists smtp_password; then
+  if [[ -n "$ANDY_SMTP_HOST" ]]; then
+    printf '%s' "$(ask_secret "SMTP-Passwort")" | docker secret create smtp_password - > /dev/null
+  else
+    printf 'unused' | docker secret create smtp_password - > /dev/null
+  fi
+  echo "  created secret smtp_password"
+fi
 generate_secret andy_db_password
 generate_secret keycloak_admin_password true
 generate_secret kafka_admin_password
@@ -282,7 +301,7 @@ if [[ -n "$ANDY_REGISTRY" ]]; then
   export ANDY_VERSION ANDY_ADMIN_VERSION ANDY_FRONTEND_VERSION ANDY_ADMIN_FRONTEND_VERSION
   echo "  Release-Images $ANDY_REGISTRY...:$ANDY_RELEASE"
 fi
-export ANDY_DOMAIN ANDY_REGISTRY ANDY_KAFKA_HOST
+export ANDY_DOMAIN ANDY_REGISTRY ANDY_KAFKA_HOST ANDY_SMTP_HOST ANDY_SMTP_PORT ANDY_SMTP_FROM ANDY_SMTP_USER
 unset ANDY_KEYCLOAK_URL
 
 if [[ "$build" == true ]]; then
@@ -339,7 +358,7 @@ docker stack services "$STACK" --format 'table {{.Name}}\t{{.Replicas}}\t{{.Imag
 log "Keycloak-Realms aktualisieren"
 # Keycloak imports a realm file only once; configure.sh adds what came later and sets the client secret of andy-admin.
 wait_until "Keycloak" "curl -sf '$KEYCLOAK_LOCAL_URL/realms/$KEYCLOAK_OPERATOR_REALM' > /dev/null"
-swarm/keycloak/configure.sh "$KEYCLOAK_LOCAL_URL" "$(keycloak_admin_password)" \
+ANDY_SMTP_PASSWORD="$(secret_of_service keycloak smtp_password)" swarm/keycloak/configure.sh "$KEYCLOAK_LOCAL_URL" "$(keycloak_admin_password)" \
   "$(secret_of_service andy-admin app.keycloak.client-secret)" "$(secret_of_service andy app.keycloak.client-secret)" \
   "https://admin.$DOMAIN/auth" "$DOMAIN"
 
