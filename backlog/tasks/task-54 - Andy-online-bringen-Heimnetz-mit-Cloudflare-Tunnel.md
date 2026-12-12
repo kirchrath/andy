@@ -4,7 +4,7 @@ title: Andy online bringen (Heimnetz mit Cloudflare Tunnel)
 status: To Do
 assignee: []
 created_date: '2026-12-11T17:20:23Z'
-updated_date: '2026-12-12T00:43:09Z'
+updated_date: '2026-12-12T01:04:48Z'
 labels:
   - v1
   - klärung
@@ -65,4 +65,6 @@ Registry in setup.sh: ANDY_REGISTRY/ANDY_RELEASE (interaktiv), kein Build, --wit
 Schritt 5 (Google): Anleitung docs/google-oauth.md (APIs aktivieren, In Produktion, Rückruf-Adresse). Von mir nicht gegen Google geprüft.
 
 Schritt 7 (Absicherung): Traefik-Regeln gegen Tunnel-Zugriff auf Keycloak-Admin, API-Doku, Actuator und admin.<Domain>; Hinweise in swarm/AGENTS.md. Ungeprüft. Offen: Anmelde-Sperre in Keycloak prüfen, Rate-Limit.
+
+Schritt 8 (Monitoring): UptimeRobot-Keyword-Monitor auf /api/andy/actuator/health dokumentiert (swarm/AGENTS.md); actuator/health von der Tunnel-Sperre ausgenommen. Konto/Monitor vom Betreiber anzulegen.
 <!-- SECTION:NOTES:END -->
