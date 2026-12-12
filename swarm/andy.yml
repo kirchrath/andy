@@ -10,7 +10,7 @@
 
 services:
   andy:
-    image: andy:${ANDY_VERSION:?set ANDY_VERSION to the version of the andy image}
+    image: ${ANDY_REGISTRY:-}andy:${ANDY_VERSION:?set ANDY_VERSION to the version of the andy image}
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       # The address the providers send the member back to after the consent (OAuth of sources and targets).

@@ -4,7 +4,7 @@ title: Andy online bringen (Heimnetz mit Cloudflare Tunnel)
 status: To Do
 assignee: []
 created_date: '2026-12-11T17:20:23Z'
-updated_date: '2026-12-11T22:21:41Z'
+updated_date: '2026-12-12T00:39:58Z'
 labels:
   - v1
   - klärung
@@ -57,4 +57,6 @@ Schritt 6 (Sicherung): Skripte, systemd-Einheiten und Test unter swarm/backup/, 
 Schritt 1 (Tunnel): swarm/tunnel.yml, Einbindung in setup.sh über das Secret cloudflare_tunnel_token, Beschreibung in swarm/AGENTS.md. Nicht auf einem Server geprüft; Image-Version prüfen.
 
 Schritt 2 (Domain): ANDY_DOMAIN in setup.sh und allen Stack-Dateien, Frontends ohne feste Domain (Pfad-Authority), configure.sh setzt Client-Adressen. Nicht gegen einen echten Stack geprüft (Frontend-Tests grün); step-ca für die öffentliche Domain als interner Alias offen.
+
+Schritt 3 (Release): .github/workflows/release.yml, ANDY_REGISTRY in den Stack-Dateien, Doku in swarm/AGENTS.md. Workflow nie gelaufen; setup.sh-Anbindung und AGENTS.md-Entscheidung offen.
 <!-- SECTION:NOTES:END -->

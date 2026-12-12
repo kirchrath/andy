@@ -10,7 +10,7 @@
 
 services:
   andy-admin:
-    image: andy-admin:${ANDY_ADMIN_VERSION:?set ANDY_ADMIN_VERSION to the version of the andy admin image}
+    image: ${ANDY_REGISTRY:-}andy-admin:${ANDY_ADMIN_VERSION:?set ANDY_ADMIN_VERSION to the version of the andy admin image}
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://admin.${ANDY_DOMAIN:-andy.internal}/auth/realms/andy-admin
