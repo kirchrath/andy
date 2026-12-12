@@ -237,6 +237,36 @@ class CalendarApisTest {
     }
 
     @Test
+    void thatTheReasonOfTheProviderShouldBePartOfTheMessage() {
+        // given
+        status = 403;
+        var cases = Map.of(
+                "{\"error\": {\"message\": \"Google Calendar API has not been used\"}}", ": Google Calendar API has not been used",
+                "{\"error\": \"access_denied\"}", ": access_denied",
+                "{\"error\": {\"code\": 403}}", "",
+                "{}", "",
+                "<html>", "");
+
+        // when / then
+        cases.forEach((body, detail) -> {
+            answers = Map.of("/events?", body, "/calendars", body);
+            assertThatThrownBy(() -> apis.read(SourceType.CALENDAR_GOOGLE, "tok", SINCE, UNTIL, ZONE))
+                    .isInstanceOf(SourceFetchException.class).hasMessageEndingWith("status 403" + detail);
+        });
+    }
+
+    @Test
+    void thatALongReasonShouldBeCutOff() {
+        // given
+        status = 403;
+        answers = Map.of("/events?", "{\"error\": \"" + "x".repeat(500) + "\"}", "/calendars", "{\"error\": \"" + "x".repeat(500) + "\"}");
+
+        // when / then
+        assertThatThrownBy(() -> apis.read(SourceType.CALENDAR_GOOGLE, "tok", SINCE, UNTIL, ZONE))
+                .isInstanceOf(SourceFetchException.class).hasMessageEndingWith(": " + "x".repeat(300));
+    }
+
+    @Test
     void thatAnAnswerThatIsNotJsonOrTooLargeOrUnreachableShouldResultIntoAFailure() {
         // given
         answers = Map.of("/events?", "not json");
