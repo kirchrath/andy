@@ -353,3 +353,9 @@ Kafka-Truststore genutzt (siehe [andy/README.md](andy/README.md)).
 
 - **Neue CA:** Wird step-ca neu initialisiert, ändert sich das Root-Zertifikat. Dann das Kafka-Zertifikat neu
   erzeugen (Wartung), alle Services neu starten und das neue Root-Zertifikat auf allen Geräten installieren.
+
+## Im Internet erreichbar machen (optional)
+
+Andy lässt sich über einen Cloudflare Tunnel veröffentlichen, ohne einen Port am Router zu öffnen: Domain (`ANDY_DOMAIN`), Tunnel (`swarm/tunnel.yml`), Absicherung,
+Release-Images (ghcr.io), Sicherung (`swarm/backup/`), Überwachung und Google-Anbindung (`docs/google-oauth.md`) stehen in [swarm/AGENTS.md](swarm/AGENTS.md); die Reihenfolge
+und der Stand in TASK-54 (`backlog/`). Nichts davon ist bisher auf einem echten Server erprobt.

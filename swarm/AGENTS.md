@@ -7,7 +7,7 @@ Keycloak und Zertifikate. Allgemeine Arbeitsregeln stehen in [../AGENTS.md](../A
 |---|---|
 | Orchestrierung | Docker Stack (Swarm), **ein Knoten** |
 | Architektur | nur **`linux/amd64`** |
-| Container-Registry | **keine** – Images werden lokal auf dem Knoten gebaut |
+| Container-Registry | Standard **keine**, Images werden lokal gebaut; optional **ghcr.io** für Release-Images (Abschnitt Release-Images) |
 | Reverse Proxy | **Traefik** im Stack (Routing über Service-Labels; `/api/<backend-name>` an das jeweilige Backend **mit StripPrefix**, alles andere ans Frontend) |
 | Domain | Variable **`ANDY_DOMAIN`** (`setup.sh` fragt sie ab, gespeichert in `.andy-setup.env`), Standard **`andy.internal`** (nur im Heimnetz); der Betreiber läuft unter `admin.<Domain>` |
 | Namensauflösung | vorerst über die **hosts-Datei** der einzelnen Geräte |
@@ -142,7 +142,7 @@ Schlüssel verschlüsselt; auf dem Server liegt nur der öffentliche Schlüssel 
 `swarm/tunnel.yml` startet `cloudflared` im Stack (ausgehende Verbindung zu Cloudflare, kein offener Port am Router). `setup.sh` nimmt die Datei nur
 auf, wenn das Docker-Secret `cloudflare_tunnel_token` existiert (`printf '%s' '<Token>' | docker secret create cloudflare_tunnel_token -`). Den Tunnel samt
 öffentlichem Hostnamen legst du im Cloudflare-Dashboard an (Dienst `https://traefik:443`, „No TLS Verify“, da das Zertifikat von step-ca stammt);
-`admin.<Domain>` wird **nicht** veröffentlicht. Die Hostnamen der Stack-Dateien auf die eigene Domain umzustellen ist Schritt 2 von TASK-54.
+`admin.<Domain>` wird **nicht** veröffentlicht. Die Hostnamen kommen aus `ANDY_DOMAIN` (Abschnitt Domain).
 
 ## Domain
 

@@ -24,7 +24,7 @@ Services der Version 0 (`andy-core`, `andy-task` usw.) sind entfernt, ihre Gesch
 (`e2e/`). Offene Aufgaben: **[Backlog](#aufgaben-backlogmd)** (`backlog/`). Neue Fachfunktionen nur mit ausdrücklichem Auftrag;
 bei offenen Punkten keine Entscheidungen eigenmächtig treffen, sondern Vorschläge zur Auswahl vorlegen (Grundprinzip 3).
 
-Betrieb: siehe Abschnitt [Betrieb](#betrieb) (Heimnetz, Docker Stack).
+Betrieb: siehe Abschnitt [Betrieb](#betrieb) (Heimnetz, Docker Stack, optional über Cloudflare Tunnel im Internet).
 
 ## Weitere Dokumente
 
@@ -148,7 +148,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 - **Docker-Image:** `andy` und `andy-admin` stellen **immer** ein Image bereit, gebaut mit Jib.
   - Kein eigenes `Dockerfile` für Backends; die Image-Konfiguration liegt in der `pom.xml`.
   - Images werden **lokal** in den Docker-Daemon gebaut (`jib:dockerBuild`), nur für `linux/amd64`.
-    Keine Registry konfigurieren (siehe [Betrieb](#betrieb)).
+    Keine Registry in der `pom.xml` konfigurieren; der Release-Workflow übergibt das Ziel per `-Djib.to.image` (siehe [Betrieb](#betrieb)).
 - **Datenbank:** Eine Andy-Datenbank. `andy` hat ein Schema für Globales und je Mandant ein Schema `t_<uuid>`, `andy-admin` ein eigenes.
   Schemaänderungen ausschließlich über neue Flyway-Migrationen; bestehende Migrationen nie ändern.
 - **CORS:** Lokal ruft das Frontend die Backends direkt auf; sie erlauben daher lokal CORS für `http://localhost:5173`.
@@ -196,9 +196,9 @@ Secrets, Kafka-Sicherheit, Keycloak und Zertifikate im Detail: **[swarm/AGENTS.m
 |---|---|
 | Orchestrierung | Docker Stack (Swarm), **ein Knoten** |
 | Architektur | nur **`linux/amd64`** |
-| Container-Registry | **keine** – Images werden lokal auf dem Knoten gebaut |
+| Container-Registry | Standard: **keine**, Images werden lokal auf dem Knoten gebaut. Optional **ghcr.io**: `.github/workflows/release.yml` baut sie bei Release-Tags, `ANDY_REGISTRY` in `setup.sh` zieht sie (siehe [swarm/AGENTS.md](swarm/AGENTS.md)) |
 | Reverse Proxy | **Traefik** im Stack (Routing über Service-Labels; `/api/andy` und `/api/andy-admin` an das jeweilige Backend **mit StripPrefix**, alles andere ans Frontend) |
-| Domain | **`andy.internal`** (nur im Heimnetz) |
+| Domain | Variable `ANDY_DOMAIN`, Standard **`andy.internal`** (nur im Heimnetz); öffentlich über einen **Cloudflare Tunnel** (`swarm/tunnel.yml`), `admin.<Domain>` nur im Heimnetz |
 | Namensauflösung | vorerst über die **hosts-Datei** der einzelnen Geräte |
 | HTTPS | eigene CA mit **step-ca** im Stack; Traefik bezieht und erneuert Zertifikate per **ACME** von step-ca |
 | Identity Provider | **Keycloak** läuft im Andy-Stack |
