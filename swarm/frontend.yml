@@ -9,7 +9,7 @@
 
 services:
   frontend:
-    image: andy-frontend:${ANDY_FRONTEND_VERSION:?set ANDY_FRONTEND_VERSION to the version of the frontend image}
+    image: ${ANDY_REGISTRY:-}andy-frontend:${ANDY_FRONTEND_VERSION:?set ANDY_FRONTEND_VERSION to the version of the frontend image}
     volumes:
       - /etc/localtime:/etc/localtime:ro
     networks:
