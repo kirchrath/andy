@@ -26,6 +26,34 @@ describe('AiSettingPage', () => {
     expect(screen.getByRole('link', { name: 'Element-Typen' })).toBeInTheDocument();
   });
 
+  it('that ollama without the permission of the operator should result into a hint that other providers do not show', async () => {
+    // given
+    const fakes = fakeRootStore();
+    await renderApp('/settings/ai', { rootStore: fakes.rootStore });
+    await screen.findByLabelText('Modell');
+
+    // then
+    expect(screen.getByRole('note')).toHaveTextContent('vom Betreiber freigeschaltet');
+
+    // when
+    await userEvent.selectOptions(screen.getByLabelText('Anbieter'), 'ANTHROPIC');
+
+    // then
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('that ollama with the permission of the operator should result into no hint', async () => {
+    // given
+    const fakes = fakeRootStore(undefined, { ai: { ...AI_SETTING, ollamaAllowed: true } });
+
+    // when
+    await renderApp('/settings/ai', { rootStore: fakes.rootStore });
+    await screen.findByLabelText('Modell');
+
+    // then
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
   it('that saving should result into an update without an empty key and url and testing into the answer', async () => {
     // given
     const fakes = fakeRootStore();

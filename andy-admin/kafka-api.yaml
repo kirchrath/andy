@@ -36,11 +36,14 @@ components:
         maxFileSizeBytes:
           type: integer
           format: int64
+        ollamaAllowed:
+          type: boolean
         status:
           $ref: "#/components/schemas/TenantStatusDto"
       required:
       - maxFileSizeBytes
       - name
+      - ollamaAllowed
       - status
     TenantEventDto:
       type: object

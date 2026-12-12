@@ -98,6 +98,7 @@ class AiSettingIntegrationTest {
                 .andExpect(jsonPath("$.model").value("claude-test"))
                 .andExpect(jsonPath("$.baseUrl").doesNotExist())
                 .andExpect(jsonPath("$.apiKeySet").value(true))
+                .andExpect(jsonPath("$.ollamaAllowed").value(false))
                 .andExpect(jsonPath("$.askMaxToolCalls").value(6))
                 .andExpect(jsonPath("$.askMaxResults").value(20))
                 .andExpect(jsonPath("$.audit.lastModifiedBy").value(ownerId.toString()));
@@ -159,6 +160,19 @@ class AiSettingIntegrationTest {
 
         // then
         assertThat(storedApiKey()).isEqualTo(first);
+    }
+
+    @Test
+    void thatOllamaOfATenantTheOperatorAllowedShouldResultIntoAnAddressOfItsOwnChoice() throws Exception {
+        // given
+        context.runGlobal(() -> jdbcClient.sql("UPDATE tenant SET ollama_allowed = TRUE WHERE id = ?").param(tenantId).update());
+
+        // when / then
+        mockMvc.perform(save("""
+                        {"type": "OLLAMA", "model": "llama3", "baseUrl": "http://nas.local:11434"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ollamaAllowed").value(true))
+                .andExpect(jsonPath("$.baseUrl").value("http://nas.local:11434"));
     }
 
     @Test

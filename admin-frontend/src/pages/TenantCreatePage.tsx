@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router';
 import { PATHS, tenantPath } from '../paths';
 import { useStores } from '../stores';
 import { FileSizeField } from './FileSizeField';
+import { OllamaField } from './OllamaField';
 import { SaveErrorMessage } from './SaveErrorMessage';
 
 export const TenantCreatePage = observer(function TenantCreatePage() {
@@ -15,6 +16,7 @@ export const TenantCreatePage = observer(function TenantCreatePage() {
   const [name, setName] = useState('');
   const [ownerEmail, setOwnerEmail] = useState('');
   const [maxFileSizeBytes, setMaxFileSizeBytes] = useState('');
+  const [ollamaAllowed, setOllamaAllowed] = useState(false);
   const [note, setNote] = useState('');
 
   useEffect(() => {
@@ -27,6 +29,7 @@ export const TenantCreatePage = observer(function TenantCreatePage() {
       name: name.trim(),
       ownerEmail: ownerEmail.trim(),
       ...(maxFileSizeBytes === '' ? {} : { maxFileSizeBytes: Number(maxFileSizeBytes) }),
+      ...(ollamaAllowed ? { ollamaAllowed } : {}),
       ...(note.trim() === '' ? {} : { note: note.trim() }),
     });
     if (id !== null) {
@@ -81,6 +84,7 @@ export const TenantCreatePage = observer(function TenantCreatePage() {
           required={false}
           emptyHelp={t('tenant.maxFileSizeDefault')}
         />
+        <OllamaField checked={ollamaAllowed} onChange={setOllamaAllowed} />
         <div className="field">
           <label className="label" htmlFor="note">
             {t('tenant.note')}

@@ -112,6 +112,11 @@ const AiSettingForm = observer(function AiSettingForm({ setting }: { setting: Ai
           </div>
         </div>
       </div>
+      {type === 'OLLAMA' && setting?.ollamaAllowed === false && (
+        <p className="notification is-warning is-light" role="note">
+          {t('aiSetting.ollamaNotAllowed')}
+        </p>
+      )}
       <FormField
         id="ai-url"
         label={t('aiSetting.baseUrlLabel')}

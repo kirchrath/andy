@@ -124,6 +124,7 @@ export interface components {
             name: string;
             /** Format: int64 */
             maxFileSizeBytes: number;
+            ollamaAllowed: boolean;
             note?: string;
             /** Format: int64 */
             version: number;
@@ -142,6 +143,7 @@ export interface components {
             name: string;
             /** Format: int64 */
             maxFileSizeBytes: number;
+            ollamaAllowed: boolean;
             ownerEmail: string;
             note?: string;
             status: components["schemas"]["TenantStatusDto"];
@@ -158,6 +160,7 @@ export interface components {
             name: string;
             /** Format: int64 */
             maxFileSizeBytes?: number;
+            ollamaAllowed?: boolean;
             /** Format: email */
             ownerEmail: string;
             note?: string;

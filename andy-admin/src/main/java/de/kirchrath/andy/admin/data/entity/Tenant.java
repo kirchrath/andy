@@ -21,6 +21,7 @@ public record Tenant(
         @Id UUID id,
         String name,
         long maxFileSizeBytes,
+        boolean ollamaAllowed,
         String ownerEmail,
         String note,
         TenantStatus status,

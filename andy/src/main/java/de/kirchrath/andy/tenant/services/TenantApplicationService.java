@@ -53,6 +53,10 @@ public class TenantApplicationService {
         return domainService.maxFileSizeBytes(id);
     }
 
+    public boolean ollamaAllowed(UUID id) {
+        return domainService.ollamaAllowed(id);
+    }
+
     public long count() {
         return domainService.count();
     }

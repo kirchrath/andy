@@ -9,6 +9,7 @@ Datenmodell und Besonderheiten von `andy-admin`. Zweck, Konfiguration und API: [
 |---|---|
 | `id` | Mandanten-ID (UUID), von `andy-admin` erzeugt; bestimmt später Header `andy-tenant` und Schema in `andy` |
 | `name` | Name, höchstens 100 Zeichen, änderbar |
+| `ollamaAllowed` | Schalter des Betreibers (Standard aus): erlaubt dem Mandanten Ollama mit frei eingetragener Adresse, auch im privaten Netz (`andy`: `ServerBaseUrlPolicy`; bekanntes SSRF-Risiko, TASK-55, vor fremden Mandanten neu bewerten, TASK-15); Teil des Ereignisses an `andy` |
 | `maxFileSizeBytes` | Größengrenze je Datei in Bytes, änderbar; ohne Angabe beim Anlegen `app.tenant.default-max-file-size-bytes` (10 MiB) |
 | `ownerEmail` | E-Mail des ersten Owners, nur beim Anlegen |
 | `note` | Notiz des Betreibers, höchstens 2000 Zeichen, optional |

@@ -672,6 +672,7 @@
       "OPENAI": "OpenAI-kompatibel"
     },
     "baseUrlLabel": "Basis-URL",
+    "ollamaNotAllowed": "Ollama muss für eure Gruppe vom Betreiber freigeschaltet werden; bis dahin wird das Speichern abgelehnt.",
     "baseUrlHelp": "Nur https; leer bedeutet die Standardadresse des Anbieters (nicht bei Ollama).",
     "modelLabel": "Modell",
     "modelMissing": "Bitte gib ein Modell ein.",

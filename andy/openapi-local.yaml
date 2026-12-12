@@ -3374,6 +3374,8 @@ components:
           type: string
         apiKeySet:
           type: boolean
+        ollamaAllowed:
+          type: boolean
         askMaxToolCalls:
           type: integer
           format: int32
@@ -3388,6 +3390,7 @@ components:
       - askMaxToolCalls
       - audit
       - model
+      - ollamaAllowed
       - type
     ProjectUpdateDto:
       type: object

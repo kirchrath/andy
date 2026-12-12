@@ -45,6 +45,22 @@ describe('TenantCreatePage', () => {
     });
   });
 
+  it('that allowing ollama should result into a tenant with the permission', async () => {
+    // given
+    const andyAdmin = fakeAndyAdminClient();
+    await renderApp('/tenants/new', { rootStore: fakeRootStore(andyAdmin).rootStore });
+
+    // when
+    await fillRequired();
+    await userEvent.click(screen.getByLabelText('Ollama erlauben'));
+    await userEvent.click(screen.getByRole('button', { name: 'Mandant anlegen' }));
+
+    // then
+    expect(andyAdmin.POST).toHaveBeenCalledWith('/tenants', {
+      body: { name: 'Family Example', ownerEmail: 'owner@example.test', ollamaAllowed: true },
+    });
+  });
+
   it('that a size should result into the size in binary units below the field', async () => {
     // given
     await renderApp('/tenants/new');

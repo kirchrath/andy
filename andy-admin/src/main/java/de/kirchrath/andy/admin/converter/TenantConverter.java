@@ -24,6 +24,7 @@ public class TenantConverter {
         return Tenant.builder()
                 .name(create.name())
                 .maxFileSizeBytes(create.maxFileSizeBytes() == null ? defaultMaxFileSizeBytes : create.maxFileSizeBytes())
+                .ollamaAllowed(Boolean.TRUE.equals(create.ollamaAllowed()))
                 .ownerEmail(create.ownerEmail())
                 .note(create.note())
                 .status(TenantStatus.PROVISIONING)
@@ -35,6 +36,7 @@ public class TenantConverter {
         return tenant.toBuilder()
                 .name(update.name())
                 .maxFileSizeBytes(update.maxFileSizeBytes())
+                .ollamaAllowed(update.ollamaAllowed())
                 .note(update.note())
                 .build();
     }

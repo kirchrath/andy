@@ -248,7 +248,7 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
   und `POST …/test` (fragt den Anbieter etwas Kleines, `ok` und `message` wie in V0; `app.ai-test.prompt`, `timeout`).
 - **Basis-URL (`BaseUrlPolicy`):** Server: nur **https**, ohne Benutzerangaben, und der Host darf nicht auf private, Loopback-,
   Link-Local-, Multicast- oder Unique-Local-Adressen zeigen (sonst `400`), damit ein Mandant keine Dienste des Servers erreicht
-  (SSRF); ohne Adresse nur für Anthropic und OpenAI, Ollama braucht eine öffentliche Adresse. Lokal ist jede Adresse erlaubt.
+  (SSRF); ohne Adresse nur für Anthropic und OpenAI. Ollama nur, wenn der Betreiber es für den Mandanten freigeschaltet hat (`ollamaAllowed` aus `andy-admin`, `TenantLimits.ollamaAllowed`); dann ist jede http(s)-Adresse erlaubt, auch private (akzeptiertes SSRF-Risiko, TASK-55). `GET /settings/ai` nennt `ollamaAllowed`. Lokal ist jede Adresse erlaubt.
   Die Prüfung gilt beim Speichern und beim Test.
 - **Testschalter `app.allow-private-hosts`** (Standard aus, **nur** für die E2E-Umgebung, `e2e/docker-compose.yml`): mit `true` ersetzen
   `PermissiveBaseUrlPolicy` und `PermissiveHostPolicy` die Adressprüfungen der Server-Ausgabe (KI, Quellen, Ziele), damit KI-Stub

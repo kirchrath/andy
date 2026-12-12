@@ -15,8 +15,8 @@ import lombok.Builder;
 import lombok.With;
 
 /**
- * A tenant in the register (global schema); its data lives in its own schema {@code schemaName}. {@code maxFileSizeBytes}
- * and {@code adminVersion} (the version of the last applied event of andy-admin) are only set by andy-admin;
+ * A tenant in the register (global schema); its data lives in its own schema {@code schemaName}. {@code maxFileSizeBytes},
+ * {@code ollamaAllowed} and {@code adminVersion} (the version of the last applied event of andy-admin) are only set by andy-admin;
  * {@code dataKey} is the data key of the tenant, wrapped with the master key (see {@code TenantEncryption}).
  */
 @Builder(toBuilder = true)
@@ -26,6 +26,7 @@ public record Tenant(
         @With TenantState status,
         String schemaName,
         Long maxFileSizeBytes,
+        boolean ollamaAllowed,
         Long adminVersion,
         String dataKey,
         @CreatedDate OffsetDateTime createdDate,

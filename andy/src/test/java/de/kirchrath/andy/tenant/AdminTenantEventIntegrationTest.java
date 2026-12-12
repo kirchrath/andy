@@ -233,17 +233,38 @@ class AdminTenantEventIntegrationTest {
         assertThat(tenant.adminVersion()).isZero();
     }
 
+    @Test
+    void thatTheOllamaPermissionOfAndyAdminShouldResultIntoOllamaAllowedAndNoPermissionIntoNot() {
+        // given
+        var allowed = UUID.randomUUID();
+        var notAllowed = UUID.randomUUID();
+
+        // when
+        apply(allowed, 0, "PROVISIONING", "Family", TEN_MIB, true);
+        apply(notAllowed, 0, "PROVISIONING");
+
+        // then
+        assertThat(global(() -> applicationService.ollamaAllowed(allowed))).isTrue();
+        assertThat(global(() -> applicationService.ollamaAllowed(notAllowed))).isFalse();
+        assertThat(global(() -> applicationService.ollamaAllowed(UUID.randomUUID()))).isFalse();
+    }
+
     private void apply(UUID id, long version, String status) {
         apply(id, version, status, "Family", TEN_MIB);
     }
 
     private void apply(UUID id, long version, String status, String name, long maxFileSizeBytes) {
+        apply(id, version, status, name, maxFileSizeBytes, false);
+    }
+
+    private void apply(UUID id, long version, String status, String name, long maxFileSizeBytes, boolean ollamaAllowed) {
         var event = new TenantEventDto()
                 .id(id)
                 .audit(new AuditDto().version(version))
                 .data(new TenantEventDataDto()
                         .name(name)
                         .maxFileSizeBytes(maxFileSizeBytes)
+                        .ollamaAllowed(ollamaAllowed)
                         .status(de.kirchrath.andy.tenant.dto.admin.TenantStatusDto.valueOf(status)));
         global(() -> applicationService.apply(event));
     }

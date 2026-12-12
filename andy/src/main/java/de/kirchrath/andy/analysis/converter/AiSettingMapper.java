@@ -15,7 +15,7 @@ public interface AiSettingMapper {
 
     @Mapping(target = "apiKeySet", expression = "java(setting.apiKey() != null)")
     @Mapping(target = "audit", source = "setting")
-    AiSettingDto toDto(AiSetting setting);
+    AiSettingDto toDto(AiSetting setting, boolean ollamaAllowed);
 
     AuditDto toAuditDto(AiSetting setting);
 

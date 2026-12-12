@@ -263,6 +263,8 @@ components:
           type: integer
           format: int64
           exclusiveMinimum: 0
+        ollamaAllowed:
+          type: boolean
         note:
           type: string
           maxLength: 2000
@@ -273,6 +275,7 @@ components:
       required:
       - maxFileSizeBytes
       - name
+      - ollamaAllowed
       - version
     AuditDto:
       type: object
@@ -304,6 +307,8 @@ components:
         maxFileSizeBytes:
           type: integer
           format: int64
+        ollamaAllowed:
+          type: boolean
         ownerEmail:
           type: string
         note:
@@ -316,6 +321,7 @@ components:
       required:
       - maxFileSizeBytes
       - name
+      - ollamaAllowed
       - ownerEmail
       - status
     TenantDto:
@@ -349,6 +355,8 @@ components:
           type: integer
           format: int64
           exclusiveMinimum: 0
+        ollamaAllowed:
+          type: boolean
         ownerEmail:
           type: string
           format: email

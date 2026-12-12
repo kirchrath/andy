@@ -1,11 +1,14 @@
 package de.kirchrath.andy.analysis.services;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,6 +16,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import de.kirchrath.andy.analysis.data.entity.AiProviderType;
 import de.kirchrath.andy.analysis.exception.InvalidBaseUrlException;
+import de.kirchrath.andy.platform.api.TenantContext;
+import de.kirchrath.andy.platform.api.TenantLimits;
 
 class ServerBaseUrlPolicyTest {
 
@@ -27,22 +32,69 @@ class ServerBaseUrlPolicyTest {
             "unique.example.org", "fd00::1",
             "ipv6.example.org", "2001:db8::1");
 
-    private final ServerBaseUrlPolicy policy = new ServerBaseUrlPolicy(ServerBaseUrlPolicyTest::resolve);
+    private final TenantContext context = new TenantContext("public");
+    private final ServerBaseUrlPolicy policy = new ServerBaseUrlPolicy(limits(false), context, ServerBaseUrlPolicyTest::resolve);
+    private final ServerBaseUrlPolicy ollamaPolicy = new ServerBaseUrlPolicy(limits(true), context, ServerBaseUrlPolicyTest::resolve);
+
+    /** The limits of every tenant: the operator allows Ollama or not. */
+    static TenantLimits limits(boolean ollamaAllowed) {
+        return new TenantLimits() {
+            @Override
+            public Optional<Long> maxFileSizeBytes(UUID tenantId) {
+                return Optional.empty();
+            }
+
+            @Override
+            public boolean ollamaAllowed(UUID tenantId) {
+                return ollamaAllowed;
+            }
+        };
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"https://ai.example.org", "https://ai.example.org:8443/v1", "HTTPS://ipv6.example.org"})
     void thatAPublicHttpsAddressShouldResultIntoNoError(String baseUrl) {
         // given / when / then
         assertThatCode(() -> policy.check(AiProviderType.OPENAI, baseUrl)).doesNotThrowAnyException();
-        assertThatCode(() -> policy.check(AiProviderType.OLLAMA, baseUrl)).doesNotThrowAnyException();
     }
 
     @Test
-    void thatNoAddressShouldResultIntoThePublicApiOfAnthropicAndOpenAiButNotOllama() {
+    void thatOllamaWithoutThePermissionOfTheOperatorShouldResultIntoAnError() {
+        // given / when / then
+        try (var ignored = context.enterTenant(UUID.randomUUID())) {
+            assertThatThrownBy(() -> policy.check(AiProviderType.OLLAMA, "https://ai.example.org"))
+                    .isInstanceOf(InvalidBaseUrlException.class).hasMessageContaining("not enabled");
+            assertThat(policy.ollamaAllowed()).isFalse();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"http://localhost:11434", "https://private.example.org", "http://10.0.0.7:11434", "https://ai.example.org"})
+    void thatOllamaWithThePermissionOfTheOperatorShouldResultIntoEveryHttpAddressBeingFine(String baseUrl) {
+        // given / when / then
+        try (var ignored = context.enterTenant(UUID.randomUUID())) {
+            assertThatCode(() -> ollamaPolicy.check(AiProviderType.OLLAMA, baseUrl)).doesNotThrowAnyException();
+            assertThat(ollamaPolicy.ollamaAllowed()).isTrue();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ftp://nas:11434", "http://user:secret@nas:11434", "http:///path", "no url at all"})
+    void thatOllamaWithAnAddressThatIsNoHttpAddressShouldResultIntoAnError(String baseUrl) {
+        // given / when / then
+        try (var ignored = context.enterTenant(UUID.randomUUID())) {
+            assertThatThrownBy(() -> ollamaPolicy.check(AiProviderType.OLLAMA, baseUrl)).isInstanceOf(InvalidBaseUrlException.class);
+        }
+    }
+
+    @Test
+    void thatNoAddressShouldResultIntoThePublicApiOfAnthropicAndOpenAiButNotOllamaEvenWhenAllowed() {
         // given / when / then
         assertThatCode(() -> policy.check(AiProviderType.ANTHROPIC, null)).doesNotThrowAnyException();
         assertThatCode(() -> policy.check(AiProviderType.OPENAI, null)).doesNotThrowAnyException();
-        assertThatThrownBy(() -> policy.check(AiProviderType.OLLAMA, null)).isInstanceOf(InvalidBaseUrlException.class);
+        try (var ignored = context.enterTenant(UUID.randomUUID())) {
+            assertThatThrownBy(() -> ollamaPolicy.check(AiProviderType.OLLAMA, null)).isInstanceOf(InvalidBaseUrlException.class);
+        }
     }
 
     @ParameterizedTest
@@ -60,7 +112,7 @@ class ServerBaseUrlPolicyTest {
     @Test
     void thatTheDefaultResolverShouldResultIntoTheAddressesOfTheHost() {
         // given
-        var defaultPolicy = new ServerBaseUrlPolicy();
+        var defaultPolicy = new ServerBaseUrlPolicy(limits(false), context);
 
         // when / then
         assertThatThrownBy(() -> defaultPolicy.check(AiProviderType.OPENAI, "https://localhost"))
