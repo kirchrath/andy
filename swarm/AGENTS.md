@@ -161,3 +161,14 @@ und lädt sie nach `ghcr.io/<Besitzer>/<Image>` (Tags `<Version>` ohne `v` und `
 Sind die Pakete privat, vorher `docker login ghcr.io` mit einem Token (`read:packages`).
 `setup.sh` fragt interaktiv nach `ANDY_REGISTRY` (Eingabetaste = lokal bauen) und der Release-Version, baut dann nichts und deployt mit `--with-registry-auth`.
 **Nicht geprüft:** der Workflow ist nie gelaufen, ebenso der Registry-Pfad von `setup.sh`; Schritt 9 von TASK-54 passt die Entscheidung „Container-Registry: keine“ an.
+
+## Absicherung für den öffentlichen Betrieb
+
+- **Traefik-Regeln (Priorität 1000/2000, Dienst `noop@internal`):** Anfragen mit dem Header `Cf-Ray` (setzt Cloudflare immer, sie kommen durch den Tunnel)
+  erreichen weder `/auth/admin` und `/auth/realms/master` von Keycloak noch `/api/andy/v3/api-docs`, `/swagger-ui` und `/actuator` noch `admin.<Domain>`
+  (Antwort 418). Im Heimnetz (ohne den Header) bleibt alles erreichbar. Wer den Header selbst mitsendet, sperrt nur sich selbst aus.
+- **Nicht am Router weiterleiten:** PostgreSQL (7432), Keycloak (7080) und Kafka (7094) sind am Host veröffentlicht, sie dürfen **nicht** ins Internet; der Tunnel
+  braucht keinen eingehenden Port. Zusätzlich die Firewall des Servers auf das Heimnetz beschränken.
+- **Cloudflare:** SSL-Modus *Full*, „Always use HTTPS“, in den WAF-Einstellungen Rate-Limiting für `/auth/realms/*/protocol/openid-connect/token` erwägen
+  (Keycloak sperrt zusätzlich bei Fehlversuchen, falls im Realm eingeschaltet – nicht geprüft).
+- **Nicht geprüft:** die Regeln wurden nie gegen einen laufenden Traefik getestet (Syntax von `HeaderRegexp`, `noop@internal`).
