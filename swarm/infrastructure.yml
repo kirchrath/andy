@@ -121,6 +121,7 @@ services:
     secrets:
       - keycloak_db_password
       - keycloak_admin_password
+      - smtp_password
     networks:
       - andy
     deploy:
@@ -175,6 +176,8 @@ secrets:
   keycloak_db_password:
     external: true
   andy_db_password:
+    external: true
+  smtp_password:
     external: true
   keycloak_admin_password:
     external: true

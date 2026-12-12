@@ -28,7 +28,7 @@ Entscheidungen in TASK-54. **Nichts davon ist bisher auf einem echten Server erp
 
 1. **KI:** im Mandanten unter Einstellungen den Anbieter und den eigenen Schlüssel eintragen (Ollama nur, wenn der Betreiber ihn beim Mandanten erlaubt hat).
 2. **Google:** [docs/google-oauth.md](google-oauth.md); Rückruf `https://<Domain>/api/andy/oauth/callback`.
-3. **E-Mail-Versand (SMTP):** noch nicht umgesetzt (TASK-36, Schritt 4 von TASK-54); Einladungen gehen bis dahin nicht per E-Mail.
+3. **E-Mail-Versand (SMTP):** bei `./setup.sh` den SMTP-Server eintragen (z. B. Brevo oder Mailgun, Absender-Domain dort verifizieren, siehe `swarm/AGENTS.md`).
 
 ## 4. Sicherung in Betrieb nehmen
 

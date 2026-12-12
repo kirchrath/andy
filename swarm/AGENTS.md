@@ -179,3 +179,11 @@ Von außen prüft **UptimeRobot** (kostenloser Tarif, Prüfung alle 5 Minuten): 
 `"status":"UP"` (Monitor *Keyword*), Benachrichtigung per E-Mail oder App. Der Pfad läuft durch Cloudflare, Tunnel, Traefik und `andy`, fängt also einen Ausfall
 jeder dieser Stellen ab; er zeigt keine Details. Nicht erfasst: Keycloak, `andy-admin` und die Sicherung (deren Ausbleiben fällt erst bei der nächsten Prüfung des
 Backup-Ziels auf). Das Konto und den Monitor legst du selbst an; geprüft habe ich das nicht.
+
+## E-Mail von Keycloak (SMTP)
+
+Keycloak verschickt die Einladung des ersten Owners und „Passwort setzen“ (andy-admin, `executeActionsEmail`). `setup.sh` fragt interaktiv nach einem SMTP-Server
+(Host, Port 587 mit STARTTLS, Absender, Benutzer; Eingabetaste = keiner) und legt das Passwort als Docker-Secret `smtp_password` an (ohne Server mit dem Platzhalter
+`unused`, damit der Stack startet). `swarm/keycloak/configure.sh` trägt den Server im Realm `andy` ein. Gedacht für einen Dienst wie Brevo oder Mailgun; der Absender
+(Domain) muss dort verifiziert sein (SPF/DKIM). Passwort ändern: Keycloak-Service entfernen, `docker secret rm smtp_password`, `./setup.sh`. Nicht gegen einen echten
+SMTP-Server geprüft.
