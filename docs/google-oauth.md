@@ -5,7 +5,7 @@ Jeder Mandant trägt seine **eigene OAuth-App** bei Google ein (Einstellungen, O
 
 1. **Projekt anlegen** in der [Google Cloud Console](https://console.cloud.google.com/) (oder ein vorhandenes nutzen).
 2. **APIs aktivieren** (APIs & Dienste, Bibliothek): *Google Calendar API* für Kalender-Quellen und -Ziele, *Google Tasks API* für Aufgaben. Ohne sie
-   antwortet Google mit **403** („Verbindung fehlgeschlagen“). Für Gmail (IMAP mit OAuth) ist keine API nötig.
+   antwortet Google mit **403** („Verbindung fehlgeschlagen“); Andy zeigt dazu den Grund, den Google nennt (z. B. „… API has not been used in project …“). Für Gmail (IMAP mit OAuth) ist keine API nötig.
 3. **OAuth-Zustimmungsbildschirm:** Typ *Extern*, App-Name, Support-Adresse. Scopes: `https://mail.google.com/`, `…/auth/calendar.readonly`,
    `…/auth/calendar.events`, `…/auth/tasks.readonly`, `…/auth/tasks`.
 4. **Veröffentlichungsstatus „In Produktion“ setzen.** Im Status *Test* laufen Refresh-Tokens nach **7 Tagen** ab, und Andy meldet dann ständig

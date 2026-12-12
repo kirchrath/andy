@@ -23,6 +23,7 @@ public class JsonApi {
     private static final int UNAUTHORIZED = 401;
     private static final int FORBIDDEN = 403;
     private static final int ERROR = 400;
+    private static final int MAX_DETAIL = 300;
     private static final int MAX_BODY_BYTES = 10 * 1024 * 1024;
 
     private final SourceProperties properties;
@@ -50,7 +51,7 @@ public class JsonApi {
                 if (response.statusCode() >= ERROR) {
                     var authentication = response.statusCode() == UNAUTHORIZED || response.statusCode() == FORBIDDEN;
                     throw new SourceFetchException("The server of " + uri.getHost() + " answered with status "
-                            + response.statusCode(), authentication);
+                            + response.statusCode() + errorDetail(bytes), authentication);
                 }
                 if (bytes.length > MAX_BODY_BYTES) {
                     throw new SourceFetchException("The answer of " + uri.getHost() + " is too large", false);
@@ -62,6 +63,17 @@ public class JsonApi {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new SourceFetchException("Reading from " + uri.getHost() + " was interrupted", e);
+        }
+    }
+
+    /** The reason the provider gives ({@code error.message} or {@code error}), e.g. an API that is not enabled; may be empty. */
+    private String errorDetail(byte[] body) {
+        try {
+            var error = jsonMapper.readTree(body).path("error");
+            var message = error.isObject() ? error.path("message").asString("") : error.asString("");
+            return message.isBlank() ? "" : ": " + message.strip().substring(0, Math.min(message.strip().length(), MAX_DETAIL));
+        } catch (tools.jackson.core.JacksonException e) {
+            return "";
         }
     }
 
