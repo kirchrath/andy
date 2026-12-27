@@ -11,6 +11,8 @@ import org.springframework.core.io.Resource;
  * @param lease        after this time a job nobody finished counts as failed
  * @param maxAttempts  after so many failed analyses an input is {@code FAILED}
  * @param backoffBase  the pause after the first failed analysis; it doubles with every one up to {@code backoffMax}
+ * @param unreachableInterval the pause before inputs that wait for an unreachable AI provider are tried again
+ * @param reachTimeout how long connecting to the AI provider may take before it counts as unreachable
  * @param timeout      how long the AI may take for one input
  * @param taskPrompt   the prompt that extracts the tasks of an input
  * @param appointmentPrompt the prompt that extracts the appointments of an input
@@ -29,6 +31,8 @@ public record AnalysisProperties(
         int maxAttempts,
         Duration backoffBase,
         Duration backoffMax,
+        Duration unreachableInterval,
+        Duration reachTimeout,
         Duration timeout,
         Resource taskPrompt,
         Resource appointmentPrompt,

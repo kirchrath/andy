@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.analysis.dto.AnalysisJobDto;
 import de.kirchrath.andy.analysis.dto.ElementTypeDto;
+import de.kirchrath.andy.analysis.outbound.AiReachability;
 import de.kirchrath.andy.analysis.outbound.AnalysisElementPublisher;
 import de.kirchrath.andy.analysis.outbound.ElementExtractor;
 import de.kirchrath.andy.analysis.outbound.PageReader;
@@ -19,7 +20,8 @@ import de.kirchrath.andy.analysis.dto.AnalysisRequestDto;
 
 /**
  * The worker: analyzes the input of a job, asking the AI once per active element type. The AI is called outside of any transaction, so no connection waits for it. A failed
- * analysis is not an error of the handler (that would retry it at once), it is noted at the input and tried again later.
+ * analysis is not an error of the handler (that would retry it at once), it is noted at the input and tried again later. If the AI provider cannot be reached,
+ * the input waits for it without a failed attempt; this is also checked after a failure, as the provider may vanish in between.
  */
 @Component
 public class AnalysisJobHandler {
@@ -29,9 +31,12 @@ public class AnalysisJobHandler {
     private final AnalysisElementPublisher publisher;
     private final TimeProvider timeProvider;
     private final PageReader pageReader;
+    private final AiReachability reachability;
 
     public AnalysisJobHandler(InputAnalysisApplicationService applicationService, ElementExtractor extractor,
-            AnalysisElementPublisher publisher, TimeProvider timeProvider, PageReader pageReader) {
+            AnalysisElementPublisher publisher, TimeProvider timeProvider, PageReader pageReader,
+            AiReachability reachability) {
+        this.reachability = reachability;
         this.pageReader = pageReader;
         this.applicationService = applicationService;
         this.extractor = extractor;
@@ -46,6 +51,10 @@ public class AnalysisJobHandler {
     public void handle(AnalysisJobDto job) {
         var begun = applicationService.begin(job.id());
         if (begun == null) {
+            return;
+        }
+        if (!reachability.isReachable(begun.type(), begun.baseUrl())) {
+            applicationService.postpone(job.id());
             return;
         }
         var found = new ArrayList<InputElementDto>();
@@ -84,7 +93,11 @@ public class AnalysisJobHandler {
                         .forEach(position -> found.add(publisher.publishInvoice(job.id(), request.triggeredBy(), position, invoices.get(position))));
             }
         } catch (RuntimeException e) {
-            applicationService.fail(job.id(), String.valueOf(e.getMessage()));
+            if (reachability.isReachable(begun.type(), begun.baseUrl())) {
+                applicationService.fail(job.id(), String.valueOf(e.getMessage()));
+            } else {
+                applicationService.postpone(job.id());
+            }
             return;
         }
         applicationService.complete(job.id(), found);

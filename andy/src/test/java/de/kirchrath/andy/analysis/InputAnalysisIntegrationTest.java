@@ -3,7 +3,9 @@ package de.kirchrath.andy.analysis;
 import de.kirchrath.andy.analysis.dto.InputElementDto;
 import de.kirchrath.andy.analysis.data.entity.InputElement;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -307,6 +309,77 @@ class InputAnalysisIntegrationTest {
         assertThat(attempts(ids[3])).isEqualTo(4);
         assertThat(failure(ids[3])).hasSize(500);
         assertThat(attempts(ids[0])).isEqualTo(1);
+    }
+
+    @Test
+    void thatPostponingShouldResultIntoAllDueInputsWaitingWithoutAFailedAttempt() {
+        // given
+        var queued = insert("QUEUED", 2, "now()", "now()");
+        var due = insert("RECEIVED", 0, "now()", "null");
+        var later = insert("RECEIVED", 1, "now() + interval '30 minutes'", "null");
+        var analyzed = insert("ANALYZED", 0, "now()", "null");
+
+        // when
+        inTenant(() -> service.postpone(queued));
+        inTenant(() -> service.postpone(analyzed));
+
+        // then
+        assertThat(status(queued)).isEqualTo("RECEIVED");
+        assertThat(attempts(queued)).isEqualTo(2);
+        assertThat(delayOf(queued)).isBetween(Duration.ofSeconds(50), Duration.ofSeconds(70));
+        assertThat(delayOf(due)).isBetween(Duration.ofSeconds(50), Duration.ofSeconds(70));
+        assertThat(delayOf(later)).isGreaterThan(Duration.ofMinutes(29));
+        assertThat(waiting(queued)).isTrue();
+        assertThat(waiting(due)).isTrue();
+        assertThat(waiting(later)).isFalse();
+        assertThat(status(analyzed)).isEqualTo("ANALYZED");
+        verify(push, times(2)).toTenant(any(), any());
+    }
+
+    @Test
+    void thatInputsThatWaitAlreadyShouldResultIntoNoFurtherSignalAndNoWaitingOnceTheAiAnswers() {
+        // given
+        var first = insert("QUEUED", 0, "now()", "now()");
+        var second = insert("RECEIVED", 0, "now()", "null");
+        var third = insert("QUEUED", 0, "now()", "now()");
+        inTenant(() -> service.postpone(first));
+        clearInvocations(push);
+
+        // when
+        inTenant(() -> service.postpone(third));
+
+        // then
+        verify(push, times(1)).toTenant(any(), any());
+
+        // when
+        requeue(first);
+        clearInvocations(push);
+        inTenant(() -> service.postpone(first));
+
+        // then
+        verify(push, times(1)).toTenant(any(), any());
+        assertThat(status(first)).isEqualTo("RECEIVED");
+
+        // when
+        requeue(first);
+        requeue(second);
+        inTenant(() -> service.complete(first, java.util.List.of()));
+        inTenant(() -> service.fail(second, "Broken"));
+
+        // then
+        assertThat(waiting(first)).isFalse();
+        assertThat(waiting(second)).isFalse();
+        assertThat(waiting(third)).isTrue();
+    }
+
+    private boolean waiting(UUID id) {
+        return context.callInTenant(tenantId, () -> jdbcClient.sql("SELECT waiting_for_ai FROM input WHERE id = ?")
+                .param(id).query(Boolean.class).single());
+    }
+
+    private void requeue(UUID id) {
+        context.callInTenant(tenantId, () -> jdbcClient.sql("UPDATE input SET status = 'QUEUED', queued_at = now() WHERE id = ?")
+                .param(id).update());
     }
 
     private void inTenant(Runnable action) {

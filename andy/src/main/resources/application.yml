@@ -150,6 +150,9 @@ app:
     max-attempts: 5
     backoff-base: 1m
     backoff-max: 60m
+    # An AI provider that cannot be reached costs no attempt: the inputs wait and are tried again after this pause.
+    unreachable-interval: 1m
+    reach-timeout: 5s
     timeout: 120s
     task-prompt: classpath:prompts/task.st
     appointment-prompt: classpath:prompts/appointment.st

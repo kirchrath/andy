@@ -4548,6 +4548,8 @@ components:
           format: date-time
         failure:
           type: string
+        waitingForAi:
+          type: boolean
         createdBy:
           type: string
         elements:
@@ -4561,6 +4563,7 @@ components:
       - id
       - status
       - text
+      - waitingForAi
     InputStatusDto:
       type: string
       enum:

@@ -1642,6 +1642,7 @@ export interface components {
             /** Format: date-time */
             createdDate: string;
             failure?: string;
+            waitingForAi: boolean;
             createdBy: string;
             elements: components["schemas"]["InputElementDto"][];
         };

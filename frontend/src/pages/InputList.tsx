@@ -58,6 +58,9 @@ export const InputList = observer(function InputList({ store }: InputListProps) 
               <span className={`tag is-rounded ${STATUS_CLASSES[item.status]}`}>
                 {t(`quickInput.status.${item.status}`)}
               </span>
+              {item.waitingForAi && item.status === 'RECEIVED' && (
+                <span className="is-size-7 has-text-grey">{t('quickInput.waitingForAi')}</span>
+              )}
               {item.status === 'FAILED' && (
                 <button type="button" className="button is-small" onClick={() => void store.retryAnalysis(item.id)}>
                   {t('quickInput.retryAnalysis')}

@@ -70,6 +70,7 @@
     },
     "projectLabel": "Project (optional)",
     "projectHelp": "Without a choice Andy assigns one or proposes a project.",
+    "waitingForAi": "Waiting: AI not reachable",
     "retryAnalysis": "Analyze again",
     "retryFailed": "The input could not be queued again."
   },
