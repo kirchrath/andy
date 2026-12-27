@@ -70,6 +70,15 @@ check 'grep -q "docker exec container-postgres-2 .*" "$calls" && grep -q "target
 "$here/restore.sh" "$archive" "$work/identity.txt" "$work/restored-node2" > /dev/null
 check '[[ -s "$work/restored-node2/keycloak.dump" && ! -e "$work/restored-node2/step-ca.tar" ]]' "archive of node 2"
 
+# the answers of setup.sh belong to the backup of the node with step-ca; a copy of the scripts, so that no real file is touched
+mkdir -p "$work/repository/swarm/backup"
+cp "$here/backup.sh" "$work/repository/swarm/backup/"
+echo "ANDY_NODES=3" > "$work/repository/.andy-setup.env"
+rm "$work/backups"/andy-*.tar.age
+here="$work/repository/swarm/backup" run_backup S3_URI=s3://bucket/andy
+"$here/restore.sh" "$work/backups"/andy-*.tar.age "$work/identity.txt" "$work/restored-answers" > /dev/null
+check '[[ "$(cat "$work/restored-answers/andy-setup.env")" == "ANDY_NODES=3" ]]' "answers of setup.sh restored"
+
 # old archives are removed
 touch -d "30 days ago" "$work/backups/andy-old.tar.age"
 run_backup S3_URI=s3://bucket/andy

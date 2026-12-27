@@ -148,6 +148,28 @@ starten. Alle anderen laufen auf jedem Knoten einmal.
 
 Der Speicherbedarf lag kurz nach dem Start bei 2,6 bis 3,1 GB je Knoten.
 
+### Defektes Gerät ersetzen
+
+Für ein Gerät, das **nicht** wiederkommt. War es nur aus, reicht Einschalten, es holt den Rückstand selbst auf. Bis das neue Gerät alle Daten hat, darf **kein
+weiteres** ausfallen.
+
+1. Neues Gerät vorbereiten: Docker und jq installieren, feste IP-Adresse, dieselben Ports wie oben. Noch nicht beitreten lassen.
+2. **Nur wenn Knoten 1 ersetzt wird:** vor dem Beitritt die Daten von step-ca aus der letzten Sicherung von Knoten 1 zurückspielen. Ohne sie legt step-ca beim Start eine
+   **neue CA** an, und alle Zertifikate sowie das Root-Zertifikat auf jedem eurer Geräte müssen neu.
+
+   ```bash
+   swarm/backup/restore.sh <andy-…-node1.tar.age> <age-Schlüsseldatei> /root/restore
+   docker run --rm -i -v andy_step-ca-data:/home/step --user root --entrypoint tar smallstep/step-ca:0.30.2 --extract --directory /home/step < /root/restore/step-ca.tar
+   cp /root/restore/andy-setup.env .andy-setup.env    # Antworten von setup.sh, in das Repository auf dem neuen Gerät
+   ```
+
+3. Auf einem der **beiden übrigen** Geräte `swarm/replace-node.sh <Nummer>` starten. Es entfernt den alten Knoten, zeigt den Befehl für den Beitritt, vergibt das Label
+   und wartet, bis etcd, PostgreSQL und Kafka wieder drei vollständige Kopien haben. Nach einer Unterbrechung einfach erneut starten.
+4. Auf Knoten 1 `./setup.sh`, auf dem neuen Gerät keepalived und Sicherung einrichten (Schritte 4 und 5 oben). Hat das neue Gerät eine andere IP-Adresse,
+   keepalived auf **allen** Geräten neu einrichten. Den Ordner `/root/restore` löschen, er enthält Geheimnisse im Klartext.
+
+Das alte Gerät darf nur mit `docker swarm leave --force` und gelöschten Volumes wieder ans Netz.
+
 **Zugang (`swarm/infrastructure-cluster.yml`, zusätzlich zu `swarm/infrastructure.yml`):** Traefik läuft auf jedem Knoten mit dessen Ports 80 und 443, **keepalived**
 (auf den Geräten, nicht im Stack) gibt die gemeinsame Adresse immer einem Knoten, dessen Traefik antwortet.
 
@@ -203,7 +225,8 @@ Schlüssel verschlüsselt; auf dem Server liegt nur der öffentliche Schlüssel 
   `/etc/systemd/system/` kopieren (Pfad in `ExecStart` an den Ort des Repositorys anpassen), `systemctl enable --now andy-backup.timer`. Benötigt auf dem Host
   `age` und für S3 die AWS CLI.
 - **Drei Knoten:** auf jedem Gerät einrichten. Jedes sichert selbst (Name endet auf `-node<n>`), immer aus der aktiven Datenbank; so gibt es eine Sicherung, egal
-  welches Gerät ausfällt. Die Daten von `step-ca` sind nur im Archiv von Knoten 1.
+  welches Gerät ausfällt. Die Daten von `step-ca` und die Antworten
+  von `setup.sh` (`.andy-setup.env`) sind nur im Archiv von Knoten 1.
 - **Wiederherstellen:** `swarm/backup/restore.sh <Archiv> <Identitätsdatei> <Zielordner>` entpackt und zeigt die Befehle, mit denen die Teile zurückgespielt
   werden. **Üben:** einmal vollständig in eine neue Umgebung zurückspielen, bevor man sich darauf verlässt.
 - **Test:** `swarm/backup/backup.test.sh` prüft Skript und Wiederherstellung mit echtem `age` und Attrappen für `docker`, `rsync`, `ssh` und `aws`; ein Lauf
