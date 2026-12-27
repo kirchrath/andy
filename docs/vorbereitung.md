@@ -39,8 +39,9 @@ Ziel ist **AWS S3**, ohne zweiten Rechner. Jedes Gerät behält zusätzlich sein
 
 ## 4. KI auf dem MacBook
 
-- [ ] Ollama installiert, Modell Gemma 4 geladen. Variante noch wählen (TASK-54): `ollama pull gemma4:26b` (voraussichtlich schneller) oder
-  `ollama pull gemma4:31b` (voraussichtlich gründlicher), beide etwa 16 bis 20 GB
+- [ ] Ollama installiert, Modell geladen: `ollama pull gemma4:26b`. Alternative, falls die Ergebnisse nicht reichen: `gemma4:31b`,
+  voraussichtlich gründlicher, aber langsamer (eine Antwort darf höchstens 120 Sekunden dauern). Beide sind etwa 16 bis 20 GB groß; gewechselt wird
+  in den Einstellungen des Mandanten
 - [ ] Ollama im Heimnetz erreichbar: `launchctl setenv OLLAMA_HOST "0.0.0.0:11434"`, dann Ollama neu starten. Nach einem Neustart des MacBooks ist die
   Einstellung weg und muss erneut gesetzt werden
 - [ ] Ollama hat keine Anmeldung: Port 11434 nur im Heimnetz, nie am Router weiterleiten. In fremden Netzen Ollama beenden
