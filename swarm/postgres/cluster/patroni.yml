@@ -47,6 +47,10 @@ postgresql:
   parameters:
     unix_socket_directories: /var/run/postgresql
     password_encryption: scram-sha-256
+    # Ends the connections of a node that failed, and with them their locks (the lead over the schedules of andy).
+    tcp_keepalives_idle: 10
+    tcp_keepalives_interval: 5
+    tcp_keepalives_count: 3
   authentication:
     superuser:
       username: postgres

@@ -24,6 +24,7 @@ class ApplicationTests {
     void thatRequestingTheHealthShouldResultIntoUpWithoutToken() throws Exception {
         // given / when / then
         mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
+        mockMvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk());
     }
 
     @Test

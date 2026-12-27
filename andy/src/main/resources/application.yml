@@ -29,6 +29,9 @@ spring:
     properties:
       "[sasl.mechanism]": SCRAM-SHA-512
       "[sasl.jaas.config]": org.apache.kafka.common.security.scram.ScramLoginModule required username="${spring.application.name}" password="${app.kafka.password}";
+      # A broker that does not answer is given up after this time, then the client asks another one.
+      "[request.timeout.ms]": 10000
+      "[socket.connection.setup.timeout.ms]": 3000
     consumer:
       group-id: ${spring.application.name}
       auto-offset-reset: earliest
@@ -38,6 +41,8 @@ spring:
         "[spring.deserializer.key.delegate.class]": org.apache.kafka.common.serialization.UUIDDeserializer
         "[spring.deserializer.value.delegate.class]": org.springframework.kafka.support.serializer.JacksonJsonDeserializer
         "[spring.json.use.type.headers]": false
+        # After a failed instance the others take over its topics within this time.
+        "[session.timeout.ms]": 15000
     listener:
       # A missing topic or ACL (e.g. while kafka-init is still running) must not stop the consumer for good.
       auth-exception-retry-interval: 10s
@@ -72,6 +77,11 @@ spring:
           jwk-set-uri:
 
 management:
+  endpoint:
+    health:
+      probes:
+        # /actuator/health/liveness: whether the service itself lives, whatever the database does (healthcheck of the stack).
+        enabled: true
   health:
     db:
       # Needs a connection without tenant context; TenantRegisterHealthIndicator checks the database instead.
@@ -214,6 +224,8 @@ app:
     password:
     topics:
       dlt: andy_andy_dlt
+      # Signals for the browsers that are connected to another running instance.
+      push: andy_platform_push
       tenant-status: andy_tenant_status
       task: andy_task_task
       appointment: andy_appointment_appointment

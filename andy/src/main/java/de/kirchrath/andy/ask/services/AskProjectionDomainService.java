@@ -20,6 +20,7 @@ import de.kirchrath.andy.invoice.api.InvoiceEventDto;
 import de.kirchrath.andy.invoice.api.InvoiceEventSource;
 import de.kirchrath.andy.note.api.NoteEventDto;
 import de.kirchrath.andy.note.api.NoteEventSource;
+import de.kirchrath.andy.platform.api.TransactionLock;
 import de.kirchrath.andy.project.api.ProjectEventDto;
 import de.kirchrath.andy.project.api.ProjectEventSource;
 import de.kirchrath.andy.task.api.TaskEventDto;
@@ -44,10 +45,12 @@ public class AskProjectionDomainService {
     private final ProjectEventSource projects;
     private final ContractEventSource contracts;
     private final InvoiceEventSource invoices;
+    private final TransactionLock transactionLock;
 
     public AskProjectionDomainService(AskItemRepository repository, JdbcAggregateTemplate aggregateTemplate,
             AskItemConverter converter, TaskEventSource tasks, NoteEventSource notes, AppointmentEventSource appointments,
-            ProjectEventSource projects, ContractEventSource contracts, InvoiceEventSource invoices) {
+            ProjectEventSource projects, ContractEventSource contracts, InvoiceEventSource invoices,
+            TransactionLock transactionLock) {
         this.repository = repository;
         this.aggregateTemplate = aggregateTemplate;
         this.converter = converter;
@@ -57,6 +60,7 @@ public class AskProjectionDomainService {
         this.projects = projects;
         this.contracts = contracts;
         this.invoices = invoices;
+        this.transactionLock = transactionLock;
     }
 
     public void applyTask(TaskEventDto event) {
@@ -119,6 +123,7 @@ public class AskProjectionDomainService {
 
     /** Only tenants without any item are built, so events that arrived meanwhile are not undone. */
     public void rebuildIfEmpty() {
+        transactionLock.acquire("ask");
         if (repository.count() == 0) {
             rebuild();
         }

@@ -41,7 +41,18 @@ services:
         target: app.oauth.state-secret
     networks:
       - andy
+    healthcheck:
+      # Without the database: Swarm would otherwise replace all instances while another database becomes active.
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "--max-time", "4", "http://localhost:7091/actuator/health/liveness"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5m
     deploy:
+      # On three nodes ANDY_REPLICAS=3: one instance on each; the update replaces them one after the other.
+      replicas: ${ANDY_REPLICAS:-1}
+      placement:
+        max_replicas_per_node: 1
       labels:
         traefik.enable: "true"
         traefik.http.routers.andy.rule: Host(`${ANDY_DOMAIN:-andy.internal}`) && PathPrefix(`/api/andy`)

@@ -21,6 +21,9 @@ spring:
     properties:
       "[sasl.mechanism]": SCRAM-SHA-512
       "[sasl.jaas.config]": org.apache.kafka.common.security.scram.ScramLoginModule required username="${spring.application.name}" password="${app.kafka.password}";
+      # A broker that does not answer is given up after this time, then the client asks another one.
+      "[request.timeout.ms]": 10000
+      "[socket.connection.setup.timeout.ms]": 3000
     consumer:
       group-id: ${spring.application.name}
       auto-offset-reset: earliest
@@ -52,6 +55,13 @@ spring:
         jwt:
           issuer-uri:
           jwk-set-uri:
+
+management:
+  endpoint:
+    health:
+      probes:
+        # /actuator/health/liveness: whether the service itself lives, whatever the database does (healthcheck of the stack).
+        enabled: true
 
 server:
   port: 7092
