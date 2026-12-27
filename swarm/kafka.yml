@@ -1,7 +1,8 @@
-# Kafka for Andy: broker (TLS + SASL/SCRAM, ACLs) and an init service that maintains users and ACLs.
+# Kafka for Andy on a single node: one broker (TLS + SASL/SCRAM, ACLs); on three nodes kafka-cluster.yml takes its place.
+# Users and ACLs: kafka-init.yml.
 #
 # Deploy together with the infrastructure, after the Kafka certificate has been created:
-#   ANDY_KAFKA_CERT_VERSION=1 docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml andy
+#   ANDY_KAFKA_CERT_VERSION=1 docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml andy
 #
 # Prerequisites (external Docker secrets, certificate script): see README.md.
 
@@ -42,9 +43,10 @@ services:
       - "7094:9095"
     volumes:
       - kafka-data:/var/lib/kafka/data
-      - step-ca-data:/step:ro
       - /etc/localtime:/etc/localtime:ro
     configs:
+      - source: root_ca
+        target: /step/certs/root_ca.crt
       - source: kafka_start
         target: /usr/local/bin/andy-kafka-start.sh
         mode: 0555
@@ -55,35 +57,6 @@ services:
     networks:
       - andy
 
-  kafka-init:
-    image: apache/kafka:4.4.0
-    entrypoint: ["/bin/bash", "/usr/local/bin/andy-kafka-init.sh"]
-    environment:
-      # One line per service: "<service>: <topics the service may read, comma separated>".
-      # andy (Version 1) writes and reads the topics of all its modules: "andy_*" is a prefix (see kafka/init.sh).
-      # Every service may write to (and auto-create) topics starting with andy_<service without andy->_.
-      # Each service needs the secret kafka_<service with _ instead of ->_password (declared below).
-      ANDY_KAFKA_SERVICES: |
-        andy: andy_*
-        andy-admin: andy_tenant_status, andy_admin_tenant_status_retry, andy_admin_dlt
-    volumes:
-      # Root certificate of step-ca to verify the Kafka certificate.
-      - step-ca-data:/step:ro
-      - /etc/localtime:/etc/localtime:ro
-    configs:
-      - source: kafka_init
-        target: /usr/local/bin/andy-kafka-init.sh
-        mode: 0555
-    secrets:
-      - kafka_admin_password
-      - kafka_andy_password
-      - kafka_andy_admin_password
-    networks:
-      - andy
-    deploy:
-      restart_policy:
-        condition: on-failure
-
 networks:
   andy:
     name: andy
@@ -92,20 +65,16 @@ networks:
 
 volumes:
   kafka-data:
-  step-ca-data:
 
 configs:
   kafka_start:
     file: ./kafka/start.sh
-  kafka_init:
-    file: ./kafka/init.sh
+  root_ca:
+    external: true
+    name: andy_root_ca_v${ANDY_KAFKA_CERT_VERSION:?set ANDY_KAFKA_CERT_VERSION to the current Kafka certificate version}
 
 secrets:
   kafka_admin_password:
-    external: true
-  kafka_andy_password:
-    external: true
-  kafka_andy_admin_password:
     external: true
   kafka_keystore:
     external: true

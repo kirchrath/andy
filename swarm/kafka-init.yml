@@ -1,0 +1,54 @@
+# Maintains the users and ACLs of Kafka on every deploy (kafka.yml or kafka-cluster.yml) and creates the topics that are read.
+
+services:
+  kafka-init:
+    image: apache/kafka:4.4.0
+    entrypoint: ["/bin/bash", "/usr/local/bin/andy-kafka-init.sh"]
+    environment:
+      ANDY_KAFKA_BOOTSTRAP: ${ANDY_KAFKA_BOOTSTRAP:-kafka:9094}
+      # One line per service: "<service>: <topics the service may read, comma separated>".
+      # andy (Version 1) writes and reads the topics of all its modules: "andy_*" is a prefix (see kafka/init.sh).
+      # Every service may write to (and auto-create) topics starting with andy_<service without andy->_.
+      # Each service needs the secret kafka_<service with _ instead of ->_password (declared below).
+      ANDY_KAFKA_SERVICES: |
+        andy: andy_*
+        andy-admin: andy_tenant_status, andy_admin_tenant_status_retry, andy_admin_dlt
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+    configs:
+      # Root certificate of step-ca to verify the Kafka certificate.
+      - source: root_ca
+        target: /step/certs/root_ca.crt
+      - source: kafka_init
+        target: /usr/local/bin/andy-kafka-init.sh
+        mode: 0555
+    secrets:
+      - kafka_admin_password
+      - kafka_andy_password
+      - kafka_andy_admin_password
+    networks:
+      - andy
+    deploy:
+      restart_policy:
+        condition: on-failure
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true
+
+configs:
+  kafka_init:
+    file: ./kafka/init.sh
+  root_ca:
+    external: true
+    name: andy_root_ca_v${ANDY_KAFKA_CERT_VERSION:?set ANDY_KAFKA_CERT_VERSION to the current Kafka certificate version}
+
+secrets:
+  kafka_admin_password:
+    external: true
+  kafka_andy_password:
+    external: true
+  kafka_andy_admin_password:
+    external: true

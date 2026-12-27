@@ -2,10 +2,10 @@
 #
 # Build the image first (in the repository root): ./mvnw -pl andy -am package jib:dockerBuild
 # Deploy together with the other stack files (setup.sh does all of this):
-#   docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml \
+#   docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml \
 #     -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 #
-# Required variables: ANDY_VERSION (see README.md).
+# Required variables: ANDY_VERSION and ANDY_KAFKA_CERT_VERSION (see README.md).
 # Messages of ${VAR:?message} must not contain '-': Docker reads it as default value operator.
 
 services:
@@ -13,6 +13,8 @@ services:
     image: ${ANDY_REGISTRY:-}andy:${ANDY_VERSION:?set ANDY_VERSION to the version of the andy image}
     environment:
       - SPRING_PROFILES_ACTIVE=prod
+      # On three nodes ANDY_KAFKA_BOOTSTRAP names all brokers.
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=${ANDY_KAFKA_BOOTSTRAP:-kafka:9094}
       # On three nodes ANDY_DB_HOSTS names all databases; the driver looks for the active one.
       - SPRING_DATASOURCE_URL=jdbc:postgresql://${ANDY_DB_HOSTS:-postgres:5432}/andy?targetServerType=primary&connectTimeout=3&socketTimeout=30
       # The address the providers send the member back to after the consent (OAuth of sources and targets).
@@ -22,9 +24,11 @@ services:
       - APP_CONTRACT_PUBLIC_URL=https://${ANDY_DOMAIN:-andy.internal}
       - APP_WEB_PUSH_SUBJECT=https://${ANDY_DOMAIN:-andy.internal}
     volumes:
-      # Root certificate of step-ca to verify the Kafka certificate.
-      - step-ca-data:/step:ro
       - /etc/localtime:/etc/localtime:ro
+    configs:
+      # Root certificate of step-ca to verify the Kafka certificate.
+      - source: root_ca
+        target: /step/certs/root_ca.crt
     secrets:
       # Read by Spring via configtree: the file name is the property name.
       - source: andy_db_password
@@ -75,8 +79,10 @@ networks:
     driver: overlay
     attachable: true
 
-volumes:
-  step-ca-data:
+configs:
+  root_ca:
+    external: true
+    name: andy_root_ca_v${ANDY_KAFKA_CERT_VERSION:?set ANDY_KAFKA_CERT_VERSION to the current Kafka certificate version}
 
 secrets:
   andy_db_password:

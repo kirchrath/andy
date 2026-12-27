@@ -6,7 +6,7 @@
 set -euo pipefail
 
 kafka_bin=/opt/kafka/bin
-bootstrap=kafka:9094
+bootstrap=$ANDY_KAFKA_BOOTSTRAP
 client_config="$(mktemp)"
 trap 'rm -f "$client_config"' EXIT
 

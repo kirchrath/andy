@@ -23,7 +23,7 @@ KEYCLOAK_REALM=andy
 KEYCLOAK_OPERATOR_REALM=andy-admin
 KEYCLOAK_OPERATOR_ROLE=operator
 KAFKA_SERVICES=(andy andy-admin)
-STACK_FILES=(infrastructure postgres kafka andy frontend andy-admin admin-frontend)
+STACK_FILES=(infrastructure postgres kafka kafka-init andy frontend andy-admin admin-frontend)
 BACKENDS=(andy andy-admin)
 READY_TIMEOUT_SECONDS=600
 
@@ -352,6 +352,11 @@ fi
 ANDY_KAFKA_CERT_CA="$ca_fingerprint"
 save_config
 export ANDY_KAFKA_CERT_VERSION="$cert_version"
+# Certificates from before the root certificate was a Docker config.
+if ! docker config inspect "andy_root_ca_v$cert_version" > /dev/null 2>&1; then
+  docker exec "$(docker ps -q -f "name=${STACK}_step-ca" | head -n 1)" cat /home/step/certs/root_ca.crt |
+    docker config create "andy_root_ca_v$cert_version" - > /dev/null
+fi
 
 log "Gesamten Stack deployen"
 if secret_exists cloudflare_tunnel_token; then STACK_FILES+=(tunnel); fi

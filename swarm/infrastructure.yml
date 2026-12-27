@@ -1,7 +1,7 @@
 # Infrastructure services of Andy (Traefik, step-ca, Keycloak). PostgreSQL: postgres.yml.
 #
 # Deploy (together with the other stack files in the same stack "andy"):
-#   ANDY_KAFKA_CERT_VERSION=<n> docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml andy
+#   ANDY_KAFKA_CERT_VERSION=<n> docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml andy
 #
 # Prerequisites (external Docker secrets, hosts entry etc.): see README.md.
 # All services use the time zone of the host (/etc/localtime).

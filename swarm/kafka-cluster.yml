@@ -1,0 +1,119 @@
+# Kafka for Andy on three nodes: three brokers that are controllers as well, every topic on all of them. Takes the place of kafka.yml.
+# One node may fail: writing needs two of the three copies. Users and ACLs: kafka-init.yml.
+#
+# Every broker stays on its node (label andy.node, see postgres-cluster.yml), because its data lies in a volume of this node.
+# There is no published port: on three nodes only the services of the stack use Kafka.
+
+x-kafka: &kafka
+  image: apache/kafka:4.4.0
+  entrypoint: ["/bin/bash", "/usr/local/bin/andy-kafka-start.sh"]
+  volumes:
+    - kafka-cluster-data:/var/lib/kafka/data
+    - /etc/localtime:/etc/localtime:ro
+  configs:
+    - source: root_ca
+      target: /step/certs/root_ca.crt
+    - source: kafka_start
+      target: /usr/local/bin/andy-kafka-start.sh
+      mode: 0555
+  secrets:
+    - kafka_admin_password
+    - kafka_keystore
+    - kafka_keystore_password
+  networks:
+    - andy
+  stop_grace_period: 1m
+
+x-kafka-environment: &kafka-environment
+  CLUSTER_ID: qqalXaoNQMeha0I88S166g
+  KAFKA_PROCESS_ROLES: broker,controller
+  KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+  KAFKA_LISTENERS: INTERNAL://:9094,CONTROLLER://:9093
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:SASL_SSL,CONTROLLER:SSL
+  # The controllers know each other by the Kafka certificate (SCRAM is not possible there, its users are kept by the controllers).
+  KAFKA_LISTENER_NAME_CONTROLLER_SSL_CLIENT_AUTH: required
+  KAFKA_SASL_ENABLED_MECHANISMS: SCRAM-SHA-512
+  KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: SCRAM-SHA-512
+  KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+  KAFKA_SUPER_USERS: User:admin;User:CN=kafka
+  KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+  KAFKA_SSL_KEYSTORE_TYPE: PKCS12
+  KAFKA_SSL_KEYSTORE_LOCATION: /run/secrets/kafka_keystore
+  KAFKA_SSL_TRUSTSTORE_TYPE: PEM
+  KAFKA_SSL_TRUSTSTORE_LOCATION: /step/certs/root_ca.crt
+  # Every topic on all three nodes; a message counts as sent once two of them have it.
+  KAFKA_DEFAULT_REPLICATION_FACTOR: 3
+  KAFKA_MIN_INSYNC_REPLICAS: 2
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 3
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 2
+  # A failed node is given up after a few seconds, the defaults let writing wait for up to a minute.
+  KAFKA_BROKER_SESSION_TIMEOUT_MS: 6000
+  KAFKA_REPLICA_LAG_TIME_MAX_MS: 10000
+  KAFKA_REPLICA_SOCKET_TIMEOUT_MS: 10000
+  KAFKA_LOG_DIRS: /var/lib/kafka/data
+
+services:
+  kafka-1:
+    <<: *kafka
+    environment:
+      <<: *kafka-environment
+      KAFKA_NODE_ID: 1
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-1:9094
+    deploy:
+      endpoint_mode: dnsrr
+      placement:
+        constraints:
+          - node.labels.andy.node == 1
+
+  kafka-2:
+    <<: *kafka
+    environment:
+      <<: *kafka-environment
+      KAFKA_NODE_ID: 2
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-2:9094
+    deploy:
+      endpoint_mode: dnsrr
+      placement:
+        constraints:
+          - node.labels.andy.node == 2
+
+  kafka-3:
+    <<: *kafka
+    environment:
+      <<: *kafka-environment
+      KAFKA_NODE_ID: 3
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-3:9094
+    deploy:
+      endpoint_mode: dnsrr
+      placement:
+        constraints:
+          - node.labels.andy.node == 3
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true
+
+volumes:
+  kafka-cluster-data:
+
+configs:
+  kafka_start:
+    file: ./kafka/start.sh
+  root_ca:
+    external: true
+    name: andy_root_ca_v${ANDY_KAFKA_CERT_VERSION:?set ANDY_KAFKA_CERT_VERSION to the current Kafka certificate version}
+
+secrets:
+  kafka_admin_password:
+    external: true
+  kafka_keystore:
+    external: true
+    name: kafka_keystore_v${ANDY_KAFKA_CERT_VERSION:?set ANDY_KAFKA_CERT_VERSION to the current Kafka certificate version}
+  kafka_keystore_password:
+    external: true
+    name: kafka_keystore_password_v${ANDY_KAFKA_CERT_VERSION:?set ANDY_KAFKA_CERT_VERSION to the current Kafka certificate version}
