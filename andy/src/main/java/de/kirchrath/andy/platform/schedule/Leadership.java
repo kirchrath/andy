@@ -39,7 +39,7 @@ public class Leadership implements AutoCloseable {
                     return true;
                 }
                 LOG.warn("The lead over the schedules is lost with its database connection");
-                release();
+                discard();
             }
             return take();
         } catch (SQLException e) {
@@ -81,6 +81,16 @@ public class Leadership implements AutoCloseable {
         } catch (SQLException e) {
             connection.close();
             throw e;
+        }
+    }
+
+    /** Ends the connection for good: back in the pool it could still hold the lock without anybody leading. */
+    private void discard() {
+        try (var connection = held) {
+            held = null;
+            connection.abort(Runnable::run);
+        } catch (SQLException e) {
+            LOG.debug("The lost connection was closed already", e);
         }
     }
 
