@@ -4,6 +4,12 @@
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 10,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
   "rememberMe": true,
   "internationalizationEnabled": true,
   "supportedLocales": [
