@@ -156,7 +156,7 @@ ist in TASK-54 als offen markiert und noch **nicht** geprüft. Ein Wechsel der D
 ## Release-Images (ghcr.io)
 
 `.github/workflows/release.yml` baut bei jedem Tag `v<Version>` die vier Images (`andy`, `andy-admin`, `andy-frontend`, `andy-admin-frontend`, nur `linux/amd64`)
-und lädt sie nach `ghcr.io/<Besitzer>/<Image>` (Tags `<Version>` ohne `v` und `latest`; Jib ohne Docker-Daemon, Tests laufen hier nicht). Auf dem Server setzt
+und lädt sie nach `ghcr.io/<Besitzer>/<Image>` (Tags `<Version>` ohne `v` und `latest`; Jib ohne Docker-Daemon; vorher laufen die Tests der Backends und Frontends und `swarm/setup.test.sh`, erst danach werden die Images gebaut). Auf dem Server setzt
 `ANDY_REGISTRY=ghcr.io/<besitzer>/` (mit Schrägstrich am Ende) die Images der Stack-Dateien auf die Registry; ohne die Variable gelten weiter die lokal gebauten.
 Sind die Pakete privat, vorher `docker login ghcr.io` mit einem Token (`read:packages`).
 `setup.sh` fragt interaktiv nach `ANDY_REGISTRY` (Eingabetaste = lokal bauen) und der Release-Version, baut dann nichts und deployt mit `--with-registry-auth`.
@@ -170,7 +170,9 @@ Sind die Pakete privat, vorher `docker login ghcr.io` mit einem Token (`read:pac
 - **Nicht am Router weiterleiten:** PostgreSQL (7432), Keycloak (7080) und Kafka (7094) sind am Host veröffentlicht, sie dürfen **nicht** ins Internet; der Tunnel
   braucht keinen eingehenden Port. Zusätzlich die Firewall des Servers auf das Heimnetz beschränken.
 - **Cloudflare:** SSL-Modus *Full*, „Always use HTTPS“, in den WAF-Einstellungen Rate-Limiting für `/auth/realms/*/protocol/openid-connect/token` erwägen
-  (Keycloak sperrt zusätzlich bei Fehlversuchen, falls im Realm eingeschaltet – nicht geprüft).
+  (zusätzlich zur Sperre von Keycloak).
+- **Sperre nach Fehlversuchen:** Beide Realms sperren ein Konto nach 10 falschen Passwörtern für 1 Minute, bei weiteren länger, höchstens 15 Minuten
+  (der Zähler verfällt nach 12 Stunden). Die Werte stehen in den Realm-Dateien, `configure.sh` setzt sie auch in bestehenden Realms.
 - **Nicht geprüft:** die Regeln wurden nie gegen einen laufenden Traefik getestet (Syntax von `HeaderRegexp`, `noop@internal`).
 
 ## Überwachung

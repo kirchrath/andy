@@ -4,6 +4,7 @@
 #   - realm andy: the service account clients andy-admin and andy with their roles, mapper andy_tenants at andy-frontend,
 #     the user profile attribute andy_tenants, and the client secrets of andy-admin and andy (the values of the Docker secrets)
 #   - realm andy-admin: the public URL under which the operator signs in (frontendUrl)
+#   - both realms: the temporary lock of accounts after failed sign-ins
 #
 #   swarm/keycloak/configure.sh <keycloak url> <admin password> <client secret of andy-admin> <client secret of andy> <public url of realm andy-admin> <domain>
 #
@@ -14,7 +15,7 @@
 set -euo pipefail
 
 if [[ $# -ne 6 ]]; then
-  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 1
 fi
 keycloak_url=$1 admin_password=$2 admin_client_secret=$3 andy_client_secret=$4 admin_realm_url=$5 domain=$6
@@ -80,6 +81,12 @@ done
 
 echo "  Realm andy-admin: Adresse $admin_realm_url"
 jq -n --arg url "$admin_realm_url" '{attributes: {frontendUrl: $url}}' | api PUT /andy-admin --data-binary @- > /dev/null
+
+for locked_realm in andy andy-admin; do
+  echo "  Realm $locked_realm: Sperre nach Fehlversuchen"
+  jq '{bruteForceProtected, permanentLockout, failureFactor, waitIncrementSeconds, maxFailureWaitSeconds, maxDeltaTimeSeconds}' \
+    "$(dirname "$0")/$locked_realm-realm.json" | api PUT "/$locked_realm" --data-binary @- > /dev/null
+done
 
 # The realm files name andy.internal; the domain of the stack is set at the frontend clients (the import happens once).
 for client_realm in andy:andy-frontend:"$domain":5173 andy-admin:admin-frontend:"admin.$domain":5174; do
