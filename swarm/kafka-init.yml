@@ -41,6 +41,7 @@ networks:
 configs:
   kafka_init:
     file: ./kafka/init.sh
+    name: andy_kafka_init_${ANDY_CONFIG_KAFKA_INIT:-1}
   root_ca:
     external: true
     name: andy_root_ca_v${ANDY_KAFKA_CERT_VERSION:?set ANDY_KAFKA_CERT_VERSION to the current Kafka certificate version}

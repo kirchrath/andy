@@ -141,6 +141,7 @@ volumes:
 configs:
   postgres_init:
     file: ./postgres/create-databases.sh
+    name: andy_postgres_init_${ANDY_CONFIG_POSTGRES_INIT:-1}
 
 secrets:
   postgres_password:

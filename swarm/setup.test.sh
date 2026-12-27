@@ -22,6 +22,58 @@ rendered=$'version: "3"\nservices:\n  kafka-1:\n    image: a\n  kafka-2:\n    im
 check '[[ "$(bash -c "source \"$work/functions.sh\"; only_service kafka-2" <<< "$rendered" | xargs)" == "version: 3 services: kafka-2: image: b networks: andy: {}" ]]' \
   "only_service keeps one service"
 
+# every config made of a file has a name that changes with its content, otherwise Docker refuses the next version of the file
+check '! grep -A 1 -hE "^    file: " swarm/*.yml | grep -vE "^(--|    file: .*|    name: andy_[a-z_]+_[$][{]ANDY_CONFIG_[A-Z_]+:-1[}])\$"' "a config without a name for its content"
+names="$(bash -c "source \"$work/functions.sh\"; name_configs; env" | grep '^ANDY_CONFIG_' | sort)"
+check '[[ "$(cut -d= -f1 <<< "$names" | xargs)" == "$(grep -ohE "ANDY_CONFIG_[A-Z_]+" swarm/*.yml | sort -u | xargs)" ]]' "setup.sh names all configs"
+check '! grep -vqE "=[0-9a-f]{12}\$" <<< "$names"' "names of configs"
+
+# on three nodes the network between the services is encrypted
+for variable in ANDY_VERSION ANDY_ADMIN_VERSION ANDY_FRONTEND_VERSION ANDY_ADMIN_FRONTEND_VERSION ANDY_POSTGRES_VERSION ANDY_KAFKA_CERT_VERSION ANDY_TRAEFIK_CERT_VERSION; do
+  export "$variable=1"
+done
+cat > "$work/deployed.sh" <<'TEST'
+functions=$1
+set --
+source "$functions"
+docker() { [[ "$1 $2" != "stack deploy" ]] || printf '%s\n' "${@:3}"; }
+deploy "${CLUSTER_STACK_FILES[@]}" tunnel | grep '^swarm/'
+TEST
+mapfile -t files < <(ANDY_NODES=3 bash "$work/deployed.sh" "$work/functions.sh")
+check '[[ "$(docker stack config "${files[@]/#/--compose-file=}" 2> /dev/null | sed -n "/^networks:/,/^[a-mo-z]/p" | grep -c "encrypted: \"true\"")" == 2 ]]' "encrypted networks on three nodes"
+
+# an interrupted certificate leaves parts behind: its version is not used and not taken again
+check_versions() {
+  bash -euo pipefail -c '
+    functions=$1 secrets=$2 configs=$3
+    set --
+    source "$functions"
+    docker() {
+      case "$1 $2" in
+        "secret ls") tr " " "\n" <<< "$secrets" ;;
+        "config ls") tr " " "\n" <<< "$configs" ;;
+        "secret inspect") [[ " $secrets " == *" $3 "* ]] ;;
+      esac
+    }
+    echo "$(complete_secret_version key password) $(next_certificate_version key password root)"' _ "$work/functions.sh" "$@"
+}
+check '[[ "$(check_versions "" "")" == "0 1" ]]' "versions without a certificate"
+check '[[ "$(check_versions "" "root_v1")" == "0 2" ]]' "versions after an interruption at the first certificate"
+check '[[ "$(check_versions "key_v1 password_v1 key_v2" "root_v1 root_v2")" == "1 3" ]]' "versions after an interruption at a renewal"
+check '[[ "$(check_versions "key_v9 password_v9 key_v10 password_v10" "")" == "10 11" ]]' "versions of a certificate from before the config"
+
+# the number of nodes of an installation with data cannot be changed
+check_variant() {
+  ANDY_NODES=$1 existing=$2 bash -euo pipefail -c '
+    functions=$1
+    set --
+    source "$functions"
+    docker() { [[ "$3" == "$existing" ]]; }
+    refuse_other_variant' _ "$work/functions.sh" 2> /dev/null
+}
+check '! check_variant 3 andy_postgres && ! check_variant 3 andy_postgres-data && ! check_variant 1 andy_postgres-1 && ! check_variant 1 andy_postgres-cluster-data' "change of the variant"
+check 'check_variant 3 andy_postgres-1 && check_variant 1 andy_postgres && check_variant 3 none && check_variant 1 none' "same variant"
+
 # setup.sh creates every secret the stack files need; the certificate of Kafka and the tunnel have their own steps
 mkdir "$work/bin"
 cat > "$work/bin/docker" <<STUB
@@ -79,6 +131,12 @@ operator_id="$(admin_api '/andy-admin/users?username=operator1&exact=true' | jq 
 check '[[ -n "$operator_id" ]]' "operator account in realm andy-admin"
 check '[[ "$(admin_api "/andy-admin/users/$operator_id/role-mappings/realm" | jq "any(.[]; .name == \"operator\")")" == true ]]' "role operator"
 check '[[ "$(admin_api "/andy/users?username=operator1&exact=true")" == "[]" ]]' "no operator account in realm andy"
+
+# a second run gives an account the role that an interrupted run did not assign
+admin_api "/andy-admin/users/$operator_id/role-mappings/realm" | jq -c 'map(select(.name == "operator"))' |
+  admin_api "/andy-admin/users/$operator_id/role-mappings/realm" -X DELETE -H 'Content-Type: application/json' --data-binary @-
+printf '%s\n' operator1 operator@example.org Olga Operator secret-1 | create_account andy-admin operator
+check '[[ "$(admin_api "/andy-admin/users/$operator_id/role-mappings/realm" | jq "any(.[]; .name == \"operator\")")" == true ]]' "role operator for an existing account"
 
 # the Andy account is created in realm andy
 printf '%s\n' member1 member@example.org Mia Member secret-2 | create_account andy

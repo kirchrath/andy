@@ -130,7 +130,7 @@ starten. Alle anderen laufen auf jedem Knoten einmal.
 **Einrichten:**
 
 1. Auf allen Geräten Docker installieren, feste IP-Adressen vergeben. Zwischen den Geräten müssen TCP 2377 und 7946, UDP 7946 und 4789 und die IP-Protokolle 50
-   (verschlüsseltes Netz der Datenbank) und 112 (keepalived; ist es gesperrt, beanspruchen mehrere Geräte die gemeinsame Adresse) offen sein.
+   (verschlüsselte Netze zwischen den Knoten) und 112 (keepalived; ist es gesperrt, beanspruchen mehrere Geräte die gemeinsame Adresse) offen sein.
 2. Auf dem ersten Gerät `docker swarm init --advertise-addr <IP>`, dort `docker swarm join-token manager` und den gezeigten Befehl auf den beiden anderen ausführen.
 3. Auf dem ersten Gerät `./setup.sh` starten und **3** Knoten angeben. Es braucht Images aus einer Registry (`ghcr.io`), vergibt die Labels und läuft immer auf
    diesem Gerät (`andy.node=1`).
@@ -138,12 +138,20 @@ starten. Alle anderen laufen auf jedem Knoten einmal.
    DHCP-Bereichs liegen; auf sie zeigen die Einträge für `<Domain>` und `admin.<Domain>`.
 5. Auf jedem Gerät die [Sicherung](#sicherung) einrichten. Für die Schritte 4 und 5 muss das Repository auf allen drei Geräten liegen.
 
-**Gemessen** (vollständiger Stack auf drei Swarm-Knoten als Container, Abfragen über die gemeinsame Adresse bzw. einen anderen Knoten, je ein Lauf):
+Der Wechsel einer bestehenden Installation zwischen einem und drei Knoten ist nicht vorgesehen: Die Daten liegen in anderen Volumes, `setup.sh` bricht deshalb ab.
+
+- **Netze:** Beide Netze (`andy`, `database`) sind auf drei Knoten verschlüsselt. Für `andy` macht das `swarm/network-cluster.yml`; sie muss die **letzte** Datei von
+  `docker stack deploy` sein.
+- **Verbindungen zur Datenbank:** Kein `socketTimeout` in der URL, es würde auch lange Migrationen abbrechen. Eine tote Verbindung erkennt der Kernel nach etwa
+  25 Sekunden (`sysctls` an `andy`, `andy-admin` und `keycloak`).
+- **Neue CA:** Kafka wird dann als Ganzes statt nacheinander aktualisiert und steht kurz still, weil sich alte und neue Zertifikate gegenseitig ablehnen.
+
+**Gemessen** (vollständiger Stack auf drei Swarm-Knoten als Container, Abfragen über die gemeinsame Adresse bzw. einen anderen Knoten, wo nicht anders genannt je ein Lauf):
 
 | Ausfall | Seite | API mit Datenbank | Anmeldung |
 |---|---|---|---|
 | Knoten ohne aktive Datenbank | keine Pause (2,4 s langsamer) | 5,5 s | 8,5 s |
-| Knoten mit aktiver Datenbank | keine Pause (2,3 s langsamer) | 24 s | 26 s |
+| Knoten mit aktiver Datenbank (zwei Läufe) | keine Pause bzw. 5,5 s | 24 s bzw. 21 s | 26 s bzw. 18 s |
 | Knoten mit aktiver Datenbank **und** gemeinsamer Adresse | 3,5 s | 25 s | 24 s |
 
 Der Speicherbedarf lag kurz nach dem Start bei 2,6 bis 3,1 GB je Knoten.
@@ -188,7 +196,7 @@ aktiv, zwei sind Kopien. Eine Änderung gilt erst als gespeichert, wenn eine der
 (`ANDY_DB_HOSTS=postgres-1:5432,postgres-2:5432,postgres-3:5432`), der JDBC-Treiber findet die aktive selbst (`targetServerType=primary`).
 
 - **Zustand:** auf einem beliebigen Knoten `docker exec $(docker ps -qf name=andy_postgres) with-patroni patronictl list`.
-- **Gemessen** (drei Swarm-Knoten als Container, 8 Threads schreiben über Hikari, Knoten hart ausgeschaltet, je ein Lauf): aktive Datenbank fällt aus 19 s ohne
+- **Gemessen** (drei Swarm-Knoten als Container, 8 Threads schreiben über Hikari, Knoten hart ausgeschaltet, wo nicht anders genannt je ein Lauf): aktive Datenbank fällt aus 19 s ohne
   Schreiben, eine Kopie fällt aus keine Pause; keine bestätigte Änderung verloren. Der Knoten war nach dem Start in unter 10 s wieder gleichauf.
 - **Nach einem Ausfall** erst das nächste Gerät anfassen, wenn `patronictl list` wieder drei Mitglieder mit derselben Zeitlinie (`TL`) zeigt.
 - War ein Knoten länger als einen Tag weg, holt er eventuell nicht mehr auf: `with-patroni patronictl reinit andy postgres-<n>` baut die Kopie neu auf.
