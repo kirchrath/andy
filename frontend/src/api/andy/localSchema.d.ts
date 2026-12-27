@@ -1643,6 +1643,7 @@ export interface components {
             createdDate: string;
             failure?: string;
             waitingForAi: boolean;
+            aiAddressUnknown: boolean;
             createdBy: string;
             elements: components["schemas"]["InputElementDto"][];
         };

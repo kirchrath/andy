@@ -320,8 +320,8 @@ class InputAnalysisIntegrationTest {
         var analyzed = insert("ANALYZED", 0, "now()", "null");
 
         // when
-        inTenant(() -> service.postpone(queued));
-        inTenant(() -> service.postpone(analyzed));
+        inTenant(() -> service.postpone(queued, false));
+        inTenant(() -> service.postpone(analyzed, false));
 
         // then
         assertThat(status(queued)).isEqualTo("RECEIVED");
@@ -342,11 +342,11 @@ class InputAnalysisIntegrationTest {
         var first = insert("QUEUED", 0, "now()", "now()");
         var second = insert("RECEIVED", 0, "now()", "null");
         var third = insert("QUEUED", 0, "now()", "now()");
-        inTenant(() -> service.postpone(first));
+        inTenant(() -> service.postpone(first, false));
         clearInvocations(push);
 
         // when
-        inTenant(() -> service.postpone(third));
+        inTenant(() -> service.postpone(third, false));
 
         // then
         verify(push, times(1)).toTenant(any(), any());
@@ -354,7 +354,7 @@ class InputAnalysisIntegrationTest {
         // when
         requeue(first);
         clearInvocations(push);
-        inTenant(() -> service.postpone(first));
+        inTenant(() -> service.postpone(first, false));
 
         // then
         verify(push, times(1)).toTenant(any(), any());
@@ -370,6 +370,62 @@ class InputAnalysisIntegrationTest {
         assertThat(waiting(first)).isFalse();
         assertThat(waiting(second)).isFalse();
         assertThat(waiting(third)).isTrue();
+    }
+
+    @Test
+    void thatAnUnknownAddressShouldResultIntoTheReasonAtTheWaitingInputsUntilItIsKnown() {
+        // given
+        var queued = insert("QUEUED", 0, "now()", "now()");
+        var due = insert("RECEIVED", 0, "now()", "null");
+        inTenant(() -> service.postpone(queued, false));
+        requeue(queued);
+        clearInvocations(push);
+
+        // when
+        inTenant(() -> service.postpone(queued, true));
+
+        // then
+        assertThat(addressUnknown(queued)).isTrue();
+        assertThat(addressUnknown(due)).isTrue();
+        verify(push, times(2)).toTenant(any(), any());
+
+        // when
+        requeue(queued);
+        inTenant(() -> service.postpone(queued, false));
+
+        // then
+        assertThat(addressUnknown(queued)).isFalse();
+        assertThat(addressUnknown(due)).isFalse();
+    }
+
+    @Test
+    void thatInputsThatWaitedForTheAiShouldResultIntoTheirAnalysisInTheOrderTheyWereGiven() {
+        // given
+        setting("sk-secret");
+        var ids = java.util.stream.IntStream.range(0, 6).mapToObj(position -> {
+            var id = insert("RECEIVED", 0, "now()", "null");
+            jdbcUpdate("UPDATE input SET created_date = now() - make_interval(mins => ?) WHERE id = ?", 60 - position, id);
+            return id;
+        }).toList();
+        jdbcUpdate("UPDATE input SET status = 'QUEUED', queued_at = now() WHERE id = ?", ids.getLast());
+        inTenant(() -> service.postpone(ids.getLast(), false));
+        ids.forEach(id -> jdbcUpdate("UPDATE input SET next_attempt_at = now() - interval '1 second' WHERE id = ?", id));
+
+        // when
+        inTenant(service::plan);
+
+        // then
+        var queued = ids.stream().filter(id -> "QUEUED".equals(status(id))).toList();
+        assertThat(queued).isEqualTo(ids.subList(0, 2));
+    }
+
+    private void jdbcUpdate(String sql, Object... parameters) {
+        context.callInTenant(tenantId, () -> jdbcClient.sql(sql).params(parameters).update());
+    }
+
+    private boolean addressUnknown(UUID id) {
+        return context.callInTenant(tenantId, () -> jdbcClient.sql("SELECT ai_address_unknown FROM input WHERE id = ?")
+                .param(id).query(Boolean.class).single());
     }
 
     private boolean waiting(UUID id) {

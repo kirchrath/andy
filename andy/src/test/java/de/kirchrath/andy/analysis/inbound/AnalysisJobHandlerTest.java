@@ -33,6 +33,7 @@ import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.analysis.outbound.AiReachability;
 import de.kirchrath.andy.analysis.outbound.AnalysisElementPublisher;
 import de.kirchrath.andy.analysis.outbound.ElementExtractor;
+import de.kirchrath.andy.analysis.outbound.Reachability;
 import de.kirchrath.andy.analysis.services.InputAnalysisApplicationService;
 import de.kirchrath.andy.platform.api.TimeProvider;
 
@@ -58,22 +59,50 @@ class AnalysisJobHandlerTest {
 
     @BeforeEach
     void reachTheProvider() {
-        when(reachability.isReachable(any(), any())).thenReturn(true);
+        when(reachability.check(any(), any())).thenReturn(Reachability.REACHABLE);
     }
 
     @Test
     void thatAnUnreachableProviderShouldResultIntoAWaitingInputWithoutAskingTheAi() {
         // given
         when(applicationService.begin(id)).thenReturn(request);
-        when(reachability.isReachable(AiProviderTypeDto.OPENAI, null)).thenReturn(false);
+        when(reachability.check(AiProviderTypeDto.OPENAI, null)).thenReturn(Reachability.NOT_REACHABLE);
 
         // when
         handler.handle(new AnalysisJobDto(id));
 
         // then
-        verify(applicationService).postpone(id);
+        verify(applicationService).postpone(id, false);
         verify(applicationService, never()).fail(any(), any());
         verify(extractor, never()).extractTasks(any(), any());
+    }
+
+    @Test
+    void thatAnUnknownAddressShouldResultIntoAWaitingInputThatNamesTheReason() {
+        // given
+        when(applicationService.begin(id)).thenReturn(request);
+        when(reachability.check(AiProviderTypeDto.OPENAI, null)).thenReturn(Reachability.ADDRESS_UNKNOWN);
+
+        // when
+        handler.handle(new AnalysisJobDto(id));
+
+        // then
+        verify(applicationService).postpone(id, true);
+    }
+
+    @Test
+    void thatAProviderSwitchedOffDuringTheAnalysisShouldResultIntoAWaitingInput() {
+        // given
+        when(timeProvider.now()).thenReturn(NOW);
+        when(applicationService.begin(id)).thenReturn(request);
+        when(reachability.check(AiProviderTypeDto.OPENAI, null)).thenReturn(Reachability.REACHABLE, Reachability.NOT_REACHABLE);
+        when(extractor.extractTasks(request, NOW)).thenThrow(new IllegalStateException("No answer"));
+
+        // when
+        handler.handle(new AnalysisJobDto(id));
+
+        // then
+        verify(applicationService).postpone(id, false);
     }
 
     @Test
@@ -81,14 +110,14 @@ class AnalysisJobHandlerTest {
         // given
         when(timeProvider.now()).thenReturn(NOW);
         when(applicationService.begin(id)).thenReturn(request);
-        when(reachability.isReachable(AiProviderTypeDto.OPENAI, null)).thenReturn(true, false);
+        when(reachability.check(AiProviderTypeDto.OPENAI, null)).thenReturn(Reachability.REACHABLE, Reachability.ADDRESS_UNKNOWN);
         when(extractor.extractTasks(request, NOW)).thenThrow(new IllegalStateException("No answer"));
 
         // when
         handler.handle(new AnalysisJobDto(id));
 
         // then
-        verify(applicationService).postpone(id);
+        verify(applicationService).postpone(id, true);
         verify(applicationService, never()).fail(any(), any());
         verify(applicationService, never()).complete(any(), any());
     }

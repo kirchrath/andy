@@ -7,9 +7,11 @@ import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
+import java.nio.channels.UnresolvedAddressException;
 
 import javax.net.ssl.SSLException;
 
+import org.springframework.core.NestedExceptionUtils;
 import org.springframework.stereotype.Component;
 
 import de.kirchrath.andy.analysis.config.AnalysisProperties;
@@ -31,21 +33,22 @@ public class AiReachability {
     }
 
     /** @param baseUrl the address of the API; the default address of the type if {@code null} */
-    public boolean isReachable(AiProviderTypeDto type, String baseUrl) {
+    public Reachability check(AiProviderTypeDto type, String baseUrl) {
         try {
             var request = HttpRequest.newBuilder(URI.create(baseUrl == null ? defaultUrl(type) : baseUrl))
                     .timeout(properties.reachTimeout()).build();
             httpClient.send(request, HttpResponse.BodyHandlers.discarding());
-            return true;
+            return Reachability.REACHABLE;
         } catch (HttpConnectTimeoutException e) {
-            return false;
+            return Reachability.NOT_REACHABLE;
         } catch (IllegalArgumentException | SSLException | HttpTimeoutException e) {
-            return true;
+            return Reachability.REACHABLE;
         } catch (IOException e) {
-            return false;
+            return NestedExceptionUtils.getMostSpecificCause(e) instanceof UnresolvedAddressException
+                    ? Reachability.ADDRESS_UNKNOWN : Reachability.NOT_REACHABLE;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return true;
+            return Reachability.REACHABLE;
         }
     }
 

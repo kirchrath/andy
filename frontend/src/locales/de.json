@@ -71,6 +71,7 @@
     "projectLabel": "Projekt (optional)",
     "projectHelp": "Ohne Auswahl ordnet Andy zu oder schlägt ein Projekt vor.",
     "waitingForAi": "Wartet: KI nicht erreichbar",
+    "aiAddressUnknown": "Wartet: Adresse der KI nicht gefunden",
     "retryAnalysis": "Erneut analysieren",
     "retryFailed": "Die Eingabe konnte nicht erneut eingereiht werden."
   },
