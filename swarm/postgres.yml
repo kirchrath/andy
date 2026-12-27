@@ -1,0 +1,47 @@
+# PostgreSQL of Andy on a single node; on three nodes postgres-cluster.yml takes its place.
+#
+# Deploy together with the infrastructure (setup.sh does this):
+#   docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml andy
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    ports:
+      - "7432:5432"
+    volumes:
+      # Since PostgreSQL 18 /var/lib/postgresql is mounted (no longer .../data).
+      - postgres-data:/var/lib/postgresql
+      - /etc/localtime:/etc/localtime:ro
+    configs:
+      - source: postgres_init
+        target: /docker-entrypoint-initdb.d/10-create-databases.sh
+        mode: 0555
+    secrets:
+      - postgres_password
+      - keycloak_db_password
+      - andy_db_password
+    networks:
+      - andy
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true
+
+volumes:
+  postgres-data:
+
+configs:
+  postgres_init:
+    file: ./postgres/create-databases.sh
+
+secrets:
+  postgres_password:
+    external: true
+  keycloak_db_password:
+    external: true
+  andy_db_password:
+    external: true

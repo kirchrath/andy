@@ -1,0 +1,153 @@
+# PostgreSQL of Andy on three nodes: three databases with Patroni, which keeps one of them active, and three etcd for its votes.
+# Takes the place of postgres.yml. One node may fail; see AGENTS.md, section "Drei Knoten".
+#
+# Every database and every etcd stays on its node, because its data lies in a volume of this node. The nodes carry the label
+# andy.node=1, 2 and 3 (docker node update --label-add andy.node=1 <node>).
+#
+# Required variables: ANDY_POSTGRES_VERSION (image andy-postgres, see postgres/cluster/Dockerfile).
+
+x-etcd: &etcd
+  image: quay.io/coreos/etcd:v3.6.7
+  networks:
+    - database
+
+x-postgres: &postgres
+  image: ${ANDY_REGISTRY:-}andy-postgres:${ANDY_POSTGRES_VERSION:?set ANDY_POSTGRES_VERSION to the version of the andy postgres image}
+  configs:
+    - source: postgres_init
+      target: /usr/local/bin/create-databases.sh
+      mode: 0555
+  secrets:
+    - postgres_password
+    - postgres_replication_password
+    - keycloak_db_password
+    - andy_db_password
+  networks:
+    - andy
+    - database
+  # Patroni hands over to another node before it ends.
+  stop_grace_period: 1m
+
+services:
+  etcd-1:
+    <<: *etcd
+    command:
+      - etcd
+      - --name=etcd-1
+      - --data-dir=/etcd-data
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-1:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd-1:2380
+      - --initial-cluster=etcd-1=http://etcd-1:2380,etcd-2=http://etcd-2:2380,etcd-3=http://etcd-3:2380
+      - --initial-cluster-state=new
+      - --auto-compaction-retention=1
+    volumes:
+      - etcd-data:/etcd-data
+      - /etc/localtime:/etc/localtime:ro
+    deploy: &node-1
+      endpoint_mode: dnsrr
+      placement:
+        constraints:
+          - node.labels.andy.node == 1
+
+  etcd-2:
+    <<: *etcd
+    command:
+      - etcd
+      - --name=etcd-2
+      - --data-dir=/etcd-data
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-2:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd-2:2380
+      - --initial-cluster=etcd-1=http://etcd-1:2380,etcd-2=http://etcd-2:2380,etcd-3=http://etcd-3:2380
+      - --initial-cluster-state=new
+      - --auto-compaction-retention=1
+    volumes:
+      - etcd-data:/etcd-data
+      - /etc/localtime:/etc/localtime:ro
+    deploy: &node-2
+      endpoint_mode: dnsrr
+      placement:
+        constraints:
+          - node.labels.andy.node == 2
+
+  etcd-3:
+    <<: *etcd
+    command:
+      - etcd
+      - --name=etcd-3
+      - --data-dir=/etcd-data
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd-3:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd-3:2380
+      - --initial-cluster=etcd-1=http://etcd-1:2380,etcd-2=http://etcd-2:2380,etcd-3=http://etcd-3:2380
+      - --initial-cluster-state=new
+      - --auto-compaction-retention=1
+    volumes:
+      - etcd-data:/etcd-data
+      - /etc/localtime:/etc/localtime:ro
+    deploy: &node-3
+      endpoint_mode: dnsrr
+      placement:
+        constraints:
+          - node.labels.andy.node == 3
+
+  postgres-1:
+    <<: *postgres
+    environment:
+      ANDY_POSTGRES_NAME: postgres-1
+    volumes:
+      - postgres-cluster-data:/var/lib/postgresql
+      - /etc/localtime:/etc/localtime:ro
+    deploy: *node-1
+
+  postgres-2:
+    <<: *postgres
+    environment:
+      ANDY_POSTGRES_NAME: postgres-2
+    volumes:
+      - postgres-cluster-data:/var/lib/postgresql
+      - /etc/localtime:/etc/localtime:ro
+    deploy: *node-2
+
+  postgres-3:
+    <<: *postgres
+    environment:
+      ANDY_POSTGRES_NAME: postgres-3
+    volumes:
+      - postgres-cluster-data:/var/lib/postgresql
+      - /etc/localtime:/etc/localtime:ro
+    deploy: *node-3
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true
+  # Votes and replication; only the databases and etcd are in this network, because etcd asks for no password.
+  database:
+    driver: overlay
+    driver_opts:
+      encrypted: "true"
+
+# The same name on every node, but every node has its own volume.
+volumes:
+  etcd-data:
+  postgres-cluster-data:
+
+configs:
+  postgres_init:
+    file: ./postgres/create-databases.sh
+
+secrets:
+  postgres_password:
+    external: true
+  postgres_replication_password:
+    external: true
+  keycloak_db_password:
+    external: true
+  andy_db_password:
+    external: true

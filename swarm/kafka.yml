@@ -1,7 +1,7 @@
 # Kafka for Andy: broker (TLS + SASL/SCRAM, ACLs) and an init service that maintains users and ACLs.
 #
 # Deploy together with the infrastructure, after the Kafka certificate has been created:
-#   ANDY_KAFKA_CERT_VERSION=1 docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml andy
+#   ANDY_KAFKA_CERT_VERSION=1 docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml andy
 #
 # Prerequisites (external Docker secrets, certificate script): see README.md.
 

@@ -6,7 +6,7 @@ Architektur, Tech-Stack und Konventionen stehen in [AGENTS.md](AGENTS.md).
 ## Infrastruktur im Docker Swarm starten
 
 Die Infrastruktur-Services (Traefik, step-ca, PostgreSQL, Keycloak) stehen in
-[`swarm/infrastructure.yml`](swarm/infrastructure.yml), Kafka in [`swarm/kafka.yml`](swarm/kafka.yml),
+[`swarm/infrastructure.yml`](swarm/infrastructure.yml), PostgreSQL in [`swarm/postgres.yml`](swarm/postgres.yml), Kafka in [`swarm/kafka.yml`](swarm/kafka.yml),
 `andy` (Version 1, ein Service mit allen Fachbereichen) in [`swarm/andy.yml`](swarm/andy.yml), das Frontend in
 [`swarm/frontend.yml`](swarm/frontend.yml), die Verwaltung des Betreibers in [`swarm/andy-admin.yml`](swarm/andy-admin.yml)
 und [`swarm/admin-frontend.yml`](swarm/admin-frontend.yml). Alle werden im selben Stack `andy` deployt. Die Services
@@ -91,6 +91,7 @@ printf '%s' 'mein-passwort' | docker secret create keycloak_admin_password -
 |---|---|
 | `step_ca_password` | Passwort der CA-Schlüssel von step-ca und des Provisioners `kafka` |
 | `postgres_password` | Superuser `postgres` |
+| `postgres_replication_password` | Nur auf drei Knoten: Abgleich der Datenbanken (`setup.sh` legt es immer an) |
 | `keycloak_db_password` | DB-Benutzer `keycloak` (Datenbank `keycloak`) |
 | `andy_db_password` | DB-Benutzer `andy` (Datenbank `andy`) |
 | `keycloak_admin_password` | Keycloak-Bootstrap-Admin `admin` |
@@ -138,7 +139,7 @@ Kafka braucht ein Zertifikat von step-ca, das erst erzeugt werden kann, wenn ste
 Deshalb beim ersten Start zunächst nur die Infrastruktur:
 
 ```bash
-docker stack deploy -c swarm/infrastructure.yml andy
+docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml andy
 ```
 
 Dabei erzeugt step-ca seine CA (Root-Zertifikat, ACME-Provisioner `acme`), und PostgreSQL legt per Init-Skript
@@ -188,7 +189,7 @@ ist auf dem Server also kein Node nötig.
 #### 10. Gesamten Stack deployen
 
 ```bash
-docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml \
+docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml \
   -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 ```
 
@@ -267,7 +268,7 @@ Lokal: PostgreSQL unter `localhost:7432`, Keycloak unter `http://localhost:7080/
 ```bash
 export ANDY_KAFKA_CERT_VERSION=2
 swarm/kafka/create-certificate.sh "$ANDY_KAFKA_CERT_VERSION"
-docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml \
+docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml \
   -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 ```
 

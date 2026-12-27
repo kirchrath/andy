@@ -1,0 +1,59 @@
+# Patroni: keeps one of the three databases active and switches to another one when it fails. Names and passwords come from
+# with-patroni.sh. The part bootstrap.dcs only counts for the very first start; later changes: patronictl edit-config.
+scope: andy
+
+etcd3:
+  hosts: [etcd-1:2379, etcd-2:2379, etcd-3:2379]
+
+restapi:
+  listen: 0.0.0.0:8008
+  authentication:
+    username: patroni
+
+bootstrap:
+  dcs:
+    # With these times a failed active database is replaced after about 25 seconds.
+    ttl: 20
+    loop_wait: 5
+    retry_timeout: 5
+    # A change is confirmed once any one of the two copies has it, so neither the failure of a copy stops the writing nor
+    # does the failure of one node lose a confirmed change.
+    synchronous_mode: quorum
+    synchronous_node_count: 1
+    # A node that is away for up to a day catches up by itself, after that: patronictl reinit andy postgres-<n>.
+    member_slots_ttl: 1d
+    postgresql:
+      use_pg_rewind: true
+      use_slots: true
+      parameters:
+        wal_log_hints: "on"
+        # Limits what is kept for a node that is away, so that it cannot fill the disk.
+        max_slot_wal_keep_size: 8GB
+  initdb:
+    - encoding: UTF8
+    - locale: en_US.utf8
+    - data-checksums
+  post_bootstrap: /usr/local/bin/create-databases.sh
+
+postgresql:
+  listen: 0.0.0.0:5432
+  bin_dir: /usr/lib/postgresql/18/bin
+  data_dir: /var/lib/postgresql/18/docker
+  pgpass: /run/patroni/pgpass
+  # Without it a new copy waits several minutes for the next checkpoint before it starts.
+  basebackup:
+    - checkpoint: fast
+  use_unix_socket: true
+  parameters:
+    unix_socket_directories: /var/run/postgresql
+    password_encryption: scram-sha-256
+  authentication:
+    superuser:
+      username: postgres
+    replication:
+      username: replicator
+  pg_hba:
+    - local all all trust
+    - local replication all trust
+    - host replication replicator all scram-sha-256
+    - host all all all scram-sha-256
