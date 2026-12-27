@@ -186,6 +186,8 @@ record TaskDataDto(String title, String description) {}
   im Test-Quellbaum, `@ServiceConnection`, Image `postgres:18.7`). Der Container setzt wie die echte Konfiguration
   `currentSchema=<schema>` in der JDBC-URL (`withUrlParam`), sonst findet Spring Data JDBC die Tabellen nicht. Kafka-Integrationstests nutzen ebenso
   **Testcontainers** (Image `apache/kafka:4.4.0`, `@ServiceConnection`), kein Embedded Kafka.
+- **Speicher:** Jeder zwischengespeicherte Spring-Kontext hält eigene Container offen. `andy` begrenzt sie in
+  `src/test/resources/spring.properties` auf 4 (`spring.test.context.cache.maxSize`), sonst reichen 16 GB nicht.
 - **Fallstricke:** GreenMail hat ein selbstsigniertes Zertifikat ohne passenden Namen; nur in Tests/E2E daher
   `mail.imaps.ssl.trust=*` und `mail.imaps.ssl.checkserveridentity=false` (über `app.mail.session`). Scheduler, die
   Integrationstests stören könnten, starten mit `initialDelay` (z. B. `MailScheduler`). Zeitpunkte aus JSON-Events
