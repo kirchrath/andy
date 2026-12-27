@@ -31,6 +31,9 @@ CLUSTER_STACK_FILES=(step-ca infrastructure infrastructure-cluster postgres-clus
 BACKENDS=(andy andy-admin)
 READY_TIMEOUT_SECONDS=600
 
+# shellcheck source=swarm/cluster.sh
+source swarm/cluster.sh
+
 reconfigure=false
 build=true
 for argument in "$@"; do
@@ -184,38 +187,6 @@ prepare_nodes() {
   fi
   [[ "$numbers" == "1 2 3" ]] || fail "The nodes need the labels andy.node=1, 2 and 3 (now: ${numbers:-none})."
   [[ "$(docker node inspect self --format '{{index .Spec.Labels "andy.node"}}')" == 1 ]] || fail "Run setup.sh on the node with the label andy.node=1."
-}
-
-node_numbers() {
-  docker node ls --quiet | xargs docker node inspect --format '{{index .Spec.Labels "andy.node"}}' | sed '/^$/d' | sort | xargs
-}
-
-container_of() { docker ps -q --filter "label=com.docker.swarm.service.name=${STACK}_$1" | head -n 1; }
-
-etcd_complete() {
-  docker exec "$(container_of etcd-1)" etcdctl --endpoints=http://etcd-1:2379,http://etcd-2:2379,http://etcd-3:2379 endpoint health > /dev/null 2>&1
-}
-
-postgres_complete() {
-  [[ "$(docker exec "$(container_of postgres-1)" with-patroni patronictl list --format json 2> /dev/null |
-    jq '[.[] | select(.State == "running" or .State == "streaming")] | length')" == 3 ]]
-}
-
-# All three brokers are there and have every message.
-kafka_complete() {
-  docker exec "$(container_of kafka-1)" bash -c '
-    unset KAFKA_OPTS
-    umask 077
-    cat > /tmp/admin.properties <<CLIENT
-security.protocol=SASL_SSL
-sasl.mechanism=SCRAM-SHA-512
-sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username="admin" password="$(< /run/secrets/kafka_admin_password)";
-ssl.truststore.type=PEM
-ssl.truststore.location=/step/certs/root_ca.crt
-CLIENT
-    tool() { "/opt/kafka/bin/$1" --bootstrap-server kafka-1:9094,kafka-2:9094,kafka-3:9094 --command-config /tmp/admin.properties "${@:2}"; }
-    [[ "$(tool kafka-broker-api-versions.sh 2> /dev/null | grep -c "^kafka-")" -eq 3 ]] || exit 1
-    behind="$(tool kafka-topics.sh --describe --under-replicated-partitions 2> /dev/null)" && [[ -z "$behind" ]]' > /dev/null 2>&1
 }
 
 # "docker stack deploy" restarts all changed services at the same time. That would stop all copies of the data at once, so on

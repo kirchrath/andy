@@ -71,6 +71,9 @@ if [[ -n "$copy" && -z "$(running step-ca)" ]]; then
 else
   echo "backup: step-ca"
   docker exec "$(container_of step-ca)" tar --create --directory /home/step . > "$work/step-ca.tar"
+  # The answers of setup.sh; they are on this node only and are needed when it is replaced.
+  answers="$(dirname "$0")/../../.andy-setup.env"
+  [[ ! -f "$answers" ]] || cp "$answers" "$work/andy-setup.env"
 fi
 
 mkdir -p "$BACKUP_DIR"
