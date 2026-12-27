@@ -5,7 +5,8 @@ Entscheidungen in TASK-54. **Nichts davon ist bisher auf einem echten Server erp
 
 ## 1. Vorbereiten (einmalig, außerhalb des Servers)
 
-1. **Domain** bei Cloudflare einbinden: Nameserver der Domain auf Cloudflare umstellen (Voraussetzung für den Tunnel).
+1. **Domain** bei Cloudflare einbinden: Nameserver der Domain auf Cloudflare umstellen (Voraussetzung für den Tunnel). Schritt für Schritt:
+   [dns-umzug.md](dns-umzug.md).
 2. **Tunnel** anlegen (Zero Trust, Networks, Tunnels, Cloudflared), Token kopieren. Öffentlicher Hostname `<Domain>`, Dienst `https://traefik:443`, „No TLS Verify“.
    `admin.<Domain>` **nicht** veröffentlichen.
 3. **Sicherung:** age-Schlüsselpaar erzeugen (`age-keygen -o andy-backup.key`), den **privaten** Schlüssel offline verwahren, nur den öffentlichen auf den Server.
