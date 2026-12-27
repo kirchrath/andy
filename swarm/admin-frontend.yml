@@ -2,7 +2,7 @@
 #
 # Build the image first: docker build --platform linux/amd64 -t andy-admin-frontend:<version> admin-frontend
 # Deploy together with the other stack files (setup.sh does all of this):
-#   docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml \
+#   docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml \
 #     -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 #
 # Required variable: ANDY_ADMIN_FRONTEND_VERSION (see README.md).

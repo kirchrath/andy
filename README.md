@@ -189,13 +189,13 @@ ist auf dem Server also kein Node nötig.
 #### 10. Gesamten Stack deployen
 
 ```bash
-docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml \
+docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml \
   -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 ```
 
 Beim ersten Start von Kafka legt das Startskript ([`swarm/kafka/start.sh`](swarm/kafka/start.sh)) den Superuser
 `admin` an. Der Service `kafka-init` ([`swarm/kafka/init.sh`](swarm/kafka/init.sh)) legt bei jeder Änderung seiner
-Konfiguration die Benutzer und ACLs aller Services aus `ANDY_KAFKA_SERVICES` in `swarm/kafka.yml` an.
+Konfiguration die Benutzer und ACLs aller Services aus `ANDY_KAFKA_SERVICES` in `swarm/kafka-init.yml` an.
 
 #### 11. Prüfen
 
@@ -268,7 +268,7 @@ Lokal: PostgreSQL unter `localhost:7432`, Keycloak unter `http://localhost:7080/
 ```bash
 export ANDY_KAFKA_CERT_VERSION=2
 swarm/kafka/create-certificate.sh "$ANDY_KAFKA_CERT_VERSION"
-docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml \
+docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml \
   -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 ```
 
@@ -283,7 +283,7 @@ entfernt sie. Vorher die neuen Secrets `kafka_andy_password`, `keycloak_andy_cli
 **Neuen Service an Kafka anbinden:**
 
 1. Secret `kafka_<service>_password` anlegen (Bindestriche als `_`, z. B. `kafka_andy_admin_password`).
-2. In `swarm/kafka.yml` beim Service `kafka-init` eine Zeile in `ANDY_KAFKA_SERVICES` ergänzen
+2. In `swarm/kafka-init.yml` beim Service `kafka-init` eine Zeile in `ANDY_KAFKA_SERVICES` ergänzen
    (`<service>: <Topics, die er lesen darf>`) und das Secret unter `secrets` eintragen (Service und Datei-Ende).
    Zu den lesbaren Topics gehören auch das eigene Retry-Topic und DLT (z. B. `andy_admin_tenant_status_retry`,
    `andy_admin_dlt`); `kafka-init` legt alle lesbaren Topics an, falls sie noch fehlen.

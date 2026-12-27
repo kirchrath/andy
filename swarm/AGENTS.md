@@ -19,11 +19,11 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
 
 - **Stack-Dateien** liegen unter `swarm/`. Ein Stack `andy`, mehrere Dateien:
   `swarm/infrastructure.yml` (Traefik, step-ca, Keycloak), `swarm/postgres.yml` (PostgreSQL; auf drei Knoten
-  `swarm/postgres-cluster.yml`, Abschnitt Drei Knoten), `swarm/kafka.yml` (Kafka und `kafka-init`),
+  `swarm/postgres-cluster.yml`, Abschnitt Drei Knoten), `swarm/kafka.yml` (Kafka; auf drei Knoten `swarm/kafka-cluster.yml`), `swarm/kafka-init.yml` (Benutzer, ACLs, Topics),
   `swarm/andy.yml` (Service `andy`, Version 1), `swarm/frontend.yml` (Frontend), `swarm/andy-admin.yml` und
   `swarm/admin-frontend.yml` (Betreiber), weitere Services je eine Datei `swarm/<service>.yml`. Die Stack-Dateien der
   Version-0-Services sind entfernt.
-  Deploy gemeinsam: `docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy`
+  Deploy gemeinsam: `docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy`
   (Pflichtvariablen siehe [README](../README.md)).
   Kafka steht in einer eigenen Datei, weil sein Zertifikat erst erzeugt werden kann, wenn step-ca läuft.
 - **Image-Versionen** sind **exakt gepinnt** (aktuell Traefik `v3.7.19`, step-ca `0.30.2`, PostgreSQL `18.7`,
@@ -44,10 +44,11 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
   Volume `kafka-data`. Backends im Stack nutzen `kafka:9094`; die für externe Clients mitgeteilte Adresse ist über
   `ANDY_KAFKA_HOST` umschaltbar (Standard `localhost:7094`, auf dem Server z. B. `andy.internal:7094`).
 - **Kafka-Sicherheit:** **immer TLS** und **SASL/SCRAM-SHA-512** (auch lokal); nur der Controller-Listener lauscht
-  ohne TLS auf `localhost` im Container.
+  ohne TLS auf `localhost` im Container (auf drei Knoten mit TLS und Client-Zertifikat, siehe [Drei Knoten](#drei-knoten)).
   - Zertifikat von step-ca, **1 Jahr** gültig, über einen eigenen Provisioner `kafka`; erzeugt per
     `swarm/kafka/create-certificate.sh <n>` als **versionierte Secrets** `kafka_keystore_v<n>` /
-    `kafka_keystore_password_v<n>`, ausgewählt über `ANDY_KAFKA_CERT_VERSION`.
+    `kafka_keystore_password_v<n>`, ausgewählt über `ANDY_KAFKA_CERT_VERSION`. Das zugehörige Wurzelzertifikat wird zur
+    **Docker-Config** `andy_root_ca_v<n>`, damit Kafka und die Backends es auf jedem Knoten haben (nicht aus dem Volume von step-ca).
   - **Ein Kafka-Benutzer je Service** (Name = Service-Name, Passwort-Secret `kafka_<service mit _>_password`, z. B. `kafka_andy_password`),
     Superuser `admin` (`kafka_admin_password`).
   - **ACLs je Service:** schreiben (inkl. automatischer Topic-Anlage beim ersten Schreiben) nur auf Topics mit dem
@@ -61,7 +62,7 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
     `spring.kafka.listener.auth-exception-retry-interval` (z. B. `10s`), damit sie bei fehlenden Rechten oder Topics
     (z. B. während `kafka-init` noch läuft) nicht endgültig stoppen.
   - Benutzer und ACLs pflegt der Init-Service **`kafka-init`** idempotent bei jedem Deploy aus `ANDY_KAFKA_SERVICES`
-    in `swarm/kafka.yml`.
+    in `swarm/kafka-init.yml`.
   - Kafka-Tests (Testcontainers) laufen **ohne** TLS/SASL.
 - **Zeitzone:** **Alle** Container (Infrastruktur und Backends) binden `/etc/localtime:/etc/localtime:ro`
   vom Host ein; Logs und `TimeProvider` nutzen so die Zeitzone des Servers.
@@ -122,7 +123,7 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
 
 ## Drei Knoten
 
-Andy soll auf drei gleichen Geräten laufen und den Ausfall **eines** Geräts überstehen (TASK-56, in Arbeit: bisher nur die Datenbank). Alle drei Knoten
+Andy soll auf drei gleichen Geräten laufen und den Ausfall **eines** Geräts überstehen (TASK-56, in Arbeit: bisher Datenbank, mehrere Instanzen der Backends und Kafka). Alle drei Knoten
 sind Manager und tragen das Label `andy.node=1`, `2` und `3` (`docker node update --label-add andy.node=1 <Knoten>`). Dienste mit Daten sind fest an ihren
 Knoten gebunden: Swarm würde sie sonst auf einem anderen Knoten mit einem **leeren** Volume starten.
 
@@ -138,6 +139,22 @@ aktiv, zwei sind Kopien. Eine Änderung gilt erst als gespeichert, wenn eine der
 - War ein Knoten länger als einen Tag weg, holt er eventuell nicht mehr auf: `with-patroni patronictl reinit andy postgres-<n>` baut die Kopie neu auf.
 - **Nicht geprüft:** die Verschlüsselung des Netzes `database` zwischen den Knoten (`encrypted`, der Kernel der Testumgebung kann kein ESP); auf den Geräten
   braucht sie UDP 4789 und das IP-Protokoll 50 in der Firewall.
+
+**Backends:** `ANDY_REPLICAS=3` startet `andy` und `andy-admin` auf jedem Knoten einmal. Was dabei gilt, steht in
+[andy/README.md](../andy/README.md#betrieb). Der Healthcheck fragt nur `/actuator/health/liveness` (ohne Datenbank), sonst würde Swarm bei jedem Wechsel der aktiven
+Datenbank alle Instanzen neu starten. Fällt ein Knoten aus, enden seine Verbindungen in PostgreSQL nach etwa 25 s (`tcp_keepalives_*`), dann übernimmt
+eine andere Instanz die Zeitpläne; seine Kafka-Topics übernehmen die anderen nach 15 s (`session.timeout.ms`).
+
+**Kafka (`swarm/kafka-cluster.yml` statt `swarm/kafka.yml`):** drei Broker, die zugleich Controller sind. Jedes Topic liegt auf allen drei, eine Nachricht gilt erst
+als gesendet, wenn zwei sie haben. Clients nennen alle Broker (`ANDY_KAFKA_BOOTSTRAP=kafka-1:9094,kafka-2:9094,kafka-3:9094`). Kein Port ist veröffentlicht.
+
+- **Controller** erkennen sich am Kafka-Zertifikat (TLS mit Client-Zertifikat, Superuser `User:CN=kafka`); SCRAM geht dort nicht, weil die Controller dessen
+  Benutzer selbst verwalten. Jeder Broker nutzt dasselbe Zertifikat mit allen drei Namen.
+- **Gemessen** (drei Swarm-Knoten als Container, 25 Nachrichten je Sekunde, Knoten hart ausgeschaltet, zwei Läufe): etwa 10 s Pause beim Senden, auch wenn der
+  Knoten Controller und Partition führt; keine Nachricht verloren. Mit den Standardwerten waren es 57 s, deshalb die kürzeren Zeiten in der Stack-Datei
+  und `request.timeout.ms` in den Backends. Aktionen, die ein Ereignis senden, warten so lange.
+- **Nicht alle Broker auf einmal ändern:** `docker stack deploy` startet geänderte Dienste **gleichzeitig** neu. Bei Änderungen an `kafka-1..3` oder
+  `postgres-1..3` steht Andy deshalb kurz still, bis `setup.sh` sie nacheinander ausrollt (TASK-56.5).
 
 ## Sicherung
 
