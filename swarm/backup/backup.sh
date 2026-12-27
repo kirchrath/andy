@@ -66,8 +66,12 @@ done
 echo "backup: master key"
 docker exec "$(container_of andy)" cat /run/secrets/app.crypto.master-key > "$work/master-key"
 
-if [[ -n "$copy" && -z "$(running step-ca)" ]]; then
-  echo "backup: step-ca runs on another node, its data is in the backup of that node"
+incomplete=""
+if [[ -n "$copy" && "$copy" != 1 ]]; then
+  echo "backup: step-ca runs on node 1, its data is in the backup of that node"
+elif [[ -z "$(running step-ca)" ]]; then
+  # The databases are still backed up, but the run fails so that somebody notices.
+  incomplete="step-ca is not running, its data is missing in this backup; older archives are kept"
 else
   echo "backup: step-ca"
   docker exec "$(container_of step-ca)" tar --create --directory /home/step . > "$work/step-ca.tar"
@@ -86,7 +90,7 @@ if [[ -n "$LOCAL_TARGET" ]]; then
   rsync -a "$BACKUP_DIR/$archive" "$LOCAL_TARGET"
   host="${LOCAL_TARGET%%:*}"
   directory="${LOCAL_TARGET#*:}"
-  ssh "$host" find "$directory" -maxdepth 1 -name "'andy-*.tar.age'" -mtime "+$KEEP_DAYS" -delete
+  [[ -n "$incomplete" ]] || ssh "$host" find "$directory" -maxdepth 1 -name "'andy-*.tar.age'" -mtime "+$KEEP_DAYS" -delete
 fi
 
 if [[ -n "$S3_URI" ]]; then
@@ -94,5 +98,6 @@ if [[ -n "$S3_URI" ]]; then
   aws s3 cp "$BACKUP_DIR/$archive" "${S3_URI%/}/$archive" --only-show-errors
 fi
 
+[[ -z "$incomplete" ]] || fail "$incomplete"
 find "$BACKUP_DIR" -maxdepth 1 -name 'andy-*.tar.age' -mtime "+$KEEP_DAYS" -delete
 echo "backup: done"

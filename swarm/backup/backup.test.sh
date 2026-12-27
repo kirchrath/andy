@@ -16,6 +16,7 @@ case "\$1" in
   ps)
     # On three nodes this one is node 2: a copy of the database, no step-ca
     [[ -n "\${THREE_NODES:-}" ]] && case "\${4##*_}" in postgres | postgres-1 | step-ca) exit ;; esac
+    [[ -n "\${NODE_1_WITHOUT_CA:-}" ]] && case "\${4##*_}" in postgres | step-ca) exit ;; esac
     echo "container-\${4##*_}" ;;
   exec)
     case "\$*" in
@@ -78,6 +79,15 @@ rm "$work/backups"/andy-*.tar.age
 here="$work/repository/swarm/backup" run_backup S3_URI=s3://bucket/andy
 "$here/restore.sh" "$work/backups"/andy-*.tar.age "$work/identity.txt" "$work/restored-answers" > /dev/null
 check '[[ "$(cat "$work/restored-answers/andy-setup.env")" == "ANDY_NODES=3" ]]' "answers of setup.sh restored"
+
+# node 1 without a running step-ca: the databases are backed up, but the run fails and old archives with the CA stay
+touch -d "30 days ago" "$work/backups/andy-with-ca.tar.age"
+: > "$calls"
+check '! run_backup LOCAL_TARGET=user@nas:/srv/andy/ NODE_1_WITHOUT_CA=1' "a backup without the CA must fail"
+check 'grep -q "step-ca is not running" "$work/out.log"' "message for the missing CA"
+check 'ls "$work/backups"/andy-*-node1.tar.age > /dev/null && grep -q "^rsync" "$calls"' "databases are backed up without the CA"
+check '[[ -e "$work/backups/andy-with-ca.tar.age" ]] && ! grep -q "^ssh" "$calls"' "archives with the CA are kept"
+rm "$work/backups/andy-with-ca.tar.age"
 
 # old archives are removed
 touch -d "30 days ago" "$work/backups/andy-old.tar.age"
