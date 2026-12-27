@@ -129,13 +129,14 @@ starten. Alle anderen laufen auf jedem Knoten einmal.
 
 **Einrichten:**
 
-1. Auf allen Geräten Docker installieren, feste IP-Adressen vergeben. Zwischen den Geräten müssen TCP 2377 und 7946, UDP 7946 und 4789 und das IP-Protokoll 50 offen sein.
+1. Auf allen Geräten Docker installieren, feste IP-Adressen vergeben. Zwischen den Geräten müssen TCP 2377 und 7946, UDP 7946 und 4789 und die IP-Protokolle 50
+   (verschlüsseltes Netz der Datenbank) und 112 (keepalived; ist es gesperrt, beanspruchen mehrere Geräte die gemeinsame Adresse) offen sein.
 2. Auf dem ersten Gerät `docker swarm init --advertise-addr <IP>`, dort `docker swarm join-token manager` und den gezeigten Befehl auf den beiden anderen ausführen.
 3. Auf dem ersten Gerät `./setup.sh` starten und **3** Knoten angeben. Es braucht Images aus einer Registry (`ghcr.io`), vergibt die Labels und läuft immer auf
    diesem Gerät (`andy.node=1`).
 4. Auf jedem Gerät `sudo swarm/keepalived/install.sh <gemeinsame IP>/24 <IP 1> <IP 2> <IP 3>`. Die gemeinsame IP muss im Heimnetz frei sein und außerhalb des
    DHCP-Bereichs liegen; auf sie zeigen die Einträge für `<Domain>` und `admin.<Domain>`.
-5. Auf jedem Gerät die [Sicherung](#sicherung) einrichten.
+5. Auf jedem Gerät die [Sicherung](#sicherung) einrichten. Für die Schritte 4 und 5 muss das Repository auf allen drei Geräten liegen.
 
 **Gemessen** (vollständiger Stack auf drei Swarm-Knoten als Container, Abfragen über die gemeinsame Adresse bzw. einen anderen Knoten, je ein Lauf):
 
