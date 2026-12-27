@@ -1,7 +1,7 @@
 # PostgreSQL of Andy on a single node; on three nodes postgres-cluster.yml takes its place.
 #
 # Deploy together with the infrastructure (setup.sh does this):
-#   docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml andy
+#   docker stack deploy -c swarm/step-ca.yml -c swarm/infrastructure.yml -c swarm/postgres.yml andy
 
 services:
   postgres:

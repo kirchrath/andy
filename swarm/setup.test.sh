@@ -17,6 +17,11 @@ sed -n '/^STACK=/,/^log "Voraussetzungen/p' setup.sh | sed '$d' > "$work/functio
 # Docker reads "${A:-${B}}" in a stack file wrongly and without an error
 check '! grep -nE ":-[^}]*[$][{]" swarm/*.yml' "a stack file has a variable inside the default of another one"
 
+# on three nodes the services with data are updated one by one: only the named service is left, the rest of the file stays
+rendered=$'version: "3"\nservices:\n  kafka-1:\n    image: a\n  kafka-2:\n    image: b\nnetworks:\n  andy: {}'
+check '[[ "$(bash -c "source \"$work/functions.sh\"; only_service kafka-2" <<< "$rendered" | xargs)" == "version: 3 services: kafka-2: image: b networks: andy: {}" ]]' \
+  "only_service keeps one service"
+
 # setup.sh creates every secret the stack files need; the certificate of Kafka and the tunnel have their own steps
 mkdir "$work/bin"
 cat > "$work/bin/docker" <<STUB
@@ -34,7 +39,7 @@ chmod +x "$work/bin/docker"
 } > "$work/secrets.sh"
 PATH="$work/bin:$PATH" bash -euo pipefail "$work/secrets.sh" > /dev/null
 awk '/^secrets:/ {inside = 1; next} /^[^ ]/ {inside = 0} inside && /^  [a-z_]+:$/ {gsub(/[ :]/, ""); print}' swarm/*.yml |
-  grep -vE '^(kafka_keystore|kafka_keystore_password|cloudflare_tunnel_token)$' | sort -u > "$work/needed"
+  grep -vE '^(kafka_keystore|kafka_keystore_password|traefik_certificate|traefik_key|cloudflare_tunnel_token)$' | sort -u > "$work/needed"
 sort -u "$work/created" > "$work/created.sorted"
 check 'diff "$work/needed" "$work/created.sorted"' "secrets of the stack files (<) and of setup.sh (>) differ"
 

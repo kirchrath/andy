@@ -2,7 +2,7 @@
 #
 # Build the image first: docker build --platform linux/amd64 -t andy-admin-frontend:<version> admin-frontend
 # Deploy together with the other stack files (setup.sh does all of this):
-#   docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml \
+#   docker stack deploy -c swarm/step-ca.yml -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml \
 #     -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 #
 # Required variable: ANDY_ADMIN_FRONTEND_VERSION (see README.md).
@@ -15,13 +15,19 @@ services:
     networks:
       - andy
     deploy:
+      # On three nodes ANDY_REPLICAS=3: one instance on each.
+      replicas: ${ANDY_REPLICAS:-1}
+      placement:
+        max_replicas_per_node: 1
       labels:
         traefik.enable: "true"
         # Every request to admin.andy.internal that /api/andy-admin and /auth do not claim; Traefik prefers longer rules.
         traefik.http.routers.admin-frontend.rule: Host(`admin.${ANDY_DOMAIN:-andy.internal}`)
         traefik.http.routers.admin-frontend.entrypoints: websecure
-        traefik.http.routers.admin-frontend.tls.certresolver: stepca
         traefik.http.services.admin-frontend.loadbalancer.server.port: "8080"
+        traefik.http.services.admin-frontend.loadbalancer.healthcheck.path: /
+        traefik.http.services.admin-frontend.loadbalancer.healthcheck.interval: 5s
+        traefik.http.services.admin-frontend.loadbalancer.healthcheck.timeout: 3s
 
 networks:
   andy:

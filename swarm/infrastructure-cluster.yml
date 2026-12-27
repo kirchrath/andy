@@ -1,0 +1,62 @@
+# What differs from infrastructure.yml on three nodes; given to "docker stack deploy" in addition to it, after it.
+
+services:
+  # One Traefik on every node with the ports of this node, so the shared address of keepalived (swarm/keepalived) can point to any of them.
+  traefik:
+    command:
+      - --providers.swarm=true
+      - --providers.swarm.exposedByDefault=false
+      - --providers.swarm.network=andy
+      - --providers.swarm.refreshSeconds=5
+      # Several Traefik cannot share the certificates they request themselves, so all use the one of swarm/traefik/create-certificate.sh.
+      - --providers.file.filename=/etc/traefik/dynamic.yml
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.tls=true
+      # A request to an instance on a node that just failed goes to another one after two seconds.
+      - --entrypoints.websecure.http.middlewares=retry@file
+      - --serversTransport.forwardingTimeouts.dialTimeout=2s
+    ports:
+      - target: 80
+        published: 80
+        mode: host
+      - target: 443
+        published: 443
+        mode: host
+    configs:
+      - source: traefik_dynamic
+        target: /etc/traefik/dynamic.yml
+    secrets:
+      - traefik_certificate
+      - traefik_key
+    deploy:
+      mode: global
+
+  # The instances find each other through the database and share the sessions.
+  keycloak:
+    environment:
+      # They have to talk through the network "andy" (10.x), not through the bridge of their node (172.x) that no other node reaches.
+      KC_CACHE_EMBEDDED_NETWORK_BIND_ADDRESS: match-address:10\..*
+    ports:
+      # Not through the ingress network of Swarm, whose addresses also begin with 10.
+      - target: 8080
+        published: 7080
+        mode: host
+    deploy:
+      replicas: 3
+      placement:
+        max_replicas_per_node: 1
+
+configs:
+  traefik_dynamic:
+    file: ./traefik/dynamic.yml
+
+secrets:
+  traefik_certificate:
+    external: true
+    name: traefik_certificate_v${ANDY_TRAEFIK_CERT_VERSION:?set ANDY_TRAEFIK_CERT_VERSION to the current version of the Traefik certificate}
+  traefik_key:
+    external: true
+    name: traefik_key_v${ANDY_TRAEFIK_CERT_VERSION:?set ANDY_TRAEFIK_CERT_VERSION to the current version of the Traefik certificate}

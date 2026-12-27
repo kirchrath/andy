@@ -13,6 +13,11 @@ services:
       - cloudflare_tunnel_token
     networks:
       - andy
+    deploy:
+      # On three nodes ANDY_REPLICAS=3: one connection to Cloudflare from each.
+      replicas: ${ANDY_REPLICAS:-1}
+      placement:
+        max_replicas_per_node: 1
 
 networks:
   andy:

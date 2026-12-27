@@ -1,0 +1,41 @@
+# The certificate authority of Andy. It starts before everything else, because Kafka (and on three nodes Traefik) needs a certificate.
+# Once the certificates are issued, on three nodes Andy runs without it; on a single node Traefik renews its certificate here every day.
+
+services:
+  step-ca:
+    image: smallstep/step-ca:0.30.2
+    environment:
+      DOCKER_STEPCA_INIT_NAME: Andy CA
+      DOCKER_STEPCA_INIT_DNS_NAMES: step-ca,localhost
+      DOCKER_STEPCA_INIT_ACME: "true"
+      DOCKER_STEPCA_INIT_PASSWORD_FILE: /run/secrets/step_ca_password
+    volumes:
+      - step-ca-data:/home/step
+      - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      # The image's healthcheck calls https://step-ca:9000, but Swarm only adds the service to DNS
+      # after a passed healthcheck - so check via localhost instead.
+      test: ["CMD-SHELL", "step ca health --ca-url https://localhost:9000 --root /home/step/certs/root_ca.crt 2>/dev/null | grep -q '^ok'"]
+    secrets:
+      - step_ca_password
+    networks:
+      - andy
+    deploy:
+      placement:
+        # Its data lies in a volume of the first node (on a single node without the label any node is right).
+        constraints:
+          - node.labels.andy.node != 2
+          - node.labels.andy.node != 3
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true
+
+volumes:
+  step-ca-data:
+
+secrets:
+  step_ca_password:
+    external: true
