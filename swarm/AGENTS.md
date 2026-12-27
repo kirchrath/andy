@@ -146,13 +146,16 @@ Der Wechsel einer bestehenden Installation zwischen einem und drei Knoten ist ni
   25 Sekunden (`sysctls` an `andy`, `andy-admin` und `keycloak`).
 - **Neue CA:** Kafka wird dann als Ganzes statt nacheinander aktualisiert und steht kurz still, weil sich alte und neue Zertifikate gegenseitig ablehnen.
 
-**Gemessen** (vollständiger Stack auf drei Swarm-Knoten als Container, Abfragen über die gemeinsame Adresse bzw. einen anderen Knoten, wo nicht anders genannt je ein Lauf):
+**Gemessen** (vollständiger Stack auf drei Swarm-Knoten als Container, Abfragen über die gemeinsame Adresse bzw. einen anderen Knoten, je ein Lauf):
 
 | Ausfall | Seite | API mit Datenbank | Anmeldung |
 |---|---|---|---|
-| Knoten ohne aktive Datenbank | keine Pause (2,4 s langsamer) | 5,5 s | 8,5 s |
-| Knoten mit aktiver Datenbank (zwei Läufe) | keine Pause bzw. 5,5 s | 24 s bzw. 21 s | 26 s bzw. 18 s |
-| Knoten mit aktiver Datenbank **und** gemeinsamer Adresse | 3,5 s | 25 s | 24 s |
+| Knoten mit aktiver Datenbank | 5,5 s (eine Abfrage) | 21 s | 18 s |
+| Knoten ohne aktive Datenbank (vor der Änderung, siehe unten) | keine Pause (2,4 s langsamer) | 5,5 s | 8,5 s |
+| Knoten mit aktiver Datenbank **und** gemeinsamer Adresse (vor der Änderung) | 3,5 s | 25 s | 24 s |
+
+„Vor der Änderung“: noch mit `socketTimeout=30` in der Datenbank-URL statt der Erkennung durch den Kernel. Der Knoten mit aktiver Datenbank brauchte damals
+24 s (API) und 26 s (Anmeldung), die Seite hatte keine Pause.
 
 Der Speicherbedarf lag kurz nach dem Start bei 2,6 bis 3,1 GB je Knoten.
 
