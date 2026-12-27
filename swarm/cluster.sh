@@ -19,9 +19,11 @@ etcd_complete() {
   docker exec "$(container_of_copy etcd)" etcdctl --endpoints=http://etcd-1:2379,http://etcd-2:2379,http://etcd-3:2379 endpoint health > /dev/null 2>&1
 }
 
+# The active database runs and both others receive its changes; a copy that lost the connection is only "running".
 postgres_complete() {
-  [[ "$(docker exec "$(container_of_copy postgres)" with-patroni patronictl list --format json 2> /dev/null |
-    jq '[.[] | select(.State == "running" or .State == "streaming")] | length')" == 3 ]]
+  docker exec "$(container_of_copy postgres)" with-patroni patronictl list --format json 2> /dev/null |
+    jq -e '([.[] | select(.Role == "Leader" and .State == "running")] | length) == 1 and
+      ([.[] | select(.Role != "Leader" and .State == "streaming")] | length) == 2' > /dev/null 2>&1
 }
 
 # All three brokers are there and have every message.
