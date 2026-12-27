@@ -4,14 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.mockito.ArgumentCaptor;
+import org.springframework.kafka.KafkaException;
 import org.springframework.kafka.core.KafkaTemplate;
 
 import de.kirchrath.andy.platform.api.Push;
@@ -75,9 +81,48 @@ class BroadcastPushTest {
         verifyNoInteractions(kafkaTemplate);
     }
 
+    @Test
+    @Timeout(10)
+    void thatKafkaNotAnsweringShouldResultIntoTheSignalForTheOwnBrowsersWithoutWaiting() {
+        // given
+        var answer = new CountDownLatch(1);
+        when(kafkaTemplate.send(eq("push"), any(UUID.class), any())).thenAnswer(call -> {
+            answer.await();
+            return null;
+        });
+
+        // when
+        context.runInTenant(tenantId, () -> sender.toTenant("tasks", signal));
+
+        // then
+        verify(ownBrowsers).toTenant("tasks", signal);
+        answer.countDown();
+    }
+
+    @Test
+    void thatASignalKafkaRefusesShouldResultIntoTheNextOneStillSent() {
+        // given
+        when(kafkaTemplate.send(eq("push"), any(UUID.class), any())).thenThrow(new KafkaException("No metadata")).thenReturn(null);
+
+        // when
+        context.runInTenant(tenantId, () -> {
+            sender.toTenant("tasks", signal);
+            sender.toTenant("tasks", signal);
+        });
+
+        // then
+        verify(kafkaTemplate, timeout(5000).times(2)).send(eq("push"), any(UUID.class), any());
+    }
+
+    @AfterEach
+    void stopSending() {
+        sender.close();
+        other.close();
+    }
+
     private PushBroadcast sent() {
         var broadcast = ArgumentCaptor.forClass(Object.class);
-        verify(kafkaTemplate).send(eq("push"), any(UUID.class), broadcast.capture());
+        verify(kafkaTemplate, timeout(5000)).send(eq("push"), any(UUID.class), broadcast.capture());
         return (PushBroadcast) broadcast.getValue();
     }
 }
