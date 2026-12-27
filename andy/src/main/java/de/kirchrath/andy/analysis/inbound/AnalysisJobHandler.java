@@ -12,6 +12,7 @@ import de.kirchrath.andy.analysis.outbound.AiReachability;
 import de.kirchrath.andy.analysis.outbound.AnalysisElementPublisher;
 import de.kirchrath.andy.analysis.outbound.ElementExtractor;
 import de.kirchrath.andy.analysis.outbound.PageReader;
+import de.kirchrath.andy.analysis.outbound.Reachability;
 import de.kirchrath.andy.analysis.services.InputAnalysisApplicationService;
 import de.kirchrath.andy.platform.api.EventHandler;
 import de.kirchrath.andy.platform.api.TimeProvider;
@@ -53,8 +54,9 @@ public class AnalysisJobHandler {
         if (begun == null) {
             return;
         }
-        if (!reachability.isReachable(begun.type(), begun.baseUrl())) {
-            applicationService.postpone(job.id());
+        var before = reachability.check(begun.type(), begun.baseUrl());
+        if (before != Reachability.REACHABLE) {
+            applicationService.postpone(job.id(), before == Reachability.ADDRESS_UNKNOWN);
             return;
         }
         var found = new ArrayList<InputElementDto>();
@@ -93,10 +95,11 @@ public class AnalysisJobHandler {
                         .forEach(position -> found.add(publisher.publishInvoice(job.id(), request.triggeredBy(), position, invoices.get(position))));
             }
         } catch (RuntimeException e) {
-            if (reachability.isReachable(begun.type(), begun.baseUrl())) {
+            var after = reachability.check(begun.type(), begun.baseUrl());
+            if (after == Reachability.REACHABLE) {
                 applicationService.fail(job.id(), String.valueOf(e.getMessage()));
             } else {
-                applicationService.postpone(job.id());
+                applicationService.postpone(job.id(), after == Reachability.ADDRESS_UNKNOWN);
             }
             return;
         }

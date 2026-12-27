@@ -16,6 +16,7 @@ const LIST: InputListDto = {
       createdDate: '2026-11-25T10:00:00+01:00',
       createdBy: 'anna',
       waitingForAi: false,
+      aiAddressUnknown: false,
       elements: [
         { type: 'TASK', id: 'task-1', title: 'Stamp the booklet' },
         { type: 'APPOINTMENT', id: 'appointment-1', title: 'Dentist' },
@@ -32,6 +33,7 @@ const LIST: InputListDto = {
       createdDate: '2026-11-25T10:05:00+01:00',
       createdBy: 'anna',
       waitingForAi: false,
+      aiAddressUnknown: false,
       elements: [],
     },
     {
@@ -41,6 +43,7 @@ const LIST: InputListDto = {
       createdDate: '2026-11-25T10:06:00+01:00',
       createdBy: 'anna',
       waitingForAi: false,
+      aiAddressUnknown: false,
       elements: [],
     },
     {
@@ -50,6 +53,7 @@ const LIST: InputListDto = {
       createdDate: '2026-11-24T18:42:00+01:00',
       createdBy: 'anna',
       waitingForAi: false,
+      aiAddressUnknown: false,
       elements: [],
     },
   ],
@@ -99,6 +103,18 @@ describe('QuickInputPage', () => {
 
     // then
     const hint = await screen.findByText('Wartet: KI nicht erreichbar');
+    expect(hint.closest('li')).toHaveTextContent('Milk is empty');
+  });
+
+  it('that an input waiting because of an unknown address should name this reason', async () => {
+    // when
+    await renderPage({
+      ...LIST,
+      items: LIST.items.map((item) => ({ ...item, waitingForAi: true, aiAddressUnknown: item.id === 'pending' })),
+    });
+
+    // then
+    const hint = await screen.findByText('Wartet: Adresse der KI nicht gefunden');
     expect(hint.closest('li')).toHaveTextContent('Milk is empty');
   });
 

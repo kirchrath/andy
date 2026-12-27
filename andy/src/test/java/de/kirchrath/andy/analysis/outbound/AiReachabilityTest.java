@@ -40,10 +40,10 @@ class AiReachabilityTest {
         server.start();
 
         // when
-        var reachable = reachability.isReachable(AiProviderTypeDto.OLLAMA, "http://127.0.0.1:" + server.getAddress().getPort());
+        var result = reachability.check(AiProviderTypeDto.OLLAMA, "http://127.0.0.1:" + server.getAddress().getPort());
 
         // then
-        assertThat(reachable).isTrue();
+        assertThat(result).isEqualTo(Reachability.REACHABLE);
         server.stop(0);
     }
 
@@ -56,10 +56,19 @@ class AiReachabilityTest {
         }
 
         // when
-        var reachable = reachability.isReachable(AiProviderTypeDto.OLLAMA, "http://127.0.0.1:" + port);
+        var result = reachability.check(AiProviderTypeDto.OLLAMA, "http://127.0.0.1:" + port);
 
         // then
-        assertThat(reachable).isFalse();
+        assertThat(result).isEqualTo(Reachability.NOT_REACHABLE);
+    }
+
+    @Test
+    void thatANameNobodyKnowsShouldResultIntoAnUnknownAddress() {
+        // when
+        var result = reachability.check(AiProviderTypeDto.OLLAMA, "http://no-such-host.invalid:11434");
+
+        // then
+        assertThat(result).isEqualTo(Reachability.ADDRESS_UNKNOWN);
     }
 
     @Test
@@ -68,10 +77,10 @@ class AiReachabilityTest {
         var impatient = reachability(Duration.ofNanos(1));
 
         // when
-        var reachable = impatient.isReachable(AiProviderTypeDto.OLLAMA, "http://127.0.0.1:1");
+        var result = impatient.check(AiProviderTypeDto.OLLAMA, "http://127.0.0.1:1");
 
         // then
-        assertThat(reachable).isFalse();
+        assertThat(result).isEqualTo(Reachability.NOT_REACHABLE);
     }
 
     @Test
@@ -79,20 +88,20 @@ class AiReachabilityTest {
         // given
         try (var silent = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
             // when
-            var reachable = reachability.isReachable(AiProviderTypeDto.OLLAMA, "http://127.0.0.1:" + silent.getLocalPort());
+            var result = reachability.check(AiProviderTypeDto.OLLAMA, "http://127.0.0.1:" + silent.getLocalPort());
 
             // then
-            assertThat(reachable).isTrue();
+            assertThat(result).isEqualTo(Reachability.REACHABLE);
         }
     }
 
     @Test
     void thatAnAddressThatIsNoneShouldResultIntoReachableSoThatTheAnalysisNamesTheReason() {
         // when
-        var reachable = reachability.isReachable(AiProviderTypeDto.OLLAMA, "no address");
+        var result = reachability.check(AiProviderTypeDto.OLLAMA, "no address");
 
         // then
-        assertThat(reachable).isTrue();
+        assertThat(result).isEqualTo(Reachability.REACHABLE);
     }
 
     @Test
@@ -101,11 +110,11 @@ class AiReachabilityTest {
         Thread.currentThread().interrupt();
 
         // when
-        var reachable = reachability.isReachable(AiProviderTypeDto.OLLAMA, null);
+        var result = reachability.check(AiProviderTypeDto.OLLAMA, null);
 
         // then
         assertThat(Thread.interrupted()).isTrue();
-        assertThat(reachable).isTrue();
+        assertThat(result).isEqualTo(Reachability.REACHABLE);
     }
 
     @ParameterizedTest

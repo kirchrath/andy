@@ -12,6 +12,7 @@ function item(id: string, status: InputListItemDto['status'] = 'RECEIVED'): Inpu
     createdDate: '2026-11-25T10:00:00+01:00',
     createdBy: 'anna',
     waitingForAi: false,
+    aiAddressUnknown: false,
     elements: [],
   };
 }

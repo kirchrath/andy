@@ -59,7 +59,9 @@ export const InputList = observer(function InputList({ store }: InputListProps) 
                 {t(`quickInput.status.${item.status}`)}
               </span>
               {item.waitingForAi && item.status === 'RECEIVED' && (
-                <span className="is-size-7 has-text-grey">{t('quickInput.waitingForAi')}</span>
+                <span className="is-size-7 has-text-grey">
+                  {t(item.aiAddressUnknown ? 'quickInput.aiAddressUnknown' : 'quickInput.waitingForAi')}
+                </span>
               )}
               {item.status === 'FAILED' && (
                 <button type="button" className="button is-small" onClick={() => void store.retryAnalysis(item.id)}>

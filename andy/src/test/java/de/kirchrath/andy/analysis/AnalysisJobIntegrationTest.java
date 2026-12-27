@@ -26,6 +26,7 @@ import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.note.data.repository.NoteRepository;
 import de.kirchrath.andy.analysis.outbound.AiReachability;
 import de.kirchrath.andy.analysis.outbound.ElementExtractor;
+import de.kirchrath.andy.analysis.outbound.Reachability;
 import de.kirchrath.andy.appointment.data.repository.AppointmentRepository;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.task.data.repository.TaskRepository;
@@ -74,7 +75,7 @@ class AnalysisJobIntegrationTest {
     @Test
     void thatAnInputShouldResultIntoItsTasksAppointmentsAndNotesAndAnAnalyzedInput() {
         // given
-        when(reachability.isReachable(any(), any())).thenReturn(true);
+        when(reachability.check(any(), any())).thenReturn(Reachability.REACHABLE);
         when(extractor.extractAppointments(any(), any())).thenReturn(List.of(
                 new ExtractedAppointmentDto("Dentist", java.time.OffsetDateTime.parse("2026-12-08T10:00:00Z"), null, false,
                         null, null, null)));

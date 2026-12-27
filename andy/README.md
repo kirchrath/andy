@@ -284,7 +284,8 @@ Analyse der Eingaben (Entscheidungen in [V1.md](../V1.md), „Teilschritte von 3
   `next_attempt_at` mit Backoff `backoff-base` (1 min) verdoppelt bis `backoff-max` (60 min); ab `max-attempts` (5) ist die
   Eingabe `FAILED` (dann `…/retry`). **KI nicht erreichbar** (alle Anbieter; `AiReachability` prüft vor der Analyse und nach einem Fehler,
   Verbindungsaufbau höchstens `reach-timeout`, 5 s): kein Versuch, sondern `postpone` – die Eingabe und alle anderen fälligen warten
-  (`RECEIVED`, `waitingForAi`) und werden nach `unreachable-interval` (1 min) erneut versucht, ohne Grenze. Jede Antwort, auch ein Fehler
+  (`RECEIVED`, `waitingForAi`) und werden nach `unreachable-interval` (1 min) erneut versucht, ohne Grenze und in der Reihenfolge ihrer Eingabe.
+  Findet niemand die Adresse (Tippfehler oder ein ausgeschalteter Rechner mit Namen im Heimnetz), zeigt die Eingabe diesen Grund (`aiAddressUnknown`). Jede Antwort, auch ein Fehler
   des Anbieters, gilt als erreichbar. „Fragen an Andy“ wartet nicht, sondern meldet den Fehler wie bisher. Die KI wird **je Typ einzeln** gefragt (`ElementExtractor`: Aufgaben mit `prompts/task.st` (Werbung, Newsletter und automatische Benachrichtigungen liefern nie eine Aufgabe), Termine mit `prompts/appointment.st`, Notizen mit `prompts/note.st` (liefert nichts, wenn die Eingabe kein dauerhaft nützliches Wissen enthält, z. B. Newsletter oder Bestätigungen); ID der Elemente aus Eingabe, Typ und Position); die Prompts fragen auch nach Tags (höchstens 10) und nennen die bekannten Tags des Mandanten (`{knownTags}`, ohne „(none yet)“; `AnalysisRequestDto.knownTags`, beim `begin` aus `platform.api.KnownTags` (umgesetzt in `tag.inbound`, damit `analysis` nicht von `tag` abhängt: `tag` liest Events von `task`, und `task` kennt `analysis`)).
 
 - **Element-Typen (3c):** Welche Typen (`TASK`, `APPOINTMENT`, `NOTE`) die Analyse sucht, steht je Mandant in der Tabelle

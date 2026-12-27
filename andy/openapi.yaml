@@ -4550,6 +4550,8 @@ components:
           type: string
         waitingForAi:
           type: boolean
+        aiAddressUnknown:
+          type: boolean
         createdBy:
           type: string
         elements:
@@ -4557,6 +4559,7 @@ components:
           items:
             $ref: "#/components/schemas/InputElementDto"
       required:
+      - aiAddressUnknown
       - createdBy
       - createdDate
       - elements
