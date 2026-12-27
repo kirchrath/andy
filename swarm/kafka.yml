@@ -2,7 +2,7 @@
 # Users and ACLs: kafka-init.yml.
 #
 # Deploy together with the infrastructure, after the Kafka certificate has been created:
-#   ANDY_KAFKA_CERT_VERSION=1 docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml andy
+#   ANDY_KAFKA_CERT_VERSION=1 docker stack deploy -c swarm/step-ca.yml -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml andy
 #
 # Prerequisites (external Docker secrets, certificate script): see README.md.
 

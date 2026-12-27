@@ -1,0 +1,14 @@
+# Traefik on three nodes (infrastructure-cluster.yml): the certificate, and a second try if an instance cannot be reached.
+http:
+  middlewares:
+    retry:
+      retry:
+        attempts: 3
+        initialInterval: 100ms
+
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /run/secrets/traefik_certificate
+        keyFile: /run/secrets/traefik_key

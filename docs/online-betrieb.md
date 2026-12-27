@@ -15,11 +15,12 @@ Entscheidungen in TASK-54. **Nichts davon ist bisher auf einem echten Server erp
 
 ## 2. Server
 
-1. Repository klonen, Docker und Java/Node wie in der README; `./setup.sh` (fragt `ANDY_DOMAIN`, Registry und Kafka-Adresse).
+1. **Drei Geräte:** zuerst die Schritte in [swarm/AGENTS.md, Drei Knoten](../swarm/AGENTS.md#drei-knoten); Images aus der Registry sind dann Pflicht.
+   Repository klonen, Docker und Java/Node wie in der README; `./setup.sh` (fragt Anzahl der Knoten, `ANDY_DOMAIN`, Registry und Kafka-Adresse).
    Mit Release-Images: `ANDY_REGISTRY=ghcr.io/<besitzer>/`, Release-Version eintragen; vorher einen Tag `v<Version>` pushen und den Workflow abwarten
    (private Pakete: `docker login ghcr.io`).
 2. Secret für den Tunnel anlegen und `./setup.sh` erneut ausführen: `printf '%s' '<Token>' | docker secret create cloudflare_tunnel_token -`.
-3. **Prüfen:** Zertifikat für die Domain von step-ca (Traefik-Log); ob der interne Alias einer öffentlichen Domain mit der ACME-Prüfung von step-ca
+3. **Prüfen (nur bei einem Gerät, drei nutzen ein Zertifikat für ein Jahr):** Zertifikat für die Domain von step-ca (Traefik-Log); ob der interne Alias einer öffentlichen Domain mit der ACME-Prüfung von step-ca
    funktioniert, ist offen (TASK-54). Zeigt Traefik Fehler, die Prüfung an `step-ca` und den Alias in `swarm/infrastructure.yml` ansehen.
 4. **Prüfen von außen** (Handy im Mobilfunknetz): `https://<Domain>/` zeigt die Anmeldung; `https://<Domain>/auth/admin` und `…/api/andy/swagger-ui`
    liefern 418; `https://admin.<Domain>/` ist nicht erreichbar.

@@ -5,27 +5,27 @@ Keycloak und Zertifikate. Allgemeine Arbeitsregeln stehen in [../AGENTS.md](../A
 
 | Thema | Entscheidung |
 |---|---|
-| Orchestrierung | Docker Stack (Swarm), **ein Knoten** |
+| Orchestrierung | Docker Stack (Swarm), **ein Knoten** oder **drei**, von denen einer ausfallen darf (Abschnitt [Drei Knoten](#drei-knoten)); `setup.sh` fragt danach |
 | Architektur | nur **`linux/amd64`** |
 | Container-Registry | Standard **keine**, Images werden lokal gebaut; optional **ghcr.io** für Release-Images (Abschnitt Release-Images) |
 | Reverse Proxy | **Traefik** im Stack (Routing über Service-Labels; `/api/<backend-name>` an das jeweilige Backend **mit StripPrefix**, alles andere ans Frontend) |
 | Domain | Variable **`ANDY_DOMAIN`** (`setup.sh` fragt sie ab, gespeichert in `.andy-setup.env`), Standard **`andy.internal`** (nur im Heimnetz); der Betreiber läuft unter `admin.<Domain>` |
 | Namensauflösung | vorerst über die **hosts-Datei** der einzelnen Geräte |
-| HTTPS | eigene CA mit **step-ca** im Stack; Traefik bezieht und erneuert Zertifikate per **ACME** von step-ca |
+| HTTPS | eigene CA mit **step-ca** im Stack; Traefik bezieht und erneuert Zertifikate per **ACME** von step-ca (auf drei Knoten ein Zertifikat für ein Jahr) |
 | Identity Provider | **Keycloak** läuft im Andy-Stack |
-| Datenbank | **eine PostgreSQL-Instanz**; getrennte Datenbanken für Andy und Keycloak; in der Andy-Datenbank **ein Schema pro Backend** |
+| Datenbank | **eine PostgreSQL-Instanz** (auf drei Knoten eine aktive mit zwei Kopien); getrennte Datenbanken für Andy und Keycloak; in der Andy-Datenbank **ein Schema pro Backend** |
 
 Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images), Keycloak, PostgreSQL, Kafka.
 
 - **Stack-Dateien** liegen unter `swarm/`. Ein Stack `andy`, mehrere Dateien:
-  `swarm/infrastructure.yml` (Traefik, step-ca, Keycloak), `swarm/postgres.yml` (PostgreSQL; auf drei Knoten
+  `swarm/step-ca.yml` (step-ca, startet zuerst), `swarm/infrastructure.yml` (Traefik, Keycloak; auf drei Knoten zusätzlich `swarm/infrastructure-cluster.yml`), `swarm/postgres.yml` (PostgreSQL; auf drei Knoten
   `swarm/postgres-cluster.yml`, Abschnitt Drei Knoten), `swarm/kafka.yml` (Kafka; auf drei Knoten `swarm/kafka-cluster.yml`), `swarm/kafka-init.yml` (Benutzer, ACLs, Topics),
   `swarm/andy.yml` (Service `andy`, Version 1), `swarm/frontend.yml` (Frontend), `swarm/andy-admin.yml` und
   `swarm/admin-frontend.yml` (Betreiber), weitere Services je eine Datei `swarm/<service>.yml`. Die Stack-Dateien der
   Version-0-Services sind entfernt.
-  Deploy gemeinsam: `docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy`
+  Deploy gemeinsam: `docker stack deploy --prune -c swarm/step-ca.yml -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy`
   (Pflichtvariablen siehe [README](../README.md)).
-  Kafka steht in einer eigenen Datei, weil sein Zertifikat erst erzeugt werden kann, wenn step-ca läuft.
+  step-ca steht in einer eigenen Datei, weil Kafka (und auf drei Knoten Traefik) ein Zertifikat davon braucht, bevor es starten kann.
 - **Image-Versionen** sind **exakt gepinnt** (aktuell Traefik `v3.7.19`, step-ca `0.30.2`, PostgreSQL `18.7`,
   Keycloak `26.8.2`, Kafka `apache/kafka:4.4.0`). Updates nur bewusst per Commit.
 - **Secrets** sind **externe Docker Secrets** (`docker secret create` auf dem Server).
@@ -108,8 +108,8 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
 - **Backends → Keycloak:** Im Stack holen Backends die Schlüssel **intern per HTTP**
   (`jwk-set-uri: http://keycloak:8080/auth/realms/andy/protocol/openid-connect/certs`); die `issuer-uri` bleibt
   `https://andy.internal/auth/realms/andy` und wird im Token geprüft. Dafür ist kein Truststore nötig.
-- **Backends → Kafka:** TLS mit dem Root-Zertifikat von step-ca, das **zur Laufzeit** aus dem read-only
-  eingebundenen step-ca-Volume gelesen wird (`/step/certs/root_ca.crt`, PEM). Kein eingechecktes Zertifikat,
+- **Backends → Kafka:** TLS mit dem Root-Zertifikat von step-ca, das **zur Laufzeit** aus der
+  Docker-Config `andy_root_ca_v<n>` gelesen wird (`/step/certs/root_ca.crt`, PEM). Kein eingechecktes Zertifikat,
   kein Truststore im Image.
 - Innerhalb des Stacks löst `andy.internal` über einen **Netzwerk-Alias am Traefik-Service** auf Traefik auf.
 - **Lokale Entwicklung:** Backends erreichen Keycloak direkt unter `http://localhost:7080/auth` (ohne Traefik/TLS).
@@ -123,9 +123,41 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
 
 ## Drei Knoten
 
-Andy soll auf drei gleichen Geräten laufen und den Ausfall **eines** Geräts überstehen (TASK-56, in Arbeit: bisher Datenbank, mehrere Instanzen der Backends und Kafka). Alle drei Knoten
-sind Manager und tragen das Label `andy.node=1`, `2` und `3` (`docker node update --label-add andy.node=1 <Knoten>`). Dienste mit Daten sind fest an ihren
-Knoten gebunden: Swarm würde sie sonst auf einem anderen Knoten mit einem **leeren** Volume starten.
+Andy kann auf drei gleichen Geräten laufen und übersteht dann den Ausfall **eines** Geräts (TASK-56). Alle drei Knoten sind Manager und tragen das Label
+`andy.node=1`, `2` und `3`. Dienste mit Daten sind fest an ihren Knoten gebunden: Swarm würde sie sonst auf einem anderen Knoten mit einem **leeren** Volume
+starten. Alle anderen laufen auf jedem Knoten einmal.
+
+**Einrichten:**
+
+1. Auf allen Geräten Docker installieren, feste IP-Adressen vergeben. Zwischen den Geräten müssen TCP 2377 und 7946, UDP 7946 und 4789 und das IP-Protokoll 50 offen sein.
+2. Auf dem ersten Gerät `docker swarm init --advertise-addr <IP>`, dort `docker swarm join-token manager` und den gezeigten Befehl auf den beiden anderen ausführen.
+3. Auf dem ersten Gerät `./setup.sh` starten und **3** Knoten angeben. Es braucht Images aus einer Registry (`ghcr.io`), vergibt die Labels und läuft immer auf
+   diesem Gerät (`andy.node=1`).
+4. Auf jedem Gerät `sudo swarm/keepalived/install.sh <gemeinsame IP>/24 <IP 1> <IP 2> <IP 3>`. Die gemeinsame IP muss im Heimnetz frei sein und außerhalb des
+   DHCP-Bereichs liegen; auf sie zeigen die Einträge für `<Domain>` und `admin.<Domain>`.
+5. Auf jedem Gerät die [Sicherung](#sicherung) einrichten.
+
+**Gemessen** (vollständiger Stack auf drei Swarm-Knoten als Container, Abfragen über die gemeinsame Adresse bzw. einen anderen Knoten, je ein Lauf):
+
+| Ausfall | Seite | API mit Datenbank | Anmeldung |
+|---|---|---|---|
+| Knoten ohne aktive Datenbank | keine Pause (2,4 s langsamer) | 5,5 s | 8,5 s |
+| Knoten mit aktiver Datenbank | keine Pause (2,3 s langsamer) | 24 s | 26 s |
+| Knoten mit aktiver Datenbank **und** gemeinsamer Adresse | 3,5 s | 25 s | 24 s |
+
+Der Speicherbedarf lag kurz nach dem Start bei 2,6 bis 3,1 GB je Knoten.
+
+**Zugang (`swarm/infrastructure-cluster.yml`, zusätzlich zu `swarm/infrastructure.yml`):** Traefik läuft auf jedem Knoten mit dessen Ports 80 und 443, **keepalived**
+(auf den Geräten, nicht im Stack) gibt die gemeinsame Adresse immer einem Knoten, dessen Traefik antwortet.
+
+- **Zertifikat:** Mehrere Traefik können selbst bezogene Zertifikate nicht teilen. Sie nutzen deshalb eines von step-ca, **1 Jahr** gültig, als versionierte Secrets
+  `traefik_certificate_v<n>` und `traefik_key_v<n>`. Jährlich `swarm/traefik/create-certificate.sh <n+1> <Domain>` und `./setup.sh`.
+- **Ausgefallene Instanzen** erkennt Traefik am Healthcheck (alle 5 s); bis dahin geht eine Anfrage nach 2 s an die nächste Instanz.
+- **Keycloak:** drei Instanzen mit gemeinsamen Sitzungen, sie finden sich über die Datenbank. Sie müssen über das Netz `andy` sprechen
+  (`KC_CACHE_EMBEDDED_NETWORK_BIND_ADDRESS`), sonst melden sie Adressen, die nur auf dem eigenen Knoten gelten.
+- **step-ca** läuft nur auf Knoten 1 und wird nur für neue Zertifikate gebraucht.
+- **Nicht geprüft:** die gemeinsamen Adressen der Dienste in Swarm (IPVS fehlt im Kernel der Testumgebung, dort lösten die Namen direkt auf), der Cloudflare
+  Tunnel mit drei Verbindungen und echte Geräte.
 
 **Datenbank (`swarm/postgres-cluster.yml` statt `swarm/postgres.yml`):** drei PostgreSQL mit **Patroni** und drei **etcd** für die Abstimmung. Eine Datenbank ist
 aktiv, zwei sind Kopien. Eine Änderung gilt erst als gespeichert, wenn eine der Kopien sie hat (`synchronous_mode: quorum`). Das Image `andy-postgres`
@@ -153,8 +185,8 @@ als gesendet, wenn zwei sie haben. Clients nennen alle Broker (`ANDY_KAFKA_BOOTS
 - **Gemessen** (drei Swarm-Knoten als Container, 25 Nachrichten je Sekunde, Knoten hart ausgeschaltet, zwei Läufe): etwa 10 s Pause beim Senden, auch wenn der
   Knoten Controller und Partition führt; keine Nachricht verloren. Mit den Standardwerten waren es 57 s, deshalb die kürzeren Zeiten in der Stack-Datei
   und `request.timeout.ms` in den Backends. Aktionen, die ein Ereignis senden, warten so lange.
-- **Nicht alle Broker auf einmal ändern:** `docker stack deploy` startet geänderte Dienste **gleichzeitig** neu. Bei Änderungen an `kafka-1..3` oder
-  `postgres-1..3` steht Andy deshalb kurz still, bis `setup.sh` sie nacheinander ausrollt (TASK-56.5).
+- **Updates nur mit `./setup.sh`:** `docker stack deploy` startet geänderte Dienste **gleichzeitig** neu, also auch alle Kopien der Daten. `setup.sh` ändert
+  `etcd`, `postgres` und `kafka` deshalb einzeln und wartet jedes Mal, bis alle Kopien gleichauf sind.
 
 ## Sicherung
 
@@ -169,6 +201,8 @@ Schlüssel verschlüsselt; auf dem Server liegt nur der öffentliche Schlüssel 
 - **Einrichten:** `swarm/backup/andy-backup.env.example` nach `/etc/andy-backup.env` kopieren (`chmod 600`), `andy-backup.service` und `andy-backup.timer` nach
   `/etc/systemd/system/` kopieren (Pfad in `ExecStart` an den Ort des Repositorys anpassen), `systemctl enable --now andy-backup.timer`. Benötigt auf dem Host
   `age` und für S3 die AWS CLI.
+- **Drei Knoten:** auf jedem Gerät einrichten. Jedes sichert selbst (Name endet auf `-node<n>`), immer aus der aktiven Datenbank; so gibt es eine Sicherung, egal
+  welches Gerät ausfällt. Die Daten von `step-ca` sind nur im Archiv von Knoten 1.
 - **Wiederherstellen:** `swarm/backup/restore.sh <Archiv> <Identitätsdatei> <Zielordner>` entpackt und zeigt die Befehle, mit denen die Teile zurückgespielt
   werden. **Üben:** einmal vollständig in eine neue Umgebung zurückspielen, bevor man sich darauf verlässt.
 - **Test:** `swarm/backup/backup.test.sh` prüft Skript und Wiederherstellung mit echtem `age` und Attrappen für `docker`, `rsync`, `ssh` und `aws`; ein Lauf

@@ -5,8 +5,8 @@ Architektur, Tech-Stack und Konventionen stehen in [AGENTS.md](AGENTS.md).
 
 ## Infrastruktur im Docker Swarm starten
 
-Die Infrastruktur-Services (Traefik, step-ca, PostgreSQL, Keycloak) stehen in
-[`swarm/infrastructure.yml`](swarm/infrastructure.yml), PostgreSQL in [`swarm/postgres.yml`](swarm/postgres.yml), Kafka in [`swarm/kafka.yml`](swarm/kafka.yml),
+Die Infrastruktur-Services (Traefik, Keycloak) stehen in
+[`swarm/infrastructure.yml`](swarm/infrastructure.yml), step-ca in [`swarm/step-ca.yml`](swarm/step-ca.yml), PostgreSQL in [`swarm/postgres.yml`](swarm/postgres.yml), Kafka in [`swarm/kafka.yml`](swarm/kafka.yml),
 `andy` (Version 1, ein Service mit allen Fachbereichen) in [`swarm/andy.yml`](swarm/andy.yml), das Frontend in
 [`swarm/frontend.yml`](swarm/frontend.yml), die Verwaltung des Betreibers in [`swarm/andy-admin.yml`](swarm/andy-admin.yml)
 und [`swarm/admin-frontend.yml`](swarm/admin-frontend.yml). Alle werden im selben Stack `andy` deployt. Die Services
@@ -25,6 +25,8 @@ der Version 0 sind entfernt.
 | `admin-frontend` | `andy-admin-frontend:${ANDY_ADMIN_FRONTEND_VERSION}` (lokal gebaut, nginx) | – (über Traefik unter `admin.andy.internal`) |
 
 ### Schnellstart: `setup.sh`
+
+Mit drei Geräten, von denen eines ausfallen darf: siehe [swarm/AGENTS.md, Drei Knoten](swarm/AGENTS.md#drei-knoten).
 
 ```bash
 ./setup.sh                  # erster und jeder weitere Start
@@ -133,26 +135,21 @@ export ANDY_ADMIN_FRONTEND_VERSION=0.0.1
 Die aktuell verwendete Zertifikat-Version zeigt `docker secret ls --filter name=kafka_keystore_v`
 (höchste Version verwenden).
 
-#### 5. Infrastruktur ohne Kafka deployen (First start only)
+#### 5. step-ca und Datenbank deployen (First start only)
 
-Kafka braucht ein Zertifikat von step-ca, das erst erzeugt werden kann, wenn step-ca läuft.
-Deshalb beim ersten Start zunächst nur die Infrastruktur:
+Traefik und Kafka brauchen Zertifikate von step-ca. Deshalb startet es beim ersten Mal vor allem anderen:
 
 ```bash
-docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml andy
+docker stack deploy -c swarm/step-ca.yml -c swarm/postgres.yml andy
 ```
 
 Dabei erzeugt step-ca seine CA (Root-Zertifikat, ACME-Provisioner `acme`), und PostgreSQL legt per Init-Skript
 ([`swarm/postgres/create-databases.sh`](swarm/postgres/create-databases.sh)) die Datenbanken `keycloak` und `andy` an.
 
-#### 6. Auf step-ca warten und Traefik neu starten (First start only)
-
-Traefik startet vor step-ca und bekommt dann noch kein Zertifikat für `andy.internal`.
-Warten, bis step-ca `healthy` ist, dann Traefik neu starten:
+#### 6. Auf step-ca warten (First start only)
 
 ```bash
 until docker ps --filter name=andy_step-ca --filter health=healthy --quiet | grep -q .; do sleep 5; done
-docker service update --force andy_traefik
 ```
 
 #### 7. Root-Zertifikat holen und verteilen (First start only)
@@ -189,7 +186,7 @@ ist auf dem Server also kein Node nötig.
 #### 10. Gesamten Stack deployen
 
 ```bash
-docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml \
+docker stack deploy --prune -c swarm/step-ca.yml -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml \
   -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 ```
 
@@ -268,7 +265,7 @@ Lokal: PostgreSQL unter `localhost:7432`, Keycloak unter `http://localhost:7080/
 ```bash
 export ANDY_KAFKA_CERT_VERSION=2
 swarm/kafka/create-certificate.sh "$ANDY_KAFKA_CERT_VERSION"
-docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml \
+docker stack deploy --prune -c swarm/step-ca.yml -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml \
   -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 ```
 
@@ -308,7 +305,6 @@ entfernt sie. Vorher die neuen Secrets `kafka_andy_password`, `keycloak_andy_cli
 
 ### Bekannte Fallstricke
 
-- **Erster Start:** Traefik startet vor step-ca und bekommt dann noch kein Zertifikat – deshalb Schritt 6.
 - **Healthcheck von step-ca:** Der eingebaute Healthcheck des Images ruft `https://step-ca:9000` auf. Swarm trägt
   einen Service aber erst nach bestandenem Healthcheck ins DNS ein, dadurch wurde step-ca ständig neu gestartet.
   Die Stack-Datei überschreibt den Healthcheck daher mit `https://localhost:9000`.
@@ -337,7 +333,7 @@ entfernt sie. Vorher die neuen Secrets `kafka_andy_password`, `keycloak_andy_cli
 Im Stack stellt **step-ca** die Zertifikate für `andy.internal` und für Kafka aus.
 
 - **Geräte** müssen dem Root-Zertifikat vertrauen (Browser, lokale Entwicklung).
-- **Backends** lesen es **zur Laufzeit** aus dem step-ca-Volume (`/step/certs/root_ca.crt`, read-only
+- **Backends** lesen es **zur Laufzeit** aus der Docker-Config `andy_root_ca_v<n>` (`/step/certs/root_ca.crt`, read-only
   eingebunden) und nutzen es als PEM-Truststore für Kafka. Keycloak erreichen sie im Stack intern per HTTP
   (`jwk-set-uri`), dafür ist kein Truststore nötig. Ein eingechecktes Zertifikat oder ein Truststore im Image ist
   daher nicht nötig.

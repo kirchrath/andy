@@ -2,7 +2,7 @@
 #
 # Build the image first (in the repository root): ./mvnw -pl andy-admin -am package jib:dockerBuild
 # Deploy together with the other stack files (setup.sh does all of this):
-#   docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml \
+#   docker stack deploy -c swarm/step-ca.yml -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/kafka-init.yml -c swarm/andy.yml -c swarm/frontend.yml \
 #     -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 #
 # Required variables: ANDY_ADMIN_VERSION and ANDY_KAFKA_CERT_VERSION (see README.md).
@@ -51,10 +51,12 @@ services:
         traefik.enable: "true"
         traefik.http.routers.andy-admin.rule: Host(`admin.${ANDY_DOMAIN:-andy.internal}`) && PathPrefix(`/api/andy-admin`)
         traefik.http.routers.andy-admin.entrypoints: websecure
-        traefik.http.routers.andy-admin.tls.certresolver: stepca
         traefik.http.routers.andy-admin.middlewares: andy-admin-strip-prefix
         traefik.http.middlewares.andy-admin-strip-prefix.stripprefix.prefixes: /api/andy-admin
         traefik.http.services.andy-admin.loadbalancer.server.port: "7092"
+        traefik.http.services.andy-admin.loadbalancer.healthcheck.path: /actuator/health/liveness
+        traefik.http.services.andy-admin.loadbalancer.healthcheck.interval: 5s
+        traefik.http.services.andy-admin.loadbalancer.healthcheck.timeout: 3s
 
 networks:
   andy:

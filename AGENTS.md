@@ -191,20 +191,20 @@ Ports für Backends werden **ab 7080 fortlaufend** vergeben (7080 ist durch Keyc
 
 ## Betrieb
 
-Andy läuft im **Heimnetz** als **Docker Stack** (Docker Swarm, `docker stack deploy`) auf **einem Knoten**. Stack-Dateien,
+Andy läuft im **Heimnetz** als **Docker Stack** (Docker Swarm, `docker stack deploy`) auf **einem oder drei Knoten**. Stack-Dateien,
 Secrets, Kafka-Sicherheit, Keycloak und Zertifikate im Detail: **[swarm/AGENTS.md](swarm/AGENTS.md)**.
 
 | Thema | Entscheidung |
 |---|---|
-| Orchestrierung | Docker Stack (Swarm), **ein Knoten** |
+| Orchestrierung | Docker Stack (Swarm), **ein Knoten** oder **drei**, von denen einer ausfallen darf ([swarm/AGENTS.md](swarm/AGENTS.md#drei-knoten)) |
 | Architektur | nur **`linux/amd64`** |
 | Container-Registry | Standard: **keine**, Images werden lokal auf dem Knoten gebaut. Optional **ghcr.io**: `.github/workflows/release.yml` baut sie bei Release-Tags, `ANDY_REGISTRY` in `setup.sh` zieht sie (siehe [swarm/AGENTS.md](swarm/AGENTS.md)) |
 | Reverse Proxy | **Traefik** im Stack (Routing über Service-Labels; `/api/andy` und `/api/andy-admin` an das jeweilige Backend **mit StripPrefix**, alles andere ans Frontend) |
 | Domain | Variable `ANDY_DOMAIN`, Standard **`andy.internal`** (nur im Heimnetz); öffentlich über einen **Cloudflare Tunnel** (`swarm/tunnel.yml`), `admin.<Domain>` nur im Heimnetz |
 | Namensauflösung | vorerst über die **hosts-Datei** der einzelnen Geräte |
-| HTTPS | eigene CA mit **step-ca** im Stack; Traefik bezieht und erneuert Zertifikate per **ACME** von step-ca |
+| HTTPS | eigene CA mit **step-ca** im Stack; Traefik bezieht und erneuert Zertifikate per **ACME** von step-ca (auf drei Knoten ein Zertifikat für ein Jahr) |
 | Identity Provider | **Keycloak** läuft im Andy-Stack |
-| Datenbank | **eine PostgreSQL-Instanz**; getrennte Datenbanken für Andy und Keycloak; in der Andy-Datenbank **ein Schema je Mandant** |
+| Datenbank | **eine PostgreSQL-Instanz** (auf drei Knoten eine aktive mit zwei Kopien); getrennte Datenbanken für Andy und Keycloak; in der Andy-Datenbank **ein Schema je Mandant** |
 
 ## Repository-Struktur
 

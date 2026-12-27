@@ -5,6 +5,9 @@
 #   ./setup.sh --reconfigure    ask for all settings again (host), current values as default
 #   ./setup.sh --no-build       do not build the images (they have to exist in the versions of the pom.xml files)
 #
+# It runs Andy on one node or on three (one may fail). Three nodes need images from a registry, and the script always runs
+# on the same node, the one with the label andy.node=1 (see swarm/AGENTS.md).
+#
 # What it does: initializes the swarm, creates all secrets (generated passwords are shown once at the end), builds the
 # images, deploys the stack in the right order (step-ca first,
 # then the Kafka certificate, then everything), brings the Keycloak realms up to date (swarm/keycloak/configure.sh),
@@ -23,7 +26,8 @@ KEYCLOAK_REALM=andy
 KEYCLOAK_OPERATOR_REALM=andy-admin
 KEYCLOAK_OPERATOR_ROLE=operator
 KAFKA_SERVICES=(andy andy-admin)
-STACK_FILES=(infrastructure postgres kafka kafka-init andy frontend andy-admin admin-frontend)
+STACK_FILES=(step-ca infrastructure postgres kafka kafka-init andy frontend andy-admin admin-frontend)
+CLUSTER_STACK_FILES=(step-ca infrastructure infrastructure-cluster postgres-cluster kafka-cluster kafka-init andy frontend andy-admin admin-frontend)
 BACKENDS=(andy andy-admin)
 READY_TIMEOUT_SECONDS=600
 
@@ -34,7 +38,7 @@ for argument in "$@"; do
     --reconfigure) reconfigure=true ;;
     --no-build) build=false ;;
     -h | --help)
-      sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -118,7 +122,7 @@ ask_yes_no() {
 save_config() {
   {
     echo "# Answers of setup.sh (no secrets). Delete lines or run ./setup.sh --reconfigure to change them."
-    for variable in ANDY_DOMAIN ANDY_SMTP_HOST ANDY_SMTP_PORT ANDY_SMTP_FROM ANDY_SMTP_USER ANDY_REGISTRY ANDY_RELEASE ANDY_KAFKA_HOST ANDY_KAFKA_CERT_CA; do
+    for variable in ANDY_NODES ANDY_TRAEFIK_CERT_FOR ANDY_DOMAIN ANDY_SMTP_HOST ANDY_SMTP_PORT ANDY_SMTP_FROM ANDY_SMTP_USER ANDY_REGISTRY ANDY_RELEASE ANDY_KAFKA_HOST ANDY_KAFKA_CERT_CA; do
       printf '%s=%q\n' "$variable" "${!variable:-}"
     done
   } > "$CONFIG_FILE"
@@ -153,6 +157,86 @@ deploy() {
   for file in "$@"; do args+=(-c "swarm/${file}.yml"); done
   # --prune removes services that are not in the files any more (the services of Version 0).
   docker stack deploy --with-registry-auth --prune "${args[@]}" "$STACK"
+}
+
+# Three nodes: checks that all are managers and gives them the numbers that bind the services with data to their node.
+prepare_nodes() {
+  local own ready numbers node number=2
+  own="$(docker info --format '{{.Swarm.NodeID}}')"
+  ready="$(docker node ls --format '{{.Status}} {{.ManagerStatus}}' | grep -cE '^Ready (Leader|Reachable)$' || true)"
+  [[ "$ready" -eq 3 && "$(docker node ls --quiet | wc -l)" -eq 3 ]] || fail "Three nodes are needed, all managers and ready \
+(now: $ready). Join the others with the command that 'docker swarm join-token manager' shows here."
+  numbers="$(node_numbers)"
+  if [[ -z "$numbers" ]]; then
+    docker node update --label-add andy.node=1 "$own" > /dev/null
+    for node in $(docker node ls --quiet); do
+      [[ "$node" == "${own}"* || "$own" == "${node}"* ]] && continue
+      docker node update --label-add "andy.node=$number" "$node" > /dev/null
+      number=$((number + 1))
+    done
+    numbers="$(node_numbers)"
+  fi
+  [[ "$numbers" == "1 2 3" ]] || fail "The nodes need the labels andy.node=1, 2 and 3 (now: ${numbers:-none})."
+  [[ "$(docker node inspect self --format '{{index .Spec.Labels "andy.node"}}')" == 1 ]] || fail "Run setup.sh on the node with the label andy.node=1."
+}
+
+node_numbers() {
+  docker node ls --quiet | xargs docker node inspect --format '{{index .Spec.Labels "andy.node"}}' | sed '/^$/d' | sort | xargs
+}
+
+container_of() { docker ps -q --filter "label=com.docker.swarm.service.name=${STACK}_$1" | head -n 1; }
+
+etcd_complete() {
+  docker exec "$(container_of etcd-1)" etcdctl --endpoints=http://etcd-1:2379,http://etcd-2:2379,http://etcd-3:2379 endpoint health > /dev/null 2>&1
+}
+
+postgres_complete() {
+  [[ "$(docker exec "$(container_of postgres-1)" with-patroni patronictl list --format json 2> /dev/null |
+    jq '[.[] | select(.State == "running" or .State == "streaming")] | length')" == 3 ]]
+}
+
+# All three brokers are there and have every message.
+kafka_complete() {
+  docker exec "$(container_of kafka-1)" bash -c '
+    unset KAFKA_OPTS
+    umask 077
+    cat > /tmp/admin.properties <<CLIENT
+security.protocol=SASL_SSL
+sasl.mechanism=SCRAM-SHA-512
+sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username="admin" password="$(< /run/secrets/kafka_admin_password)";
+ssl.truststore.type=PEM
+ssl.truststore.location=/step/certs/root_ca.crt
+CLIENT
+    tool() { "/opt/kafka/bin/$1" --bootstrap-server kafka-1:9094,kafka-2:9094,kafka-3:9094 --command-config /tmp/admin.properties "${@:2}"; }
+    [[ "$(tool kafka-broker-api-versions.sh 2> /dev/null | grep -c "^kafka-")" -eq 3 ]] || exit 1
+    behind="$(tool kafka-topics.sh --describe --under-replicated-partitions 2> /dev/null)" && [[ -z "$behind" ]]' > /dev/null 2>&1
+}
+
+# "docker stack deploy" restarts all changed services at the same time. That would stop all copies of the data at once, so on
+# three nodes the services with data are updated one after the other, each once the others have caught up.
+update_data_services() {
+  local args=() file kind number service configuration
+  for file in "${CLUSTER_STACK_FILES[@]}"; do args+=(-c "swarm/${file}.yml"); done
+  configuration="$(docker stack config "${args[@]}")"
+  for kind in etcd postgres kafka; do
+    for number in 1 2 3; do
+      service="$kind-$number"
+      [[ -n "$(docker service ls --quiet --filter "name=${STACK}_$service")" ]] || continue
+      wait_until "all copies of $kind" "${kind}_complete"
+      echo "  $service"
+      only_service "$service" <<< "$configuration" |
+        docker stack deploy --with-registry-auth --detach=false -c - "$STACK" > /dev/null
+    done
+    [[ -z "$(docker service ls --quiet --filter "name=${STACK}_$kind-1")" ]] || wait_until "all copies of $kind" "${kind}_complete"
+  done
+}
+
+# Keeps one service of the output of "docker stack config" and everything outside of "services".
+only_service() {
+  awk -v service="$1" '
+    /^[^ ]/ { in_services = ($0 == "services:"); keep = 1 }
+    in_services && /^  [^ ]/ { keep = ($0 == "  " service ":") }
+    keep || !in_services'
 }
 
 # Images keep their tag (the version of the pom.xml) when they are built again, and Swarm does not restart a service
@@ -238,6 +322,8 @@ log "Konfiguration"
 [[ -f "$CONFIG_FILE" ]] && source "$CONFIG_FILE"
 ask ANDY_DOMAIN "Domain von Andy (der Betreiber läuft unter admin.<Domain>)" "$DOMAIN"
 DOMAIN=$ANDY_DOMAIN
+ask ANDY_NODES "Anzahl der Knoten (1 oder 3; mit 3 darf einer ausfallen)" 1
+[[ "$ANDY_NODES" == 1 || "$ANDY_NODES" == 3 ]] || fail "Andy runs on 1 or 3 nodes."
 ANDY_REGISTRY="${ANDY_REGISTRY:-}"
 [[ ! -t 0 ]] || ask ANDY_REGISTRY "Registry der Images, z. B. ghcr.io/<besitzer>/ (Eingabetaste: lokal gebaute Images)" ""
 if [[ -n "$ANDY_REGISTRY" ]]; then
@@ -245,6 +331,7 @@ if [[ -n "$ANDY_REGISTRY" ]]; then
   ask ANDY_RELEASE "Version der Release-Images (Tag ohne v)" ""
   build=false
 fi
+[[ "$ANDY_NODES" == 1 || -n "$ANDY_REGISTRY" ]] || fail "Three nodes need the images from a registry, set ANDY_REGISTRY."
 ANDY_SMTP_HOST="${ANDY_SMTP_HOST:-}"
 if [[ -t 0 ]]; then
   ask ANDY_SMTP_HOST "SMTP-Server für die E-Mails von Keycloak (Einladung, Passwort setzen; Eingabetaste: keiner)" ""
@@ -254,9 +341,22 @@ if [[ -n "$ANDY_SMTP_HOST" ]]; then
   ask ANDY_SMTP_FROM "Absenderadresse (bei dem Dienst verifiziert)" ""
   ask ANDY_SMTP_USER "SMTP-Benutzer" ""
 fi
-ask ANDY_KAFKA_HOST "Adresse, die Kafka externen Clients mitteilt" "$DOMAIN:7094"
+[[ "$ANDY_NODES" == 3 ]] || ask ANDY_KAFKA_HOST "Adresse, die Kafka externen Clients mitteilt" "$DOMAIN:7094"
 save_config
 echo "  gespeichert in $CONFIG_FILE"
+
+databases=postgres
+if [[ "$ANDY_NODES" == 3 ]]; then
+  log "Drei Knoten prüfen"
+  prepare_nodes
+  docker node ls --format '  {{.Hostname}}: {{.Status}}, {{.ManagerStatus}}'
+  STACK_FILES=("${CLUSTER_STACK_FILES[@]}")
+  databases=postgres-cluster
+  export ANDY_REPLICAS=3
+  export ANDY_DB_HOSTS=postgres-1:5432,postgres-2:5432,postgres-3:5432
+  export ANDY_KAFKA_BOOTSTRAP=kafka-1:9094,kafka-2:9094,kafka-3:9094
+  export ANDY_POSTGRES_VERSION="$ANDY_RELEASE"
+fi
 
 log "Secrets"
 generate_secret step_ca_password true
@@ -320,16 +420,14 @@ if [[ "$build" == true ]]; then
 fi
 
 first_start=false
-if ! docker service ls --format '{{.Name}}' | grep -q "^${STACK}_step-ca\$"; then
+if ! docker service inspect "${STACK}_step-ca" > /dev/null 2>&1; then
   first_start=true
-  log "Erster Start: Infrastruktur ohne Kafka deployen"
-  # Kafka needs a certificate of step-ca, which can only be created once step-ca runs.
-  export ANDY_KAFKA_CERT_VERSION=1
-  deploy infrastructure postgres
-  wait_until "step-ca" step_ca_healthy
-  # Traefik starts before step-ca and has no certificate for the domain yet.
-  docker service update --force --quiet "${STACK}_traefik" > /dev/null
+  log "Erster Start: step-ca und Datenbank deployen"
+  # Everything else needs a certificate of step-ca, which can only be created once step-ca runs.
+  deploy step-ca "$databases"
 fi
+# Also later: after a restart of the server it may not run yet.
+wait_until "step-ca" step_ca_healthy
 
 log "Kafka-Zertifikat"
 # Kafka checks its own certificate against the root certificate of step-ca at startup. Docker secrets survive a removed
@@ -356,6 +454,24 @@ export ANDY_KAFKA_CERT_VERSION="$cert_version"
 if ! docker config inspect "andy_root_ca_v$cert_version" > /dev/null 2>&1; then
   docker exec "$(docker ps -q -f "name=${STACK}_step-ca" | head -n 1)" cat /home/step/certs/root_ca.crt |
     docker config create "andy_root_ca_v$cert_version" - > /dev/null
+fi
+
+if [[ "$ANDY_NODES" == 3 ]]; then
+  log "Zertifikat von Traefik"
+  ANDY_TRAEFIK_CERT_VERSION="$(latest_secret_version traefik_key)"
+  if [[ "$ANDY_TRAEFIK_CERT_VERSION" -eq 0 || "${ANDY_TRAEFIK_CERT_FOR:-}" != "$DOMAIN $ca_fingerprint" ]]; then
+    ANDY_TRAEFIK_CERT_VERSION=$((ANDY_TRAEFIK_CERT_VERSION + 1))
+    swarm/traefik/create-certificate.sh "$ANDY_TRAEFIK_CERT_VERSION" "$DOMAIN"
+    ANDY_TRAEFIK_CERT_FOR="$DOMAIN $ca_fingerprint"
+    save_config
+  else
+    echo "  vorhanden (Version $ANDY_TRAEFIK_CERT_VERSION); jährlich erneuern: swarm/traefik/create-certificate.sh $((ANDY_TRAEFIK_CERT_VERSION + 1)) $DOMAIN und ./setup.sh"
+  fi
+  export ANDY_TRAEFIK_CERT_VERSION
+  if [[ "$first_start" == false ]]; then
+    log "Datendienste nacheinander aktualisieren"
+    update_data_services
+  fi
 fi
 
 log "Gesamten Stack deployen"
@@ -397,6 +513,7 @@ echo "  Andy:            https://$DOMAIN/"
 echo "  Betreiber:       https://admin.$DOMAIN/"
 echo "  Keycloak-Admin:  https://$DOMAIN/auth/admin  (Benutzer: admin)"
 echo "  Root-Zertifikat: $ROOT_CERT_FILE (auf jedem Gerät installieren)"
+[[ "$ANDY_NODES" == 1 ]] || server_ip="<gemeinsame IP von keepalived>"
 echo "  hosts-Eintrag:   ${server_ip:-<IP des Servers>}  $DOMAIN admin.$DOMAIN  (auf jedem Gerät)"
 if [[ "${#generated_secrets[@]}" -gt 0 ]]; then
   echo
