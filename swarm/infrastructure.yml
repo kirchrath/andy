@@ -73,6 +73,8 @@ services:
       - |
         export KC_DB_PASSWORD="$$(< /run/secrets/keycloak_db_password)"
         export KC_BOOTSTRAP_ADMIN_PASSWORD="$$(< /run/secrets/keycloak_admin_password)"
+        # Here and not below, because Docker does not understand a variable inside the default of another one.
+        export KC_HOSTNAME="$${ANDY_KEYCLOAK_URL:-https://$$ANDY_DOMAIN/auth}"
         exec /opt/keycloak/bin/kc.sh start --import-realm
     environment:
       KC_DB: postgres
@@ -86,7 +88,8 @@ services:
       # Public URL of Keycloak (issuer of the tokens).
       # Must match where the frontend expects Keycloak: https://andy.internal/auth for the stack (also on a laptop);
       # ANDY_KEYCLOAK_URL=http://localhost:7080/auth only for the Vite dev server (npm run dev).
-      KC_HOSTNAME: ${ANDY_KEYCLOAK_URL:-https://${ANDY_DOMAIN:-andy.internal}/auth}
+      ANDY_DOMAIN: ${ANDY_DOMAIN:-andy.internal}
+      ANDY_KEYCLOAK_URL: ${ANDY_KEYCLOAK_URL:-}
     ports:
       - "7080:8080"
     volumes:

@@ -14,6 +14,9 @@ check() { if ! eval "$1"; then echo "FAILED: $2" >&2; exit 1; fi; }
 # The functions of setup.sh without the part that sets up the stack.
 sed -n '/^STACK=/,/^log "Voraussetzungen/p' setup.sh | sed '$d' > "$work/functions.sh"
 
+# Docker reads "${A:-${B}}" in a stack file wrongly and without an error
+check '! grep -nE ":-[^}]*[$][{]" swarm/*.yml' "a stack file has a variable inside the default of another one"
+
 # setup.sh creates every secret the stack files need; the certificate of Kafka and the tunnel have their own steps
 mkdir "$work/bin"
 cat > "$work/bin/docker" <<STUB
