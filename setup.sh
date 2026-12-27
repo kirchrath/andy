@@ -22,7 +22,7 @@ KEYCLOAK_LOCAL_URL=http://localhost:7080/auth
 KEYCLOAK_REALM=andy
 KEYCLOAK_OPERATOR_REALM=andy-admin
 KEYCLOAK_OPERATOR_ROLE=operator
-KAFKA_SERVICES=(andy admin)
+KAFKA_SERVICES=(andy andy-admin)
 STACK_FILES=(infrastructure kafka andy frontend andy-admin admin-frontend)
 BACKENDS=(andy andy-admin)
 READY_TIMEOUT_SECONDS=600
@@ -187,7 +187,7 @@ keycloak_admin_password() { secret_of_service keycloak keycloak_admin_password; 
 
 # create_keycloak_user <admin password> <realm> [realm role] – the role is assigned to a newly created account only.
 create_keycloak_user() {
-  local admin_password=$1 realm=$2 role=${3:-} username email first_name last_name password token existing user_id
+  local admin_password=$1 realm=$2 role=${3:-} username email first_name last_name password token existing user_id users_url user_query
   echo "Konto in Keycloak (Realm '$realm'${role:+, Rolle '$role'}):"
   read -r -p "  Benutzername: " username
   read -r -p "  E-Mail: " email
@@ -196,23 +196,31 @@ create_keycloak_user() {
   password="$(ask_secret "  Passwort")"
   [[ -n "$username" && -n "$password" ]] || fail "Username and password must not be empty."
 
-  wait_until "Keycloak" "curl -sf '$KEYCLOAK_LOCAL_URL/realms/$KEYCLOAK_REALM' > /dev/null"
+  wait_until "Keycloak" "curl -sf '$KEYCLOAK_LOCAL_URL/realms/$realm' > /dev/null"
   token="$(curl -sf "$KEYCLOAK_LOCAL_URL/realms/master/protocol/openid-connect/token" \
     --data-urlencode client_id=admin-cli --data-urlencode username=admin \
     --data-urlencode "password=$admin_password" --data-urlencode grant_type=password |
     sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')" || true
   [[ -n "$token" ]] || fail "Could not sign in to Keycloak as admin (wrong password?)."
 
-  existing="$(curl -sf -H "Authorization: Bearer $token" \
-    "$KEYCLOAK_LOCAL_URL/admin/realms/$KEYCLOAK_REALM/users?username=$(printf '%s' "$username" | sed 's/ /%20/g')&exact=true")"
+  users_url="$KEYCLOAK_LOCAL_URL/admin/realms/$realm/users"
+  user_query="$users_url?username=$(jq -rn --arg name "$username" '$name | @uri')&exact=true"
+  existing="$(curl -sf -H "Authorization: Bearer $token" "$user_query")"
   if [[ "$existing" != "[]" ]]; then
-    echo "  Der Benutzer '$username' gibt es schon; nichts geändert."
+    echo "  Den Benutzer '$username' gibt es schon; nichts geändert."
     return 0
   fi
   curl -sf -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
-    "$KEYCLOAK_LOCAL_URL/admin/realms/$KEYCLOAK_REALM/users" \
+    "$users_url" \
     -d "{\"username\":\"$(json_escape "$username")\",\"email\":\"$(json_escape "$email")\",\"firstName\":\"$(json_escape "$first_name")\",\"lastName\":\"$(json_escape "$last_name")\",\"enabled\":true,\"emailVerified\":true,\"credentials\":[{\"type\":\"password\",\"value\":\"$(json_escape "$password")\",\"temporary\":false}]}" ||
     fail "Creating the Keycloak user failed."
+  if [[ -n "$role" ]]; then
+    user_id="$(curl -sf -H "Authorization: Bearer $token" "$user_query" | jq -r '.[0].id')"
+    curl -sf -H "Authorization: Bearer $token" "$KEYCLOAK_LOCAL_URL/admin/realms/$realm/roles/$role" | jq -c '[.]' |
+      curl -sf -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+        "$users_url/$user_id/role-mappings/realm" --data-binary @- ||
+      fail "Assigning the role '$role' failed."
+  fi
   echo "  Benutzer '$username' angelegt."
 }
 
@@ -267,7 +275,7 @@ fi
 generate_secret andy_db_password
 generate_secret keycloak_admin_password true
 generate_secret kafka_admin_password
-for service in "${KAFKA_SERVICES[@]}"; do generate_secret "kafka_andy_${service}_password"; done
+for service in "${KAFKA_SERVICES[@]}"; do generate_secret "kafka_${service//-/_}_password"; done
 # Set in Keycloak as the secret of the service account clients andy-admin and andy (swarm/keycloak/configure.sh).
 generate_secret keycloak_andy_admin_client_secret
 generate_secret keycloak_andy_client_secret

@@ -75,6 +75,8 @@ for secret in step_ca_password postgres_password keycloak_db_password andy_db_pa
               keycloak_andy_admin_client_secret keycloak_andy_client_secret andy_oauth_state_secret; do
   openssl rand -base64 24 | tr -d '\n' | docker secret create "$secret" -
 done
+# SMTP-Passwort von Keycloak; ohne SMTP-Server der Platzhalter "unused" (das Secret muss es geben)
+printf '%s' 'unused' | docker secret create smtp_password -
 # Hauptschlüssel von andy (verschlüsselt die Daten der Mandanten): sichern, er ist nicht ersetzbar
 openssl rand -base64 32 | tr -d '\n' | docker secret create andy_master_key -
 ```
@@ -92,6 +94,7 @@ printf '%s' 'mein-passwort' | docker secret create keycloak_admin_password -
 | `keycloak_db_password` | DB-Benutzer `keycloak` (Datenbank `keycloak`) |
 | `andy_db_password` | DB-Benutzer `andy` (Datenbank `andy`) |
 | `keycloak_admin_password` | Keycloak-Bootstrap-Admin `admin` |
+| `smtp_password` | Passwort des SMTP-Servers für die E-Mails von Keycloak; ohne Server `unused` |
 | `kafka_admin_password` | Kafka-Superuser `admin` (wird nur beim allerersten Start von Kafka übernommen) |
 | `kafka_andy_password`, `kafka_andy_admin_password` | Kafka-Benutzer von `andy` und `andy-admin` |
 | `keycloak_andy_client_secret` | Secret des Service-Kontos `andy` im Realm `andy`; `swarm/keycloak/configure.sh` setzt denselben Wert in Keycloak |
@@ -214,7 +217,7 @@ docker service ps andy_frontend
 
 Keycloak importiert eine Realm-Datei nur, wenn es den Realm noch nicht gibt. Was später in
 [`swarm/keycloak/andy-realm.json`](swarm/keycloak/andy-realm.json) dazukam (Client `andy-admin` mit Service-Konto, Mapper
-und Attribut `andy_tenants`), die Secrets der Clients `andy-admin` und `andy` und die öffentliche Adresse des Realms `andy-admin`
+und Attribut `andy_tenants`, Sperre nach Fehlversuchen), die Secrets der Clients `andy-admin` und `andy` und die öffentliche Adresse des Realms `andy-admin`
 setzt [`swarm/keycloak/configure.sh`](swarm/keycloak/configure.sh) (idempotent, braucht `jq`). Die Secrets liest
 man aus den laufenden Containern:
 
@@ -223,8 +226,12 @@ swarm/keycloak/configure.sh http://localhost:7080/auth \
   "$(docker exec "$(docker ps -q -f name=andy_keycloak | head -n 1)" cat /run/secrets/keycloak_admin_password)" \
   "$(docker exec "$(docker ps -q -f name=andy_andy-admin | head -n 1)" cat /run/secrets/app.keycloak.client-secret)" \
   "$(docker exec "$(docker ps -q -f name=andy_andy. | head -n 1)" cat /run/secrets/app.keycloak.client-secret)" \
-  https://admin.andy.internal/auth
+  https://admin.andy.internal/auth \
+  andy.internal
 ```
+
+Der letzte Parameter ist die Domain (`ANDY_DOMAIN`). Mit SMTP-Server zusätzlich `ANDY_SMTP_HOST`, `ANDY_SMTP_PORT`, `ANDY_SMTP_FROM`,
+`ANDY_SMTP_USER` und `ANDY_SMTP_PASSWORD` als Umgebungsvariablen setzen.
 
 #### 12. Geräte einrichten (First start only)
 
