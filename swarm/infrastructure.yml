@@ -1,7 +1,7 @@
-# Infrastructure services of Andy (Traefik, step-ca, PostgreSQL, Keycloak).
+# Infrastructure services of Andy (Traefik, step-ca, Keycloak). PostgreSQL: postgres.yml.
 #
 # Deploy (together with the other stack files in the same stack "andy"):
-#   ANDY_KAFKA_CERT_VERSION=<n> docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml andy
+#   ANDY_KAFKA_CERT_VERSION=<n> docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml andy
 #
 # Prerequisites (external Docker secrets, hosts entry etc.): see README.md.
 # All services use the time zone of the host (/etc/localtime).
@@ -65,27 +65,6 @@ services:
     networks:
       - andy
 
-  postgres:
-    image: postgres:18.7
-    environment:
-      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
-    ports:
-      - "7432:5432"
-    volumes:
-      # Since PostgreSQL 18 /var/lib/postgresql is mounted (no longer .../data).
-      - postgres-data:/var/lib/postgresql
-      - /etc/localtime:/etc/localtime:ro
-    configs:
-      - source: postgres_init
-        target: /docker-entrypoint-initdb.d/10-create-databases.sh
-        mode: 0555
-    secrets:
-      - postgres_password
-      - keycloak_db_password
-      - andy_db_password
-    networks:
-      - andy
-
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     # Keycloak does not support *_FILE variables, so passwords are read from the secrets on startup.
@@ -97,7 +76,8 @@ services:
         exec /opt/keycloak/bin/kc.sh start --import-realm
     environment:
       KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      # On three nodes ANDY_DB_HOSTS names all databases; the driver looks for the active one.
+      KC_DB_URL: jdbc:postgresql://${ANDY_DB_HOSTS:-postgres:5432}/keycloak?targetServerType=primary&connectTimeout=3&socketTimeout=30
       KC_DB_USERNAME: keycloak
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_HTTP_ENABLED: "true"
@@ -158,11 +138,8 @@ networks:
 volumes:
   traefik-data:
   step-ca-data:
-  postgres-data:
 
 configs:
-  postgres_init:
-    file: ./postgres/create-databases.sh
   keycloak_andy_realm:
     file: ./keycloak/andy-realm.json
   keycloak_andy_admin_realm:
@@ -171,11 +148,7 @@ configs:
 secrets:
   step_ca_password:
     external: true
-  postgres_password:
-    external: true
   keycloak_db_password:
-    external: true
-  andy_db_password:
     external: true
   smtp_password:
     external: true

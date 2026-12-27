@@ -219,7 +219,7 @@ Monorepo mit Backends (je ein Top-Level-Ordner), zwei Frontends und der Infrastr
 ├── README.md        # Projektbeschreibung für Menschen
 ├── LICENSE          # MIT-Lizenz
 ├── V1.md, LOCAL.md, TENANCY.md, ASK.md  # Entscheidungen und Entwürfe (nur bei Fragen dazu lesen)
-├── swarm/           # Docker-Stack-Dateien (infrastructure.yml, kafka.yml, andy.yml, andy-admin.yml, …) und Configs/Skripte
+├── swarm/           # Docker-Stack-Dateien (infrastructure.yml, postgres.yml, kafka.yml, andy.yml, andy-admin.yml, …) und Configs/Skripte
 ├── andy/            # Der Service: modularer Monolith mit Mandanten (Spring Boot, Maven, Jib), Port 7091
 ├── andy-admin/      # Verwaltung der Mandanten durch den Betreiber, Port 7092
 ├── andy-local/      # Lokale Ausgabe: startet andy mit eingebettetem PostgreSQL, ein Port (7090)

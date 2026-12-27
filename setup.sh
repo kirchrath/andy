@@ -23,7 +23,7 @@ KEYCLOAK_REALM=andy
 KEYCLOAK_OPERATOR_REALM=andy-admin
 KEYCLOAK_OPERATOR_ROLE=operator
 KAFKA_SERVICES=(andy andy-admin)
-STACK_FILES=(infrastructure kafka andy frontend andy-admin admin-frontend)
+STACK_FILES=(infrastructure postgres kafka andy frontend andy-admin admin-frontend)
 BACKENDS=(andy andy-admin)
 READY_TIMEOUT_SECONDS=600
 
@@ -261,6 +261,8 @@ echo "  gespeichert in $CONFIG_FILE"
 log "Secrets"
 generate_secret step_ca_password true
 generate_secret postgres_password
+# Only used on three nodes (swarm/postgres-cluster.yml).
+generate_secret postgres_replication_password
 generate_secret keycloak_db_password
 # The SMTP password of Keycloak; the secret has to exist for the stack, so without an SMTP server it holds a placeholder.
 # To change it: remove the stack service keycloak, run "docker secret rm smtp_password" and ./setup.sh again.
@@ -323,7 +325,7 @@ if ! docker service ls --format '{{.Name}}' | grep -q "^${STACK}_step-ca\$"; the
   log "Erster Start: Infrastruktur ohne Kafka deployen"
   # Kafka needs a certificate of step-ca, which can only be created once step-ca runs.
   export ANDY_KAFKA_CERT_VERSION=1
-  deploy infrastructure
+  deploy infrastructure postgres
   wait_until "step-ca" step_ca_healthy
   # Traefik starts before step-ca and has no certificate for the domain yet.
   docker service update --force --quiet "${STACK}_traefik" > /dev/null

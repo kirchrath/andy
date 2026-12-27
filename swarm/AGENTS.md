@@ -18,11 +18,12 @@ Keycloak und Zertifikate. Allgemeine Arbeitsregeln stehen in [../AGENTS.md](../A
 Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images), Keycloak, PostgreSQL, Kafka.
 
 - **Stack-Dateien** liegen unter `swarm/`. Ein Stack `andy`, mehrere Dateien:
-  `swarm/infrastructure.yml` (Traefik, step-ca, PostgreSQL, Keycloak), `swarm/kafka.yml` (Kafka und `kafka-init`),
+  `swarm/infrastructure.yml` (Traefik, step-ca, Keycloak), `swarm/postgres.yml` (PostgreSQL; auf drei Knoten
+  `swarm/postgres-cluster.yml`, Abschnitt Drei Knoten), `swarm/kafka.yml` (Kafka und `kafka-init`),
   `swarm/andy.yml` (Service `andy`, Version 1), `swarm/frontend.yml` (Frontend), `swarm/andy-admin.yml` und
   `swarm/admin-frontend.yml` (Betreiber), weitere Services je eine Datei `swarm/<service>.yml`. Die Stack-Dateien der
   Version-0-Services sind entfernt.
-  Deploy gemeinsam: `docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy`
+  Deploy gemeinsam: `docker stack deploy --prune -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy`
   (Pflichtvariablen siehe [README](../README.md)).
   Kafka steht in einer eigenen Datei, weil sein Zertifikat erst erzeugt werden kann, wenn step-ca läuft.
 - **Image-Versionen** sind **exakt gepinnt** (aktuell Traefik `v3.7.19`, step-ca `0.30.2`, PostgreSQL `18.7`,
@@ -119,6 +120,25 @@ Dienste im Stack: Traefik, step-ca, Frontend (nginx), alle Backends (Jib-Images)
 - Sollte später ein zweiter Knoten oder eine zweite Architektur dazukommen, wird eine Registry nötig –
   dann zuerst Vorschläge vorlegen.
 
+## Drei Knoten
+
+Andy soll auf drei gleichen Geräten laufen und den Ausfall **eines** Geräts überstehen (TASK-56, in Arbeit: bisher nur die Datenbank). Alle drei Knoten
+sind Manager und tragen das Label `andy.node=1`, `2` und `3` (`docker node update --label-add andy.node=1 <Knoten>`). Dienste mit Daten sind fest an ihren
+Knoten gebunden: Swarm würde sie sonst auf einem anderen Knoten mit einem **leeren** Volume starten.
+
+**Datenbank (`swarm/postgres-cluster.yml` statt `swarm/postgres.yml`):** drei PostgreSQL mit **Patroni** und drei **etcd** für die Abstimmung. Eine Datenbank ist
+aktiv, zwei sind Kopien. Eine Änderung gilt erst als gespeichert, wenn eine der Kopien sie hat (`synchronous_mode: quorum`). Das Image `andy-postgres`
+(`swarm/postgres/cluster/`) ist `postgres:18.7` plus Patroni; bei einem Update von PostgreSQL beide Stellen anheben. Clients nennen alle drei Hosts
+(`ANDY_DB_HOSTS=postgres-1:5432,postgres-2:5432,postgres-3:5432`), der JDBC-Treiber findet die aktive selbst (`targetServerType=primary`).
+
+- **Zustand:** auf einem beliebigen Knoten `docker exec $(docker ps -qf name=andy_postgres) with-patroni patronictl list`.
+- **Gemessen** (drei Swarm-Knoten als Container, 8 Threads schreiben über Hikari, Knoten hart ausgeschaltet, je ein Lauf): aktive Datenbank fällt aus 19 s ohne
+  Schreiben, eine Kopie fällt aus keine Pause; keine bestätigte Änderung verloren. Der Knoten war nach dem Start in unter 10 s wieder gleichauf.
+- **Nach einem Ausfall** erst das nächste Gerät anfassen, wenn `patronictl list` wieder drei Mitglieder mit derselben Zeitlinie (`TL`) zeigt.
+- War ein Knoten länger als einen Tag weg, holt er eventuell nicht mehr auf: `with-patroni patronictl reinit andy postgres-<n>` baut die Kopie neu auf.
+- **Nicht geprüft:** die Verschlüsselung des Netzes `database` zwischen den Knoten (`encrypted`, der Kernel der Testumgebung kann kein ESP); auf den Geräten
+  braucht sie UDP 4789 und das IP-Protokoll 50 in der Firewall.
+
 ## Sicherung
 
 `swarm/backup/backup.sh` sichert täglich (systemd-Timer `andy-backup.timer`, Host des Stacks, nicht im Stack): die Datenbanken `andy` und `keycloak`
@@ -155,7 +175,7 @@ ist in TASK-54 als offen markiert und noch **nicht** geprüft. Ein Wechsel der D
 
 ## Release-Images (ghcr.io)
 
-`.github/workflows/release.yml` baut bei jedem Tag `v<Version>` die vier Images (`andy`, `andy-admin`, `andy-frontend`, `andy-admin-frontend`, nur `linux/amd64`)
+`.github/workflows/release.yml` baut bei jedem Tag `v<Version>` die fünf Images (`andy`, `andy-admin`, `andy-frontend`, `andy-admin-frontend`, `andy-postgres`, nur `linux/amd64`)
 und lädt sie nach `ghcr.io/<Besitzer>/<Image>` (Tags `<Version>` ohne `v` und `latest`; Jib ohne Docker-Daemon; vorher laufen die Tests der Backends und Frontends und `swarm/setup.test.sh`, erst danach werden die Images gebaut). Auf dem Server setzt
 `ANDY_REGISTRY=ghcr.io/<besitzer>/` (mit Schrägstrich am Ende) die Images der Stack-Dateien auf die Registry; ohne die Variable gelten weiter die lokal gebauten.
 Sind die Pakete privat, vorher `docker login ghcr.io` mit einem Token (`read:packages`).

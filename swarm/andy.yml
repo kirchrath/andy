@@ -2,7 +2,7 @@
 #
 # Build the image first (in the repository root): ./mvnw -pl andy -am package jib:dockerBuild
 # Deploy together with the other stack files (setup.sh does all of this):
-#   docker stack deploy -c swarm/infrastructure.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml \
+#   docker stack deploy -c swarm/infrastructure.yml -c swarm/postgres.yml -c swarm/kafka.yml -c swarm/andy.yml -c swarm/frontend.yml \
 #     -c swarm/andy-admin.yml -c swarm/admin-frontend.yml andy
 #
 # Required variables: ANDY_VERSION (see README.md).
@@ -13,6 +13,8 @@ services:
     image: ${ANDY_REGISTRY:-}andy:${ANDY_VERSION:?set ANDY_VERSION to the version of the andy image}
     environment:
       - SPRING_PROFILES_ACTIVE=prod
+      # On three nodes ANDY_DB_HOSTS names all databases; the driver looks for the active one.
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://${ANDY_DB_HOSTS:-postgres:5432}/andy?targetServerType=primary&connectTimeout=3&socketTimeout=30
       # The address the providers send the member back to after the consent (OAuth of sources and targets).
       - APP_OAUTH_REDIRECT_URL=https://${ANDY_DOMAIN:-andy.internal}/api/andy/oauth/callback
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://${ANDY_DOMAIN:-andy.internal}/auth/realms/andy

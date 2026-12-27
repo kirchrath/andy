@@ -1,4 +1,4 @@
-# Builds the four images of Andy for a release and pushes them to ghcr.io (linux/amd64 only).
+# Builds the five images of Andy for a release and pushes them to ghcr.io (linux/amd64 only).
 # Trigger: pushing a tag v<version>, e.g. v1.0.0. The images get the tag without the "v" and "latest".
 # The images are only built once all tests passed.
 name: release
@@ -90,11 +90,11 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push the frontend images
+      - name: Build and push the frontend images and the database image for three nodes
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           version="${GITHUB_REF_NAME#v}"
-          for pair in frontend:andy-frontend admin-frontend:andy-admin-frontend; do
+          for pair in frontend:andy-frontend admin-frontend:andy-admin-frontend swarm/postgres/cluster:andy-postgres; do
             directory="${pair%%:*}"
             image="$REGISTRY/$owner/${pair##*:}"
             docker build --platform linux/amd64 -t "$image:$version" -t "$image:latest" "$directory"
