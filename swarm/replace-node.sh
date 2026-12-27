@@ -51,33 +51,37 @@ echo "  etcd-${others[0]} und etcd-${others[1]} laufen"
 
 old="$(node_with_number)"
 if [[ -n "$old" ]] && [[ "$(docker node inspect "$old" --format '{{.Status.State}}')" == ready ]]; then
-  etcd_complete && fail "Node $number runs and has its data. Nothing was changed."
-elif [[ -n "$old" ]]; then
-  log "Den ausgefallenen Knoten $number entfernen"
-  docker node ls --filter "node.label=andy.node=$number"
-  echo "Er wird aus dem Verbund entfernt. Er darf danach nur mit 'docker swarm leave --force' und leeren Volumes wieder ans Netz."
-  read -r -p "Zum Bestätigen die Nummer $number eingeben: " answer
-  [[ "$answer" == "$number" ]] || fail "Not confirmed. Nothing was changed."
-  docker node demote "$old" > /dev/null
-  docker node rm --force "$old" > /dev/null
-  old=""
-fi
-
-log "Platz für etcd-$number freimachen"
-# An empty etcd cannot come back as the old member, it has to be a new one.
-member="$(etcd member list | grep "http://etcd-$number:2380" || true)"
-if [[ "$member" == *", unstarted,"* ]]; then
-  echo "  schon geschehen"
+  # A node gets its number after its place in etcd was made free, so there is nothing left to do but wait. Its etcd must not be
+  # removed in any case: with the data of a removed member it would never start again.
+  if etcd_complete && postgres_complete && kafka_complete; then
+    fail "Node $number runs and has its data. Nothing was changed."
+  fi
+  echo "  Knoten $number ist schon aufgenommen, seine Daten sind noch nicht vollständig"
 else
-  [[ -z "$member" ]] || etcd member remove "${member%%,*}"
-  etcd member add "etcd-$number" --peer-urls="http://etcd-$number:2380" > /dev/null
-fi
-# Until the next ./setup.sh; an etcd with data ignores the setting.
-arguments="$(docker service inspect "${STACK}_etcd-$number" --format '{{json .Spec.TaskTemplate.ContainerSpec.Args}}' |
-  jq -r 'map(sub("^--initial-cluster-state=new$"; "--initial-cluster-state=existing")) | join(" ")')"
-docker service update --quiet --detach --args "$arguments" "${STACK}_etcd-$number" > /dev/null
+  if [[ -n "$old" ]]; then
+    log "Den ausgefallenen Knoten $number entfernen"
+    docker node ls --filter "node.label=andy.node=$number"
+    echo "Er wird aus dem Verbund entfernt. Er darf danach nur mit 'docker swarm leave --force' und leeren Volumes wieder ans Netz."
+    read -r -p "Zum Bestätigen die Nummer $number eingeben: " answer
+    [[ "$answer" == "$number" ]] || fail "Not confirmed. Nothing was changed."
+    docker node demote "$old" > /dev/null
+    docker node rm --force "$old" > /dev/null
+  fi
 
-if [[ -z "$old" ]]; then
+  log "Platz für etcd-$number freimachen"
+  # An empty etcd cannot come back as the old member, it has to be a new one.
+  member="$(etcd member list | grep "http://etcd-$number:2380" || true)"
+  if [[ "$member" == *", unstarted,"* ]]; then
+    echo "  schon geschehen"
+  else
+    [[ -z "$member" ]] || etcd member remove "${member%%,*}"
+    etcd member add "etcd-$number" --peer-urls="http://etcd-$number:2380" > /dev/null
+  fi
+  # Until the next ./setup.sh; an etcd with data ignores the setting.
+  arguments="$(docker service inspect "${STACK}_etcd-$number" --format '{{json .Spec.TaskTemplate.ContainerSpec.Args}}' |
+    jq -r 'map(sub("^--initial-cluster-state=new$"; "--initial-cluster-state=existing")) | join(" ")')"
+  docker service update --quiet --detach --args "$arguments" "${STACK}_etcd-$number" > /dev/null
+
   if ! new_node_joined; then
     log "Das neue Gerät aufnehmen"
     if [[ "$number" == 1 ]]; then
