@@ -1,6 +1,6 @@
 # Builds the four images of Andy for a release and pushes them to ghcr.io (linux/amd64 only).
 # Trigger: pushing a tag v<version>, e.g. v1.0.0. The images get the tag without the "v" and "latest".
-# Tests are not run here; they belong to the checks of the pull requests.
+# The images are only built once all tests passed.
 name: release
 
 on:
@@ -16,7 +16,47 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  test-backends:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        backend: [andy, andy-admin]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: "25"
+          cache: maven
+      - run: ./mvnw -B -pl ${{ matrix.backend }} -am verify
+
+  test-frontends:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        frontend: [frontend, admin-frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ${{ matrix.frontend }}/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.frontend }}/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run coverage
+
+  test-setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swarm/setup.test.sh
+
   backends:
+    needs: [test-backends, test-frontends, test-setup]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,6 +81,7 @@ jobs:
           done
 
   frontends:
+    needs: [test-backends, test-frontends, test-setup]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
