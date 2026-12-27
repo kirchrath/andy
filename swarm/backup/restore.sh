@@ -11,7 +11,7 @@ mkdir -p "$target"
 [[ -z "$(ls -A "$target")" ]] || { echo "restore: $target is not empty" >&2; exit 1; }
 
 age --decrypt --identity "$identity" "$archive" | tar --extract --directory "$target"
-echo "restore: unpacked into $target (andy.dump, keycloak.dump, master-key, step-ca.tar)"
+echo "restore: unpacked into $target ($(cd "$target" && ls | xargs))"
 cat <<TEXT
 
 Put it back (stack andy stopped except postgres; replace <postgres> by the container of the service andy_postgres):
@@ -19,5 +19,7 @@ Put it back (stack andy stopped except postgres; replace <postgres> by the conta
   docker exec -i <postgres> pg_restore --username postgres --clean --if-exists --dbname keycloak < $target/keycloak.dump
   docker secret create andy_master_key $target/master-key        (only on a new swarm; the file has no line break)
   step-ca: unpack $target/step-ca.tar into the volume andy_step-ca-data (directory /home/step of the service)
+On three nodes: <postgres> is the container of the active database (with-patroni patronictl list shows which one), and
+  step-ca.tar is only in the archives of the node where step-ca runs.
 Delete $target afterwards, it holds the secrets in plain text.
 TEXT

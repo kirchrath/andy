@@ -13,7 +13,10 @@ cat > "$work/bin/docker" <<STUB
 #!/usr/bin/env bash
 echo "docker \$*" >> "$calls"
 case "\$1" in
-  ps) echo "container-\${3##*_}" ;;
+  ps)
+    # On three nodes this one is node 2: a copy of the database, no step-ca
+    [[ -n "\${THREE_NODES:-}" ]] && case "\${4##*_}" in postgres | postgres-1 | step-ca) exit ;; esac
+    echo "container-\${4##*_}" ;;
   exec)
     case "\$*" in
       *pg_dump*) echo "dump of \${@: -1}" ;;
@@ -58,6 +61,14 @@ check 'grep -q "dump of andy" "$work/restored/andy.dump"' "andy dump restored"
 check 'grep -q "dump of keycloak" "$work/restored/keycloak.dump"' "keycloak dump restored"
 check 'grep -q "step-ca data" "$work/restored/step-ca.tar"' "step-ca restored"
 check '! "$here/restore.sh" "$archive" "$work/identity.txt" "$work/restored" 2> /dev/null' "restore into a non-empty directory must fail"
+
+# on three nodes: from the active database, without step-ca if it runs elsewhere
+: > "$calls"
+run_backup S3_URI=s3://bucket/andy THREE_NODES=1
+archive="$(ls "$work/backups"/andy-*-node2.tar.age)"
+check 'grep -q "docker exec container-postgres-2 .*" "$calls" && grep -q "target_session_attrs=read-write" "$calls"' "dump of the active database"
+"$here/restore.sh" "$archive" "$work/identity.txt" "$work/restored-node2" > /dev/null
+check '[[ -s "$work/restored-node2/keycloak.dump" && ! -e "$work/restored-node2/step-ca.tar" ]]' "archive of node 2"
 
 # old archives are removed
 touch -d "30 days ago" "$work/backups/andy-old.tar.age"
