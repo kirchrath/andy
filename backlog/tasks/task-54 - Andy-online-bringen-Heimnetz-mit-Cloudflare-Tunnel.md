@@ -1,10 +1,10 @@
 ---
 id: TASK-54
 title: Andy online bringen (Heimnetz mit Cloudflare Tunnel)
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-11T17:20:23Z'
-updated_date: '2026-12-12T03:16:13Z'
+updated_date: '2026-12-27T13:43:22Z'
 labels:
   - v1
   - klärung
@@ -73,4 +73,8 @@ Schritt 9 (Doku): AGENTS.md, swarm/AGENTS.md und README an Domain, Tunnel und op
 Checkliste für das erste Deployment: docs/online-betrieb.md.
 
 Schritt 4 (SMTP, TASK-36) umgesetzt, ungeprüft.
+
+Entscheidungen vom 27.12.2026: sofort online über den Cloudflare Tunnel; Domain andy.kirchrath.de (DNS zieht von deSEC zu Cloudflare, Checkliste docs/dns-umzug.md); Images öffentlich auf ghcr.io; erster KI-Anbieter ist Ollama auf einem Laptop im Heimnetz (Warten bei Nichterreichbarkeit: eigene Aufgabe TASK-57); E-Mail über Brevo; Keycloak sperrt nach 10 Fehlversuchen für 1 bis 15 Minuten; Betrieb ausfallsicher auf drei Knoten (TASK-56).
+
+Behoben: setup.sh legte das Secret kafka_andy_password unter falschem Namen an und das Betreiber-Konto im falschen Realm ohne Rolle operator; Test swarm/setup.test.sh (echtes Keycloak). Sperre nach Fehlversuchen in beiden Realms eingeschaltet und geprüft (Einstellung, nicht das Verhalten). Release-Workflow baut die Images erst nach den Tests; der Workflow selbst ist weiter nie gelaufen.
 <!-- SECTION:NOTES:END -->
