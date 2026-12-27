@@ -150,6 +150,12 @@ wait_until() {
   done
 }
 
+# Traefik finds a new container some seconds after Swarm calls it ready.
+sign_in_reachable() {
+  curl -sk --max-time 5 --noproxy '*' --resolve "$DOMAIN:443:127.0.0.1" "https://$DOMAIN/auth/realms/$KEYCLOAK_REALM/.well-known/openid-configuration" 2> /dev/null |
+    jq -e .issuer > /dev/null 2>&1
+}
+
 step_ca_healthy() { [[ -n "$(docker ps --filter "name=${STACK}_step-ca" --filter health=healthy --quiet)" ]]; }
 
 deploy() {
@@ -484,6 +490,7 @@ if [[ "$build" == true ]]; then
   restart_outdated_services
   wait_until "all services" all_services_ready
 fi
+wait_until "the sign-in" sign_in_reachable
 docker stack services "$STACK" --format 'table {{.Name}}\t{{.Replicas}}\t{{.Image}}'
 
 log "Keycloak-Realms aktualisieren"
