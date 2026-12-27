@@ -32,7 +32,7 @@ test('that a question should result into a streamed answer that rests on the tas
 
   // when
   await page.reload();
-  await page.getByRole('button', { name: `What is open? ${marker}` }).click();
+  await page.getByRole('button', { name: `What is open? ${marker}`, exact: true }).click();
 
   // then
   await expect(page.getByText('E2E answer:')).toBeVisible();
