@@ -71,7 +71,8 @@ sie mit auf und übernimmt ihre Ausschlüsse.
   `de.kirchrath.andy`), damit Module, die dasselbe Topic lesen, jeweils alle Events bekommen. Lokal hat ohnehin jeder Handler
   seine eigene Position im Log.
 - **Push:** STOMP über WebSocket am Endpunkt `/ws` (`app.websocket.endpoint`, Token im Header oder als `access_token`),
-  einfacher Broker, in beiden Ausgaben gleich. Module senden Signale über `Push` (nach dem Commit): `toTenant(path, signal)`
+  einfacher Broker. Im Servermodus geht jedes Signal zusätzlich über das Topic `andy_platform_push` an die anderen Instanzen
+  (`BroadcastPush`, siehe [Betrieb](#betrieb)). Module senden Signale über `Push` (nach dem Commit): `toTenant(path, signal)`
   an **`/topic/tenants/{tenantId}/{path}`** und `toUser(sub, path, signal)` an das Benutzerziel
   **`/user/queue/tenants/{tenantId}/{path}`**, immer für den Mandanten des Kontexts (ohne Mandant ein Fehler; Präfixe
   `app.websocket.tenant-topics` und `app.websocket.user-queues`). Der Handshake braucht keinen Mandanten im Pfad;
@@ -581,3 +582,14 @@ Server-Ausgabe** (`@ServerEdition` aus `platform.api`); lokal gibt es die Endpun
 ./mvnw -pl andy -am verify -Popenapi        # zusätzlich openapi.yaml, openapi-local.yaml, kafka-api.yaml und deren Kopien schreiben
 ./mvnw -pl andy -am package jib:dockerBuild # Image lokal bauen
 ```
+
+**Mehrere Instanzen** (nur Servermodus, auf drei Knoten `ANDY_REPLICAS=3`): Alle Instanzen nehmen Anfragen an und teilen sich die Kafka-Topics. Dafür gilt:
+
+- **Zeitpläne** (`@Scheduled`) laufen nur in der führenden Instanz. Sie hält eine Sperre in PostgreSQL (`platform.schedule.Leadership`, `pg_try_advisory_lock`) auf
+  einer eigenen Verbindung; endet diese, übernimmt eine andere Instanz beim nächsten Lauf. `LeaderSchedulePostProcessor` prüft das für alle Zeitpläne, neue brauchen
+  nichts Eigenes. Ein laufender Durchgang wird beim Wechsel nicht abgebrochen, ein Zeitplan muss also eine kurze Überschneidung vertragen.
+- **Signale** an die Browser: Jede Instanz bedient ihre eigenen Browser sofort und die der anderen über `andy_platform_push`; dort liest jede mit eigener
+  Consumer-Gruppe (`andy-push-<uuid>`), nur neue Nachrichten.
+- **Start:** Flyway sperrt je Schema selbst. Graph und Fragen-Bestand baut nur eine Instanz auf, die anderen warten so lange (`platform.api.TransactionLock`).
+- **Kein Zustand im Speicher**, den eine andere Instanz bräuchte: neue Zwischenspeicher müssten alle Instanzen erreichen.
+- **Lebenszeichen:** `/actuator/health/liveness` (ohne Datenbank) für Swarm, `/actuator/health` mit Datenbank.

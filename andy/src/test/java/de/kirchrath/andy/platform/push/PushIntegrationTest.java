@@ -19,9 +19,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.messaging.converter.JacksonJsonMessageConverter;
 import org.springframework.messaging.simp.stomp.StompFrameHandler;
 import org.springframework.messaging.simp.stomp.StompHeaders;
@@ -40,6 +42,7 @@ import de.kirchrath.andy.platform.api.EventPublisher;
 import de.kirchrath.andy.platform.api.Push;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.tenant.services.TenantApplicationService;
+import tools.jackson.databind.json.JsonMapper;
 
 // As in the prod profile, behind Traefik.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -69,6 +72,15 @@ class PushIntegrationTest {
 
     @Autowired
     private SimpUserRegistry simpUserRegistry;
+
+    @Autowired
+    private KafkaTemplate<UUID, Object> kafkaTemplate;
+
+    @Autowired
+    private JsonMapper jsonMapper;
+
+    @Value("${app.kafka.topics.push}")
+    private String pushTopic;
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
@@ -140,6 +152,22 @@ class PushIntegrationTest {
         // then
         assertThat(signals.poll(TIMEOUT.toSeconds(), TimeUnit.SECONDS)).isEqualTo(signal);
         assertThat(signals).isEmpty();
+    }
+
+    @Test
+    void thatASignalOfAnotherInstanceShouldResultIntoItAtTheBrowsersOfThisOne() throws Exception {
+        // given
+        var session = connect();
+        var signals = subscribe(session, "/topic/tenants/" + member + "/tasks");
+        var signal = new Signal(UUID.randomUUID());
+        var broadcast = new PushBroadcast(UUID.randomUUID(), member, null, "tasks", jsonMapper.valueToTree(signal));
+
+        // when / then
+        await().atMost(Duration.ofSeconds(30)).until(() -> {
+            // Repeated, because a signal from before this instance listens is not delivered.
+            kafkaTemplate.send(pushTopic, member, broadcast);
+            return signal.equals(signals.poll(1, TimeUnit.SECONDS));
+        });
     }
 
     @Test

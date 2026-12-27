@@ -7,7 +7,10 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,6 +30,7 @@ import de.kirchrath.andy.tenant.api.TenantStatusEventDto;
 import de.kirchrath.andy.tenant.data.entity.TenantState;
 import de.kirchrath.andy.tenant.data.repository.TenantRepository;
 import de.kirchrath.andy.tenant.services.TenantApplicationService;
+import de.kirchrath.andy.tenant.services.TenantSchemas;
 
 @SpringBootTest
 @Import(TestcontainersConfig.class)
@@ -37,6 +41,9 @@ class TenantIntegrationTest {
 
     @Autowired
     private TenantApplicationService applicationService;
+
+    @Autowired
+    private TenantSchemas schemas;
 
     @Autowired
     private TenantContext context;
@@ -71,6 +78,22 @@ class TenantIntegrationTest {
         assertThat(tenant.createdDate()).isNotNull();
         assertThat(tablesOf(tenant.schemaName())).contains("probe", "flyway_schema_history");
         verify(eventPublisher).publish(TOPIC, id, new TenantStatusEventDto(id, TenantStatusDto.READY));
+    }
+
+    @Test
+    void thatSeveralInstancesStartingAtOnceShouldResultIntoOneMigratedSchema() {
+        // given
+        var schemaName = schemas.schemaName(UUID.randomUUID());
+
+        // when
+        var starts = IntStream.range(0, 3)
+                .mapToObj(instance -> CompletableFuture.runAsync(
+                        () -> context.runGlobal(() -> schemas.migrate(schemaName))))
+                .toList();
+
+        // then
+        assertThat(starts).allSatisfy(start -> assertThat(start).succeedsWithin(Duration.ofSeconds(30)));
+        assertThat(tablesOf(schemaName)).contains("probe", "flyway_schema_history");
     }
 
     @Test

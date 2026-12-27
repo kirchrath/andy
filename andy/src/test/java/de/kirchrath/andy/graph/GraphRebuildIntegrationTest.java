@@ -7,11 +7,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -153,6 +156,20 @@ class GraphRebuildIntegrationTest {
         var body = mockMvc.perform(member(get("/t/{tenantId}/graph?all=true", tenantId))).andExpect(status().isOk()).andReturn()
                 .getResponse().getContentAsString();
         return objectMapper.readTree(body).get("nodes").valueStream().map(node -> node.get("kind").asString()).sorted().toList();
+    }
+
+    @Test
+    void thatSeveralInstancesStartingAtOnceShouldResultIntoOneGraph() {
+        // given
+        fill();
+
+        // when
+        var starts = IntStream.range(0, 3).mapToObj(instance -> CompletableFuture.runAsync(
+                () -> context.runInTenant(tenantId, graphApplicationService::rebuildIfEmpty))).toList();
+
+        // then
+        assertThat(starts).allSatisfy(start -> assertThat(start).succeedsWithin(Duration.ofSeconds(30)));
+        assertThat(nodes()).isEqualTo(12);
     }
 
     @Test

@@ -1,6 +1,7 @@
 package de.kirchrath.andy.platform.push;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -10,6 +11,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.messaging.simp.SimpMessageSendingOperations;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
@@ -22,6 +24,7 @@ import de.kirchrath.andy.platform.api.Push;
 import de.kirchrath.andy.platform.api.TenantContext;
 import de.kirchrath.andy.platform.api.TenantMemberships;
 import de.kirchrath.andy.platform.tenancy.TenancyAutoConfiguration;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Push to the browsers per tenant: STOMP over WebSocket at {@code app.websocket.endpoint} with a simple broker, topics per
@@ -41,7 +44,15 @@ public class PushAutoConfiguration {
     }
 
     @Bean
-    Push push(SimpMessageSendingOperations messaging, TenantContext context, PushProperties properties) {
+    @ConditionalOnProperty(prefix = "andy", name = "mode", havingValue = "server", matchIfMissing = true)
+    Push broadcastPush(SimpMessageSendingOperations messaging, TenantContext context, PushProperties properties,
+            KafkaTemplate<UUID, Object> kafkaTemplate, JsonMapper jsonMapper, @Value("${app.kafka.topics.push}") String topic) {
+        return new BroadcastPush(new StompPush(messaging, context, properties), kafkaTemplate, context, jsonMapper, topic);
+    }
+
+    @Bean
+    @ConditionalOnProperty(prefix = "andy", name = "mode", havingValue = "local")
+    Push stompPush(SimpMessageSendingOperations messaging, TenantContext context, PushProperties properties) {
         return new StompPush(messaging, context, properties);
     }
 

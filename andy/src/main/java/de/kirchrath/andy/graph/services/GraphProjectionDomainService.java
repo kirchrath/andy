@@ -34,6 +34,7 @@ import de.kirchrath.andy.graph.data.entity.NodeKind;
 import de.kirchrath.andy.graph.data.repository.GraphEdgeRepository;
 import de.kirchrath.andy.graph.data.repository.GraphNodeRepository;
 import de.kirchrath.andy.platform.api.TimeProvider;
+import de.kirchrath.andy.platform.api.TransactionLock;
 
 /**
  * Keeps the graph of the tenant of the context up to date: every event of an element or project sets its node and replaces its
@@ -57,11 +58,13 @@ public class GraphProjectionDomainService {
     private final ProjectEventSource projects;
     private final ContractEventSource contracts;
     private final InvoiceEventSource invoices;
+    private final TransactionLock transactionLock;
 
     public GraphProjectionDomainService(GraphNodeRepository graphNodeRepository, GraphEdgeRepository graphEdgeRepository,
             JdbcAggregateTemplate aggregateTemplate, ElementSnapshotConverter converter, TimeProvider timeProvider,
             TaskEventSource tasks, NoteEventSource notes, AppointmentEventSource appointments, ProjectEventSource projects,
-            ContractEventSource contracts, InvoiceEventSource invoices) {
+            ContractEventSource contracts, InvoiceEventSource invoices,
+            TransactionLock transactionLock) {
         this.graphNodeRepository = graphNodeRepository;
         this.graphEdgeRepository = graphEdgeRepository;
         this.aggregateTemplate = aggregateTemplate;
@@ -73,6 +76,7 @@ public class GraphProjectionDomainService {
         this.projects = projects;
         this.contracts = contracts;
         this.invoices = invoices;
+        this.transactionLock = transactionLock;
     }
 
     public void applyTask(TaskEventDto event) {
@@ -137,6 +141,7 @@ public class GraphProjectionDomainService {
 
     /** Only a graph without any node is built, so events that arrived meanwhile are not undone. */
     public void rebuildIfEmpty() {
+        transactionLock.acquire("graph");
         if (graphNodeRepository.count() == 0) {
             rebuild();
         }
