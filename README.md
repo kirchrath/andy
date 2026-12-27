@@ -26,7 +26,7 @@ der Version 0 sind entfernt.
 
 ### Schnellstart: `setup.sh`
 
-Mit drei Geräten, von denen eines ausfallen darf: siehe [swarm/AGENTS.md, Drei Knoten](swarm/AGENTS.md#drei-knoten).
+Vor dem ersten Deployment: [docs/vorbereitung.md](docs/vorbereitung.md). Mit drei Geräten, von denen eines ausfallen darf: siehe [swarm/AGENTS.md, Drei Knoten](swarm/AGENTS.md#drei-knoten).
 
 ```bash
 ./setup.sh                  # erster und jeder weitere Start

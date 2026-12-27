@@ -41,6 +41,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | [admin-frontend/AGENTS.md](admin-frontend/AGENTS.md) | Abweichungen des Frontends des Betreibers |
 | [e2e/AGENTS.md](e2e/AGENTS.md) | Regeln für die E2E-Tests |
 | [swarm/AGENTS.md](swarm/AGENTS.md) | Betrieb im Detail: Stack-Dateien, Secrets, Kafka-Sicherheit, Keycloak, Zertifikate |
+| [docs/vorbereitung.md](docs/vorbereitung.md) | Checkliste: was vor dem ersten Deployment fertig sein muss (Domain, Images, Sicherung, KI, Netz, Geräte) |
 | [docs/online-betrieb.md](docs/online-betrieb.md) | Checkliste für das erste Deployment im Internet (Cloudflare, Sicherung, Überwachung, Anbindungen) |
 | [docs/dns-umzug.md](docs/dns-umzug.md) | Checkliste für den DNS-Umzug der Domain von deSEC zu Cloudflare |
 | [docs/google-oauth.md](docs/google-oauth.md) | Google-App einrichten (APIs, Zustimmungsbildschirm, Rückruf-Adresse) |
