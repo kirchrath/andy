@@ -9,6 +9,8 @@
 #   KEEP_DAYS       how many days archives are kept here and on the second computer (default 14)
 #   LOCAL_TARGET    second computer, rsync syntax (user@host:/path/); optional
 #   S3_URI          S3 bucket and prefix (s3://bucket/andy); optional, keep the archives there with a lifecycle rule of the bucket
+# On three nodes every node makes its own backup, so there is one whichever node fails. The data of step-ca is only in the one of
+# the node where step-ca runs.
 # At least one of LOCAL_TARGET and S3_URI is required.
 set -euo pipefail
 umask 077
@@ -31,9 +33,11 @@ fail() { echo "backup: $*" >&2; exit 1; }
 [[ -n "$LOCAL_TARGET" || -n "$S3_URI" ]] || fail "set LOCAL_TARGET and/or S3_URI, a backup that stays on this computer is no backup"
 [[ "$KEEP_DAYS" =~ ^[0-9]+$ ]] || fail "KEEP_DAYS must be a number"
 
+running() { docker ps -q --filter "label=com.docker.swarm.service.name=${STACK}_$1" | head -n 1; }
+
 container_of() {
   local container
-  container="$(docker ps -q --filter "label=com.docker.swarm.service.name=${STACK}_$1" | head -n 1)"
+  container="$(running "$1")"
   [[ -n "$container" ]] || fail "the service $1 is not running"
   echo "$container"
 }
@@ -41,20 +45,36 @@ container_of() {
 work="$(mktemp -d -p "${BACKUP_TMP:-/dev/shm}" andy-backup.XXXXXX)"
 trap 'rm -rf "$work"' EXIT
 
-postgres="$(container_of postgres)"
+# On three nodes the service is called postgres-1, -2 or -3 and its database may be a copy, so the dump asks for the active one.
+postgres="$(running postgres)"
+copy=""
+for number in 1 2 3; do
+  [[ -n "$postgres" ]] || { postgres="$(running "postgres-$number")" copy=$number; }
+done
+[[ -n "$postgres" ]] || fail "the service postgres is not running"
 echo "backup: databases"
 for database in andy keycloak; do
-  docker exec "$postgres" pg_dump --username postgres --format custom "$database" > "$work/$database.dump"
+  if [[ -n "$copy" ]]; then
+    # shellcheck disable=SC2016
+    docker exec "$postgres" bash -c 'PGPASSWORD="$(< /run/secrets/postgres_password)" exec pg_dump --format custom \
+      "host=postgres-1,postgres-2,postgres-3 user=postgres target_session_attrs=read-write connect_timeout=5 dbname=$0"' "$database" > "$work/$database.dump"
+  else
+    docker exec "$postgres" pg_dump --username postgres --format custom "$database" > "$work/$database.dump"
+  fi
 done
 
 echo "backup: master key"
 docker exec "$(container_of andy)" cat /run/secrets/app.crypto.master-key > "$work/master-key"
 
-echo "backup: step-ca"
-docker exec "$(container_of step-ca)" tar --create --directory /home/step . > "$work/step-ca.tar"
+if [[ -n "$copy" && -z "$(running step-ca)" ]]; then
+  echo "backup: step-ca runs on another node, its data is in the backup of that node"
+else
+  echo "backup: step-ca"
+  docker exec "$(container_of step-ca)" tar --create --directory /home/step . > "$work/step-ca.tar"
+fi
 
 mkdir -p "$BACKUP_DIR"
-archive="andy-$(date -u +%Y%m%dT%H%M%SZ).tar.age"
+archive="andy-$(date -u +%Y%m%dT%H%M%SZ)${copy:+-node$copy}.tar.age"
 tar --create --directory "$work" . | age --recipient "$AGE_RECIPIENT" --output "$BACKUP_DIR/$archive"
 echo "backup: $BACKUP_DIR/$archive"
 
