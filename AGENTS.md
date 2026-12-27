@@ -42,6 +42,7 @@ Jedes Thema steht an genau **einer** Stelle; hier wird nur verwiesen.
 | [e2e/AGENTS.md](e2e/AGENTS.md) | Regeln für die E2E-Tests |
 | [swarm/AGENTS.md](swarm/AGENTS.md) | Betrieb im Detail: Stack-Dateien, Secrets, Kafka-Sicherheit, Keycloak, Zertifikate |
 | [docs/online-betrieb.md](docs/online-betrieb.md) | Checkliste für das erste Deployment im Internet (Cloudflare, Sicherung, Überwachung, Anbindungen) |
+| [docs/dns-umzug.md](docs/dns-umzug.md) | Checkliste für den DNS-Umzug der Domain von deSEC zu Cloudflare |
 | [docs/google-oauth.md](docs/google-oauth.md) | Google-App einrichten (APIs, Zustimmungsbildschirm, Rückruf-Adresse) |
 | [V1.md](V1.md) | Entscheidungen zu Version 1 (Mandanten, ein Service mit Ereignisbus, Quellen und Ziele je Benutzer); **nur bei Fragen dazu lesen** |
 | [LOCAL.md](LOCAL.md) | Entwurf zur lokalen Ausgabe (Andy als Desktop-Paket ohne Server); **nur bei Fragen dazu lesen** |
