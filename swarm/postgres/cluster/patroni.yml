@@ -26,6 +26,8 @@ bootstrap:
       use_pg_rewind: true
       use_slots: true
       parameters:
+        # Three times andy and andy-admin (10 each) and Keycloak (20) already need 120, more than the default of 100.
+        max_connections: 200
         wal_log_hints: "on"
         # Limits what is kept for a node that is away, so that it cannot fill the disk.
         max_slot_wal_keep_size: 8GB

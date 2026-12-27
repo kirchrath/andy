@@ -11,12 +11,19 @@
 services:
   andy:
     image: ${ANDY_REGISTRY:-}andy:${ANDY_VERSION:?set ANDY_VERSION to the version of the andy image}
+    # Gives up a connection to a database whose node is gone after about 25 seconds, whether it waits for an answer (keepalive) or
+    # for a confirmation (retries). A limit in the database URL would also end long statements like migrations.
+    sysctls:
+      net.ipv4.tcp_keepalive_time: 10
+      net.ipv4.tcp_keepalive_intvl: 5
+      net.ipv4.tcp_keepalive_probes: 3
+      net.ipv4.tcp_retries2: 6
     environment:
       - SPRING_PROFILES_ACTIVE=prod
       # On three nodes ANDY_KAFKA_BOOTSTRAP names all brokers.
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=${ANDY_KAFKA_BOOTSTRAP:-kafka:9094}
       # On three nodes ANDY_DB_HOSTS names all databases; the driver looks for the active one.
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://${ANDY_DB_HOSTS:-postgres:5432}/andy?targetServerType=primary&connectTimeout=3&socketTimeout=30
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://${ANDY_DB_HOSTS:-postgres:5432}/andy?targetServerType=primary&connectTimeout=3&tcpKeepAlive=true
       # The address the providers send the member back to after the consent (OAuth of sources and targets).
       - APP_OAUTH_REDIRECT_URL=https://${ANDY_DOMAIN:-andy.internal}/api/andy/oauth/callback
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://${ANDY_DOMAIN:-andy.internal}/auth/realms/andy
