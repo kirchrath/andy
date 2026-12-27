@@ -45,7 +45,7 @@ class ElementExtractorTest {
         when(chatModelFactory.create(AiProviderType.ANTHROPIC, null, "claude", "key")).thenReturn(chatModel);
         var prompt = new ByteArrayResource("Elements at {referenceTime} in: {text}; known: {knownTags}".getBytes());
         var properties = new AnalysisProperties(Duration.ofSeconds(5), 2, Duration.ofMinutes(10), 5, Duration.ofMinutes(1),
-                Duration.ofMinutes(60), timeout, prompt, prompt, prompt, prompt, prompt, prompt,
+                Duration.ofMinutes(60), Duration.ofMinutes(1), Duration.ofSeconds(5), timeout, prompt, prompt, prompt, prompt, prompt, prompt,
                 new ByteArrayResource("Projects: {projects} for: {text}".getBytes()), false);
         return new ElementExtractor(chatModelFactory, properties);
     }

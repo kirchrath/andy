@@ -4,6 +4,7 @@ import de.kirchrath.andy.analysis.dto.InputElementDto;
 import de.kirchrath.andy.analysis.data.repository.InputElementRepository;
 import de.kirchrath.andy.analysis.data.entity.InputElement;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import java.time.Duration;
 import java.util.EnumSet;
 import java.util.Set;
@@ -143,8 +144,27 @@ public class InputAnalysisDomainService {
                             .type(ElementType.valueOf(elements.get(position).type().name())).title(elements.get(position).title())
                             .position(position).build())
                     .toList());
-            inputRepository.save(input.toBuilder().status(InputStatus.ANALYZED).queuedAt(null).failure(null).build());
+            inputRepository.save(input.toBuilder().status(InputStatus.ANALYZED).queuedAt(null).failure(null).waitingForAi(false).build());
             eventPublisher.publishEvent(new InputChangedEvent(id));
+        });
+    }
+
+    /**
+     * The AI provider cannot be reached: the input waits without a failed attempt. So do all other inputs that are due before
+     * the next try, otherwise every one of them would find out by itself.
+     */
+    public void postpone(UUID id) {
+        inputRepository.findById(id).filter(input -> input.status() == InputStatus.QUEUED).ifPresent(input -> {
+            var nextTry = timeProvider.now().plus(properties.unreachableInterval());
+            var others = inputRepository.findByStatusAndNextAttemptAtLessThanEqual(InputStatus.RECEIVED, nextTry, OLDEST_FIRST,
+                    Limit.unlimited());
+            Stream.concat(Stream.of(input), others.stream()).forEach(waiting -> {
+                inputRepository.save(waiting.toBuilder().status(InputStatus.RECEIVED).queuedAt(null).nextAttemptAt(nextTry)
+                        .waitingForAi(true).build());
+                if (!waiting.waitingForAi() || waiting.status() == InputStatus.QUEUED) {
+                    eventPublisher.publishEvent(new InputChangedEvent(waiting.id()));
+                }
+            });
         });
     }
 
@@ -156,7 +176,7 @@ public class InputAnalysisDomainService {
     private void fail(Input input, String reason) {
         var attempts = input.attempts() + 1;
         var failure = reason.length() > MAX_FAILURE_LENGTH ? reason.substring(0, MAX_FAILURE_LENGTH) : reason;
-        var next = input.toBuilder().attempts(attempts).queuedAt(null).failure(failure);
+        var next = input.toBuilder().attempts(attempts).queuedAt(null).failure(failure).waitingForAi(false);
         if (attempts >= properties.maxAttempts()) {
             next.status(InputStatus.FAILED);
             LOG.warn("Analysis of input {} failed {} times, giving up: {}", input.id(), attempts, failure);

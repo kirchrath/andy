@@ -15,6 +15,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import de.kirchrath.andy.analysis.api.AnalysisTaskPriorityDto;
@@ -29,6 +30,7 @@ import de.kirchrath.andy.analysis.dto.ExtractedInvoiceDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedShoppingDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
+import de.kirchrath.andy.analysis.outbound.AiReachability;
 import de.kirchrath.andy.analysis.outbound.AnalysisElementPublisher;
 import de.kirchrath.andy.analysis.outbound.ElementExtractor;
 import de.kirchrath.andy.analysis.services.InputAnalysisApplicationService;
@@ -43,8 +45,9 @@ class AnalysisJobHandlerTest {
     private final de.kirchrath.andy.analysis.outbound.PageReader pageReader = mock(de.kirchrath.andy.analysis.outbound.PageReader.class);
     private final AnalysisElementPublisher publisher = mock(AnalysisElementPublisher.class);
     private final TimeProvider timeProvider = mock(TimeProvider.class);
+    private final AiReachability reachability = mock(AiReachability.class);
     private final AnalysisJobHandler handler =
-            new AnalysisJobHandler(applicationService, extractor, publisher, timeProvider, pageReader);
+            new AnalysisJobHandler(applicationService, extractor, publisher, timeProvider, pageReader, reachability);
 
     private final UUID id = UUID.randomUUID();
     private static final java.util.UUID PROJECT = java.util.UUID.randomUUID();
@@ -52,6 +55,43 @@ class AnalysisJobHandlerTest {
     private final AnalysisRequestDto request =
             new AnalysisRequestDto(id, "text", AiProviderTypeDto.OPENAI, null, "gpt", "key",
                     java.util.EnumSet.allOf(ElementTypeDto.class), java.util.List.of(), PROJECT, java.util.List.of(), null, "user");
+
+    @BeforeEach
+    void reachTheProvider() {
+        when(reachability.isReachable(any(), any())).thenReturn(true);
+    }
+
+    @Test
+    void thatAnUnreachableProviderShouldResultIntoAWaitingInputWithoutAskingTheAi() {
+        // given
+        when(applicationService.begin(id)).thenReturn(request);
+        when(reachability.isReachable(AiProviderTypeDto.OPENAI, null)).thenReturn(false);
+
+        // when
+        handler.handle(new AnalysisJobDto(id));
+
+        // then
+        verify(applicationService).postpone(id);
+        verify(applicationService, never()).fail(any(), any());
+        verify(extractor, never()).extractTasks(any(), any());
+    }
+
+    @Test
+    void thatAProviderVanishingDuringTheAnalysisShouldResultIntoAWaitingInput() {
+        // given
+        when(timeProvider.now()).thenReturn(NOW);
+        when(applicationService.begin(id)).thenReturn(request);
+        when(reachability.isReachable(AiProviderTypeDto.OPENAI, null)).thenReturn(true, false);
+        when(extractor.extractTasks(request, NOW)).thenThrow(new IllegalStateException("No answer"));
+
+        // when
+        handler.handle(new AnalysisJobDto(id));
+
+        // then
+        verify(applicationService).postpone(id);
+        verify(applicationService, never()).fail(any(), any());
+        verify(applicationService, never()).complete(any(), any());
+    }
 
     @Test
     void thatAJobWithoutRequestShouldResultIntoNothingDone() {

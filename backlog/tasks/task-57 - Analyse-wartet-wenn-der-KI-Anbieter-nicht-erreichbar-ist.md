@@ -1,9 +1,10 @@
 ---
 id: TASK-57
 title: Analyse wartet, wenn der KI-Anbieter nicht erreichbar ist
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-27T13:43:20Z'
+updated_date: '2026-12-27T14:25:27Z'
 labels:
   - v1
 dependencies: []
@@ -19,3 +20,9 @@ Ziel: Ist der Anbieter nicht erreichbar, bleiben die Eingaben liegen und werden 
 
 Zu klären: Abstand der Prüfungen, Anzeige im Frontend, Verhalten von „Fragen an Andy“.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Umgesetzt: AiReachability prüft den Anbieter vor der Analyse und nach einem Fehler; ist er nicht erreichbar, warten alle fälligen Eingaben (waitingForAi, Migration V44) und werden jede Minute erneut versucht, ohne einen Versuch zu verbrauchen. Gilt für alle Anbieter. Die Eingabeliste zeigt „Wartet: KI nicht erreichbar“. „Fragen an Andy“ ist unverändert und meldet den Fehler sofort. Nicht mit einem echten Ollama geprüft.
+<!-- SECTION:NOTES:END -->

@@ -24,6 +24,7 @@ import de.kirchrath.andy.analysis.dto.ExtractedAppointmentDto;
 import de.kirchrath.andy.analysis.dto.ExtractedNoteDto;
 import de.kirchrath.andy.analysis.dto.ExtractedTaskDto;
 import de.kirchrath.andy.note.data.repository.NoteRepository;
+import de.kirchrath.andy.analysis.outbound.AiReachability;
 import de.kirchrath.andy.analysis.outbound.ElementExtractor;
 import de.kirchrath.andy.appointment.data.repository.AppointmentRepository;
 import de.kirchrath.andy.platform.api.TenantContext;
@@ -53,6 +54,9 @@ class AnalysisJobIntegrationTest {
     @MockitoBean
     private ElementExtractor extractor;
 
+    @MockitoBean
+    private AiReachability reachability;
+
     @Autowired
     private AppointmentRepository appointmentRepository;
 
@@ -70,6 +74,7 @@ class AnalysisJobIntegrationTest {
     @Test
     void thatAnInputShouldResultIntoItsTasksAppointmentsAndNotesAndAnAnalyzedInput() {
         // given
+        when(reachability.isReachable(any(), any())).thenReturn(true);
         when(extractor.extractAppointments(any(), any())).thenReturn(List.of(
                 new ExtractedAppointmentDto("Dentist", java.time.OffsetDateTime.parse("2026-12-08T10:00:00Z"), null, false,
                         null, null, null)));

@@ -29,6 +29,10 @@ public class InputAnalysisApplicationService {
         domainService.complete(id, elements);
     }
 
+    public void postpone(UUID id) {
+        domainService.postpone(id);
+    }
+
     public void fail(UUID id, String reason) {
         domainService.fail(id, reason);
     }

@@ -15,6 +15,7 @@ const LIST: InputListDto = {
       status: 'ANALYZED',
       createdDate: '2026-11-25T10:00:00+01:00',
       createdBy: 'anna',
+      waitingForAi: false,
       elements: [
         { type: 'TASK', id: 'task-1', title: 'Stamp the booklet' },
         { type: 'APPOINTMENT', id: 'appointment-1', title: 'Dentist' },
@@ -30,6 +31,7 @@ const LIST: InputListDto = {
       status: 'RECEIVED',
       createdDate: '2026-11-25T10:05:00+01:00',
       createdBy: 'anna',
+      waitingForAi: false,
       elements: [],
     },
     {
@@ -38,6 +40,7 @@ const LIST: InputListDto = {
       status: 'QUEUED',
       createdDate: '2026-11-25T10:06:00+01:00',
       createdBy: 'anna',
+      waitingForAi: false,
       elements: [],
     },
     {
@@ -46,6 +49,7 @@ const LIST: InputListDto = {
       status: 'FAILED',
       createdDate: '2026-11-24T18:42:00+01:00',
       createdBy: 'anna',
+      waitingForAi: false,
       elements: [],
     },
   ],
@@ -84,6 +88,18 @@ describe('QuickInputPage', () => {
     expect(within(entry(entries, 3)).getByText('Fehlgeschlagen')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Mehr laden' })).toBeInTheDocument();
     expect(inputPush.connect).toHaveBeenCalledTimes(1);
+  });
+
+  it('that only a received input waiting for the AI should show why it waits', async () => {
+    // when
+    await renderPage({
+      ...LIST,
+      items: LIST.items.map((item) => ({ ...item, waitingForAi: item.id === 'pending' || item.id === 'queued' })),
+    });
+
+    // then
+    const hint = await screen.findByText('Wartet: KI nicht erreichbar');
+    expect(hint.closest('li')).toHaveTextContent('Milk is empty');
   });
 
   it('that an analyzed input should show a symbol for each element that links to it', async () => {

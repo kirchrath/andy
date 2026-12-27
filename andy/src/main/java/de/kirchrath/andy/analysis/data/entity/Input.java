@@ -16,7 +16,8 @@ import lombok.With;
 
 /**
  * An input of a member that Andy analyzes. {@code attempts} counts the failed analyses, {@code queuedAt} tells when a worker
- * got the job (the lease), {@code nextAttemptAt} when the analysis may start (again), {@code failure} why the last one failed. An input read from a
+ * got the job (the lease), {@code nextAttemptAt} when the analysis may start (again), {@code failure} why the last one failed,
+ * {@code waitingForAi} that the AI provider could not be reached and the input waits for it. An input read from a
  * source has its {@code sourceId}, the {@code externalId} the source gave it (unique per source) and sender and subject.
  */
 @Builder(toBuilder = true)
@@ -28,6 +29,7 @@ public record Input(
         OffsetDateTime queuedAt,
         OffsetDateTime nextAttemptAt,
         String failure,
+        boolean waitingForAi,
         UUID projectId,
         UUID sourceId,
         String externalId,
