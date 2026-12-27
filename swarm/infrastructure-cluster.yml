@@ -52,6 +52,7 @@ services:
 configs:
   traefik_dynamic:
     file: ./traefik/dynamic.yml
+    name: andy_traefik_dynamic_${ANDY_CONFIG_TRAEFIK_DYNAMIC:-1}
 
 secrets:
   traefik_certificate:

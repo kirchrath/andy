@@ -72,6 +72,26 @@ latest_secret_version() {
   echo "${latest:-0}"
 }
 
+# Highest version n for which all of the secrets <prefix>_v<n> exist, 0 if there is none.
+complete_secret_version() {
+  local version prefix
+  for ((version = $(latest_secret_version "$1"); version > 0; version--)); do
+    for prefix in "$@"; do secret_exists "${prefix}_v$version" || continue 2; done
+    break
+  done
+  echo "$version"
+}
+
+# A version that no part of a certificate has yet, also not one of a run that was interrupted.
+next_certificate_version() {
+  local prefix version highest=0
+  for prefix in "$@"; do
+    version="$({ docker secret ls --format '{{.Name}}'; docker config ls --format '{{.Name}}'; } | sed -n "s/^${prefix}_v\([0-9][0-9]*\)\$/\1/p" | sort -n | tail -n 1)"
+    [[ "${version:-0}" -le "$highest" ]] || highest=$version
+  done
+  echo $((highest + 1))
+}
+
 random_password() { openssl rand -base64 24 | tr -d '\n/+=' | cut -c1-32; }
 
 # Creates a secret with a generated password unless it exists; remember it if the user needs to know it.
@@ -159,13 +179,34 @@ sign_in_reachable() {
     jq -e .issuer > /dev/null 2>&1
 }
 
+# Docker does not change a config, so the files of the stack carry their content in the name of the config.
+name_configs() {
+  local file name path
+  while read -r name path; do
+    export "ANDY_CONFIG_$(tr '[:lower:]' '[:upper:]' <<< "$name")=$(openssl dgst -sha256 -r "swarm/$path" | cut -c1-12)"
+  done < <(for file in swarm/*.yml; do
+    awk '/^  [a-z_]+:$/ { gsub(/[ :]/, ""); name = $0 } /^    file: / { sub(/^\.\//, "", $2); print name, $2 }' "$file"
+  done)
+}
+
 step_ca_healthy() { [[ -n "$(docker ps --filter "name=${STACK}_step-ca" --filter health=healthy --quiet)" ]]; }
 
 deploy() {
   local args=() file
   for file in "$@"; do args+=(-c "swarm/${file}.yml"); done
+  [[ "$ANDY_NODES" == 1 ]] || args+=(-c swarm/network-cluster.yml)
   # --prune removes services that are not in the files any more (the services of Version 0).
   docker stack deploy --with-registry-auth --prune "${args[@]}" "$STACK"
+}
+
+# The variants keep their data in different volumes, so after a change Andy would start with empty databases.
+refuse_other_variant() {
+  local service=postgres volume=postgres-data
+  [[ "$ANDY_NODES" == 3 ]] || { service=postgres-1 volume=postgres-cluster-data; }
+  if docker service inspect "${STACK}_$service" > /dev/null 2>&1 || docker volume inspect "${STACK}_$volume" > /dev/null 2>&1; then
+    fail "This installation has its data in the other variant (service or volume ${STACK}_$service). Changing the number of nodes
+would start Andy with empty databases, setup.sh does not move the data. Nothing was changed."
+  fi
 }
 
 # Three nodes: checks that all are managers and gives them the numbers that bind the services with data to their node.
@@ -192,21 +233,39 @@ prepare_nodes() {
 # "docker stack deploy" restarts all changed services at the same time. That would stop all copies of the data at once, so on
 # three nodes the services with data are updated one after the other, each once the others have caught up.
 update_data_services() {
-  local args=() file kind number service configuration
-  for file in "${CLUSTER_STACK_FILES[@]}"; do args+=(-c "swarm/${file}.yml"); done
+  local args=() file kind number service configuration together
+  for file in "${CLUSTER_STACK_FILES[@]}" network-cluster; do args+=(-c "swarm/${file}.yml"); done
   configuration="$(docker stack config "${args[@]}")"
   for kind in etcd postgres kafka; do
+    together=false
+    if [[ "$kind" == kafka ]] && kafka_ca_changed; then
+      together=true
+      echo "  step-ca hat eine andere CA: Kafka wird als Ganzes aktualisiert und steht dabei kurz still"
+    fi
     for number in 1 2 3; do
       service="$kind-$number"
       [[ -n "$(docker service ls --quiet --filter "name=${STACK}_$service")" ]] || continue
-      wait_until "all copies of $kind" "${kind}_complete"
+      [[ "$together" == true ]] || wait_until "all copies of $kind" "${kind}_complete"
       echo "  $service"
       only_service "$service" <<< "$configuration" |
-        docker stack deploy --with-registry-auth --detach=false -c - "$STACK" > /dev/null
+        docker stack deploy --with-registry-auth --detach="$together" -c - "$STACK" > /dev/null
     done
     [[ -z "$(docker service ls --quiet --filter "name=${STACK}_$kind-1")" ]] || wait_until "all copies of $kind" "${kind}_complete"
   done
 }
+
+# After a change of the CA the brokers reject each other until all have the new certificates, so they cannot be updated one by one.
+kafka_ca_changed() {
+  local number running
+  for number in 1 2 3; do
+    running="$(docker service inspect "${STACK}_kafka-$number" --format '{{range .Spec.TaskTemplate.ContainerSpec.Configs}}{{println .ConfigName}}{{end}}' 2> /dev/null |
+      sed -n '/^andy_root_ca_v/p')"
+    [[ -z "$running" ]] || [[ "$(root_ca "$running")" == "$(root_ca "andy_root_ca_v$ANDY_KAFKA_CERT_VERSION")" ]] || return 0
+  done
+  return 1
+}
+
+root_ca() { docker config inspect "$1" --format '{{json .Spec.Data}}'; }
 
 # Keeps one service of the output of "docker stack config" and everything outside of "services".
 only_service() {
@@ -246,7 +305,7 @@ secret_of_service() {
 
 keycloak_admin_password() { secret_of_service keycloak keycloak_admin_password; }
 
-# create_keycloak_user <admin password> <realm> [realm role] – the role is assigned to a newly created account only.
+# create_keycloak_user <admin password> <realm> [realm role] – the role is also assigned to an account that exists.
 create_keycloak_user() {
   local admin_password=$1 realm=$2 role=${3:-} username email first_name last_name password token existing user_id users_url user_query
   echo "Konto in Keycloak (Realm '$realm'${role:+, Rolle '$role'}):"
@@ -268,21 +327,23 @@ create_keycloak_user() {
   user_query="$users_url?username=$(jq -rn --arg name "$username" '$name | @uri')&exact=true"
   existing="$(curl -sf -H "Authorization: Bearer $token" "$user_query")"
   if [[ "$existing" != "[]" ]]; then
-    echo "  Den Benutzer '$username' gibt es schon; nichts geändert."
-    return 0
-  fi
-  curl -sf -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+    echo "  Den Benutzer '$username' gibt es schon; Angaben und Passwort bleiben unverändert."
+  elif ! curl -sf -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
     "$users_url" \
-    -d "{\"username\":\"$(json_escape "$username")\",\"email\":\"$(json_escape "$email")\",\"firstName\":\"$(json_escape "$first_name")\",\"lastName\":\"$(json_escape "$last_name")\",\"enabled\":true,\"emailVerified\":true,\"credentials\":[{\"type\":\"password\",\"value\":\"$(json_escape "$password")\",\"temporary\":false}]}" ||
+    -d "{\"username\":\"$(json_escape "$username")\",\"email\":\"$(json_escape "$email")\",\"firstName\":\"$(json_escape "$first_name")\",\"lastName\":\"$(json_escape "$last_name")\",\"enabled\":true,\"emailVerified\":true,\"credentials\":[{\"type\":\"password\",\"value\":\"$(json_escape "$password")\",\"temporary\":false}]}"; then
     fail "Creating the Keycloak user failed."
+  else
+    echo "  Benutzer '$username' angelegt."
+  fi
+  # Also for an existing account: an earlier run may have ended before this step.
   if [[ -n "$role" ]]; then
     user_id="$(curl -sf -H "Authorization: Bearer $token" "$user_query" | jq -r '.[0].id')"
     curl -sf -H "Authorization: Bearer $token" "$KEYCLOAK_LOCAL_URL/admin/realms/$realm/roles/$role" | jq -c '[.]' |
       curl -sf -X POST -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
         "$users_url/$user_id/role-mappings/realm" --data-binary @- ||
       fail "Assigning the role '$role' failed."
+    echo "  Rolle '$role' zugewiesen."
   fi
-  echo "  Benutzer '$username' angelegt."
 }
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -301,6 +362,7 @@ ask ANDY_DOMAIN "Domain von Andy (der Betreiber läuft unter admin.<Domain>)" "$
 DOMAIN=$ANDY_DOMAIN
 ask ANDY_NODES "Anzahl der Knoten (1 oder 3; mit 3 darf einer ausfallen)" 1
 [[ "$ANDY_NODES" == 1 || "$ANDY_NODES" == 3 ]] || fail "Andy runs on 1 or 3 nodes."
+refuse_other_variant
 ANDY_REGISTRY="${ANDY_REGISTRY:-}"
 [[ ! -t 0 ]] || ask ANDY_REGISTRY "Registry der Images, z. B. ghcr.io/<besitzer>/ (Eingabetaste: lokal gebaute Images)" ""
 if [[ -n "$ANDY_REGISTRY" ]]; then
@@ -390,6 +452,7 @@ if [[ -n "$ANDY_REGISTRY" ]]; then
 fi
 export ANDY_DOMAIN ANDY_REGISTRY ANDY_KAFKA_HOST ANDY_SMTP_HOST ANDY_SMTP_PORT ANDY_SMTP_FROM ANDY_SMTP_USER
 unset ANDY_KEYCLOAK_URL
+name_configs
 
 if [[ "$build" == true ]]; then
   log "Images bauen (./build.sh --skip-tests)"
@@ -412,16 +475,17 @@ log "Kafka-Zertifikat"
 # remembered, and a new certificate is created when the CA is another one.
 ca_fingerprint="$(docker exec "$(docker ps -q -f "name=${STACK}_step-ca" | head -n 1)" cat /home/step/certs/root_ca.crt |
   openssl x509 -noout -fingerprint -sha256)"
-cert_version="$(latest_secret_version kafka_keystore)"
+cert_version="$(complete_secret_version kafka_keystore kafka_keystore_password)"
+next_version="$(next_certificate_version kafka_keystore kafka_keystore_password andy_root_ca)"
 if [[ "$cert_version" -eq 0 ]]; then
-  cert_version=1
+  cert_version=$next_version
   swarm/kafka/create-certificate.sh "$cert_version"
 elif [[ "${ANDY_KAFKA_CERT_CA:-}" == "$ca_fingerprint" ]]; then
-  echo "  vorhanden (Version $cert_version); jährlich erneuern: swarm/kafka/create-certificate.sh $((cert_version + 1)) und ./setup.sh"
+  echo "  vorhanden (Version $cert_version); jährlich erneuern: swarm/kafka/create-certificate.sh $next_version und ./setup.sh"
 elif [[ -n "${ANDY_KAFKA_CERT_CA:-}" ]] ||
   ask_yes_no "Zertifikat Version $cert_version: Ob es zur aktuellen CA von step-ca passt, ist unbekannt. Neue Version erzeugen?" y; then
   [[ -z "${ANDY_KAFKA_CERT_CA:-}" ]] || echo "  step-ca hat eine andere CA als beim letzten Mal; das Kafka-Zertifikat wird neu ausgestellt."
-  cert_version=$((cert_version + 1))
+  cert_version=$next_version
   swarm/kafka/create-certificate.sh "$cert_version"
 fi
 ANDY_KAFKA_CERT_CA="$ca_fingerprint"
@@ -435,14 +499,15 @@ fi
 
 if [[ "$ANDY_NODES" == 3 ]]; then
   log "Zertifikat von Traefik"
-  ANDY_TRAEFIK_CERT_VERSION="$(latest_secret_version traefik_key)"
+  ANDY_TRAEFIK_CERT_VERSION="$(complete_secret_version traefik_certificate traefik_key)"
+  next_version="$(next_certificate_version traefik_certificate traefik_key)"
   if [[ "$ANDY_TRAEFIK_CERT_VERSION" -eq 0 || "${ANDY_TRAEFIK_CERT_FOR:-}" != "$DOMAIN $ca_fingerprint" ]]; then
-    ANDY_TRAEFIK_CERT_VERSION=$((ANDY_TRAEFIK_CERT_VERSION + 1))
+    ANDY_TRAEFIK_CERT_VERSION=$next_version
     swarm/traefik/create-certificate.sh "$ANDY_TRAEFIK_CERT_VERSION" "$DOMAIN"
     ANDY_TRAEFIK_CERT_FOR="$DOMAIN $ca_fingerprint"
     save_config
   else
-    echo "  vorhanden (Version $ANDY_TRAEFIK_CERT_VERSION); jährlich erneuern: swarm/traefik/create-certificate.sh $((ANDY_TRAEFIK_CERT_VERSION + 1)) $DOMAIN und ./setup.sh"
+    echo "  vorhanden (Version $ANDY_TRAEFIK_CERT_VERSION); jährlich erneuern: swarm/traefik/create-certificate.sh $next_version $DOMAIN und ./setup.sh"
   fi
   export ANDY_TRAEFIK_CERT_VERSION
   if [[ "$first_start" == false ]]; then

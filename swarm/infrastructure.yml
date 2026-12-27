@@ -149,8 +149,10 @@ volumes:
 configs:
   keycloak_andy_realm:
     file: ./keycloak/andy-realm.json
+    name: andy_keycloak_andy_realm_${ANDY_CONFIG_KEYCLOAK_ANDY_REALM:-1}
   keycloak_andy_admin_realm:
     file: ./keycloak/andy-admin-realm.json
+    name: andy_keycloak_andy_admin_realm_${ANDY_CONFIG_KEYCLOAK_ANDY_ADMIN_REALM:-1}
 
 secrets:
   keycloak_db_password:

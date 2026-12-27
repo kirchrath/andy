@@ -1,0 +1,10 @@
+# On three nodes the services talk to each other across the home network (passwords, tokens, data), so their network is encrypted.
+# Has to be the last file of "docker stack deploy", because the other files define the same network without it.
+
+networks:
+  andy:
+    name: andy
+    driver: overlay
+    attachable: true
+    driver_opts:
+      encrypted: "true"

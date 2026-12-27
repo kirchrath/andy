@@ -320,8 +320,10 @@ entfernt sie. Vorher die neuen Secrets `kafka_andy_password`, `keycloak_andy_cli
   Prüfen lässt sich das mit `docker stack config -c … ` (zeigt die eingesetzten Werte).
 - **Realm-Import:** Keycloak importiert `andy-realm.json` nur, wenn der Realm `andy` noch nicht existiert. Spätere
   Änderungen an der Datei wirken nicht auf eine bestehende Installation; sie müssen zusätzlich in der Admin-Konsole
-  nachgezogen werden. Außerdem lehnt Swarm geänderte Configs ab (`only updates to Labels are allowed`): Dann in
-  `swarm/infrastructure.yml` den Config-Namen ändern (z. B. `keycloak_andy_realm_v2`).
+  nachgezogen werden.
+- **Geänderte Configs:** Swarm lehnt sie unter demselben Namen ab (`only updates to Labels are allowed`). `setup.sh` hängt deshalb eine
+  Prüfsumme des Inhalts an den Namen (`ANDY_CONFIG_<NAME>`). Wer von Hand deployt, setzt nach einer Änderung der Datei einen neuen Wert,
+  z. B. `export ANDY_CONFIG_KAFKA_INIT=2`.
 - **Kafka-ACLs:** `kafka-init` ergänzt Benutzer und Rechte nur; entfernte Services oder Lese-Freigaben müssen
   von Hand mit `kafka-acls.sh --remove` entfernt werden.
 - **Swarm-Load-Balancing:** Swarm nutzt für Service-IPs IPVS im Kernel. Fehlt es (z. B. in manchen Sandboxes

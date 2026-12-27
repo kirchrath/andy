@@ -104,6 +104,7 @@ volumes:
 configs:
   kafka_start:
     file: ./kafka/start.sh
+    name: andy_kafka_start_${ANDY_CONFIG_KAFKA_START:-1}
   root_ca:
     external: true
     name: andy_root_ca_v${ANDY_KAFKA_CERT_VERSION:?set ANDY_KAFKA_CERT_VERSION to the current Kafka certificate version}
