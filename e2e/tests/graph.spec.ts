@@ -30,7 +30,7 @@ test('that a task with tags should result into a graph with its tag and day and 
 
   // when
   await openNavigation(page, isMobile);
-  await page.getByRole('link', { name: 'Graph' }).click();
+  await page.getByRole('link', { name: 'Graph', exact: true }).click();
 
   // then
   await expect(page.getByRole('heading', { level: 1, name: 'Graph' })).toBeVisible();

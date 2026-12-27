@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 PROMPTS = {
     "appointment": "You extract all appointments",
-    "note": "You summarize",
+    "note": "keeping as a note for later reference",
     "shopping": "You find instructions for the shopping list",
     "contract": "You find contracts",
     "invoice": "You find invoices",
