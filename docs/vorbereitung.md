@@ -21,24 +21,26 @@ Der Tunnel selbst kommt erst beim Deployment.
 Drei Geräte brauchen Images aus einer Registry, lokal gebaute gehen nur mit einem Gerät.
 
 - [ ] Alles, was ins erste Release soll, ist in `main`
-- [ ] Version festgelegt und als Tag gepusht: `git tag v<Version> && git push origin v<Version>`
+- [ ] Version **`1.0.0-rc.1`** (Probelauf) als Tag gepusht: `git tag v1.0.0-rc.1 && git push origin v1.0.0-rc.1`. Läuft alles auf den Geräten, folgt `1.0.0`
 - [ ] Workflow `release` auf GitHub ist grün. Er ist noch nie gelaufen, also Zeit für Korrekturen einplanen
 - [ ] Alle fünf Pakete auf **Public** gestellt (Paket öffnen, *Package settings*, *Change visibility*). GitHub legt sie privat an, und Public lässt
   sich nicht zurücknehmen: `andy`, `andy-admin`, `andy-frontend`, `andy-admin-frontend`, `andy-postgres`
-- [ ] Ohne Anmeldung geprüft, je Paket: `docker logout ghcr.io && docker pull --platform linux/amd64 ghcr.io/kirchrath/<Paket>:<Version>`
+- [ ] Ohne Anmeldung geprüft, je Paket: `docker logout ghcr.io && docker pull --platform linux/amd64 ghcr.io/kirchrath/<Paket>:1.0.0-rc.1`
 
 ## 3. Sicherung
 
-Mindestens ein Ziel außerhalb der drei Geräte ist Pflicht, geplant sind beide.
+Ziel ist **AWS S3**, ohne zweiten Rechner. Jedes Gerät behält zusätzlich seine eigenen Archive der letzten 14 Tage.
 
 - [ ] age-Schlüsselpaar auf dem eigenen Rechner erzeugt: `age-keygen -o andy-backup.key`. Der private Schlüssel liegt an **zwei** Orten, keiner davon auf
   den drei Geräten. Ohne ihn ist jede Sicherung wertlos
-- [ ] Zweiter Rechner: Benutzer und Ordner für die Archive angelegt, `rsync` installiert, über SSH erreichbar
 - [ ] AWS S3: Bucket mit gesperrtem öffentlichem Zugriff und Lebenszyklusregel, IAM-Benutzer nur mit `s3:PutObject`
+- [ ] Zugangsschlüssel des IAM-Benutzers im Passwort-Manager. Auf jedem Gerät richtet ihn später `sudo aws configure` ein, die Sicherung läuft als `root`
+- [ ] Zum **Zurückspielen** einen eigenen Weg geprüft (AWS-Konsole oder zweiter Benutzer mit Lesezugriff), der Benutzer der Geräte darf nicht lesen
 
 ## 4. KI auf dem MacBook
 
-- [ ] Ollama installiert, Modell festgelegt und mit `ollama pull <Modell>` geladen
+- [ ] Ollama installiert, Modell Gemma 4 geladen. Variante noch wählen (TASK-54): `ollama pull gemma4:26b` (voraussichtlich schneller) oder
+  `ollama pull gemma4:31b` (voraussichtlich gründlicher), beide etwa 16 bis 20 GB
 - [ ] Ollama im Heimnetz erreichbar: `launchctl setenv OLLAMA_HOST "0.0.0.0:11434"`, dann Ollama neu starten. Nach einem Neustart des MacBooks ist die
   Einstellung weg und muss erneut gesetzt werden
 - [ ] Ollama hat keine Anmeldung: Port 11434 nur im Heimnetz, nie am Router weiterleiten. In fremden Netzen Ollama beenden
@@ -65,13 +67,13 @@ Schläft das MacBook, warten die Eingaben.
 ## 6. Geräte (auf allen dreien)
 
 - [ ] BIOS: Gerät startet nach einem Stromausfall von selbst
-- [ ] Debian oder Ubuntu Server (64 Bit, `amd64`) mit aktuellen Updates; die Skripte für keepalived setzen eines davon voraus
+- [ ] Debian (stable, 64 Bit, `amd64`) ohne grafische Oberfläche, mit SSH-Server und aktuellen Updates
 - [ ] Unterschiedliche Rechnernamen, Ruhezustand aus: `sudo systemctl mask sleep.target suspend.target hibernate.target`
 - [ ] Zeitzone gesetzt und Uhr synchron: `sudo timedatectl set-timezone Europe/Berlin`, dann zeigt `timedatectl` „System clock synchronized: yes“
 - [ ] SSH nur mit Schlüssel
-- [ ] Docker Engine aus der Paketquelle von Docker (nicht als Snap), beim Systemstart aktiv
-- [ ] Werkzeuge: `sudo apt install git jq curl openssl age rsync`, dazu die AWS CLI, wenn nach S3 gesichert wird
-- [ ] Repository geklont, auf allen Geräten am selben Ort und auf dem Tag des Release: `git checkout v<Version>`
+- [ ] Docker Engine aus der Paketquelle von Docker (nicht das Paket `docker.io` von Debian), beim Systemstart aktiv
+- [ ] Werkzeuge: `sudo apt install git jq curl openssl age awscli`
+- [ ] Repository geklont, auf allen Geräten am selben Ort und auf dem Tag des Release: `git checkout v1.0.0-rc.1`
 - [ ] Zwischen den Geräten offen: TCP 2377 und 7946, UDP 7946 und 4789, IP-Protokolle **50** (verschlüsselte Netze) und **112** (keepalived)
 
 ## 7. Verbund und Netztest
@@ -100,7 +102,7 @@ Schläft das MacBook, warten die Eingaben.
 | Domain | `andy.kirchrath.de` |
 | Anzahl der Knoten | `3` (später nicht änderbar) |
 | Registry | `ghcr.io/kirchrath/` (mit Schrägstrich am Ende) |
-| Version der Release-Images | `<Version>` ohne `v` |
+| Version der Release-Images | `1.0.0-rc.1` (ohne `v`) |
 | SMTP-Server und Port | `smtp-relay.brevo.com`, `587` |
 | Absenderadresse | die in Brevo verifizierte |
 | SMTP-Benutzer | „Login“ in Brevo unter *SMTP & API* |
@@ -125,4 +127,5 @@ Google-Anbindung ([google-oauth.md](google-oauth.md)) und Überwachung mit Uptim
 
 - [Ollama: FAQ](https://docs.ollama.com/faq)
 - [GitHub: Sichtbarkeit von Paketen](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
+- [Ollama: Gemma 4](https://ollama.com/library/gemma4)
 - [Brevo: SMTP](https://developers.brevo.com/docs/smtp-integration)

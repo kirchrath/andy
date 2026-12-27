@@ -27,7 +27,7 @@ Alles, was vorher fertig sein muss (Domain, Images, Sicherung, KI, Netz, Geräte
 
 ## 4. Sicherung in Betrieb nehmen
 
-1. `swarm/backup/andy-backup.env.example` nach `/etc/andy-backup.env` (`chmod 600`), Werte eintragen; `andy-backup.service`/`.timer` installieren
+1. `swarm/backup/andy-backup.env.example` nach `/etc/andy-backup.env` (`chmod 600`), Werte eintragen (nur S3: Zeile `LOCAL_TARGET` entfernen, `sudo aws configure`); `andy-backup.service`/`.timer` installieren
    (Pfad in `ExecStart` anpassen), `systemctl enable --now andy-backup.timer`; einmal von Hand `systemctl start andy-backup.service`.
 2. **Wiederherstellung üben:** ein Archiv mit `swarm/backup/restore.sh` in einer Testumgebung zurückspielen, bevor man sich darauf verlässt.
 3. Firewall des Servers: PostgreSQL (7432), Keycloak (7080) und Kafka (7094) nur im Heimnetz; am Router **keine** Ports weiterleiten.

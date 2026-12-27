@@ -4,7 +4,7 @@ title: Andy online bringen (Heimnetz mit Cloudflare Tunnel)
 status: In Progress
 assignee: []
 created_date: '2026-12-11T17:20:23Z'
-updated_date: '2026-12-27T19:07:14Z'
+updated_date: '2026-12-27T20:09:45Z'
 labels:
   - v1
   - klärung
@@ -79,4 +79,6 @@ Entscheidungen vom 27.12.2026: sofort online über den Cloudflare Tunnel; Domain
 Behoben: setup.sh legte das Secret kafka_andy_password unter falschem Namen an und das Betreiber-Konto im falschen Realm ohne Rolle operator; Test swarm/setup.test.sh (echtes Keycloak). Sperre nach Fehlversuchen in beiden Realms eingeschaltet und geprüft (Einstellung, nicht das Verhalten). Release-Workflow baut die Images erst nach den Tests; der Workflow selbst ist weiter nie gelaufen.
 
 Vorbereitung vor dem ersten Deployment: docs/vorbereitung.md. Noch festzulegen: Version des ersten Release, IP-Adressen, Ziele der Sicherung, Ollama-Modell, Debian oder Ubuntu.
+
+Entschieden: erstes Release 1.0.0-rc.1, Debian auf den drei Geräten, Ollama-Modell Gemma 4, Sicherung nur nach AWS S3 (kein zweiter Rechner). Offen: Gemma 4 mit 26B oder 31B, IP-Adressen.
 <!-- SECTION:NOTES:END -->
