@@ -2,7 +2,7 @@
 # Runs in the Debian installer before the partitioning: finds the internal disk and asks once before it is erased.
 # Stops when there is not exactly one, so that it never has to guess.
 . /usr/share/debconf/confmodule
-debconf-loadtemplate andy /cdrom/andy/disk.templates
+debconf-loadtemplate andy /cdrom/andy/andy.templates
 
 # ANDY_SYS is only set by the test.
 internal_disks() {

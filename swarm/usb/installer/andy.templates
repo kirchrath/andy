@@ -19,3 +19,10 @@ Description: Es muss genau ein internes Laufwerk geben
  Gefunden: ${DISKS}
  .
  Es wurde nichts geändert. Das Gerät schaltet sich jetzt aus.
+
+Template: andy/retry
+Type: note
+Description: Der letzte Schritt ist fehlgeschlagen
+ Meist fehlt das Internet: Netzwerkkabel und Router prüfen.
+ .
+ "Weiter" versucht es noch einmal. Das Protokoll zeigt Alt+F4, zurück geht es mit Alt+F1.
