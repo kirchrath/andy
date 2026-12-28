@@ -1,0 +1,21 @@
+Template: andy/erase
+Type: boolean
+Default: false
+Description: Alle Daten auf diesem Laufwerk löschen?
+ Dieses Gerät wird ${NODE}.
+ .
+ Gelöscht wird: ${DISK}
+ .
+ Danach läuft die Installation ohne weitere Fragen und das Gerät schaltet sich aus.
+
+Template: andy/stopped
+Type: note
+Description: Abgebrochen
+ Auf dem Laufwerk ${DISKS} wurde nichts geändert. Das Gerät schaltet sich jetzt aus.
+
+Template: andy/wrong_disks
+Type: note
+Description: Es muss genau ein internes Laufwerk geben
+ Gefunden: ${DISKS}
+ .
+ Es wurde nichts geändert. Das Gerät schaltet sich jetzt aus.

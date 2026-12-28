@@ -3,3 +3,7 @@
 # Local answers and the root certificate exported by setup.sh
 /.andy-setup.env
 /andy-root-ca.crt
+
+# Settings and result of the USB stick
+/swarm/usb/usb.env
+/swarm/usb/build/

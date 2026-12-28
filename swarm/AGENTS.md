@@ -127,7 +127,8 @@ Andy kann auf drei gleichen Geräten laufen und übersteht dann den Ausfall **ei
 `andy.node=1`, `2` und `3`. Dienste mit Daten sind fest an ihren Knoten gebunden: Swarm würde sie sonst auf einem anderen Knoten mit einem **leeren** Volume
 starten. Alle anderen laufen auf jedem Knoten einmal.
 
-**Einrichten:**
+**Einrichten:** Mit dem USB-Stick und `swarm/usb/connect.sh` ([docs/usb-stick.md](../docs/usb-stick.md)) sind die Schritte 1, 2 und 4 erledigt, Schritt 5 ist
+vorbereitet. Von Hand geht es so:
 
 1. Auf allen Geräten Docker installieren, feste IP-Adressen vergeben. Zwischen den Geräten müssen TCP 2377 und 7946, UDP 7946 und 4789 und die IP-Protokolle 50
    (verschlüsselte Netze zwischen den Knoten) und 112 (keepalived; ist es gesperrt, beanspruchen mehrere Geräte die gemeinsame Adresse) offen sein.
@@ -159,12 +160,24 @@ Der Wechsel einer bestehenden Installation zwischen einem und drei Knoten ist ni
 
 Der Speicherbedarf lag kurz nach dem Start bei 2,6 bis 3,1 GB je Knoten.
 
+### USB-Stick
+
+`swarm/usb/build.sh` ergänzt den unveränderten Debian-Installer (Version und Prüfsumme gepinnt) um Startmenü, Antworten (`installer/preseed.cfg`) und zwei
+Skripte: `disk.sh` sucht im Installer das interne Laufwerk und fragt einmal, `finish.sh` richtet das installierte System ein. Bedienung:
+[docs/usb-stick.md](../docs/usb-stick.md).
+
+- **Startzeile:** Sprache, Tastatur, Name und Netz stehen dort und nicht in `preseed.cfg`, weil der Installer sie braucht, bevor er den Stick liest.
+- **`build.sh`, `settings.sh`, `connect.sh`** laufen auf dem Mac: nur Bash 3.2 und die Werkzeuge von macOS verwenden.
+- **Firewall:** eigene nftables-Tabelle `andy`. Nie `flush ruleset` verwenden, das löscht auch die Regeln von Docker.
+- **Test:** `swarm/usb/usb.test.sh` (Einstellungen, Startmenüs, Suche nach dem Laufwerk).
+
 ### Defektes Gerät ersetzen
 
 Für ein Gerät, das **nicht** wiederkommt. War es nur aus, reicht Einschalten, es holt den Rückstand selbst auf. Bis das neue Gerät alle Daten hat, darf **kein
 weiteres** ausfallen.
 
-1. Neues Gerät vorbereiten: Docker und jq installieren, feste IP-Adresse, dieselben Ports wie oben. Noch nicht beitreten lassen.
+1. Neues Gerät vorbereiten: mit dem USB-Stick und der Nummer des alten Geräts installieren, dann `swarm/usb/connect.sh` starten. Es legt das Repository an und bricht
+   danach ab, weil Andy schon läuft. Von Hand: Docker und jq installieren, feste IP-Adresse, dieselben Ports wie oben, noch nicht beitreten lassen.
 2. **Nur wenn Knoten 1 ersetzt wird:** vor dem Beitritt die Daten von step-ca aus der letzten Sicherung von Knoten 1 zurückspielen. Ohne sie legt step-ca beim Start eine
    **neue CA** an, und alle Zertifikate sowie das Root-Zertifikat auf jedem eurer Geräte müssen neu.
 
@@ -176,7 +189,7 @@ weiteres** ausfallen.
 
 3. Auf einem der **beiden übrigen** Geräte `swarm/replace-node.sh <Nummer>` starten. Es entfernt den alten Knoten, zeigt den Befehl für den Beitritt, vergibt das Label
    und wartet, bis etcd, PostgreSQL und Kafka wieder drei vollständige Kopien haben. Nach einer Unterbrechung einfach erneut starten.
-4. Auf Knoten 1 `./setup.sh`, auf dem neuen Gerät keepalived und Sicherung einrichten (Schritte 4 und 5 oben). Hat das neue Gerät eine andere IP-Adresse,
+4. Auf Knoten 1 `./setup.sh`, auf dem neuen Gerät keepalived und Sicherung einrichten (`swarm/usb/connect.sh` oder Schritte 4 und 5 oben). Hat das neue Gerät eine andere IP-Adresse,
    keepalived auf **allen** Geräten neu einrichten. Den Ordner `/root/restore` löschen, er enthält Geheimnisse im Klartext.
 
 Das alte Gerät darf nur mit `docker swarm leave --force` und gelöschten Volumes wieder ans Netz.
