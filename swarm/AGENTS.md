@@ -170,7 +170,9 @@ Fehler (der Installer selbst würde weitermachen). Bedienung:
 - **Startzeile:** Sprache, Tastatur, Name und Netz stehen dort und nicht in `preseed.cfg`, weil der Installer sie braucht, bevor er den Stick liest.
 - **`build.sh`, `settings.sh`, `connect.sh`** laufen auf dem Mac: nur Bash 3.2 und die Werkzeuge von macOS verwenden.
 - **Firewall:** eigene nftables-Tabelle `andy`. Nie `flush ruleset` verwenden, das löscht auch die Regeln von Docker.
-- **Test:** `swarm/usb/usb.test.sh` (Einstellungen, Startmenüs, Suche nach dem Laufwerk).
+- **Test:** `swarm/usb/usb.test.sh` (Einstellungen, Startmenüs, Suche nach dem Laufwerk). Änderungen an `installer/` zusätzlich in einer VM prüfen (QEMU mit UEFI, das
+  Image als `usb-storage`, eine leere NVMe-Platte). So geprüft am 28.12.2026: ganze Installation, Abbruch bei zwei Laufwerken, Internetausfall im letzten Schritt,
+  `connect.sh` mit drei VMs samt verschlüsseltem Netz und Wechsel der gemeinsamen Adresse.
 
 ### Defektes Gerät ersetzen
 
