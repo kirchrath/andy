@@ -162,8 +162,9 @@ Der Speicherbedarf lag kurz nach dem Start bei 2,6 bis 3,1 GB je Knoten.
 
 ### USB-Stick
 
-`swarm/usb/build.sh` ergänzt den unveränderten Debian-Installer (Version und Prüfsumme gepinnt) um Startmenü, Antworten (`installer/preseed.cfg`) und zwei
-Skripte: `disk.sh` sucht im Installer das interne Laufwerk und fragt einmal, `finish.sh` richtet das installierte System ein. Bedienung:
+`swarm/usb/build.sh` ergänzt den unveränderten Debian-Installer (Version und Prüfsumme gepinnt) um Startmenü, Antworten (`installer/preseed.cfg`) und
+Skripte: `disk.sh` sucht im Installer das interne Laufwerk und fragt einmal, `finish.sh` richtet das installierte System ein, `late.sh` wiederholt es nach einem
+Fehler (der Installer selbst würde weitermachen). Bedienung:
 [docs/usb-stick.md](../docs/usb-stick.md).
 
 - **Startzeile:** Sprache, Tastatur, Name und Netz stehen dort und nicht in `preseed.cfg`, weil der Installer sie braucht, bevor er den Stick liest.

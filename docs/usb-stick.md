@@ -54,7 +54,7 @@ Nötig sind Netzwerkkabel mit Internet und für diesen Schritt Bildschirm und Ta
 2. Mit dem Stick starten (beim HP EliteDesk die Taste F9 für das Startmenü) und im Menü die Nummer des Knotens wählen.
 3. Prüfen, ob Name und Laufwerk stimmen, dann mit „Ja“ bestätigen. Gibt es nicht genau ein internes Laufwerk, bricht der Stick ab, ohne etwas zu ändern.
 4. Warten, bis sich das Gerät **selbst ausschaltet**. Stick abziehen, einschalten. Der Stick kann sofort ins nächste Gerät.
-   Erscheint vorher ein roter Bildschirm „Vorkonfigurationsbefehl konnte nicht ausgeführt werden“, fehlte meist kurz das Internet: „Weiter“ wiederholt den Schritt.
+   Meldet es vorher „Der letzte Schritt ist fehlgeschlagen“, fehlt meist das Internet: Kabel prüfen, „Weiter“ versucht es noch einmal.
 
 ## 5. Geräte verbinden
 
