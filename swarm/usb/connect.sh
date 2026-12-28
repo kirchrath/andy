@@ -27,18 +27,23 @@ on() {
 
 swarm_state() { on "$1" "docker info --format '{{.Swarm.LocalNodeState}}'" < /dev/null; }
 
+# test_network <number>: node 1 has to reach a container on this node, and the packets have to be encrypted
 test_network() {
-  local number=$1 result=1
-  on "$number" "docker rm -f andy-network-test > /dev/null 2>&1 || true; docker run --quiet --detach --rm --name andy-network-test --network andy-network-test $test_image sleep 300" < /dev/null > /dev/null
-  for _ in 1 2 3 4 5 6 7 8 9 10; do
-    if on 1 "docker run --quiet --rm --network andy-network-test $test_image ping -c 2 -W 2 andy-network-test" < /dev/null > /dev/null 2>&1; then
-      result=0
-      break
-    fi
-    sleep 3
-  done
-  # Without a key between both nodes the packets would travel in the clear.
-  [[ "$result" -ne 0 ]] || on 1 "ip xfrm state | grep -q 'dst ${NODES[$((number - 1))]}'" < /dev/null || result=1
+  local number=$1 result=0
+  on "$number" "docker rm -f andy-network-test > /dev/null 2>&1 || true
+    docker run --quiet --detach --rm --name andy-network-test --network andy-network-test $test_image sleep 300" < /dev/null > /dev/null
+  # The keys exist only while a container uses the network, so they are checked before it is removed.
+  on 1 "docker rm -f andy-network-ping > /dev/null 2>&1 || true
+    docker run --quiet --detach --rm --name andy-network-ping --network andy-network-test $test_image sleep 300
+    trap 'docker rm -f andy-network-ping' EXIT
+    for _ in {1..10}; do
+      if docker exec andy-network-ping ping -c 2 -W 2 andy-network-test; then
+        ip xfrm state | grep 'dst ${NODES[$((number - 1))]}'
+        exit
+      fi
+      sleep 3
+    done
+    exit 1" < /dev/null > /dev/null 2>&1 || result=1
   on "$number" "docker rm -f andy-network-test" < /dev/null > /dev/null || true
   return "$result"
 }
