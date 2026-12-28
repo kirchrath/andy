@@ -88,9 +88,11 @@ for number in 1 2 3; do
     *) fail "The swarm of node $number is not healthy, see 'docker info' there." ;;
   esac
 done
-if [[ -n "$missing" && -n "$first" && -n "$(on "$first" "docker service ls --quiet" < /dev/null)" ]]; then
+if [[ -n "$missing" && -n "$first" ]]; then
+  # A failed answer must not look like a swarm without services.
+  services="$(on "$first" "docker service ls --quiet" < /dev/null)" || fail "Node $first does not tell whether Andy already runs. Try again."
   # The place of the old node has to be made free first, and node 1 needs the data of step-ca before it joins.
-  fail "Andy already runs, but node$missing is not part of it. Replace it with swarm/replace-node.sh (swarm/AGENTS.md, Defektes Gerät ersetzen)."
+  [[ -z "$services" ]] || fail "Andy already runs, but node$missing is not part of it. Replace it with swarm/replace-node.sh (swarm/AGENTS.md, Defektes Gerät ersetzen)."
 fi
 if [[ -z "$first" ]]; then
   first=1

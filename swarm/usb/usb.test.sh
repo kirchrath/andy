@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-check() { eval "$1" || { echo "FAILED: $2" >&2; exit 1; }; }
+check() { eval "$1" || { echo "FAILED: $2" >&2; [[ ! -f "$work/out.log" ]] || tail -5 "$work/out.log" >&2; exit 1; }; }
 
 mkdir "$work/usb" "$work/bin"
 cp -r build.sh settings.sh Dockerfile remaster.sh installer "$work/usb/"
@@ -20,7 +20,7 @@ settings() {
   printf '%s\n' NODE_1=192.168.1.11 NODE_2=192.168.1.12 NODE_3=192.168.1.13 SHARED_ADDRESS=192.168.1.10 PREFIX_LENGTH=24 \
     GATEWAY=192.168.1.1 DNS=192.168.1.1 "SSH_PUBLIC_KEY=$work/key.pub" RELEASE=v1.0.0 "$@" > "$work/usb/usb.env"
 }
-build() { PATH="$work/bin:$PATH" "$work/usb/build.sh" > "$work/out.log" 2>&1; }
+build() { PATH="$work/bin:$PATH" "$BASH" "$work/usb/build.sh" > "$work/out.log" 2>&1; }
 
 check '! build && grep -q "usb.env is missing" "$work/out.log"' "missing settings"
 for wrong in NODE_2= NODE_2=192.168.1.256 NODE_2=192.168.2.12 NODE_2=192.168.1.011 GATEWAY=router SHARED_ADDRESS=192.168.1.12 PREFIX_LENGTH=33 \
@@ -58,5 +58,30 @@ disk nvme0n1 0 pci0/nvme
 check '[[ "$(found)" == nvme0n1 ]]' "one internal disk"
 disk sdc 0 pci0/ata1
 check '[[ "$(found)" == "nvme0n1 sdc" ]]' "two internal disks"
+
+# connect.sh against a stand-in for ssh: node 1 and 2 are in a swarm, node 3 is new. SERVICES is the answer to "docker service ls".
+cp connect.sh "$work/usb/"
+cat > "$work/bin/ssh" <<'STUB'
+#!/bin/bash
+for command in "$@"; do :; done
+echo "$command" >> "$CALLS"
+number="$(printf '%s\n' "$@" | sed -n 's/^andy@192\.168\.1\.1\([123]\)$/\1/p')"
+bash -n <<< "$command" || exit 99
+case "$command" in
+  *andy-node*) echo "$number" ;;
+  *LocalNodeState*) if [[ "$number" == 3 ]]; then echo inactive; else echo active; fi ;;
+  *Cluster.ID*) echo cluster ;;
+  *service*ls*) [[ "$SERVICES" != error ]] || exit 1; echo "$SERVICES" ;;
+  *join-token*) echo token ;;
+  *NodeID*) echo "id$number" ;;
+  *read*-r*) cat > /dev/null ;;
+esac
+STUB
+chmod +x "$work/bin/ssh"
+connect() { rm -f "$work/ssh"; PATH="$work/bin:$PATH" CALLS="$work/ssh" SERVICES="$1" "$BASH" "$work/usb/connect.sh" > "$work/out.log" 2>&1; }
+settings
+check '! connect error && ! grep -q "swarm.*join" "$work/ssh"' "no new node when the services are unknown"
+check '! connect running && grep -q "already runs" "$work/out.log" && ! grep -q "swarm.*join" "$work/ssh"' "no new node when Andy runs"
+check 'connect "" && grep -q "swarm.*join" "$work/ssh" && grep -q "andy.node=3" "$work/ssh" && grep -q "^Fertig" "$work/out.log"' "a new node joins an empty swarm"
 
 echo "usb: all checks passed."
