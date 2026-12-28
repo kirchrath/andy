@@ -50,8 +50,11 @@ for number in 1 2 3; do
   found="$(on "$number" "cat /etc/andy-node" < /dev/null)" ||
     fail "Node $number (${NODES[$((number - 1))]}) cannot be reached over SSH, or the USB stick did not install it. If your key has a passphrase, run ssh-add ${SSH_PUBLIC_KEY%.pub} first. After a replacement remove the old key of the device: ssh-keygen -R ${NODES[$((number - 1))]}"
   [[ "$found" == "$number" ]] || fail "${NODES[$((number - 1))]} was installed as node $found, not $number."
-  [[ "$(on "$number" "timedatectl show --property NTPSynchronized --value" < /dev/null)" == yes ]] ||
-    fail "The clock of node $number is not synchronized yet. Try again in a minute."
+  # After a lost first answer the service itself waits many minutes before it asks again.
+  on "$number" "synchronized() { [[ \$(timedatectl show --property NTPSynchronized --value) == yes ]]; }
+    synchronized || systemctl restart systemd-timesyncd
+    for _ in {1..30}; do if synchronized; then exit; fi; sleep 1; done; exit 1" < /dev/null ||
+    fail "The clock of node $number is not synchronized. Can it reach a time server on the internet (UDP 123)?"
   echo "  Knoten $number: ${NODES[$((number - 1))]}"
 done
 
