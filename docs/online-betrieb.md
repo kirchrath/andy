@@ -9,7 +9,7 @@ Alles, was vorher fertig sein muss (Domain, Images, Sicherung, KI, Netz, Geräte
 
 ## 2. Server
 
-1. **Drei Geräte:** die Schritte 3 und 4 in [swarm/AGENTS.md, Drei Knoten](../swarm/AGENTS.md#drei-knoten) (`./setup.sh`, dann keepalived).
+1. **Drei Geräte:** sie sind nach [usb-stick.md](usb-stick.md) installiert und verbunden; jetzt auf Knoten 1 `./setup.sh` in `/opt/andy`.
    Nur ein Gerät: `./setup.sh` im geklonten Repository; ohne Release-Images braucht es dort Java und Node wie in der README.
 2. **Tunnel** anlegen (Zero Trust, Networks, Tunnels, Cloudflared), Token kopieren. Öffentlicher Hostname `<Domain>`, Dienst `https://traefik:443`, „No TLS Verify“.
    `admin.<Domain>` **nicht** veröffentlichen. Vorher im Heimnetz prüfen, dass die Anmeldung geht. Dann das Secret anlegen und `./setup.sh` erneut ausführen: `printf '%s' '<Token>' | docker secret create cloudflare_tunnel_token -`.
@@ -28,7 +28,7 @@ Alles, was vorher fertig sein muss (Domain, Images, Sicherung, KI, Netz, Geräte
 ## 4. Sicherung in Betrieb nehmen
 
 1. `swarm/backup/andy-backup.env.example` nach `/etc/andy-backup.env` (`chmod 600`), Werte eintragen (nur S3: Zeile `LOCAL_TARGET` entfernen, `sudo aws configure`); `andy-backup.service`/`.timer` installieren
-   (Pfad in `ExecStart` anpassen), `systemctl enable --now andy-backup.timer`; einmal von Hand `systemctl start andy-backup.service`.
+   (Pfad in `ExecStart` anpassen); mit `AGE_RECIPIENT` und `S3_URI` in `usb.env` hat `swarm/usb/connect.sh` das bis auf `sudo aws configure` schon erledigt. Dann `systemctl enable --now andy-backup.timer`; einmal von Hand `systemctl start andy-backup.service`.
 2. **Wiederherstellung üben:** ein Archiv mit `swarm/backup/restore.sh` in einer Testumgebung zurückspielen, bevor man sich darauf verlässt.
 3. Firewall des Servers: PostgreSQL (7432), Keycloak (7080) und Kafka (7094) nur im Heimnetz; am Router **keine** Ports weiterleiten.
 

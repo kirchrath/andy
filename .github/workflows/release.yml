@@ -54,6 +54,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swarm/setup.test.sh
+      - run: swarm/usb/usb.test.sh
 
   backends:
     needs: [test-backends, test-frontends, test-setup]

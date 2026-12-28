@@ -65,38 +65,17 @@ Schläft das MacBook, warten die Eingaben.
 - [ ] Alle drei Geräte per Kabel am selben Switch, nicht im Gastnetz
 - [ ] Am Router ist **kein** Port auf die Geräte weitergeleitet, der Tunnel braucht keinen
 
-## 6. Geräte (auf allen dreien)
+## 6. Geräte einrichten und verbinden
 
-- [ ] BIOS: Gerät startet nach einem Stromausfall von selbst
-- [ ] Debian (stable, 64 Bit, `amd64`) ohne grafische Oberfläche, mit SSH-Server und aktuellen Updates
-- [ ] Unterschiedliche Rechnernamen, Ruhezustand aus: `sudo systemctl mask sleep.target suspend.target hibernate.target`
-- [ ] Zeitzone gesetzt und Uhr synchron: `sudo timedatectl set-timezone Europe/Berlin`, dann zeigt `timedatectl` „System clock synchronized: yes“
-- [ ] SSH nur mit Schlüssel
-- [ ] Docker Engine aus der Paketquelle von Docker (nicht das Paket `docker.io` von Debian), beim Systemstart aktiv
-- [ ] Werkzeuge: `sudo apt install git jq curl openssl age awscli`
-- [ ] Repository geklont, auf allen Geräten am selben Ort und auf dem Tag des Release: `git checkout v1.0.0-rc.1`
-- [ ] Zwischen den Geräten offen: TCP 2377 und 7946, UDP 7946 und 4789, IP-Protokolle **50** (verschlüsselte Netze) und **112** (keepalived)
+Alles nach [usb-stick.md](usb-stick.md): Der Stick installiert die Geräte, ein Skript auf dem MacBook verbindet sie und prüft das verschlüsselte Netz.
 
-## 7. Verbund und Netztest
+- [ ] Docker auf dem MacBook installiert, USB-Stick mit mindestens 1 GB, dazu für die Installation Bildschirm und Tastatur an den Geräten
+- [ ] Image gebaut und auf den Stick geschrieben
+- [ ] BIOS auf allen drei Geräten: Start nach einem Stromausfall
+- [ ] Knoten 1, 2 und 3 installiert
+- [ ] `swarm/usb/connect.sh` endet mit „Fertig“ (braucht das Release aus Abschnitt 2)
 
-- [ ] Die Geräte sind verbunden: [swarm/AGENTS.md, Drei Knoten](../swarm/AGENTS.md#drei-knoten), nur Schritt 2. `docker node ls` zeigt dreimal `Ready` und bei
-  „Manager Status“ `Leader` oder `Reachable`
-- [ ] Verschlüsseltes Netz geprüft. Ist Protokoll 50 gesperrt, erreichen sich die Knoten nicht und Andy startet nicht:
-
-  ```bash
-  # Knoten 1
-  docker network create --driver overlay --attachable --opt encrypted netztest
-  # Knoten 2, danach ebenso auf Knoten 3
-  docker run --detach --rm --name netztest --network netztest alpine:3.23 sleep 600
-  # Knoten 1: erwartet „0% packet loss“
-  docker run --rm --network netztest alpine:3.23 ping -c 3 netztest
-  # Knoten 2 bzw. 3: aufräumen, bevor der nächste an der Reihe ist
-  docker rm -f netztest
-  # zum Schluss Knoten 1
-  docker network rm netztest
-  ```
-
-## 8. Antworten für `setup.sh` bereitlegen
+## 7. Antworten für `setup.sh` bereitlegen
 
 | Frage | Antwort |
 |---|---|
@@ -110,13 +89,11 @@ Schläft das MacBook, warten die Eingaben.
 | SMTP-Passwort | der SMTP-Schlüssel aus Abschnitt 1 |
 | Andy-Konto und Betreiber-Konto | je Benutzername, E-Mail, Name und ein eigenes Passwort |
 
-Für keepalived zusätzlich ein Passwort aus höchstens 8 Buchstaben und Ziffern, auf allen Geräten dasselbe.
-
 ## Fertig, wenn
 
-- [ ] `docker node ls` zeigt drei bereite Manager, und der Netztest war von Knoten 1 zu Knoten 2 **und** 3 erfolgreich
+- [ ] `swarm/usb/connect.sh` lief ohne Fehler durch
 - [ ] alle fünf Images lassen sich ohne Anmeldung ziehen
-- [ ] die Antworten aus Abschnitt 8 liegen bereit
+- [ ] die Antworten aus Abschnitt 7 liegen bereit
 
 Weiter mit [online-betrieb.md](online-betrieb.md), Abschnitt 2.
 
