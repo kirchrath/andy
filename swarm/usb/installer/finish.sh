@@ -7,7 +7,9 @@ source ./addresses
 node="$(sed 's/^andy-//' /etc/hostname)"
 [[ "$node" =~ ^[123]$ ]] || { echo "Unexpected name of the node: $node" >&2; exit 1; }
 
-export DEBIAN_FRONTEND=noninteractive
+# The installer sets HOME to / and removes the stick from the package sources only after this script.
+export HOME=/root DEBIAN_FRONTEND=noninteractive
+sed -i '/^deb cdrom:/d' /etc/apt/sources.list
 apt-get install -y gnupg
 install -d -m 0755 /etc/apt/keyrings
 curl -fsSL --retry 5 https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
