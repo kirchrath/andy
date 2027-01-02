@@ -4,7 +4,7 @@ title: Andy online bringen (Heimnetz mit Cloudflare Tunnel)
 status: In Progress
 assignee: []
 created_date: '2026-12-11T17:20:23Z'
-updated_date: '2026-12-27T20:17:49Z'
+updated_date: '2027-01-02T14:12:35Z'
 labels:
   - v1
   - klärung
@@ -83,4 +83,6 @@ Vorbereitung vor dem ersten Deployment: docs/vorbereitung.md. Noch festzulegen: 
 Entschieden: erstes Release 1.0.0-rc.1, Debian auf den drei Geräten, Ollama-Modell Gemma 4, Sicherung nur nach AWS S3 (kein zweiter Rechner). Offen: Gemma 4 mit 26B oder 31B, IP-Adressen.
 
 Entschieden: Ollama-Modell gemma4:26b, Alternative gemma4:31b (docs/vorbereitung.md). Offen bleiben die IP-Adressen.
+
+Entschieden am 02.01.2027: Ollama läuft auf einem eigenen KI-Server (GMKtec EVO-X3, Ryzen AI Max+ 395, 128 GB, Ubuntu 24.04 LTS) statt auf dem MacBook; die drei HP-Geräte bleiben die Knoten. Einrichtung: docs/vorbereitung.md, Abschnitt 4.
 <!-- SECTION:NOTES:END -->

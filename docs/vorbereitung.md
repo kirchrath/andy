@@ -37,18 +37,32 @@ Ziel ist **AWS S3**, ohne zweiten Rechner. Jedes Gerät behält zusätzlich sein
 - [ ] Zugangsschlüssel des IAM-Benutzers im Passwort-Manager. Auf jedem Gerät richtet ihn später `sudo aws configure` ein, die Sicherung läuft als `root`
 - [ ] Zum **Zurückspielen** einen eigenen Weg geprüft (AWS-Konsole oder zweiter Benutzer mit Lesezugriff), der Benutzer der Geräte darf nicht lesen
 
-## 4. KI auf dem MacBook
+## 4. KI-Server
 
-- [ ] Ollama installiert, Modell geladen: `ollama pull gemma4:26b`. Alternative, falls die Ergebnisse nicht reichen: `gemma4:31b`,
-  voraussichtlich gründlicher, aber langsamer (eine Antwort darf höchstens 120 Sekunden dauern). Beide sind etwa 16 bis 20 GB groß; gewechselt wird
-  in den Einstellungen des Mandanten
-- [ ] Ollama im Heimnetz erreichbar: `launchctl setenv OLLAMA_HOST "0.0.0.0:11434"`, dann Ollama neu starten. Nach einem Neustart des MacBooks ist die
-  Einstellung weg und muss erneut gesetzt werden
-- [ ] Ollama hat keine Anmeldung: Port 11434 nur im Heimnetz, nie am Router weiterleiten. In fremden Netzen Ollama beenden
-- [ ] Feste IP-Adresse für das MacBook am Router. In Andy die **IP-Adresse** eintragen (`http://<IP>:11434`), Namen auf `.local` finden die Container nicht
-- [ ] Von einem anderen Rechner geprüft: `curl http://<IP>:11434/api/tags` nennt das Modell
+Eigenes Gerät neben den drei Knoten: GMKtec EVO-X3 (Ryzen AI Max+ 395, 128 GB) mit **Ubuntu 24.04 LTS**, nur für Ollama und **nicht** im Swarm. Fällt es aus,
+läuft Andy weiter, nur die Eingaben warten. Noch nicht auf dem Gerät erprobt.
 
-Schläft das MacBook, warten die Eingaben.
+- [ ] Ubuntu Server 24.04 LTS installiert, Anmeldung mit SSH-Schlüssel, im BIOS „nach Stromausfall einschalten“ gewählt (falls vorhanden)
+- [ ] AMD-Treiber ROCm 7 nach der Anleitung von AMD für **Ryzen** eingerichtet, danach neu gestartet
+- [ ] Ollama installiert (`curl -fsSL https://ollama.com/install.sh | sh`), es startet als Dienst mit dem Gerät
+- [ ] Mit `sudo systemctl edit ollama` eingetragen, danach `sudo systemctl restart ollama`:
+
+  ```ini
+  [Service]
+  Environment="OLLAMA_HOST=0.0.0.0:11434"
+  Environment="OLLAMA_KEEP_ALIVE=-1"
+  Environment="OLLAMA_CONTEXT_LENGTH=32768"
+  ```
+
+  Ollama ist damit im Heimnetz erreichbar, behält das Modell im Speicher und reserviert nicht den vollen Kontext von 256k, den es bei so viel Speicher sonst wählt
+- [ ] Modell geladen: `ollama pull gemma4:26b`. Zum Vergleich `qwen3.6:35b`, voraussichtlich gründlicher, aber langsamer `gemma4:31b`. Gewechselt wird in den
+  Einstellungen des Mandanten
+- [ ] Nach einer Frage (`ollama run gemma4:26b "Hallo"`) zeigt `ollama ps` **100% GPU**. Sonst rechnet der Prozessor, und Antworten können die Grenze von 120 Sekunden
+  überschreiten
+- [ ] Ollama hat keine Anmeldung, deshalb nur die drei Knoten zulassen und den Port nie am Router weiterleiten:
+  `sudo ufw allow OpenSSH`, je Knoten `sudo ufw allow from <IP> to any port 11434 proto tcp`, dann `sudo ufw enable`
+- [ ] Feste IP-Adresse am Router. In Andy die **IP-Adresse** eintragen (`http://<IP>:11434`), Namen auf `.local` finden die Container nicht
+- [ ] Sobald die Knoten laufen, von einem davon geprüft: `curl http://<IP>:11434/api/tags` nennt das Modell
 
 ## 5. Heimnetz
 
@@ -60,7 +74,7 @@ Schläft das MacBook, warten die Eingaben.
   | Knoten 2 | |
   | Knoten 3 | |
   | gemeinsame Adresse (keepalived, keinem Gerät zugewiesen) | |
-  | MacBook (Ollama) | |
+  | KI-Server (Ollama) | |
 
 - [ ] Alle drei Geräte per Kabel am selben Switch, nicht im Gastnetz
 - [ ] Am Router ist **kein** Port auf die Geräte weitergeleitet, der Tunnel braucht keinen
@@ -104,6 +118,9 @@ Google-Anbindung ([google-oauth.md](google-oauth.md)) und Überwachung mit Uptim
 ## Quellen
 
 - [Ollama: FAQ](https://docs.ollama.com/faq)
+- [Ollama: Grafikkarten](https://docs.ollama.com/gpu)
+- [AMD: ROCm für Ryzen unter Linux](https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/)
+- [Ollama: Qwen 3.6](https://ollama.com/library/qwen3.6)
 - [GitHub: Sichtbarkeit von Paketen](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
 - [Ollama: Gemma 4](https://ollama.com/library/gemma4)
 - [Brevo: SMTP](https://developers.brevo.com/docs/smtp-integration)
