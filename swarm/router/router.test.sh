@@ -115,4 +115,18 @@ check '[[ "$(uplink $down3 online down $online6)" == *"route replace - route del
 check '[[ "$(uplink $down3 online online online online online down)" != *allow* ]]' "not back before"
 }
 check 'grep -A12 "Mobile internet for the nodes" "$work/image/etc/config/firewall" | grep -c "192.168.77.1[123]" | grep -qx 3' "only the nodes use the mobile connection"
+# adapters <vendor> <product>: runs andy-adapters for two rounds and prints how often it switched the mode
+adapters() {
+  rm -rf "$work/usb" && mkdir -p "$work/usb/1-1" "$work/usb/1-1:1.0"
+  echo "$1" > "$work/usb/1-1/idVendor"
+  echo "$2" > "$work/usb/1-1/idProduct"
+  {
+    printf 'logger() { :; }\nusbmode() { echo "$*"; }\nsleep() { [ -z "$again" ] || exit 0; again=1; }\nagain=\n'
+    sed "s#/sys/bus/usb/devices#$work/usb#" files/usr/sbin/andy-adapters
+  } > "$work/adapters"
+  sh "$work/adapters" | grep -cx -- -s || true
+}
+check '[[ "$(adapters 2357 0600)" == 2 ]]' "the adapter in the mode of a CD drive is switched until it works"
+check '[[ "$(adapters 2357 0601)" == 0 && "$(adapters 0bda 8153)" == 0 ]]' "other adapters are left alone"
+check 'grep -q "usb-modeswitch" "$work/run"' "the image contains the program for it"
 echo "router.test.sh passed"

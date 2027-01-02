@@ -44,7 +44,8 @@ Das Datenvolumen ist begrenzt, deshalb gilt während des Ausfalls:
 ## 1. Material
 
 - [ ] Raspberry Pi 3 Model B oder B+, stabiles Netzteil (5 V, 2,5 A), zwei SD-Karten ab 1 GB
-- [ ] USB-Netzwerkadapter mit Realtek RTL8152/8153 oder ASIX AX88772/88178/88179. Andere gehen nur, wenn sie ohne eigenen Treiber auskommen (CDC)
+- [ ] USB-Netzwerkadapter mit Realtek RTL8153, empfohlen **TP-Link UE300** (USB-A). Mit Rückgaberecht kaufen, Hersteller wechseln den Chip manchmal ohne neuen Namen.
+  Nicht geeignet: ASIX AX88179 in allen Varianten (z. B. TP-Link UE306), dazu gibt es Berichte über Abstürze und fehlende Netzwerkkarten unter OpenWrt
 - [ ] Für 4G: ein zweiter Adapter dieser Art und der 4G-Router mit einem freien Netzwerkanschluss
 - [ ] Switch mit mindestens 5 Anschlüssen
 
@@ -85,7 +86,8 @@ diskutil eject /dev/disk4
 3. Das MacBook mit dem WLAN „Andy-Verwaltung“ verbinden und prüfen: Eine Internetseite öffnet sich, und `ssh root@192.168.77.1` meldet dich ohne Passwort an.
 4. Nur mit 4G: `ssh root@192.168.77.1 'ip -4 addr show wan0; ip -4 addr show mobile0'` muss bei **beiden** eine Adresse zeigen, und zwar von dem jeweils richtigen
    Router. Fehlt `mobile0`, stimmt `MOBILE_MAC` nicht. Dann könnte 4G unbemerkt die Hauptleitung sein, ohne jede Sperre.
-5. Jetzt erst die Geräte mit dem [USB-Stick](usb-stick.md) installieren, sie brauchen dafür Internet über den Pi.
+5. Kaltstart prüfen: den Pi dreimal ganz vom Strom trennen. Jedes Mal muss nach zwei Minuten wieder Internet da sein.
+6. Jetzt erst die Geräte mit dem [USB-Stick](usb-stick.md) installieren, sie brauchen dafür Internet über den Pi.
 
 Im WLAN „Andy-Verwaltung“ zeigt `admin.<Domain>` von selbst auf Andy, ein Eintrag in der hosts-Datei ist nicht nötig.
 
@@ -96,6 +98,9 @@ Sobald Andy online ist, einmal am Hauptrouter die **Internetleitung** ziehen, ni
 Monate wiederholen, sonst fällt eine abgelaufene SIM-Karte erst im Ernstfall auf.
 
 ## Später
+
+- **Kein Internet nach dem Einschalten:** Der UE300 startet manchmal als CD-Laufwerk. Der Pi schaltet ihn von selbst um, `logread | grep andy-adapters` zeigt es. Steht
+  dort alle zehn Sekunden eine neue Zeile, gelingt es nicht: Adapter kurz abziehen, sonst tauschen.
 
 - **Neuer Internetanschluss:** Kabel des USB-Adapters in den neuen Router stecken. Ist Andy nach einer Minute nicht online, den Pi neu starten.
 - **Ausnahme:** Vergibt der neue Router selbst Adressen mit `192.168.77.`, dort ein anderes Netz einstellen.

@@ -16,7 +16,7 @@ source ../usb/settings.sh
 # OpenWrt 25.12.7
 image_builder=openwrt/imagebuilder@sha256:1670565ca3e6fd7c06cd9d4b54d7fd6051aa1f9d95a79149f841747f7273accf
 # Drivers of the common USB network adapters (Realtek, ASIX and those that follow the standard).
-packages="kmod-usb-net-rtl8152 kmod-usb-net-asix kmod-usb-net-asix-ax88179 kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm"
+packages="kmod-usb-net-rtl8152 kmod-usb-net-asix kmod-usb-net-asix-ax88179 kmod-usb-net-cdc-ether kmod-usb-net-cdc-ncm usb-modeswitch"
 
 read_settings ../usb/usb.env
 [[ "$PREFIX_LENGTH" == 24 ]] || fail "The router needs PREFIX_LENGTH=24 in usb.env."
