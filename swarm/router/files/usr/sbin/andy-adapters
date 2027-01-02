@@ -1,0 +1,11 @@
+#!/bin/sh
+# The TP-Link UE300 may start as a CD drive with drivers for Windows instead of a network adapter. The service usbmode of OpenWrt
+# switches it, but tries only once; without the adapter there is no internet after a power failure, so this repeats it.
+while true; do
+  for product in /sys/bus/usb/devices/*/idProduct; do
+    [ "$(cat "${product%idProduct}idVendor" "$product" 2> /dev/null | tr '\n' ' ')" = "2357 0600 " ] || continue
+    logger -t andy-adapters "A network adapter is in the mode of a CD drive, switching it."
+    usbmode -s
+  done
+  sleep 10
+done

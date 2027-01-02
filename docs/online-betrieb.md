@@ -17,7 +17,7 @@ Alles, was vorher fertig sein muss (Domain, Images, Sicherung, KI, Netz, Geräte
    funktioniert, ist offen (TASK-54). Zeigt Traefik Fehler, die Prüfung an `step-ca` und den Alias in `swarm/infrastructure.yml` ansehen.
 4. **Prüfen von außen** (Handy im Mobilfunknetz): `https://<Domain>/` zeigt die Anmeldung; `https://<Domain>/auth/admin` und `…/api/andy/swagger-ui`
    liefern 418; `https://admin.<Domain>/` ist nicht erreichbar.
-5. Betreiber-Konto anlegen (setup.sh bietet es an), Mandant „Familie“ in `https://admin.<Domain>/` (nur Heimnetz, hosts-Eintrag) anlegen.
+5. Betreiber-Konto anlegen (setup.sh bietet es an), Mandant „Familie“ in `https://admin.<Domain>/` (nur im WLAN „Andy-Verwaltung“, siehe [router.md](router.md); ohne den Pi nur im Heimnetz mit hosts-Eintrag) anlegen.
 
 ## 3. Anbindungen
 

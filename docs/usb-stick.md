@@ -22,7 +22,7 @@ Auf dem Stick liegen keine Passwörter und kein privater Schlüssel, aber eure I
 cp swarm/usb/usb.env.example swarm/usb/usb.env
 ```
 
-In `usb.env` die Adressen aus [vorbereitung.md](vorbereitung.md), Abschnitt 5, eintragen. Die Datei wird nicht eingecheckt. Fehlt noch ein SSH-Schlüssel:
+Die Adressen in `usb.env` passen zum [Router für das Andy-Netz](router.md), dein Rechner muss in dessen WLAN sein. Mit einem anderen Router alle anpassen. Die Datei wird nicht eingecheckt. Fehlt noch ein SSH-Schlüssel:
 `ssh-keygen -t ed25519`. Ohne den privaten Schlüssel kommt niemand mehr auf die Geräte, also sichern.
 
 ## 2. Image bauen

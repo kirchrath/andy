@@ -21,11 +21,11 @@ Der Tunnel selbst kommt erst beim Deployment.
 Drei Geräte brauchen Images aus einer Registry, lokal gebaute gehen nur mit einem Gerät.
 
 - [ ] Alles, was ins erste Release soll, ist in `main`
-- [ ] Version **`1.0.0-rc.1`** (Probelauf) als Tag gepusht: `git tag v1.0.0-rc.1 && git push origin v1.0.0-rc.1`. Läuft alles auf den Geräten, folgt `1.0.0`
+- [ ] Version **`1.0.0-rc.2`** (Probelauf) als Tag gepusht: `git tag v1.0.0-rc.2 && git push origin v1.0.0-rc.2`. Läuft alles auf den Geräten, folgt `1.0.0`
 - [ ] Workflow `release` auf GitHub ist grün. Er ist noch nie gelaufen, also Zeit für Korrekturen einplanen
 - [ ] Alle fünf Pakete auf **Public** gestellt (Paket öffnen, *Package settings*, *Change visibility*). GitHub legt sie privat an, und Public lässt
   sich nicht zurücknehmen: `andy`, `andy-admin`, `andy-frontend`, `andy-admin-frontend`, `andy-postgres`
-- [ ] Ohne Anmeldung geprüft, je Paket: `docker logout ghcr.io && docker pull --platform linux/amd64 ghcr.io/kirchrath/<Paket>:1.0.0-rc.1`
+- [ ] Ohne Anmeldung geprüft, je Paket: `docker logout ghcr.io && docker pull --platform linux/amd64 ghcr.io/kirchrath/<Paket>:1.0.0-rc.2`
 
 ## 3. Sicherung
 
@@ -37,33 +37,51 @@ Ziel ist **AWS S3**, ohne zweiten Rechner. Jedes Gerät behält zusätzlich sein
 - [ ] Zugangsschlüssel des IAM-Benutzers im Passwort-Manager. Auf jedem Gerät richtet ihn später `sudo aws configure` ein, die Sicherung läuft als `root`
 - [ ] Zum **Zurückspielen** einen eigenen Weg geprüft (AWS-Konsole oder zweiter Benutzer mit Lesezugriff), der Benutzer der Geräte darf nicht lesen
 
-## 4. KI auf dem MacBook
+## 4. KI-Server
 
-- [ ] Ollama installiert, Modell geladen: `ollama pull gemma4:26b`. Alternative, falls die Ergebnisse nicht reichen: `gemma4:31b`,
-  voraussichtlich gründlicher, aber langsamer (eine Antwort darf höchstens 120 Sekunden dauern). Beide sind etwa 16 bis 20 GB groß; gewechselt wird
-  in den Einstellungen des Mandanten
-- [ ] Ollama im Heimnetz erreichbar: `launchctl setenv OLLAMA_HOST "0.0.0.0:11434"`, dann Ollama neu starten. Nach einem Neustart des MacBooks ist die
-  Einstellung weg und muss erneut gesetzt werden
-- [ ] Ollama hat keine Anmeldung: Port 11434 nur im Heimnetz, nie am Router weiterleiten. In fremden Netzen Ollama beenden
-- [ ] Feste IP-Adresse für das MacBook am Router. In Andy die **IP-Adresse** eintragen (`http://<IP>:11434`), Namen auf `.local` finden die Container nicht
-- [ ] Von einem anderen Rechner geprüft: `curl http://<IP>:11434/api/tags` nennt das Modell
+Eigenes Gerät neben den drei Knoten: GMKtec EVO-X3 (Ryzen AI Max+ 395, 128 GB) mit **Ubuntu 24.04 LTS**, nur für Ollama und **nicht** im Swarm. Fällt es aus,
+läuft Andy weiter, nur die Eingaben warten. Noch nicht auf dem Gerät erprobt.
 
-Schläft das MacBook, warten die Eingaben.
+- [ ] Ubuntu Server 24.04 LTS installiert, Anmeldung mit SSH-Schlüssel, im BIOS „nach Stromausfall einschalten“ gewählt (falls vorhanden)
+- [ ] AMD-Treiber ROCm 7 nach der Anleitung von AMD für **Ryzen** eingerichtet, danach neu gestartet
+- [ ] Ollama installiert (`curl -fsSL https://ollama.com/install.sh | sh`), es startet als Dienst mit dem Gerät
+- [ ] Mit `sudo systemctl edit ollama` eingetragen, danach `sudo systemctl restart ollama`:
+
+  ```ini
+  [Service]
+  Environment="OLLAMA_HOST=0.0.0.0:11434"
+  Environment="OLLAMA_KEEP_ALIVE=-1"
+  Environment="OLLAMA_CONTEXT_LENGTH=32768"
+  ```
+
+  Ollama ist damit im Heimnetz erreichbar, behält das Modell im Speicher und reserviert nicht den vollen Kontext von 256k, den es bei so viel Speicher sonst wählt
+- [ ] Modell geladen: `ollama pull gemma4:26b`. Zum Vergleich `qwen3.6:35b`, voraussichtlich gründlicher, aber langsamer `gemma4:31b`. Gewechselt wird in den
+  Einstellungen des Mandanten
+- [ ] Nach einer Frage (`ollama run gemma4:26b "Hallo"`) zeigt `ollama ps` **100% GPU**. Sonst rechnet der Prozessor, und Antworten können die Grenze von 120 Sekunden
+  überschreiten
+- [ ] Ollama hat keine Anmeldung, deshalb nur die drei Knoten zulassen und den Port nie am Router weiterleiten:
+  `sudo ufw allow OpenSSH`, je Knoten `sudo ufw allow from <IP> to any port 11434 proto tcp`, dann `sudo ufw enable`
+- [ ] Bei der Installation die feste IP-Adresse aus Abschnitt 5 vergeben. In Andy die **IP-Adresse** eintragen (`http://<IP>:11434`), Namen auf `.local` finden die Container nicht
+- [ ] Sobald die Knoten laufen, von einem davon geprüft: `curl http://<IP>:11434/api/tags` nennt das Modell
 
 ## 5. Heimnetz
 
-- [ ] Fünf feste IP-Adressen im selben Netz, alle außerhalb des dynamischen DHCP-Bereichs oder dort reserviert:
+Ein eigener Router (Raspberry Pi 3) trennt Andy vom Heimnetz: [router.md](router.md). Er muss laufen, bevor die Geräte installiert werden.
+
+- [ ] SD-Karte und Ersatzkarte beschrieben, Pi angeschlossen, WLAN „Andy-Verwaltung“ geprüft
+- [ ] 4G-Router als Reserve: zweiter USB-Adapter am Pi, `MOBILE_MAC` eingetragen, Umschaltung einmal geprüft
+- [ ] Feste Adressen übernommen, sie stehen schon in `usb.env.example`:
 
   | Wofür | IP-Adresse |
   |---|---|
-  | Knoten 1 (hier läuft immer `./setup.sh`) | |
-  | Knoten 2 | |
-  | Knoten 3 | |
-  | gemeinsame Adresse (keepalived, keinem Gerät zugewiesen) | |
-  | MacBook (Ollama) | |
+  | Knoten 1 (hier läuft immer `./setup.sh`) | `192.168.77.11` |
+  | Knoten 2 | `192.168.77.12` |
+  | Knoten 3 | `192.168.77.13` |
+  | gemeinsame Adresse (keepalived, keinem Gerät zugewiesen) | `192.168.77.10` |
+  | KI-Server (Ollama) | `192.168.77.20` |
 
-- [ ] Alle drei Geräte per Kabel am selben Switch, nicht im Gastnetz
-- [ ] Am Router ist **kein** Port auf die Geräte weitergeleitet, der Tunnel braucht keinen
+- [ ] Alle drei Geräte und der KI-Server per Kabel am Switch hinter dem Pi
+- [ ] Am Router des Internetanschlusses ist **kein** Port weitergeleitet, der Tunnel braucht keinen
 
 ## 6. Geräte einrichten und verbinden
 
@@ -82,7 +100,7 @@ Alles nach [usb-stick.md](usb-stick.md): Der Stick installiert die Geräte, ein 
 | Domain | `andy.kirchrath.de` |
 | Anzahl der Knoten | `3` (später nicht änderbar) |
 | Registry | `ghcr.io/kirchrath/` (mit Schrägstrich am Ende) |
-| Version der Release-Images | `1.0.0-rc.1` (ohne `v`) |
+| Version der Release-Images | `1.0.0-rc.2` (ohne `v`) |
 | SMTP-Server und Port | `smtp-relay.brevo.com`, `587` |
 | Absenderadresse | die in Brevo verifizierte |
 | SMTP-Benutzer | „Login“ in Brevo unter *SMTP & API* |
@@ -104,6 +122,9 @@ Google-Anbindung ([google-oauth.md](google-oauth.md)) und Überwachung mit Uptim
 ## Quellen
 
 - [Ollama: FAQ](https://docs.ollama.com/faq)
+- [Ollama: Grafikkarten](https://docs.ollama.com/gpu)
+- [AMD: ROCm für Ryzen unter Linux](https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/)
+- [Ollama: Qwen 3.6](https://ollama.com/library/qwen3.6)
 - [GitHub: Sichtbarkeit von Paketen](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility)
 - [Ollama: Gemma 4](https://ollama.com/library/gemma4)
 - [Brevo: SMTP](https://developers.brevo.com/docs/smtp-integration)

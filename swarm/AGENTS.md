@@ -174,6 +174,27 @@ Fehler (der Installer selbst würde weitermachen). Bedienung:
   Image als `usb-storage`, eine leere NVMe-Platte). So geprüft am 28.12.2026: ganze Installation, Laufwerke mit Windows-Partitionen (mit Secure Boot) und altem LVM bis zum Grundsystem, Abbruch bei zwei Laufwerken, Internetausfall im letzten Schritt,
   `connect.sh` mit drei VMs samt verschlüsseltem Netz und Wechsel der gemeinsamen Adresse.
 
+### Router
+
+`swarm/router/build.sh` baut mit dem ImageBuilder von OpenWrt (per Prüfsumme gepinnt) ein Image für den Raspberry Pi 3. Bedienung und Adressen:
+[docs/router.md](../docs/router.md).
+
+- **Einstellungen** liegen vollständig als Vorlagen in `files/etc/config/`; OpenWrt erzeugt dann keine eigenen. Adressen kommen aus `usb/usb.env`.
+- **Anschlüsse:** `lan0` ist der eingebaute, `wan0` der USB-Adapter, `mobile0` der mit der Adresse aus `MOBILE_MAC`. Der Kernel vergibt `eth0` je nach Reihenfolge, vertauscht läge das Andy-Netz auf der Seite des
+  Heimnetzes. Die Namen vergibt `10-andy-names`, für beim Start vorhandene Anschlüsse über den Dienst `andy-names` (hotplug meldet sie nicht).
+- **Adapter im CD-Modus:** Der UE300 meldet sich manchmal als CD-Laufwerk (`2357:0600`). `usb-modeswitch` von OpenWrt schaltet ihn nur einmal je Start oder
+  Einstecken um, der Dienst `andy-adapters` wiederholt es, bis es gelingt.
+- **Sperre zum Heimnetz:** nach privaten Adressbereichen, damit sie hinter jedem Router gilt.
+- **Zweite Leitung (4G):** Der Dienst `andy-uplink` läuft nur mit `MOBILE_MAC`. Er pingt über `wan0` drei Adressen im Internet und setzt nach 3 Fehlschlägen eine
+  Route mit kleinerer Metrik über `mobile0`, nach 6 Erfolgen nimmt er sie weg. Über 4G dürfen nur die Knoten (Zone `mobile`); S3 und Systemupdates sperrt er per
+  DNS. Die DNS-Server sind fest eingetragen, weil beide Router dieselbe Adresse haben können und einer ohne Internet mit Fehlern antwortet.
+- **Test:** `swarm/router/router.test.sh` (Einstellungen, erzeugte Dateien, Namen der Anschlüsse, Umschaltlogik). Änderungen an `files/` zusätzlich in einer VM prüfen. So geprüft am
+  02.01.2027 mit denselben Dateien in einem x86-Image (QEMU): Internet, Sperre in beide Richtungen, DNS, DHCP, Anmeldung nur mit Schlüssel, WLAN mit
+  simulierter Funkkarte, Wechsel auf drei andere Heimnetze; mit zwei Routern im selben Adressbereich Ausfall bei
+  stummem Internet (4G nach 37 Sekunden), Sperren, Rückkehr, offene UDP-Verbindung, Neustart der 4G-Seite und Betrieb ohne zweiten Adapter; der
+  Auswurfbefehl an ein simuliertes CD-Laufwerk mit der Kennung des UE300 (nicht der Wechsel des Adapters selbst). Das Pi-Image selbst startet in QEMU (`raspi3b`) nur, wenn der Watchdog im Gerätebaum entfernt ist,
+  sonst setzt QEMU den Pi sofort zurück. **Nicht geprüft:** echter Pi, echte Adapter, echter 4G-Router und Tunnel, WLAN des Pi, Bau auf macOS.
+
 ### Defektes Gerät ersetzen
 
 Für ein Gerät, das **nicht** wiederkommt. War es nur aus, reicht Einschalten, es holt den Rückstand selbst auf. Bis das neue Gerät alle Daten hat, darf **kein
