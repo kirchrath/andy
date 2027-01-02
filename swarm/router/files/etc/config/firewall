@@ -37,6 +37,47 @@ config forwarding
 	option src 'lan'
 	option dest 'wan'
 
+config zone
+	option name 'mobile'
+	list network 'mobile'
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	option masq '1'
+	option mtu_fix '1'
+
+config rule
+	option name 'No access to the network of the mobile router'
+	option src 'lan'
+	option dest 'mobile'
+	option proto 'all'
+	option family 'ipv4'
+	list dest_ip '10.0.0.0/8'
+	list dest_ip '172.16.0.0/12'
+	list dest_ip '192.168.0.0/16'
+	list dest_ip '169.254.0.0/16'
+	option target 'REJECT'
+
+# The volume of the mobile contract is limited, so there is no forwarding for the whole network, only for the nodes.
+config rule
+	option name 'Mobile internet for the nodes'
+	option src 'lan'
+	option dest 'mobile'
+	option proto 'all'
+	option family 'ipv4'
+	list src_ip '@NODE_1@'
+	list src_ip '@NODE_2@'
+	list src_ip '@NODE_3@'
+	option target 'ACCEPT'
+
+config rule
+	option name 'DHCP answers of the mobile router'
+	option src 'mobile'
+	option proto 'udp'
+	option dest_port '68'
+	option family 'ipv4'
+	option target 'ACCEPT'
+
 config rule
 	option name 'DHCP answers'
 	option src 'wan'

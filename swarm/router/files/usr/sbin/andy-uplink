@@ -1,0 +1,68 @@
+#!/bin/sh
+# Switches to the mobile connection while the internet cannot be reached through the main one, and back. It asks the internet
+# instead of looking at the cable, because a router without a connection still looks fine from here.
+. /lib/functions/network.sh
+
+blocked=/tmp/andy-dnsmasq.d/mobile.conf
+failures_to_switch=3
+successes_to_return=6
+
+main_online() {
+  for host in 1.1.1.1 9.9.9.9 8.8.8.8; do
+    ping -c 1 -W 2 -I wan0 "$host" > /dev/null 2>&1 && return 0
+  done
+  return 1
+}
+
+mobile_gateway() {
+  network_flush_cache
+  network_get_gateway gateway mobile true && [ -n "$gateway" ]
+}
+
+# The volume of the mobile contract is limited: no backups to S3 and no system updates. Before the route, so that none slips through.
+block_names() {
+  [ -f "$blocked" ] && return
+  mkdir -p "${blocked%/*}"
+  printf 'address=/%s/\n' amazonaws.com debian.org ubuntu.com > "$blocked"
+  /etc/init.d/dnsmasq restart
+}
+
+allow_names() {
+  [ -f "$blocked" ] || return
+  rm "$blocked"
+  /etc/init.d/dnsmasq restart
+}
+
+# The metric 5 wins against the route of the main connection (10), which stays for the test.
+use_mobile() {
+  block_names
+  ip route replace default via "$gateway" dev mobile0 metric 5
+}
+
+use_main() {
+  ip route del default dev mobile0 metric 5 2> /dev/null
+  allow_names
+}
+
+current=main
+count=0
+use_main
+while true; do
+  if main_online; then result=main; else result=mobile; fi
+  if [ "$result" = "$current" ]; then
+    count=0
+  else
+    count=$((count + 1))
+  fi
+  if [ "$current" = main ] && [ "$count" -ge "$failures_to_switch" ] && mobile_gateway; then
+    logger -t andy-uplink "The internet connection is down, using the mobile one."
+    current=mobile count=0
+  elif [ "$current" = mobile ] && [ "$count" -ge "$successes_to_return" ]; then
+    logger -t andy-uplink "The internet connection is back."
+    current=main count=0
+    use_main
+  fi
+  # Every time, because the mobile router may have been restarted or changed.
+  [ "$current" = mobile ] && mobile_gateway && use_mobile
+  sleep 5
+done

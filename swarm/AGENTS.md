@@ -180,13 +180,17 @@ Fehler (der Installer selbst würde weitermachen). Bedienung:
 [docs/router.md](../docs/router.md).
 
 - **Einstellungen** liegen vollständig als Vorlagen in `files/etc/config/`; OpenWrt erzeugt dann keine eigenen. Adressen kommen aus `usb/usb.env`.
-- **Anschlüsse:** `lan0` ist der eingebaute, `wan0` der USB-Adapter. Der Kernel vergibt `eth0` je nach Reihenfolge, vertauscht läge das Andy-Netz auf der Seite des
+- **Anschlüsse:** `lan0` ist der eingebaute, `wan0` der USB-Adapter, `mobile0` der mit der Adresse aus `MOBILE_MAC`. Der Kernel vergibt `eth0` je nach Reihenfolge, vertauscht läge das Andy-Netz auf der Seite des
   Heimnetzes. Die Namen vergibt `10-andy-names`, für beim Start vorhandene Anschlüsse über den Dienst `andy-names` (hotplug meldet sie nicht).
 - **Sperre zum Heimnetz:** nach privaten Adressbereichen, damit sie hinter jedem Router gilt.
-- **Test:** `swarm/router/router.test.sh` (Einstellungen, erzeugte Dateien, Namen der Anschlüsse). Änderungen an `files/` zusätzlich in einer VM prüfen. So geprüft am
+- **Zweite Leitung (4G):** Der Dienst `andy-uplink` läuft nur mit `MOBILE_MAC`. Er pingt über `wan0` drei Adressen im Internet und setzt nach 3 Fehlschlägen eine
+  Route mit kleinerer Metrik über `mobile0`, nach 6 Erfolgen nimmt er sie weg. Über 4G dürfen nur die Knoten (Zone `mobile`); S3 und Systemupdates sperrt er per
+  DNS. Die DNS-Server sind fest eingetragen, weil beide Router dieselbe Adresse haben können und einer ohne Internet mit Fehlern antwortet.
+- **Test:** `swarm/router/router.test.sh` (Einstellungen, erzeugte Dateien, Namen der Anschlüsse, Umschaltlogik). Änderungen an `files/` zusätzlich in einer VM prüfen. So geprüft am
   02.01.2027 mit denselben Dateien in einem x86-Image (QEMU): Internet, Sperre in beide Richtungen, DNS, DHCP, Anmeldung nur mit Schlüssel, WLAN mit
-  simulierter Funkkarte, Wechsel auf drei andere Heimnetze. Das Pi-Image selbst startet in QEMU (`raspi3b`) nur, wenn der Watchdog im Gerätebaum entfernt ist,
-  sonst setzt QEMU den Pi sofort zurück. **Nicht geprüft:** echter Pi, echter Adapter, WLAN des Pi, Bau auf macOS.
+  simulierter Funkkarte, Wechsel auf drei andere Heimnetze; mit zwei Routern im selben Adressbereich Ausfall bei
+  stummem Internet (4G nach 37 Sekunden), Sperren, Rückkehr, offene UDP-Verbindung, Neustart der 4G-Seite und Betrieb ohne zweiten Adapter. Das Pi-Image selbst startet in QEMU (`raspi3b`) nur, wenn der Watchdog im Gerätebaum entfernt ist,
+  sonst setzt QEMU den Pi sofort zurück. **Nicht geprüft:** echter Pi, echte Adapter, echter 4G-Router und Tunnel, WLAN des Pi, Bau auf macOS.
 
 ### Defektes Gerät ersetzen
 

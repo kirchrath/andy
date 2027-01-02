@@ -1,5 +1,5 @@
 #!/bin/sh
-# Names the ports by what they are. Both the built-in port and the adapter are USB devices, so which one becomes eth0 depends on
+# Names the ports by what they are. The built-in port and the adapters are all USB devices, so which one becomes eth0 depends on
 # the order in which they are found; exchanged, the network of Andy would be on the side of the home network.
 [ "$ACTION" = add ] || exit 0
 case "$(readlink -f "/sys/class/net/$DEVICENAME/device")" in
@@ -8,7 +8,10 @@ case "$(readlink -f "/sys/class/net/$DEVICENAME/device")" in
 esac
 case "$(basename "$(readlink -f "/sys/class/net/$DEVICENAME/device/driver")")" in
   smsc95xx | lan78xx) name=lan0 ;;  # Raspberry Pi 3 Model B and B+
-  *) name=wan0 ;;
+  *)
+    name=wan0
+    [ "$(cat "/sys/class/net/$DEVICENAME/address")" = "$(cat /etc/andy-mobile-mac)" ] && name=mobile0
+    ;;
 esac
 [ "$DEVICENAME" = "$name" ] && exit 0
 ip link set "$DEVICENAME" down

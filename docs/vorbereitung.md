@@ -69,6 +69,7 @@ läuft Andy weiter, nur die Eingaben warten. Noch nicht auf dem Gerät erprobt.
 Ein eigener Router (Raspberry Pi 3) trennt Andy vom Heimnetz: [router.md](router.md). Er muss laufen, bevor die Geräte installiert werden.
 
 - [ ] SD-Karte und Ersatzkarte beschrieben, Pi angeschlossen, WLAN „Andy-Verwaltung“ geprüft
+- [ ] 4G-Router als Reserve: zweiter USB-Adapter am Pi, `MOBILE_MAC` eingetragen, Umschaltung einmal geprüft
 - [ ] Feste Adressen übernommen, sie stehen schon in `usb.env.example`:
 
   | Wofür | IP-Adresse |

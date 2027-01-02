@@ -15,7 +15,7 @@ config interface 'lan'
 	option proto 'static'
 	list ipaddr '@GATEWAY@/24'
 
-# The USB adapter: whatever router is on the other side gives the address and the DNS servers.
+# The USB adapter: whatever router is on the other side gives the address.
 config device
 	option name 'wan0'
 	option ipv6 '0'
@@ -23,3 +23,16 @@ config device
 config interface 'wan'
 	option device 'wan0'
 	option proto 'dhcp'
+	option peerdns '0'
+	option metric '10'
+
+# The second USB adapter, if there is one. It gets no default route here: andy-uplink sets it while the main connection is down.
+config device
+	option name 'mobile0'
+	option ipv6 '0'
+
+config interface 'mobile'
+	option device 'mobile0'
+	option proto 'dhcp'
+	option peerdns '0'
+	option defaultroute '0'

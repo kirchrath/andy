@@ -36,7 +36,7 @@ settings
 rm "$router/router.env"
 check '! build && grep -q "router.env is missing" "$work/out.log"' "missing settings"
 for wrong in DOMAIN= DOMAIN=andy DOMAIN=a/b.org "WIFI_NAME=\"a'b\"" WIFI_PASSWORD=short "WIFI_PASSWORD='with spaces in it'" PREFIX_LENGTH=23 \
-  DNS=192.168.77.2 NODE_2=192.168.77.100 SHARED_ADDRESS=192.168.77.199 NODE_2=192.168.77.1; do
+  DNS=192.168.77.2 MOBILE_MAC=12:34 MOBILE_MAC=aa:bb:cc:dd:ee:fg NODE_2=192.168.77.100 SHARED_ADDRESS=192.168.77.199 NODE_2=192.168.77.1; do
   settings "$wrong"
   check '! build && grep -q "^Error: " "$work/out.log" && [[ ! -e "$work/run" ]]' "refuses $wrong"
 done
@@ -53,13 +53,17 @@ check 'cmp -s "$work/key.pub" "$work/image/etc/dropbear/authorized_keys" && ! gr
 check '[[ -x "$work/image/etc/init.d/andy-names" ]]' "the start service can run"
 check '! grep -q long-enough-1 "$work/run" "$work/out.log"' "the password is not shown"
 
+check '[[ -z "$(cat "$work/image/etc/andy-mobile-mac")" ]]' "no mobile connection"
+settings MOBILE_MAC=AA-BB-CC-00-11-22
+check 'build && [[ "$(cat "$work/image/etc/andy-mobile-mac")" == aa:bb:cc:00:11:22 ]]' "address of the mobile adapter"
+
 settings WIFI_PASSWORD=
 check 'build' "build without password"
 password="$(sed -n 's/^WIFI_PASSWORD=//p' "$router/router.env" | tail -1)"
 check '[[ ${#password} -eq 20 ]] && grep -q "key .$password" "$work/image/etc/config/wireless"' "a password is created"
 check 'build && grep -q "key .$password" "$work/image/etc/config/wireless"' "the next image has the same password"
 
-# port <name> <bus> <driver>: a network port of the test; prints the name it gets
+# port <name> <bus> <driver> [address]: a network port of the test; prints the name it gets
 sys="$work/sys"
 port() {
   mkdir -p "$sys/class/net/$1" "$sys/devices/$2/$1" "$sys/drivers/$3"
@@ -68,12 +72,47 @@ port() {
   printf '#!/bin/sh\n[ "$4" = name ] && echo "$5" > "%s/name"\nexit 0\n' "$work" > "$work/bin/ip"
   chmod +x "$work/bin/ip"
   echo "$1" > "$work/name"
-  sed "s#/sys/class#$sys/class#g" files/etc/hotplug.d/net/10-andy-names > "$work/names"
+  echo "${4:-aa:bb:cc:00:00:01}" > "$sys/class/net/$1/address"
+  echo aa:bb:cc:00:11:22 > "$work/mobile-mac"
+  sed -e "s#/sys/class#$sys/class#g" -e "s#/etc/andy-mobile-mac#$work/mobile-mac#" files/etc/hotplug.d/net/10-andy-names > "$work/names"
   ACTION=add DEVICENAME="$1" PATH="$work/bin:$PATH" sh "$work/names"
   cat "$work/name"
 }
 check '[[ "$(port eth0 soc/usb1/1-1 smsc95xx)" == lan0 ]]' "built-in port of the Model B"
 check '[[ "$(port eth1 soc/usb1/1-2 lan78xx)" == lan0 ]]' "built-in port of the Model B+"
 check '[[ "$(port eth2 soc/usb1/1-3 r8152)" == wan0 ]]' "USB adapter"
+check '[[ "$(port eth3 soc/usb1/1-4 r8152 aa:bb:cc:00:11:22)" == mobile0 ]]' "USB adapter of the mobile router"
 check '[[ "$(port phy0-ap0 soc/mmc1 brcmfmac)" == phy0-ap0 ]]' "the Wi-Fi keeps its name"
+
+# uplink <online|down>...: runs andy-uplink against one answer of the main connection per round and prints what it did
+uplink() {
+  printf '%s\n' "$@" > "$work/rounds"
+  rm -rf "$work/names.d" "$work/log"
+  : > "$work/log"
+  : > "$work/messages"
+  cat > "$work/uplink" <<STUB
+gateway_of_mobile="${MOBILE_GATEWAY-192.168.8.1}"
+network_flush_cache() { :; }
+network_get_gateway() { gateway="\$gateway_of_mobile"; [ -n "\$gateway" ]; }
+ping() { [ "\$(head -n 1 "$work/rounds")" = online ]; }
+ip() { echo "route \$2" >> "$work/log"; }
+logger() { echo "\$3" >> "$work/messages"; }
+restart() { if [ -f "$work/names.d/mobile.conf" ]; then echo block; else echo allow; fi >> "$work/log"; }
+sleep() { echo "-" >> "$work/log"; sed 1d "$work/rounds" > "$work/rest"; cat "$work/rest" > "$work/rounds"; [ -s "$work/rounds" ] || exit 0; }
+STUB
+  sed -e '/network.sh$/d' -e "s#/tmp/andy-dnsmasq.d#$work/names.d#" -e 's#/etc/init.d/dnsmasq restart#restart#' files/usr/sbin/andy-uplink >> "$work/uplink"
+  sh "$work/uplink"
+  tr '\n' ' ' < "$work/log"
+}
+down3="down down down"
+online6="online online online online online online"
+# shellcheck disable=SC2086
+{
+check '[[ "$(uplink online down down online down down)" == "route del - - - - - - " ]]' "short failures change nothing"
+check '[[ "$(uplink $down3 down)" == "route del - - block route replace - route replace - " ]]' "the third failure switches, names are blocked first"
+check '[[ "$(MOBILE_GATEWAY= uplink $down3 down)" == "route del - - - - " && ! -s "$work/messages" ]]' "no switch without the mobile router"
+check '[[ "$(uplink $down3 online down $online6)" == *"route replace - route del allow - " ]]' "back after six successes"
+check '[[ "$(uplink $down3 online online online online online down)" != *allow* ]]' "not back before"
+}
+check 'grep -A12 "Mobile internet for the nodes" "$work/image/etc/config/firewall" | grep -c "192.168.77.1[123]" | grep -qx 3' "only the nodes use the mobile connection"
 echo "router.test.sh passed"

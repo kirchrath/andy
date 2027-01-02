@@ -1,6 +1,7 @@
 #!/bin/bash
 # Builds the image of the SD card that turns a Raspberry Pi 3 into the router of Andy's network: OpenWrt with all settings. The
-# built-in port leads to the switch, a USB network adapter to the router of the internet connection, whichever that is.
+# built-in port leads to the switch, a USB network adapter to the router of the internet connection, whichever that is, and
+# optionally a second adapter to a mobile router that takes over when the connection fails.
 # Needs only Docker; runs on macOS (also Apple silicon) and Linux.
 #
 #   swarm/router/build.sh
@@ -35,6 +36,9 @@ source ./router.env
 [[ -z "${WIFI_PASSWORD:-}" || "$WIFI_PASSWORD" =~ ^[A-Za-z0-9._-]{12,63}$ ]] ||
   fail "WIFI_PASSWORD needs 12 to 63 letters, digits, dots, dashes or underscores."
 
+MOBILE_MAC="$(tr 'A-F-' 'a-f:' <<< "${MOBILE_MAC:-}")"
+[[ -z "$MOBILE_MAC" || "$MOBILE_MAC" =~ ^([0-9a-f]{2}:){5}[0-9a-f]{2}$ ]] || fail "MOBILE_MAC is not a MAC address: $MOBILE_MAC"
+
 command -v docker > /dev/null || fail "Docker is missing."
 docker info > /dev/null 2>&1 || fail "Docker is not running."
 
@@ -50,10 +54,12 @@ mkdir -p build/out
 cp -R files build/files
 for file in build/files/etc/config/*; do
   sed -e "s/@GATEWAY@/$GATEWAY/" -e "s/@SHARED_ADDRESS@/$SHARED_ADDRESS/" -e "s/@DOMAIN@/$DOMAIN/" \
+    -e "s/@NODE_1@/${NODES[0]}/" -e "s/@NODE_2@/${NODES[1]}/" -e "s/@NODE_3@/${NODES[2]}/" \
     -e "s/@WIFI_NAME@/$WIFI_NAME/" -e "s/@WIFI_PASSWORD@/$WIFI_PASSWORD/" "$file" > build/new
   cat build/new > "$file"
 done
 rm build/new
+echo "$MOBILE_MAC" > build/files/etc/andy-mobile-mac
 mkdir -p build/files/etc/dropbear
 cp "$SSH_PUBLIC_KEY" build/files/etc/dropbear/authorized_keys
 find build/files -type d -exec chmod 755 {} +

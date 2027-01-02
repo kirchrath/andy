@@ -9,7 +9,12 @@ config dnsmasq
 	option authoritative '1'
 	option readethers '1'
 	option leasefile '/tmp/dhcp.leases'
-	option resolvfile '/tmp/resolv.conf.d/resolv.conf.auto'
+	# Not the DNS servers of the routers: both may have the same address, and one that lost its connection answers with errors.
+	option noresolv '1'
+	list server '1.1.1.1'
+	list server '9.9.9.9'
+	# andy-uplink blocks names here while the mobile connection is in use.
+	option confdir '/tmp/andy-dnsmasq.d'
 	# The administration is not published on the internet, here its name leads to the shared address of the nodes.
 	list address '/admin.@DOMAIN@/@SHARED_ADDRESS@'
 
