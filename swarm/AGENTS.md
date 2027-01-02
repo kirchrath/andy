@@ -174,6 +174,20 @@ Fehler (der Installer selbst würde weitermachen). Bedienung:
   Image als `usb-storage`, eine leere NVMe-Platte). So geprüft am 28.12.2026: ganze Installation, Laufwerke mit Windows-Partitionen (mit Secure Boot) und altem LVM bis zum Grundsystem, Abbruch bei zwei Laufwerken, Internetausfall im letzten Schritt,
   `connect.sh` mit drei VMs samt verschlüsseltem Netz und Wechsel der gemeinsamen Adresse.
 
+### Router
+
+`swarm/router/build.sh` baut mit dem ImageBuilder von OpenWrt (per Prüfsumme gepinnt) ein Image für den Raspberry Pi 3. Bedienung und Adressen:
+[docs/router.md](../docs/router.md).
+
+- **Einstellungen** liegen vollständig als Vorlagen in `files/etc/config/`; OpenWrt erzeugt dann keine eigenen. Adressen kommen aus `usb/usb.env`.
+- **Anschlüsse:** `lan0` ist der eingebaute, `wan0` der USB-Adapter. Der Kernel vergibt `eth0` je nach Reihenfolge, vertauscht läge das Andy-Netz auf der Seite des
+  Heimnetzes. Die Namen vergibt `10-andy-names`, für beim Start vorhandene Anschlüsse über den Dienst `andy-names` (hotplug meldet sie nicht).
+- **Sperre zum Heimnetz:** nach privaten Adressbereichen, damit sie hinter jedem Router gilt.
+- **Test:** `swarm/router/router.test.sh` (Einstellungen, erzeugte Dateien, Namen der Anschlüsse). Änderungen an `files/` zusätzlich in einer VM prüfen. So geprüft am
+  02.01.2027 mit denselben Dateien in einem x86-Image (QEMU): Internet, Sperre in beide Richtungen, DNS, DHCP, Anmeldung nur mit Schlüssel, WLAN mit
+  simulierter Funkkarte, Wechsel auf drei andere Heimnetze. Das Pi-Image selbst startet in QEMU (`raspi3b`) nur, wenn der Watchdog im Gerätebaum entfernt ist,
+  sonst setzt QEMU den Pi sofort zurück. **Nicht geprüft:** echter Pi, echter Adapter, WLAN des Pi, Bau auf macOS.
+
 ### Defektes Gerät ersetzen
 
 Für ein Gerät, das **nicht** wiederkommt. War es nur aus, reicht Einschalten, es holt den Rückstand selbst auf. Bis das neue Gerät alle Daten hat, darf **kein

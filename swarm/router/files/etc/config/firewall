@@ -1,0 +1,46 @@
+config defaults
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	option synflood_protect '1'
+
+config zone
+	option name 'lan'
+	list network 'lan'
+	option input 'ACCEPT'
+	option output 'ACCEPT'
+	option forward 'ACCEPT'
+
+config zone
+	option name 'wan'
+	list network 'wan'
+	option input 'REJECT'
+	option output 'ACCEPT'
+	option forward 'REJECT'
+	option masq '1'
+	option mtu_fix '1'
+
+# The internet, but not the home network. All private networks, so that it holds behind every router.
+config rule
+	option name 'No access to the home network'
+	option src 'lan'
+	option dest 'wan'
+	option proto 'all'
+	option family 'ipv4'
+	list dest_ip '10.0.0.0/8'
+	list dest_ip '172.16.0.0/12'
+	list dest_ip '192.168.0.0/16'
+	list dest_ip '169.254.0.0/16'
+	option target 'REJECT'
+
+config forwarding
+	option src 'lan'
+	option dest 'wan'
+
+config rule
+	option name 'DHCP answers'
+	option src 'wan'
+	option proto 'udp'
+	option dest_port '68'
+	option family 'ipv4'
+	option target 'ACCEPT'

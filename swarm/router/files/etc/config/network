@@ -1,0 +1,25 @@
+config interface 'loopback'
+	option device 'lo'
+	option proto 'static'
+	list ipaddr '127.0.0.1/8'
+
+# The network of Andy: the built-in port (to the switch) and the Wi-Fi.
+config device
+	option name 'br-lan'
+	option type 'bridge'
+	list ports 'lan0'
+	option ipv6 '0'
+
+config interface 'lan'
+	option device 'br-lan'
+	option proto 'static'
+	list ipaddr '@GATEWAY@/24'
+
+# The USB adapter: whatever router is on the other side gives the address and the DNS servers.
+config device
+	option name 'wan0'
+	option ipv6 '0'
+
+config interface 'wan'
+	option device 'wan0'
+	option proto 'dhcp'

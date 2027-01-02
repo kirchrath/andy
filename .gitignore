@@ -7,3 +7,7 @@
 # Settings and result of the USB stick
 /swarm/usb/usb.env
 /swarm/usb/build/
+
+# Settings and result of the router
+/swarm/router/router.env
+/swarm/router/build/

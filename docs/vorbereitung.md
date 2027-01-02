@@ -21,11 +21,11 @@ Der Tunnel selbst kommt erst beim Deployment.
 Drei Geräte brauchen Images aus einer Registry, lokal gebaute gehen nur mit einem Gerät.
 
 - [ ] Alles, was ins erste Release soll, ist in `main`
-- [ ] Version **`1.0.0-rc.1`** (Probelauf) als Tag gepusht: `git tag v1.0.0-rc.1 && git push origin v1.0.0-rc.1`. Läuft alles auf den Geräten, folgt `1.0.0`
+- [ ] Version **`1.0.0-rc.2`** (Probelauf) als Tag gepusht: `git tag v1.0.0-rc.2 && git push origin v1.0.0-rc.2`. Läuft alles auf den Geräten, folgt `1.0.0`
 - [ ] Workflow `release` auf GitHub ist grün. Er ist noch nie gelaufen, also Zeit für Korrekturen einplanen
 - [ ] Alle fünf Pakete auf **Public** gestellt (Paket öffnen, *Package settings*, *Change visibility*). GitHub legt sie privat an, und Public lässt
   sich nicht zurücknehmen: `andy`, `andy-admin`, `andy-frontend`, `andy-admin-frontend`, `andy-postgres`
-- [ ] Ohne Anmeldung geprüft, je Paket: `docker logout ghcr.io && docker pull --platform linux/amd64 ghcr.io/kirchrath/<Paket>:1.0.0-rc.1`
+- [ ] Ohne Anmeldung geprüft, je Paket: `docker logout ghcr.io && docker pull --platform linux/amd64 ghcr.io/kirchrath/<Paket>:1.0.0-rc.2`
 
 ## 3. Sicherung
 
@@ -61,23 +61,26 @@ läuft Andy weiter, nur die Eingaben warten. Noch nicht auf dem Gerät erprobt.
   überschreiten
 - [ ] Ollama hat keine Anmeldung, deshalb nur die drei Knoten zulassen und den Port nie am Router weiterleiten:
   `sudo ufw allow OpenSSH`, je Knoten `sudo ufw allow from <IP> to any port 11434 proto tcp`, dann `sudo ufw enable`
-- [ ] Feste IP-Adresse am Router. In Andy die **IP-Adresse** eintragen (`http://<IP>:11434`), Namen auf `.local` finden die Container nicht
+- [ ] Bei der Installation die feste IP-Adresse aus Abschnitt 5 vergeben. In Andy die **IP-Adresse** eintragen (`http://<IP>:11434`), Namen auf `.local` finden die Container nicht
 - [ ] Sobald die Knoten laufen, von einem davon geprüft: `curl http://<IP>:11434/api/tags` nennt das Modell
 
 ## 5. Heimnetz
 
-- [ ] Fünf feste IP-Adressen im selben Netz, alle außerhalb des dynamischen DHCP-Bereichs oder dort reserviert:
+Ein eigener Router (Raspberry Pi 3) trennt Andy vom Heimnetz: [router.md](router.md). Er muss laufen, bevor die Geräte installiert werden.
+
+- [ ] SD-Karte und Ersatzkarte beschrieben, Pi angeschlossen, WLAN „Andy-Verwaltung“ geprüft
+- [ ] Feste Adressen übernommen, sie stehen schon in `usb.env.example`:
 
   | Wofür | IP-Adresse |
   |---|---|
-  | Knoten 1 (hier läuft immer `./setup.sh`) | |
-  | Knoten 2 | |
-  | Knoten 3 | |
-  | gemeinsame Adresse (keepalived, keinem Gerät zugewiesen) | |
-  | KI-Server (Ollama) | |
+  | Knoten 1 (hier läuft immer `./setup.sh`) | `192.168.77.11` |
+  | Knoten 2 | `192.168.77.12` |
+  | Knoten 3 | `192.168.77.13` |
+  | gemeinsame Adresse (keepalived, keinem Gerät zugewiesen) | `192.168.77.10` |
+  | KI-Server (Ollama) | `192.168.77.20` |
 
-- [ ] Alle drei Geräte per Kabel am selben Switch, nicht im Gastnetz
-- [ ] Am Router ist **kein** Port auf die Geräte weitergeleitet, der Tunnel braucht keinen
+- [ ] Alle drei Geräte und der KI-Server per Kabel am Switch hinter dem Pi
+- [ ] Am Router des Internetanschlusses ist **kein** Port weitergeleitet, der Tunnel braucht keinen
 
 ## 6. Geräte einrichten und verbinden
 
@@ -96,7 +99,7 @@ Alles nach [usb-stick.md](usb-stick.md): Der Stick installiert die Geräte, ein 
 | Domain | `andy.kirchrath.de` |
 | Anzahl der Knoten | `3` (später nicht änderbar) |
 | Registry | `ghcr.io/kirchrath/` (mit Schrägstrich am Ende) |
-| Version der Release-Images | `1.0.0-rc.1` (ohne `v`) |
+| Version der Release-Images | `1.0.0-rc.2` (ohne `v`) |
 | SMTP-Server und Port | `smtp-relay.brevo.com`, `587` |
 | Absenderadresse | die in Brevo verifizierte |
 | SMTP-Benutzer | „Login“ in Brevo unter *SMTP & API* |

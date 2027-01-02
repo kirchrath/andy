@@ -82,7 +82,7 @@ Abhaken: `[ ]` durch `[x]` ersetzen. Keine Tokens oder Passwörter eintragen, da
 - [ ] Anmeldung und Sperrregeln funktionieren im Heimnetz
 - [ ] Tunnel anlegen, öffentlicher Hostname `andy.kirchrath.de`, Dienst `https://traefik:443`, „No TLS Verify“. Cloudflare legt den `CNAME` selbst
   an; gibt es für `andy` schon einen Eintrag, schlägt das Speichern fehl
-- [ ] `admin.andy.kirchrath.de` **nicht** veröffentlichen, nur als hosts-Eintrag auf den Geräten des Betreibers
+- [ ] `admin.andy.kirchrath.de` **nicht** veröffentlichen, der Name gilt nur im WLAN des [Pi](router.md) oder als hosts-Eintrag auf den Geräten des Betreibers
 - [ ] Weiter mit den Prüfungen von außen in [online-betrieb.md](online-betrieb.md), Abschnitt 2
 
 ## Wenn etwas schiefgeht

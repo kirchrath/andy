@@ -1,0 +1,9 @@
+#!/bin/sh /etc/rc.common
+# A port that exists since the kernel started is not reported to hotplug, so it gets its name here, before the network starts.
+START=15
+
+boot() {
+	for port in /sys/class/net/*; do
+		ACTION=add DEVICENAME="${port##*/}" sh /etc/hotplug.d/net/10-andy-names
+	done
+}
